@@ -18,7 +18,7 @@ import { useApp } from "../../lib/context";
 import { initialFen, download } from "../../lib/store";
 import { useEngine, useSettledEvaluation, scoreLabel } from "../../lib/engine";
 import { Board } from "../../components/Board";
-import { Card, Button } from "../../components/UI";
+import { Card, Button, IconButton } from "../../components/UI";
 export default function Research() {
   const { appearance, library, tab } = useApp();
   const [site, setSite] = useState("Chess.com"),
@@ -239,23 +239,21 @@ export default function Research() {
           />
           </div>
           <div className="board-navigation">
-            <Button
-              className="secondary"
+            <IconButton
+              label="Back"
               disabled={!path.length}
               onClick={() => setPath((v) => v.slice(0, -1))}
             >
-              <ChevronLeft size={15} />
-              Back
-            </Button>
+              <ChevronLeft size={26} />
+            </IconButton>
             <span>{Math.ceil(path.length / 2)} moves</span>
-            <Button
-              className="secondary"
+            <IconButton
+              label="Reset"
               disabled={!path.length}
               onClick={() => setPath([])}
             >
-              <RotateCcw size={15} />
-              Reset
-            </Button>
+              <RotateCcw size={26} />
+            </IconButton>
           </div>
         </div>
         <div className="side-panels research-panels">
