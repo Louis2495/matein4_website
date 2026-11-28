@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { Chess } from "chess.js";
+import { preparationLines } from "./preparation-lines.mjs";
 
 const data = name => JSON.parse(readFileSync(`public/data/${name}.json`, "utf8"));
 const workbooks = data("opening-workbooks");
@@ -114,7 +115,7 @@ function add(workbook, suffix, moves, divergence, summary) {
 try {
   send("uci");
   await until(line => line === "uciok");
-  for (const workbook of workbooks) {
+  for (const workbook of process.argv.includes("--preparation-only") ? [] : workbooks) {
     const main = await extend(workbook.moves, 52);
     add(workbook, "main", main, workbook.moves.length, {
       title: "Advanced main continuation",
@@ -137,7 +138,32 @@ try {
     }
     console.log(workbook.family, main.length, alternatives.length);
   }
-  const originals = data("lessons").filter(line => !line.id.startsWith("advanced-"));
+  for (const line of preparationLines) {
+    const board = new Chess();
+    const notesByPly = new Map(line.notes);
+    const notes = [];
+    const seed = line.san.split(" ").map((san, index) => {
+      const move = board.move(san, { strict: true });
+      const text = notesByPly.get(index + 1);
+      if (text) notes.push({ ply: index + 1, san: move.san, text });
+      return move.lan;
+    });
+    const moves = await extend(seed, 60);
+    additions.push({
+      id: "prep-" + line.id,
+      eco: line.eco,
+      name: line.family + ": " + line.name,
+      moves,
+      continuation: {
+        summary: line.summary + " The later moves are a Stockfish illustration for this position.",
+        notes: annotate(moves, { notes }, seed.length),
+      },
+    });
+    console.log(line.name, moves.length);
+  }
+  const preparationOnly = process.argv.includes("--preparation-only");
+  const originals = data("lessons").filter(line =>
+    !line.id.startsWith("prep-") && (preparationOnly || !line.id.startsWith("advanced-")));
   writeFileSync("public/data/lessons.json", JSON.stringify([...originals, ...additions], null, 2) + "\n");
 } finally {
   send("quit");

@@ -39,6 +39,7 @@ export type Endgame = {
   goal: "mate" | "promote" | "draw";
   tip: string;
   demo?: string[];
+  checkpoints?: Record<number, string>;
 };
 export type Appearance = {
   controls?: Record<string, string>;

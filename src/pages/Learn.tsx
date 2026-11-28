@@ -1,5 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
+import { validateFen } from "chess.js";
 import { base } from "../lib/store";
 import { useApp } from "../lib/context";
 import { PageTitle, Button } from "../components/UI";
@@ -14,8 +15,9 @@ import Knowledge from "./learn/Knowledge";
 export default function Learn() {
   const { detail, navigate, library } = useApp();
   const section = detail.split(":")[0];
+  const position = section === "position" ? detail.slice("position:".length) : "";
   const [openingTab,setOpeningTab]=useState("Lessons");
-  const labels: Record<string,string>={repertoire:"Your repertoire",train:"Train an opening",lessons:"Opening lessons",traps:"Opening lessons",search:"Opening lessons",famous:"Famous Games",history:"History",endgames:"Endgame Lessons",encyclopedia:"Encyclopedia",trivia:"Trivia",facts:"Trivia",quizzes:"Famous Games"};
+  const labels: Record<string,string>={repertoire:"Your repertoire",train:"Train an opening",lessons:"Opening lessons",traps:"Opening lessons",search:"Opening lessons",position:"Opening lessons",famous:"Famous Games",history:"History",endgames:"Endgame Lessons",encyclopedia:"Encyclopedia",trivia:"Trivia",facts:"Trivia",quizzes:"Famous Games"};
   const showTraps = section === "traps" || openingTab === "Traps";
   const openingTabs = <div className="segmented learn-section-tabs" role="group" aria-label="Opening lessons section">
     {["Lessons", "Traps"].map(tab => <button key={tab} aria-pressed={showTraps === (tab === "Traps")}
@@ -37,9 +39,10 @@ export default function Learn() {
           </Button>
           <PageTitle title={labels[section] || "Learn"}></PageTitle>
         </div>}
-        {["lessons","traps","search"].includes(section) ? (
+        {["lessons","traps","search","position"].includes(section) ? (
           showTraps ? <OpeningTraps sectionTabs={openingTabs} /> :
             <Openings mode="lesson" sectionTabs={openingTabs} query={section==="search"?detail.slice(7):""}
+              position={position && validateFen(position).ok ? position : undefined}
               selectedId={section==="lessons"?detail.slice(8):undefined} />
         ) : section==="famous" || section==="quizzes" ? <FamousGames/> : section==="history" ? <Knowledge section="history"/> : section==="encyclopedia" ? <Encyclopedia/> : section==="trivia" || section==="facts" ? <Playground/> : section==="repertoire" ? <Repertoire/> : section==="endgames" ? <Endgames/> : <Openings mode={section==="train"?"train":"lesson"}/>}
 
@@ -48,7 +51,7 @@ export default function Learn() {
   const tiles=[
     {id:"repertoire",title:"Your repertoire",text:`${library.repertoire.length} ${library.repertoire.length === 1 ? "variation" : "variations"}`,tile:0},
     {id:"lessons",title:"Opening lessons",text:"Lessons, traps & refutations",tile:1},
-    {id:"endgames",title:"Endgame Lessons",text:"17 positions · engine replies",tile:2},
+    {id:"endgames",title:"Endgame Lessons",text:"20 positions · engine replies",tile:2},
     {id:"train",title:"Train an opening",text:"Practice the next move",tile:3},
     {id:"history",title:"History",text:"Champions & milestones",tile:4},
     {id:"encyclopedia",title:"Encyclopedia",text:"Motifs, players, events & more",tile:5},

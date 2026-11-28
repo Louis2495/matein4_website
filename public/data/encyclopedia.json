@@ -1558,39 +1558,39 @@
     "id": "event-event-600",
     "title": "An Indian beginning",
     "category": "Events & history",
-    "body": "600: Chaturanga emerges: an ancestor of modern chess.",
+    "body": "600: By about the sixth century, a game called chaturanga was played in India. Its Sanskrit name refers to four divisions of an army: infantry, cavalry, elephants, and chariots. Those pieces are ancestors of today’s pawns, knights, bishops, and rooks. The exact rules and date of origin remain uncertain.",
     "aliases": [
       "600"
     ],
-    "source": "https://en.wikipedia.org/wiki/History_of_chess"
+    "source": "https://en.wikipedia.org/wiki/Chaturanga"
   },
   {
     "id": "event-event-900",
     "title": "A game travels",
     "category": "Events & history",
-    "body": "900: Shatranj spreads across cultures and into Europe.",
+    "body": "900: Chess traveled from India to Persia and then through the Islamic world, where it was played as shatranj. Skilled players composed problems and recorded openings. In shatranj, the piece that became the queen moved only one square diagonally, making it far weaker than the modern queen.",
     "aliases": [
       "900"
     ],
-    "source": "https://en.wikipedia.org/wiki/History_of_chess"
+    "source": "https://en.wikipedia.org/wiki/Shatranj"
   },
   {
     "id": "event-event-1497",
     "title": "The powerful queen era",
     "category": "Events & history",
-    "body": "1497: Lucena’s printed book records an early form of modern chess.",
+    "body": "1497: Luis Ramírez de Lucena’s book, printed in Salamanca around 1497, describes positions from both the older game and the emerging modern one. The queen and bishop had gained their long-range moves in Europe by this period. Players could now create threats much earlier, and opening mistakes became more costly.",
     "aliases": [
       "1497"
     ],
-    "source": "https://en.wikipedia.org/wiki/History_of_chess"
+    "source": "https://en.wikipedia.org/wiki/Repetición_de_Amores_y_Arte_de_Ajedrez"
   },
   {
     "id": "event-event-1769",
     "title": "The Mechanical Turk",
     "category": "Events & history",
-    "body": "1769: A famous apparent chess automaton was secretly operated by a human.",
+    "body": "1770: Wolfgang von Kempelen built the Turk for Empress Maria Theresa and first demonstrated it in 1770. It appeared to play chess by machinery, but a skilled player concealed inside controlled the moves. The device toured Europe and America and was destroyed by fire in Philadelphia in 1854.",
     "aliases": [
-      "1769"
+      "1770"
     ],
     "source": "https://en.wikipedia.org/wiki/Mechanical_Turk"
   },
@@ -1598,77 +1598,77 @@
     "id": "event-event-1849",
     "title": "The Staunton shape",
     "category": "Events & history",
-    "body": "1849: The familiar tournament-piece design is introduced.",
+    "body": "1849: In 1849, London maker Jaques introduced a set based on Nathaniel Cooke’s design and endorsed by Howard Staunton. Its distinctive silhouettes made the pieces easier to identify across the board. The design became the model for the pieces used in most modern tournaments.",
     "aliases": [
       "1849"
     ],
-    "source": "https://en.wikipedia.org/wiki/History_of_chess"
+    "source": "https://en.wikipedia.org/wiki/Staunton_chess_set"
   },
   {
     "id": "event-event-1851",
     "title": "London gathers the masters",
     "category": "Events & history",
-    "body": "1851: Anderssen wins a landmark international tournament.",
+    "body": "1851: Howard Staunton organized the 1851 London tournament during the year of the Great Exhibition. Sixteen players competed in a knockout format, and Adolf Anderssen defeated Marmaduke Wyvill in the final. The event showed that leading players from different countries could meet in a single organized international competition.",
     "aliases": [
       "1851"
     ],
-    "source": "https://en.wikipedia.org/wiki/History_of_chess"
+    "source": "https://en.wikipedia.org/wiki/London_1851_chess_tournament"
   },
   {
     "id": "event-event-1858",
     "title": "Morphy’s European tour",
     "category": "Events & history",
-    "body": "1858: A brilliant attacking player dominates before the official world title.",
+    "body": "1858: After winning the First American Chess Congress, Paul Morphy traveled to Europe in 1858. He defeated leading players including Adolf Anderssen and Daniel Harrwitz. His Paris Opera Game illustrates a recurring strength of his play: rapid development and open lines mattered more than holding on to material.",
     "aliases": [
       "1858"
     ],
-    "source": "https://en.wikipedia.org/wiki/History_of_chess"
+    "source": "https://en.wikipedia.org/wiki/Paul_Morphy"
   },
   {
     "id": "event-event-1886",
     "title": "The world title begins",
     "category": "Events & history",
-    "body": "1886: Steinitz defeats Zukertort in the first official championship match.",
+    "body": "1886: Wilhelm Steinitz and Johannes Zukertort played in New York, St. Louis, and New Orleans. The first player to win ten games would take the title. Steinitz recovered from a 4–1 deficit and won 10 games to 5, with five draws.",
     "aliases": [
       "1886"
     ],
-    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship"
+    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship_1886"
   },
   {
     "id": "event-event-1924",
     "title": "FIDE is founded",
     "category": "Events & history",
-    "body": "1924: A world federation is established in Paris.",
+    "body": "1924: FIDE was founded in Paris on July 20, 1924, during an international team chess tournament held alongside the Olympic Games. The new federation gave national associations a way to coordinate international competition. It later took responsibility for major titles, ratings, and international chess rules.",
     "aliases": [
       "1924"
     ],
-    "source": "https://en.wikipedia.org/wiki/FIDE"
+    "source": "https://en.wikipedia.org/wiki/1st_Unofficial_Chess_Olympiad"
   },
   {
     "id": "event-event-1927",
     "title": "A women’s world title",
     "category": "Events & history",
-    "body": "1927: Vera Menchik wins the inaugural championship.",
+    "body": "1927: Vera Menchik won the inaugural Women’s World Chess Championship at the 1927 London Chess Olympiad. She retained the title until her death in 1944 and also competed in major open tournaments, where she defeated several leading players of her era.",
     "aliases": [
       "1927"
     ],
-    "source": "https://en.wikipedia.org/wiki/Women%27s_World_Chess_Championship"
+    "source": "https://en.wikipedia.org/wiki/Vera_Menchik"
   },
   {
     "id": "event-event-1948",
     "title": "A title decided by tournament",
     "category": "Events & history",
-    "body": "1948: Botvinnik wins the five-player championship after Alekhine’s death.",
+    "body": "1948: Alexander Alekhine died in 1946 while still world champion. FIDE organized a five-player tournament in The Hague and Moscow to fill the vacancy. Mikhail Botvinnik won with 14 points from 20 games, beginning a period in which Soviet players dominated the title.",
     "aliases": [
       "1948"
     ],
-    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship"
+    "source": "https://en.wikipedia.org/wiki/1948_World_Chess_Championship"
   },
   {
     "id": "event-event-1950",
     "title": "Official GM titles",
     "category": "Events & history",
-    "body": "1950: FIDE awards the first 27 grandmaster titles.",
+    "body": "1950: FIDE formally awarded the grandmaster title to 27 players in 1950. The first group included active stars and older players recognized for their past achievements. Later, the federation established a system with rating thresholds and tournament norms for earning the title.",
     "aliases": [
       "1950"
     ],
@@ -1678,27 +1678,27 @@
     "id": "event-event-1971",
     "title": "Published Elo lists",
     "category": "Events & history",
-    "body": "1971: FIDE’s published Elo lists establish a new way to compare results.",
+    "body": "1971: FIDE adopted the Elo system in 1970 and published its first official rating list in 1971. Named for physicist and chess player Arpad Elo, the system estimated a player’s expected score from the difference in ratings. Results against stronger and weaker opponents could now be compared on a common scale.",
     "aliases": [
       "1971"
     ],
-    "source": "https://en.wikipedia.org/wiki/FIDE_world_rankings"
+    "source": "https://en.wikipedia.org/wiki/Arpad_Elo"
   },
   {
     "id": "event-event-1972",
     "title": "Reykjavík captures attention",
     "category": "Events & history",
-    "body": "1972: Fischer defeats Spassky in a globally watched match.",
+    "body": "1972: Bobby Fischer challenged Boris Spassky in Reykjavík at the height of the Cold War. After losing the first game and forfeiting the second, Fischer recovered to win the match 12½–8½. He became the first American-born official world champion.",
     "aliases": [
       "1972"
     ],
-    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship"
+    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship_1972"
   },
   {
     "id": "event-event-1978",
     "title": "A milestone for women",
     "category": "Events & history",
-    "body": "1978: Gaprindashvili receives the open grandmaster title.",
+    "body": "1978: Nona Gaprindashvili became the first woman awarded FIDE’s open grandmaster title in 1978. She had held the Women’s World Championship since 1962 and achieved strong results in open competition. In 1977 she shared first place at the Lone Pine International in California.",
     "aliases": [
       "1978"
     ],
@@ -1708,27 +1708,27 @@
     "id": "event-event-1985",
     "title": "Kasparov takes the crown",
     "category": "Events & history",
-    "body": "1985: The 22-year-old begins a fifteen-year title reign.",
+    "body": "1985: Garry Kasparov defeated Anatoly Karpov 13–11 in their 1985 rematch, becoming world champion at age 22. Their previous match had been stopped after 48 games without a winner. They met in three more title matches, and Kasparov held the classical title until 2000.",
     "aliases": [
       "1985"
     ],
-    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship"
+    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship_1985"
   },
   {
     "id": "event-event-1993",
     "title": "Two championship branches",
     "category": "Events & history",
-    "body": "1993: The classical and FIDE titles split.",
+    "body": "1993: Garry Kasparov and challenger Nigel Short organized their 1993 match outside FIDE. FIDE staged its own championship, won by Anatoly Karpov against Jan Timman, while Kasparov defeated Short. The two title lines coexisted until 2006.",
     "aliases": [
       "1993"
     ],
-    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship"
+    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship_1993"
   },
   {
     "id": "event-event-1997",
     "title": "Deep Blue’s breakthrough",
     "category": "Events & history",
-    "body": "1997: A computer defeats the reigning champion in a classical match.",
+    "body": "1997: IBM’s Deep Blue defeated reigning world champion Garry Kasparov 3½–2½ in their six-game 1997 rematch in New York. Kasparov had won their 1996 match. Deep Blue combined purpose-built hardware with rapid search and chess evaluation, and clinched the rematch by winning game six.",
     "aliases": [
       "1997"
     ],
@@ -1738,41 +1738,41 @@
     "id": "event-event-2006",
     "title": "Reunification",
     "category": "Events & history",
-    "body": "2006: Kramnik defeats Topalov; the world title is reunited.",
+    "body": "2006: Classical champion Vladimir Kramnik and FIDE champion Veselin Topalov met in Elista to reunify the title. Their classical games ended 6–6. Kramnik won the rapid tiebreak 2½–1½, ending 13 years of rival championship lines.",
     "aliases": [
       "2006"
     ],
-    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship"
+    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship_2006"
   },
   {
     "id": "event-event-2013",
     "title": "The Carlsen era",
     "category": "Events & history",
-    "body": "2013: Carlsen defeats Anand in Chennai.",
+    "body": "2013: Magnus Carlsen defeated defending champion Viswanathan Anand 6½–3½ in Chennai. He won games five, six, and nine and drew the tenth to clinch the title. It was the first of Carlsen’s five world championship match victories.",
     "aliases": [
       "2013"
     ],
-    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship"
+    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship_2013"
   },
   {
     "id": "event-event-2023",
     "title": "Ding wins the tiebreak",
     "category": "Events & history",
-    "body": "2023: Ding Liren becomes champion after a tied classical match.",
+    "body": "2023: After Magnus Carlsen declined to defend his title, Ding Liren and Ian Nepomniachtchi contested the championship in Astana. They tied 7–7 in the classical games. Ding won the fourth rapid game with Black to take the tiebreak 2½–1½ and become China’s first open world champion.",
     "aliases": [
       "2023"
     ],
-    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship"
+    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship_2023"
   },
   {
     "id": "event-event-2024",
     "title": "A teenage champion",
     "category": "Events & history",
-    "body": "2024: Gukesh defeats Ding Liren in Singapore.",
+    "body": "2024: Gukesh Dommaraju defeated defending champion Ding Liren 7½–6½ in Singapore. The match was level before the final scheduled game, when Gukesh converted a pawn ending after a late error by Ding. At 18, Gukesh became the youngest undisputed world champion.",
     "aliases": [
       "2024"
     ],
-    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship"
+    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship_2024"
   },
   {
     "id": "opening-foundation-italian-game",
@@ -77216,14 +77216,274 @@
   {
     "id": "reference-opening-transposition",
     "title": "Opening transposition",
-    "category": "Chess technology",
-    "body": "Different move orders can reach the same position with the same side to move and relevant rights. This connects opening families that initially look unrelated.",
-    "aliases": [],
-    "source": "https://en.wikipedia.org/wiki/Computer_chess",
+    "category": "Openings",
+    "body": "A transposition occurs when different move orders reach the same position. For preparation, match piece placement, the side to move, castling rights, and any legal en passant capture. Move numbers alone do not tell you whether positions are equivalent.",
+    "aliases": [
+      "move order",
+      "position search",
+      "FEN"
+    ],
+    "source": "https://en.wikipedia.org/wiki/Transposition_(chess)",
     "sections": [
       {
-        "title": "What to notice",
-        "body": "Choose move orders partly to permit or avoid certain transpositions. Matching only piece placement can overlook castling or en passant differences."
+        "title": "Two routes to the same position",
+        "body": "1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 and 1.c4 Nf6 2.Nc3 e6 3.d4 Bb4 both reach the same Nimzo-Indian position with White to move."
+      },
+      {
+        "title": "What to prepare separately",
+        "body": "The second move order allows Black to choose 1...e5. A match at move three does not replace coverage of independent options at moves one and two."
+      }
+    ]
+  },
+  {
+    "id": "preparation-anti-marshall",
+    "title": "Anti-Marshall move orders",
+    "category": "Openings",
+    "aliases": [
+      "Marshall Attack",
+      "8.a4",
+      "8.h3",
+      "C88"
+    ],
+    "source": "https://en.wikipedia.org/wiki/Ruy_Lopez#Marshall_Attack",
+    "body": "The Anti-Marshall is a family of Ruy Lopez choices that avoid the immediate Marshall after 7...O-O 8.c3 d5. White can play 8.a4, 8.h3, or another move before committing the c-pawn.",
+    "sections": [
+      {
+        "title": "8.a4 and the b5 pawn",
+        "body": "a4 questions Black’s queenside space. After ...Bb7, the b5 pawn is still a target, but Black develops an active bishop. Recalculate any ...d5 break from the actual position."
+      },
+      {
+        "title": "8.h3 and move-order costs",
+        "body": "h3 controls g4 at the cost of a tempo. Check both immediate central breaks and quieter Spanish positions. Avoid relying on a continuation memorized from 8.c3."
+      }
+    ]
+  },
+  {
+    "id": "preparation-berlin-majorities",
+    "title": "Berlin endgame majorities",
+    "lesson": "prep-berlin-endgame",
+    "category": "Openings",
+    "aliases": [
+      "Berlin wall",
+      "bishop pair",
+      "doubled c-pawns"
+    ],
+    "source": "https://en.wikipedia.org/wiki/Ruy_Lopez#Berlin_Defence",
+    "body": "The queen exchange after 8.Qxd8+ Kxd8 leaves White a kingside pawn majority and Black the bishop pair. Black’s doubled c-pawns affect queenside mobility, while the king can eventually help defend or attack central squares.",
+    "sections": [
+      {
+        "title": "White’s choices",
+        "body": "Compare improving the rooks and king with pushing f4 or g4. The e5 pawn can restrict Black, but it may also become overextended if its supporting pieces are exchanged."
+      },
+      {
+        "title": "Black’s choices",
+        "body": "Look for useful bishop diagonals and compare ...h5 with quieter development. A timely ...c5 can gain space, but check whether the advance leaves a vulnerable pawn or square behind."
+      }
+    ]
+  },
+  {
+    "id": "preparation-open-catalan",
+    "title": "Open Catalan pawn recovery",
+    "lesson": "prep-catalan-open",
+    "category": "Openings",
+    "aliases": [
+      "Catalan",
+      "dxc4",
+      "long diagonal"
+    ],
+    "source": "https://en.wikipedia.org/wiki/Catalan_Opening",
+    "body": "In Open Catalan structures Black captures on c4. White often chooses between recovering the pawn immediately and using the g2 bishop’s diagonal to make Black’s pawn-holding setup difficult.",
+    "sections": [
+      {
+        "title": "Compare 7.Qc2 with 7.Ne5",
+        "body": "Qc2 attacks c4 directly. Ne5 centralizes with the possibility of Nxc4 and can make Black account for threats against the queenside before choosing a defense."
+      },
+      {
+        "title": "The price of a4",
+        "body": "a4 discourages ...b5. It also gives up the option of controlling b4 with the a-pawn, so check whether a black knight can settle there and attack d5 or c2."
+      }
+    ]
+  },
+  {
+    "id": "preparation-grunfeld-center",
+    "title": "Exchange Grünfeld pawn center",
+    "lesson": "prep-grunfeld-exchange",
+    "category": "Pawn structures",
+    "aliases": [
+      "Grunfeld",
+      "mobile center",
+      "Rb1",
+      "d4 e4"
+    ],
+    "source": "https://en.wikipedia.org/wiki/Gr%C3%BCnfeld_Defence",
+    "body": "In the Exchange Grünfeld, White builds a broad center with pawns on d4 and e4. Black uses piece pressure and the ...c5 break to provoke a decision about how that center will advance or be exchanged.",
+    "sections": [
+      {
+        "title": "Before pushing d5",
+        "body": "Check whether the advance opens the g7 bishop toward c3 or b2, and whether the remaining e4 pawn can be attacked by pieces. A protected passed pawn can justify the advance; gaining one tempo may not."
+      },
+      {
+        "title": "Before exchanging on d4",
+        "body": "Consider which white pawn will recapture. A recapture from c3 can keep two adjacent central pawns, but c3 no longer shields the diagonal and the b-file may already be open."
+      }
+    ]
+  },
+  {
+    "id": "preparation-bayonet-clock",
+    "title": "Bayonet Attack timing",
+    "lesson": "prep-kings-indian-bayonet",
+    "category": "Openings",
+    "aliases": [
+      "Mar del Plata",
+      "King’s Indian",
+      "9.b4"
+    ],
+    "source": "https://en.wikipedia.org/wiki/King%27s_Indian_Defence",
+    "body": "After the center closes with d5, the Bayonet Attack uses b4 to accelerate queenside play. Black may challenge the center with ...c6 or launch kingside play with ...f5 and related pawn advances.",
+    "sections": [
+      {
+        "title": "Count useful moves, not just pawn moves",
+        "body": "Before c5, locate the file that will actually open and the rook that can use it. Before ...f4, calculate how Black will bring a knight, bishop, or queen into the attack."
+      },
+      {
+        "title": "A concrete preparation checkpoint",
+        "body": "In the 9...Nh5 10.Re1 f5 branch, calculate 11.Ng5 and Black’s replies before assuming either side can continue its flank plan undisturbed."
+      }
+    ]
+  },
+  {
+    "id": "preparation-meran-break",
+    "title": "Meran central counterstrike",
+    "lesson": "prep-semi-slav-meran",
+    "category": "Openings",
+    "aliases": [
+      "Semi-Slav",
+      "Meran Variation",
+      "...c5"
+    ],
+    "source": "https://en.wikipedia.org/wiki/Semi-Slav_Defense",
+    "body": "In the Meran, ...dxc4 and ...b5 gain queenside space while White builds a center. Black’s ...c5 counterstrike aims to open lines before White can consolidate e4 and d4.",
+    "sections": [
+      {
+        "title": "Evaluate 9.e4 c5 10.e5",
+        "body": "The attacked knight is only one part of the calculation. Examine ...cxd4, the availability of Nxb5, and any checks or captures on e5 before deciding whether a retreat is necessary."
+      },
+      {
+        "title": "Return to the position after the exchanges",
+        "body": "Recount material and inspect both kings. The original c- and d-files can open quickly, and an uncastled king may be the decisive target even in a materially balanced line."
+      }
+    ]
+  },
+  {
+    "id": "preparation-uci-scores",
+    "title": "Reading engine candidate lines",
+    "category": "Chess technology",
+    "aliases": [
+      "MultiPV",
+      "centipawn",
+      "search depth",
+      "Stockfish"
+    ],
+    "source": "https://official-stockfish.github.io/docs/stockfish-wiki/UCI-%26-Commands.html",
+    "body": "An engine line shows a plausible best-play continuation at a particular search depth. MultiPV searches several candidates, which helps compare decisions, but each candidate can receive less attention than in a single-line search.",
+    "sections": [
+      {
+        "title": "Repeat the search at the decision",
+        "body": "Compare candidates at the same root position and similar depth. Then analyze the most critical child positions separately to see whether a tactical resource survives deeper search."
+      },
+      {
+        "title": "Check the score convention",
+        "body": "Know whether the interface reports White’s perspective or the side to move. A centipawn score and a mate distance are different quantities. Neither gives a move’s practical difficulty for a human."
+      }
+    ]
+  },
+  {
+    "id": "preparation-repetition-rights",
+    "title": "Position identity in repetition",
+    "category": "Rules & competition",
+    "aliases": [
+      "threefold repetition",
+      "fivefold repetition",
+      "castling rights",
+      "en passant"
+    ],
+    "source": "https://handbook.fide.com/chapter/E012023",
+    "body": "For repetition, the same side must be to move, the same kinds and colors of pieces must occupy the same squares, and the possible moves must be the same. Moving a king and returning it can therefore change the position even if the board looks identical.",
+    "sections": [
+      {
+        "title": "Claim and automatic draw",
+        "body": "Under FIDE rules a valid threefold repetition can be claimed. Five occurrences draw automatically. The occurrences need not be consecutive."
+      },
+      {
+        "title": "Check hidden rights",
+        "body": "An available legal en passant capture or changed castling rights can distinguish two diagrams. The halfmove clock and fullmove number are not part of this comparison."
+      }
+    ]
+  },
+  {
+    "id": "preparation-rook-checking-distance",
+    "title": "Checking distance in rook endings",
+    "category": "Endgame Lessons",
+    "aliases": [
+      "side checks",
+      "rook and pawn",
+      "short side",
+      "long side"
+    ],
+    "source": "https://en.wikipedia.org/wiki/Rook_and_pawn_versus_rook_endgame",
+    "body": "A defending rook can often give safer side checks from farther away. If it checks from too close, the advancing king may approach and drive the rook away while staying near its pawn.",
+    "sections": [
+      {
+        "title": "Short side and long side",
+        "body": "An off-center pawn divides the board into unequal widths. When the defensive setup permits it, the king can keep to the short side and leave the long side available for rook checks."
+      },
+      {
+        "title": "Calculate the shelter",
+        "body": "Checking distance is a guide. Always check whether the opposing king can hide behind its own pawn, interpose a rook, or reach the checking rook before the next forcing move."
+      }
+    ]
+  },
+  {
+    "id": "preparation-reserve-tempi",
+    "title": "Reserve tempi in pawn endings",
+    "category": "Endgame Lessons",
+    "aliases": [
+      "spare tempo",
+      "opposition",
+      "zugzwang"
+    ],
+    "source": "https://en.wikipedia.org/wiki/Opposition_(chess)",
+    "body": "A reserve tempo is a safe move kept in reserve, often a pawn advance. It can pass the move to the opponent without moving a king away from its key squares.",
+    "sections": [
+      {
+        "title": "Compare one square with two",
+        "body": "A pawn on its starting rank can sometimes advance one square now and one later. The immediate double push reaches the same destination in one turn, which can be the wrong parity in an opposition fight."
+      },
+      {
+        "title": "Test whether the tempo is safe",
+        "body": "Check captures, en passant, pawn races, and whether the advance opens an entry square for the opponent. A move that changes the evaluation for another reason is not a free waiting move."
+      }
+    ]
+  },
+  {
+    "id": "preparation-underpromotion",
+    "title": "Underpromotion and stalemate",
+    "category": "Endgame Lessons",
+    "aliases": [
+      "Saavedra",
+      "rook promotion",
+      "knight promotion"
+    ],
+    "source": "https://en.wikipedia.org/wiki/Saavedra_position",
+    "body": "Promotion to a piece other than a queen can change the available checks and escape squares. A rook or bishop may avoid stalemate, and a knight can deliver a check that none of the other promotion choices gives.",
+    "sections": [
+      {
+        "title": "Calculate the opponent’s first reply",
+        "body": "Before promoting, check whether the opponent has a legal move if the promotion gives no check. Also look for a sacrifice that forces a recapture and then stalemate, as in the Saavedra study."
+      },
+      {
+        "title": "Do not stop at the promotion",
+        "body": "Look one move further for forks, counterpromotion, and immediate checks. The right piece is the one that wins or draws the concrete position, regardless of its usual material value."
       }
     ]
   }

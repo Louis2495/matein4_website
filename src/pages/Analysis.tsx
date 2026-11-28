@@ -15,7 +15,7 @@ import {
   Image,
   GitBranch,
   Trash2,
-  Lightbulb,
+  Search,
   LocateFixed,
   Save,
   RotateCcw,
@@ -44,7 +44,7 @@ type Line = {
   positions: string[];
 };
 export default function Analysis() {
-  const { appearance, library, setLibrary, notify, detail } = useApp();
+  const { appearance, library, setLibrary, notify, detail, navigate } = useApp();
   const source = detail.startsWith("game:")
     ? library.games.find((g) => g.id === detail.slice(5)) ||
       (library.activeGame?.id === detail.slice(5) ? library.activeGame : null)
@@ -393,7 +393,9 @@ export default function Analysis() {
           <Card className="positional-insights">
             <div className="card-heading">
               <h2>Positional insights</h2>
-              <Lightbulb size={18} />
+              <IconButton label="Find opening lines for position" onClick={() => navigate("learn", "position:" + fen)}>
+                <Search size={17} />
+              </IconButton>
             </div>
             <div className="insights" aria-live="polite">
               {insights.map((text) => (

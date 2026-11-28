@@ -18475,5 +18475,1360 @@
         }
       ]
     }
+  },
+  {
+    "id": "prep-najdorf-english-attack",
+    "eco": "B90",
+    "name": "Sicilian Defense: Najdorf, English Attack with ...e5",
+    "moves": [
+      "e2e4",
+      "c7c5",
+      "g1f3",
+      "d7d6",
+      "d2d4",
+      "c5d4",
+      "f3d4",
+      "g8f6",
+      "b1c3",
+      "a7a6",
+      "c1e3",
+      "e7e5",
+      "d4b3",
+      "c8e6",
+      "f2f3",
+      "f8e7",
+      "d1d2",
+      "e8g8",
+      "e1c1",
+      "b8d7",
+      "g2g4",
+      "b7b5",
+      "g4g5",
+      "b5b4",
+      "c3e2",
+      "f6h5",
+      "e2g3",
+      "h5f4",
+      "h2h4",
+      "a6a5",
+      "e3f4",
+      "a5a4",
+      "b3d4",
+      "b4b3",
+      "c2b3",
+      "e5d4",
+      "c1b1",
+      "e6b3",
+      "d1c1",
+      "d7c5",
+      "g3f5",
+      "a4a3",
+      "c1c5",
+      "b3a2",
+      "b1a2",
+      "a3b2",
+      "a2b2",
+      "d6c5",
+      "f1c4",
+      "a8a4",
+      "d2d3",
+      "g7g6",
+      "f5e7",
+      "d8e7",
+      "h1b1",
+      "e7d7",
+      "b2c2",
+      "f8a8",
+      "c4d5",
+      "d7h3"
+    ],
+    "continuation": {
+      "summary": "Compare the kingside pawn advance with Black’s queenside counterplay. The d5 square and the timing of ...b4 matter as much as the apparent race to the kings. The later moves are a Stockfish illustration for this position.",
+      "notes": [
+        {
+          "ply": 12,
+          "san": "e5",
+          "text": "...e5 makes d5 a potential outpost but gains time against the d4 knight. Compare the structure with ...e6 before committing to one plan."
+        },
+        {
+          "ply": 19,
+          "san": "O-O-O",
+          "text": "The king on c1 makes ...b5 and ...b4 moves with threats. Before pushing g4, calculate whether the c3 knight has a useful retreat after ...b4."
+        },
+        {
+          "ply": 26,
+          "san": "Nh5",
+          "text": "The knight on h5 blocks the h-pawn’s immediate advance and attacks g3 and f4. White can change the center or reroute a minor piece before resuming the attack."
+        },
+        {
+          "ply": 27,
+          "san": "Ng3",
+          "text": "Ng3 adds White pressure on e4. Check what moves or exchanges are now available on those squares."
+        },
+        {
+          "ply": 28,
+          "san": "Nf4",
+          "text": "Nf4 adds Black pressure on d5. Check what moves or exchanges are now available on those squares."
+        },
+        {
+          "ply": 32,
+          "san": "a4",
+          "text": "a4 fixes a pawn on a4. It cannot be captured immediately. Compare the resulting pawn structure with the alternate line."
+        },
+        {
+          "ply": 36,
+          "san": "exd4",
+          "text": "The pawn takes a knight on d4. The next move, Kb1, changes the position before any exchange on that square."
+        },
+        {
+          "ply": 40,
+          "san": "Nc5",
+          "text": "Nc5 adds Black pressure on e4. Check what moves or exchanges are now available on those squares."
+        },
+        {
+          "ply": 44,
+          "san": "Bxa2+",
+          "text": "The check forces White to respond immediately. This continuation uses Kxa2."
+        },
+        {
+          "ply": 48,
+          "san": "dxc5",
+          "text": "The pawn takes a rook on c5. The next move, Bc4, changes the position before any exchange on that square."
+        },
+        {
+          "ply": 52,
+          "san": "g6",
+          "text": "g6 fixes a pawn on g6. It cannot be captured immediately. Compare the resulting pawn structure with the alternate line."
+        },
+        {
+          "ply": 56,
+          "san": "Qd7",
+          "text": "Qd7 adds Black pressure on d4 and d5. Check what moves or exchanges are now available on those squares."
+        },
+        {
+          "ply": 60,
+          "san": "Qh3",
+          "text": "The queen relocates from d7 to h3."
+        }
+      ]
+    }
+  },
+  {
+    "id": "prep-sveshnikov",
+    "eco": "B33",
+    "name": "Sicilian Defense: Sveshnikov, positional 9.Nd5",
+    "moves": [
+      "e2e4",
+      "c7c5",
+      "g1f3",
+      "b8c6",
+      "d2d4",
+      "c5d4",
+      "f3d4",
+      "g8f6",
+      "b1c3",
+      "e7e5",
+      "d4b5",
+      "d7d6",
+      "c1g5",
+      "a7a6",
+      "b5a3",
+      "b7b5",
+      "c3d5",
+      "f8e7",
+      "g5f6",
+      "e7f6",
+      "c2c3",
+      "e8g8",
+      "a3c2",
+      "f6g5",
+      "a2a4",
+      "b5a4",
+      "a1a4",
+      "a6a5",
+      "f1c4",
+      "c6e7",
+      "e1g1",
+      "c8d7",
+      "a4a3",
+      "a8b8",
+      "b2b4",
+      "a5b4",
+      "c2b4",
+      "e7d5",
+      "c4d5",
+      "d8c8",
+      "d1f3",
+      "g8h8",
+      "h2h3",
+      "f7f5",
+      "e4f5",
+      "d7f5",
+      "b4c6",
+      "f5e6",
+      "d5e6",
+      "c8e6",
+      "f3h5",
+      "b8b6",
+      "h5g5",
+      "b6c6",
+      "a3a7",
+      "e6g6",
+      "g5g6",
+      "h7g6",
+      "f1b1",
+      "c6c3"
+    ],
+    "continuation": {
+      "summary": "White establishes a knight on d5 while Black accepts the d5 weakness in exchange for active pieces and a central majority. The later moves are a Stockfish illustration for this position.",
+      "notes": [
+        {
+          "ply": 17,
+          "san": "Nd5",
+          "text": "9.Nd5 uses the weak square immediately. Contrast this with taking on f6 first, which can give Black doubled f-pawns after ...gxf6."
+        },
+        {
+          "ply": 21,
+          "san": "c3",
+          "text": "c3 restrains ...Nd4 and prepares Nc2, giving the a3 knight a route back. The move also changes the available queenside pawn breaks."
+        },
+        {
+          "ply": 28,
+          "san": "a5",
+          "text": "...a5 stops the rook from attacking an untouched a6 pawn. Black still needs to decide how to challenge d5, often by exchanging a piece rather than trying to chase the knight with a pawn."
+        },
+        {
+          "ply": 29,
+          "san": "Bc4",
+          "text": "Bc4 adds White pressure on d5. Check what moves or exchanges are now available on those squares."
+        },
+        {
+          "ply": 32,
+          "san": "Bd7",
+          "text": "The bishop relocates from c8 to d7. The example continues with Ra3; check what that response changes before advancing."
+        },
+        {
+          "ply": 36,
+          "san": "axb4",
+          "text": "The pawn takes a pawn on b4. The reply Ncxb4 recaptures on b4."
+        },
+        {
+          "ply": 40,
+          "san": "Qc8",
+          "text": "The queen relocates from d8 to c8. The example continues with Qf3; check what that response changes before advancing."
+        },
+        {
+          "ply": 44,
+          "san": "f5",
+          "text": "f5 adds Black pressure on e4. Check what moves or exchanges are now available on those squares."
+        },
+        {
+          "ply": 48,
+          "san": "Be6",
+          "text": "Be6 adds Black pressure on d5. Check what moves or exchanges are now available on those squares."
+        },
+        {
+          "ply": 52,
+          "san": "Rb6",
+          "text": "The rook relocates from b8 to b6. The example continues with Qxg5; check what that response changes before advancing."
+        },
+        {
+          "ply": 56,
+          "san": "Qg6",
+          "text": "Qg6 adds Black pressure on e4. Check what moves or exchanges are now available on those squares."
+        },
+        {
+          "ply": 60,
+          "san": "Rxc3",
+          "text": "The rook takes a pawn on c3."
+        }
+      ]
+    }
+  },
+  {
+    "id": "prep-berlin-endgame",
+    "eco": "C67",
+    "name": "Ruy Lopez: Berlin endgame, 9.Nc3",
+    "moves": [
+      "e2e4",
+      "e7e5",
+      "g1f3",
+      "b8c6",
+      "f1b5",
+      "g8f6",
+      "e1g1",
+      "f6e4",
+      "d2d4",
+      "e4d6",
+      "b5c6",
+      "d7c6",
+      "d4e5",
+      "d6f5",
+      "d1d8",
+      "e8d8",
+      "b1c3",
+      "d8e8",
+      "h2h3",
+      "h7h5",
+      "c1f4",
+      "f8e7",
+      "a1d1",
+      "c8e6",
+      "f3g5",
+      "h8h6",
+      "g2g3",
+      "h6g6",
+      "h3h4",
+      "a7a5",
+      "b2b3",
+      "b7b5",
+      "g5e6",
+      "g6e6",
+      "g1g2",
+      "a5a4",
+      "c3e4",
+      "b5b4",
+      "f1e1",
+      "a8a5",
+      "d1d3",
+      "c6c5",
+      "e1d1",
+      "a4b3",
+      "a2b3",
+      "f5d4",
+      "c2c3",
+      "b4c3",
+      "e4c3",
+      "a5a3",
+      "c3d5",
+      "e7d8",
+      "d1b1",
+      "d4c6",
+      "d5c3",
+      "c6b4",
+      "d3d2",
+      "b4c6",
+      "c3e4",
+      "d8e7"
+    ],
+    "continuation": {
+      "summary": "Study White’s kingside majority against Black’s bishop pair. The queens come off early, but coordination and king routes remain concrete problems. The later moves are a Stockfish illustration for this position.",
+      "notes": [
+        {
+          "ply": 16,
+          "san": "Kxd8",
+          "text": "Black loses castling rights but retains both bishops. The doubled c-pawns make Black’s queenside majority less mobile than White’s kingside majority."
+        },
+        {
+          "ply": 20,
+          "san": "h5",
+          "text": "...h5 controls g4 and makes a direct g-pawn advance more costly. White can develop and improve the rooks before trying to create a passer."
+        },
+        {
+          "ply": 24,
+          "san": "Be6",
+          "text": "The bishops support central coordination while the king stays flexible. Look at which minor-piece exchanges improve the e5 pawn or expose it."
+        },
+        {
+          "ply": 25,
+          "san": "Ng5",
+          "text": "Ng5 adds White pressure on e4. Check what moves or exchanges are now available on those squares."
+        },
+        {
+          "ply": 28,
+          "san": "Rg6",
+          "text": "The rook relocates from h6 to g6. The example continues with h4; check what that response changes before advancing."
+        },
+        {
+          "ply": 32,
+          "san": "b5",
+          "text": "The pawn on b5 has 1 opposing attacker and 1 friendly defender. Count checks and pins before assuming an exchange is safe."
+        },
+        {
+          "ply": 36,
+          "san": "a4",
+          "text": "The pawn on a4 has 2 opposing attackers and 2 friendly defenders. Count checks and pins before assuming an exchange is safe."
+        },
+        {
+          "ply": 40,
+          "san": "Ra5",
+          "text": "Ra5 adds Black pressure on d5 and e5. Check what moves or exchanges are now available on those squares."
+        },
+        {
+          "ply": 44,
+          "san": "axb3",
+          "text": "The pawn takes a pawn on b3. The reply axb3 recaptures on b3."
+        },
+        {
+          "ply": 48,
+          "san": "bxc3",
+          "text": "The pawn takes a pawn on c3. The reply Nxc3 recaptures on c3."
+        },
+        {
+          "ply": 52,
+          "san": "Bd8",
+          "text": "The bishop relocates from e7 to d8. The example continues with Rb1; check what that response changes before advancing."
+        },
+        {
+          "ply": 56,
+          "san": "Nb4",
+          "text": "Nb4 adds Black pressure on d5. Check what moves or exchanges are now available on those squares."
+        },
+        {
+          "ply": 60,
+          "san": "Be7",
+          "text": "The bishop relocates from d8 to e7."
+        }
+      ]
+    }
+  },
+  {
+    "id": "prep-marshall-main",
+    "eco": "C89",
+    "name": "Ruy Lopez: Marshall Attack, 12.d4",
+    "moves": [
+      "e2e4",
+      "e7e5",
+      "g1f3",
+      "b8c6",
+      "f1b5",
+      "a7a6",
+      "b5a4",
+      "g8f6",
+      "e1g1",
+      "f8e7",
+      "f1e1",
+      "b7b5",
+      "a4b3",
+      "e8g8",
+      "c2c3",
+      "d7d5",
+      "e4d5",
+      "f6d5",
+      "f3e5",
+      "c6e5",
+      "e1e5",
+      "c7c6",
+      "d2d4",
+      "e7d6",
+      "e5e1",
+      "d8h4",
+      "g2g3",
+      "h4h3",
+      "c1e3",
+      "c8g4",
+      "d1d3",
+      "a8e8",
+      "b1d2",
+      "e8e6",
+      "a2a4",
+      "h3h5",
+      "d2f1",
+      "g4f5",
+      "b3d1",
+      "h5h2",
+      "f1h2",
+      "f5d3",
+      "a4b5",
+      "a6b5",
+      "e3d2",
+      "e6e1",
+      "d2e1",
+      "b5b4",
+      "c3b4",
+      "f7f6",
+      "d1a4",
+      "f8a8",
+      "a1a3",
+      "a8e8",
+      "e1d2",
+      "d3b5",
+      "a4b3",
+      "g8f8",
+      "b3d5",
+      "c6d5"
+    ],
+    "continuation": {
+      "summary": "Follow the classical Marshall compensation. Black’s queen and bishops target the light squares around the king while White tries to finish development without conceding a decisive attack. The later moves are a Stockfish illustration for this position.",
+      "notes": [
+        {
+          "ply": 16,
+          "san": "d5",
+          "text": "...d5 sacrifices a central pawn while White’s queenside pieces are still undeveloped. In preparation, compare Anti-Marshall move orders separately because the same pawn sacrifice may not arise."
+        },
+        {
+          "ply": 26,
+          "san": "Qh4",
+          "text": "The queen heads to h4 with real threats rather than merely recovering the pawn. White must calculate the weakening effect of g3 and Black’s follow-up ...Qh3."
+        },
+        {
+          "ply": 31,
+          "san": "Qd3",
+          "text": "Qd3 connects the queen to the kingside defense and supports e3. Check Black’s attacking moves before evaluating White’s extra pawn."
+        },
+        {
+          "ply": 32,
+          "san": "Rae8",
+          "text": "Rae8 adds Black pressure on e4 and e5. Check what moves or exchanges are now available on those squares."
+        },
+        {
+          "ply": 36,
+          "san": "Qh5",
+          "text": "Qh5 adds Black pressure on d5 and e5. Check what moves or exchanges are now available on those squares."
+        },
+        {
+          "ply": 40,
+          "san": "Qxh2+",
+          "text": "The check forces White to respond immediately. This continuation uses Nxh2."
+        },
+        {
+          "ply": 44,
+          "san": "axb5",
+          "text": "The pawn takes a pawn on b5. The next move, Bd2, changes the position before any exchange on that square."
+        },
+        {
+          "ply": 48,
+          "san": "b4",
+          "text": "The pawn on b4 has 1 opposing attacker and 2 friendly defenders. Count checks and pins before assuming an exchange is safe."
+        },
+        {
+          "ply": 52,
+          "san": "Ra8",
+          "text": "The rook relocates from f8 to a8. The example continues with Ra3; check what that response changes before advancing."
+        },
+        {
+          "ply": 56,
+          "san": "Bb5",
+          "text": "The bishop on b5 has 1 opposing attacker and 1 friendly defender. Count checks and pins before assuming an exchange is safe."
+        },
+        {
+          "ply": 60,
+          "san": "cxd5",
+          "text": "The pawn takes a bishop on d5."
+        }
+      ]
+    }
+  },
+  {
+    "id": "prep-catalan-open",
+    "eco": "E04",
+    "name": "Catalan Opening: Open Catalan, 7.Qc2",
+    "moves": [
+      "d2d4",
+      "g8f6",
+      "c2c4",
+      "e7e6",
+      "g2g3",
+      "d7d5",
+      "f1g2",
+      "f8e7",
+      "g1f3",
+      "e8g8",
+      "e1g1",
+      "d5c4",
+      "d1c2",
+      "a7a6",
+      "a2a4",
+      "c8d7",
+      "c2c4",
+      "d7c6",
+      "c1g5",
+      "a6a5",
+      "b1c3",
+      "b8a6",
+      "f1d1",
+      "a6b4",
+      "g5f6",
+      "e7f6",
+      "e2e4",
+      "g7g6",
+      "d1d2",
+      "f6g7",
+      "a1d1",
+      "g7h6",
+      "d2e2",
+      "h6g7",
+      "h2h4",
+      "d8d7",
+      "e2d2",
+      "c6a4",
+      "c3a4",
+      "d7a4",
+      "c4c7",
+      "g7h6",
+      "f3g5",
+      "a4c6",
+      "c7e7",
+      "a8e8",
+      "e7f6",
+      "h6g7",
+      "f6f4",
+      "h7h6",
+      "g5f3",
+      "e8d8",
+      "h4h5",
+      "g6g5",
+      "f4e3",
+      "c6b6",
+      "e4e5",
+      "b4c6",
+      "f3h2",
+      "d8d7"
+    ],
+    "continuation": {
+      "summary": "Use the open Catalan to study how the long diagonal competes with Black’s queenside blockade and active development. The later moves are a Stockfish illustration for this position.",
+      "notes": [
+        {
+          "ply": 15,
+          "san": "a4",
+          "text": "a4 discourages ...b5, but it also leaves b4 available as a potential knight square. Count both effects before treating a4 as a free gain."
+        },
+        {
+          "ply": 18,
+          "san": "Bc6",
+          "text": "The bishop moves to c6 after White recovers the pawn. It can contest the long diagonal before White’s e- and d-pawns become mobile."
+        },
+        {
+          "ply": 24,
+          "san": "Nb4",
+          "text": "The knight reaches b4, where it attacks d5 from the flank. White should compare central expansion with exchanges that remove the blockader."
+        },
+        {
+          "ply": 25,
+          "san": "Bxf6",
+          "text": "The bishop takes a knight on f6. The reply Bxf6 recaptures on f6."
+        },
+        {
+          "ply": 28,
+          "san": "g6",
+          "text": "g6 fixes a pawn on g6. It cannot be captured immediately. Compare the resulting pawn structure with the alternate line."
+        },
+        {
+          "ply": 32,
+          "san": "Bh6",
+          "text": "The bishop relocates from g7 to h6. The example continues with Re2; check what that response changes before advancing."
+        },
+        {
+          "ply": 36,
+          "san": "Qd7",
+          "text": "The queen relocates from d8 to d7. The example continues with Red2; check what that response changes before advancing."
+        },
+        {
+          "ply": 40,
+          "san": "Qxa4",
+          "text": "The queen takes a knight on a4. The next move, Qxc7, changes the position before any exchange on that square."
+        },
+        {
+          "ply": 44,
+          "san": "Qc6",
+          "text": "Qc6 adds Black pressure on e4 and d5. Check what moves or exchanges are now available on those squares."
+        },
+        {
+          "ply": 48,
+          "san": "Bg7",
+          "text": "The bishop on g7 has 1 opposing attacker and 1 friendly defender. Count checks and pins before assuming an exchange is safe."
+        },
+        {
+          "ply": 52,
+          "san": "Rd8",
+          "text": "Rd8 adds Black pressure on d4 and d5. Check what moves or exchanges are now available on those squares."
+        },
+        {
+          "ply": 56,
+          "san": "Qb6",
+          "text": "Qb6 adds Black pressure on d4. Check what moves or exchanges are now available on those squares."
+        },
+        {
+          "ply": 60,
+          "san": "Rd7",
+          "text": "The rook relocates from d8 to d7."
+        }
+      ]
+    }
+  },
+  {
+    "id": "prep-grunfeld-exchange",
+    "eco": "D85",
+    "name": "Grünfeld Defense: Exchange Grünfeld, 8.Rb1",
+    "moves": [
+      "d2d4",
+      "g8f6",
+      "c2c4",
+      "g7g6",
+      "b1c3",
+      "d7d5",
+      "c4d5",
+      "f6d5",
+      "e2e4",
+      "d5c3",
+      "b2c3",
+      "f8g7",
+      "g1f3",
+      "c7c5",
+      "a1b1",
+      "e8g8",
+      "f1e2",
+      "b8c6",
+      "e1g1",
+      "b7b6",
+      "c1e3",
+      "c5d4",
+      "c3d4",
+      "c8b7",
+      "d4d5",
+      "c6a5",
+      "h2h4",
+      "a8c8",
+      "d1a4",
+      "e7e6",
+      "d5e6",
+      "f7e6",
+      "f1d1",
+      "d8e8",
+      "d1d7",
+      "f8f7",
+      "e2b5",
+      "b7c6",
+      "d7f7",
+      "e8f7",
+      "b1c1",
+      "f7b7",
+      "b5c6",
+      "a5c6",
+      "f3g5",
+      "b7d7",
+      "c1d1",
+      "d7e7",
+      "d1c1",
+      "e7d7",
+      "a4c4",
+      "g7b2",
+      "c1c2",
+      "c6e7",
+      "c2d2",
+      "c8c4",
+      "d2d7",
+      "h7h6",
+      "g5e6",
+      "g8f7"
+    ],
+    "continuation": {
+      "summary": "White’s mobile center gives space, but it also gives Black concrete targets. Rb1 adds pressure on the b-file and keeps Black’s queenside development honest. The later moves are a Stockfish illustration for this position.",
+      "notes": [
+        {
+          "ply": 15,
+          "san": "Rb1",
+          "text": "Rb1 puts a rook opposite b7 before the black bishop develops. The point is move-order pressure, not a direct threat to win the pawn on every reply."
+        },
+        {
+          "ply": 22,
+          "san": "cxd4",
+          "text": "...cxd4 changes White’s potential pawn center from d4/c3/e4 to d4/e4. Before pushing either central pawn, calculate the g7 bishop’s line and pressure from ...Bb7."
+        },
+        {
+          "ply": 24,
+          "san": "Bb7",
+          "text": "Both bishops point toward White’s central pawns. Compare protecting the center with advancing a pawn under favorable tactical conditions."
+        },
+        {
+          "ply": 25,
+          "san": "d5",
+          "text": "d5 adds White pressure on d5. Check what moves or exchanges are now available on those squares."
+        },
+        {
+          "ply": 28,
+          "san": "Rc8",
+          "text": "The rook relocates from a8 to c8. The example continues with Qa4; check what that response changes before advancing."
+        },
+        {
+          "ply": 32,
+          "san": "fxe6",
+          "text": "The pawn takes a pawn on e6. The next move, Rfd1, changes the position before any exchange on that square."
+        },
+        {
+          "ply": 36,
+          "san": "Rf7",
+          "text": "The rook on f7 has 1 opposing attacker and 2 friendly defenders. Count checks and pins before assuming an exchange is safe."
+        },
+        {
+          "ply": 40,
+          "san": "Qxf7",
+          "text": "The queen takes a rook on f7. The next move, Rc1, changes the position before any exchange on that square."
+        },
+        {
+          "ply": 44,
+          "san": "Nxc6",
+          "text": "The knight takes a bishop on c6. The next move, Ng5, changes the position before any exchange on that square."
+        },
+        {
+          "ply": 48,
+          "san": "Qe7",
+          "text": "The queen relocates from d7 to e7. The example continues with Rc1; check what that response changes before advancing."
+        },
+        {
+          "ply": 52,
+          "san": "Bb2",
+          "text": "The bishop relocates from g7 to b2. The example continues with Rc2; check what that response changes before advancing."
+        },
+        {
+          "ply": 56,
+          "san": "Rxc4",
+          "text": "The rook takes a queen on c4. The next move, Rxd7, changes the position before any exchange on that square."
+        },
+        {
+          "ply": 60,
+          "san": "Kf7",
+          "text": "The king relocates from g8 to f7."
+        }
+      ]
+    }
+  },
+  {
+    "id": "prep-nimzo-rubinstein",
+    "eco": "E54",
+    "name": "Nimzo-Indian Defense: Rubinstein, 4.e3 with Bd3",
+    "moves": [
+      "d2d4",
+      "g8f6",
+      "c2c4",
+      "e7e6",
+      "b1c3",
+      "f8b4",
+      "e2e3",
+      "e8g8",
+      "f1d3",
+      "d7d5",
+      "g1f3",
+      "c7c5",
+      "e1g1",
+      "d5c4",
+      "d3c4",
+      "b8c6",
+      "a2a3",
+      "b4c3",
+      "b2c3",
+      "d8c7",
+      "c4d3",
+      "e6e5",
+      "d1c2",
+      "f8e8",
+      "e3e4",
+      "e5d4",
+      "c3d4",
+      "c8g4",
+      "c2c5",
+      "f6e4",
+      "d3e4",
+      "e8e4",
+      "f3e5",
+      "g4e6",
+      "c1e3",
+      "c7e7",
+      "e5c6",
+      "e7c5",
+      "d4c5",
+      "b7c6",
+      "f1d1",
+      "e4a4",
+      "d1d4",
+      "a4d4",
+      "e3d4",
+      "a8b8",
+      "d4e5",
+      "b8b3",
+      "h2h4",
+      "h7h5",
+      "f2f3",
+      "a7a6",
+      "e5g3",
+      "e6d5",
+      "a3a4",
+      "b3b2",
+      "a4a5",
+      "f7f6",
+      "a1a4",
+      "g8f7"
+    ],
+    "continuation": {
+      "summary": "Compare the bishop pair and potential central expansion with Black’s immediate pressure against c3, d4 and e3. The later moves are a Stockfish illustration for this position.",
+      "notes": [
+        {
+          "ply": 19,
+          "san": "bxc3",
+          "text": "The b-pawn recaptures on c3 and supports d4. With the original c-pawn gone, White has no doubled c-pawns in this particular branch."
+        },
+        {
+          "ply": 22,
+          "san": "e5",
+          "text": "...e5 challenges d4 before White consolidates. The sequence of captures can matter more than the long-term bishop pair."
+        },
+        {
+          "ply": 24,
+          "san": "Re8",
+          "text": "The rook supports e5 and prepares play on the e-file. White should calculate what happens after either pawn capture before choosing a quiet developing move."
+        },
+        {
+          "ply": 25,
+          "san": "e4",
+          "text": "e4 adds White pressure on d5. Check what moves or exchanges are now available on those squares."
+        },
+        {
+          "ply": 28,
+          "san": "Bg4",
+          "text": "The bishop relocates from c8 to g4. The example continues with Qxc5; check what that response changes before advancing."
+        },
+        {
+          "ply": 32,
+          "san": "Rxe4",
+          "text": "The rook takes a bishop on e4. The next move, Ne5, changes the position before any exchange on that square."
+        },
+        {
+          "ply": 36,
+          "san": "Qe7",
+          "text": "The queen on e7 has 1 opposing attacker and 1 friendly defender. Count checks and pins before assuming an exchange is safe."
+        },
+        {
+          "ply": 40,
+          "san": "bxc6",
+          "text": "The pawn takes a knight on c6. The next move, Rfd1, changes the position before any exchange on that square."
+        },
+        {
+          "ply": 44,
+          "san": "Rxd4",
+          "text": "The rook takes a rook on d4. The reply Bxd4 recaptures on d4."
+        },
+        {
+          "ply": 48,
+          "san": "Rb3",
+          "text": "The rook relocates from b8 to b3. The example continues with h4; check what that response changes before advancing."
+        },
+        {
+          "ply": 52,
+          "san": "a6",
+          "text": "a6 fixes a pawn on a6. It cannot be captured immediately. Compare the resulting pawn structure with the alternate line."
+        },
+        {
+          "ply": 56,
+          "san": "Rb2",
+          "text": "The rook relocates from b3 to b2. The example continues with a5; check what that response changes before advancing."
+        },
+        {
+          "ply": 60,
+          "san": "Kf7",
+          "text": "The king relocates from g8 to f7."
+        }
+      ]
+    }
+  },
+  {
+    "id": "prep-kings-indian-bayonet",
+    "eco": "E97",
+    "name": "King's Indian Defense: Mar del Plata, Bayonet Attack",
+    "moves": [
+      "d2d4",
+      "g8f6",
+      "c2c4",
+      "g7g6",
+      "b1c3",
+      "f8g7",
+      "e2e4",
+      "d7d6",
+      "g1f3",
+      "e8g8",
+      "f1e2",
+      "e7e5",
+      "e1g1",
+      "b8c6",
+      "d4d5",
+      "c6e7",
+      "b2b4",
+      "f6h5",
+      "f1e1",
+      "f7f5",
+      "f3g5",
+      "h5f6",
+      "f2f3",
+      "c7c6",
+      "c1e3",
+      "g7h6",
+      "h2h4",
+      "c6d5",
+      "c4d5",
+      "f5f4",
+      "e3f2",
+      "h6g5",
+      "h4g5",
+      "f6h5",
+      "a1c1",
+      "c8d7",
+      "e2b5",
+      "d7c8",
+      "c3a4",
+      "h7h6",
+      "d1c2",
+      "h6g5",
+      "c2c7",
+      "g8g7",
+      "c7d8",
+      "f8d8",
+      "c1c7",
+      "g7f6",
+      "e1c1",
+      "g5g4",
+      "c7e7",
+      "f6e7",
+      "f2h4",
+      "h5f6",
+      "c1c7",
+      "c8d7",
+      "h4f6",
+      "e7f6",
+      "b5d7",
+      "g4g3"
+    ],
+    "continuation": {
+      "summary": "The Bayonet Attack is a test of timing in a closed center. White expands on the queenside while Black can attack the king or change the center with ...c6. The later moves are a Stockfish illustration for this position.",
+      "notes": [
+        {
+          "ply": 17,
+          "san": "b4",
+          "text": "b4 gains queenside space before Black’s knight and f-pawn build kingside pressure. Compare the moment to play c5 with the time required for ...f4."
+        },
+        {
+          "ply": 21,
+          "san": "Ng5",
+          "text": "Ng5 places the knight near e6 and h7. Blocking the center does not remove the need to calculate forcing piece moves."
+        },
+        {
+          "ply": 24,
+          "san": "c6",
+          "text": "...c6 challenges d5 and offers a different race from an immediate kingside pawn advance. Recalculate which files can open near each king."
+        },
+        {
+          "ply": 27,
+          "san": "h4",
+          "text": "h4 fixes a pawn on h4. It cannot be captured immediately. Compare the resulting pawn structure with the alternate line."
+        },
+        {
+          "ply": 28,
+          "san": "cxd5",
+          "text": "The pawn takes a pawn on d5. The reply cxd5 recaptures on d5."
+        },
+        {
+          "ply": 32,
+          "san": "Bxg5",
+          "text": "The bishop takes a knight on g5. The reply hxg5 recaptures on g5."
+        },
+        {
+          "ply": 36,
+          "san": "Bd7",
+          "text": "The bishop relocates from c8 to d7. The example continues with Bb5; check what that response changes before advancing."
+        },
+        {
+          "ply": 40,
+          "san": "h6",
+          "text": "The pawn on h6 has 1 opposing attacker and 0 friendly defenders. Count checks and pins before assuming an exchange is safe."
+        },
+        {
+          "ply": 44,
+          "san": "Kg7",
+          "text": "The king relocates from g8 to g7. The example continues with Qxd8; check what that response changes before advancing."
+        },
+        {
+          "ply": 48,
+          "san": "Kf6",
+          "text": "Kf6 adds Black pressure on e5. Check what moves or exchanges are now available on those squares."
+        },
+        {
+          "ply": 52,
+          "san": "Kxe7",
+          "text": "The king takes a rook on e7. The next move, Bh4+, changes the position before any exchange on that square."
+        },
+        {
+          "ply": 56,
+          "san": "Bd7",
+          "text": "The bishop on d7 has 2 opposing attackers and 3 friendly defenders. Count checks and pins before assuming an exchange is safe."
+        },
+        {
+          "ply": 60,
+          "san": "g3",
+          "text": "g3 fixes a pawn on g3. It cannot be captured immediately. Compare the resulting pawn structure with the alternate line."
+        }
+      ]
+    }
+  },
+  {
+    "id": "prep-semi-slav-meran",
+    "eco": "D47",
+    "name": "Semi-Slav Defense: Meran, 8...a6",
+    "moves": [
+      "d2d4",
+      "d7d5",
+      "c2c4",
+      "c7c6",
+      "g1f3",
+      "g8f6",
+      "b1c3",
+      "e7e6",
+      "e2e3",
+      "b8d7",
+      "f1d3",
+      "d5c4",
+      "d3c4",
+      "b7b5",
+      "c4d3",
+      "a7a6",
+      "e3e4",
+      "c6c5",
+      "e4e5",
+      "c5d4",
+      "c3b5",
+      "d7e5",
+      "f3e5",
+      "a6b5",
+      "d3b5",
+      "c8d7",
+      "e5d7",
+      "d8a5",
+      "c1d2",
+      "a5b5",
+      "d7f8",
+      "e8f8",
+      "a2a4",
+      "b5b2",
+      "e1g1",
+      "f6e4",
+      "d1f3",
+      "b2d2",
+      "f3e4",
+      "d2a5",
+      "e4d4",
+      "h7h5",
+      "f1b1",
+      "a8d8",
+      "d4f4",
+      "e6e5",
+      "f4c4",
+      "h8h6",
+      "b1b5",
+      "a5d2",
+      "a4a5",
+      "h6c6",
+      "c4f1",
+      "e5e4",
+      "a5a6",
+      "e4e3",
+      "f2e3",
+      "d8c8",
+      "a6a7",
+      "d2e3"
+    ],
+    "continuation": {
+      "summary": "The Meran can turn into concrete calculation rather than slow development. Track the e-pawn, the queenside captures, and the exposed central files after each exchange. The later moves are a Stockfish illustration for this position.",
+      "notes": [
+        {
+          "ply": 16,
+          "san": "a6",
+          "text": "...a6 backs up b5 and supports queenside expansion. White’s e4 gains space but also invites Black to strike at the center with ...c5."
+        },
+        {
+          "ply": 20,
+          "san": "cxd4",
+          "text": "...cxd4 removes White’s d-pawn instead of retreating the attacked knight immediately. Both sides need to calculate intermediate captures."
+        },
+        {
+          "ply": 24,
+          "san": "axb5",
+          "text": "After the exchanges White’s knight remains on e5, and Black has an uncastled king. Material and threats must be counted anew rather than inferred from the opening name."
+        },
+        {
+          "ply": 25,
+          "san": "Bxb5+",
+          "text": "The check forces Black to respond immediately. This continuation uses Bd7."
+        },
+        {
+          "ply": 28,
+          "san": "Qa5+",
+          "text": "The check forces White to respond immediately. This continuation uses Bd2."
+        },
+        {
+          "ply": 32,
+          "san": "Kxf8",
+          "text": "The king takes a knight on f8. The next move, a4, changes the position before any exchange on that square."
+        },
+        {
+          "ply": 36,
+          "san": "Ne4",
+          "text": "The knight relocates from f6 to e4. The example continues with Qf3; check what that response changes before advancing."
+        },
+        {
+          "ply": 40,
+          "san": "Qa5",
+          "text": "Qa5 adds Black pressure on d5 and e5. Check what moves or exchanges are now available on those squares."
+        },
+        {
+          "ply": 44,
+          "san": "Rd8",
+          "text": "Rd8 adds Black pressure on d4 and d5. Check what moves or exchanges are now available on those squares."
+        },
+        {
+          "ply": 48,
+          "san": "Rh6",
+          "text": "The rook relocates from h8 to h6. The example continues with Rb5; check what that response changes before advancing."
+        },
+        {
+          "ply": 52,
+          "san": "Rc6",
+          "text": "The rook on c6 has 1 opposing attacker and 0 friendly defenders. Count checks and pins before assuming an exchange is safe."
+        },
+        {
+          "ply": 56,
+          "san": "e3",
+          "text": "The pawn on e3 has 1 opposing attacker and 1 friendly defender. Count checks and pins before assuming an exchange is safe."
+        },
+        {
+          "ply": 60,
+          "san": "Qxe3+",
+          "text": "The check forces White to respond immediately. This continuation uses a legal king defense."
+        }
+      ]
+    }
+  },
+  {
+    "id": "prep-caro-advance",
+    "eco": "B12",
+    "name": "Caro-Kann Defense: Advance, Short Variation",
+    "moves": [
+      "e2e4",
+      "c7c6",
+      "d2d4",
+      "d7d5",
+      "e4e5",
+      "c8f5",
+      "g1f3",
+      "e7e6",
+      "f1e2",
+      "c6c5",
+      "c1e3",
+      "c5d4",
+      "f3d4",
+      "g8e7",
+      "e1g1",
+      "b8c6",
+      "c2c4",
+      "d5c4",
+      "d1a4",
+      "d8c8",
+      "b1c3",
+      "a7a6",
+      "f1d1",
+      "b7b5",
+      "c3b5",
+      "a6b5",
+      "a4b5",
+      "f5e4",
+      "a1c1",
+      "e4d5",
+      "e2c4",
+      "a8b8",
+      "c4d5",
+      "b8b5",
+      "d5c6",
+      "e7c6",
+      "d4b5",
+      "c8b7",
+      "a2a4",
+      "h7h5",
+      "h2h3",
+      "h5h4",
+      "d1d6",
+      "c6e5",
+      "d6b6",
+      "b7e4",
+      "a4a5",
+      "e5d7",
+      "b6c6",
+      "h8h5",
+      "c6c4",
+      "e4d3",
+      "b5c7",
+      "e8e7",
+      "a5a6",
+      "h5a5",
+      "a6a7",
+      "d3b3",
+      "a7a8r",
+      "a5a8"
+    ],
+    "continuation": {
+      "summary": "Compare the Short Variation’s quick development with the concrete ...c5 break. The e5 pawn grants space only while it remains tactically secure. The later moves are a Stockfish illustration for this position.",
+      "notes": [
+        {
+          "ply": 10,
+          "san": "c5",
+          "text": "...c5 undermines d4 while the light-squared bishop is already outside the pawn chain. White can respond with development instead of automatically defending d4 with c3."
+        },
+        {
+          "ply": 17,
+          "san": "c4",
+          "text": "c4 attacks the d5 base directly. Before resolving tension, calculate the exposed diagonal to a4 and the possibility of pressure down the d-file."
+        },
+        {
+          "ply": 23,
+          "san": "Rfd1",
+          "text": "The rook uses the open d-file while the black king is still in the center. Both sides should count development tempi and possible queen exchanges."
+        },
+        {
+          "ply": 24,
+          "san": "b5",
+          "text": "The pawn on b5 has 3 opposing attackers and 1 friendly defender. Count checks and pins before assuming an exchange is safe."
+        },
+        {
+          "ply": 28,
+          "san": "Be4",
+          "text": "Be4 adds Black pressure on d5. Check what moves or exchanges are now available on those squares."
+        },
+        {
+          "ply": 32,
+          "san": "Rb8",
+          "text": "The rook on b8 has 1 opposing attacker and 2 friendly defenders. Count checks and pins before assuming an exchange is safe."
+        },
+        {
+          "ply": 36,
+          "san": "Nxc6",
+          "text": "The knight takes a bishop on c6. The next move, Nxb5, changes the position before any exchange on that square."
+        },
+        {
+          "ply": 40,
+          "san": "h5",
+          "text": "h5 fixes a pawn on h5. It cannot be captured immediately. Compare the resulting pawn structure with the alternate line."
+        },
+        {
+          "ply": 44,
+          "san": "Nxe5",
+          "text": "The knight takes a pawn on e5. The next move, Rb6, changes the position before any exchange on that square."
+        },
+        {
+          "ply": 48,
+          "san": "Nd7",
+          "text": "Nd7 adds Black pressure on e5. Check what moves or exchanges are now available on those squares."
+        },
+        {
+          "ply": 52,
+          "san": "Qd3",
+          "text": "Qd3 adds Black pressure on e4. Check what moves or exchanges are now available on those squares."
+        },
+        {
+          "ply": 56,
+          "san": "Ra5",
+          "text": "The rook relocates from h5 to a5. The example continues with a7; check what that response changes before advancing."
+        },
+        {
+          "ply": 60,
+          "san": "Rxa8",
+          "text": "The rook takes a rook on a8."
+        }
+      ]
+    }
   }
 ]

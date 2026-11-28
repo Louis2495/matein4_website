@@ -6598,6 +6598,7 @@ html { scrollbar-gutter:stable; }
 .viewport-lesson .lesson-sidebar .lesson-compact-controls { display:block; }
 .viewport-lesson .lesson-compact-controls > p { margin:5px 0 0; }
 .endgame-lesson-panels { display:flex; flex-direction:column; gap:12px; overflow:auto; }
+.endgame-lesson .lesson-board-slot { align-items:flex-start; }
 .endgame-lesson-panels > .opening-list { position:static; min-height:0; overflow:auto; }
 .endgame-lesson-panels > .opening-list .scroll-list { max-height:none; }
 .endgame-lesson-panels > .lesson-controls { flex:none; margin-top:0; }
@@ -6709,10 +6710,36 @@ html { scrollbar-gutter:stable; }
 }
 .modal .opening-list { position:static; }
 .modal .opening-list .scroll-list { max-height:min(46dvh, 460px); }
+.opening-position-search {
+  margin-block: 12px;
+  padding-block: 10px;
+  border-block: 1px solid var(--border);
+}
+.opening-position-search .field { margin-top: 0; }
+.opening-position-search .button-row { flex-wrap: wrap; }
+.endgame-demo-timeline {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-block: 12px;
+}
+.endgame-demo-timeline label {
+  display: grid;
+  flex: 1 1 140px;
+  gap: 6px;
+  min-width: 0;
+  font-size: .8rem;
+}
+.endgame-demo-timeline input { width: 100%; }
+.endgame-demo-note {
+  border-inline-start: 2px solid var(--accent);
+  padding-inline-start: 10px;
+}
 @media(max-width:1000px) {
   .workspace:has(.viewport-lesson.lesson-workspace) { padding-bottom:max(18px,env(safe-area-inset-bottom)); }
   .workspace .viewport-lesson.lesson-workspace {
-    grid-template-rows:minmax(0,1fr) clamp(110px, 18dvh, 200px);
+    grid-template-rows:minmax(0,min(calc(100vw + 75px), calc(100% - 110px))) minmax(110px, 1fr);
   }
   .lesson-workspace .lesson-board-slot { height:calc(100cqw + 24px); }
   .lesson-workspace .lesson-board-area > .card-heading .btn { font-size:.72rem; min-height:32px; }

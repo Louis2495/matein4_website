@@ -17,3 +17,41 @@ test("the Sicilian family offers advanced continuations and plays through the fu
   await expect(page.locator(".lesson-next")).toContainText("Line complete");
   await expect(next).toBeDisabled();
 });
+
+test("position search opens a preparation line at the matching position", async ({ page }) => {
+  await page.goto("/#learn/lessons");
+  await page.getByRole("button", { name: "Browse openings", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Browse openings" });
+  const field = dialog.getByRole("textbox", { name: "Find by position" });
+  await field.fill("not a position");
+  await dialog.getByRole("button", { name: "Find lines", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toHaveText("Enter a valid FEN position.");
+
+  // After 1.e4 c5. The counters differ from those in the stored opening.
+  await field.fill("rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 11 20");
+  await dialog.getByRole("textbox", { name: "Search openings" }).fill("Najdorf, English Attack");
+  await dialog.getByRole("button", { name: "Find lines", exact: true }).click();
+  const result = dialog.getByRole("button", { name: /Najdorf, English Attack.*Next: Nf3/ });
+  await expect(result).toBeVisible({ timeout: 15000 });
+  await result.click();
+  await expect(page.locator(".lesson-next")).toContainText("1 / 30");
+  await expect(page.locator(".lesson-next")).toContainText("Next: Nf3");
+
+  await page.getByRole("button", { name: "Analyze position", exact: true }).click();
+  await expect(page).toHaveURL(/#analysis\/fen/);
+  await page.getByRole("button", { name: "Find opening lines for position" }).click();
+  await expect(page.getByRole("dialog", { name: "Browse openings" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Find by position" })).toHaveValue(/^rnbqkbnr\/pp1ppppp/);
+});
+
+test("endgame demonstrations can be paused and inspected at an annotated checkpoint", async ({ page, isMobile }) => {
+  await page.goto("/#learn/endgames");
+  if (isMobile) await page.getByLabel("Position", { exact: true }).selectOption("saavedra-study");
+  else await page.getByRole("button", { name: /Saavedra study/ }).click();
+  await page.getByRole("button", { name: "Demo", exact: true }).click();
+  const position = page.getByRole("slider", { name: /Demo position/ });
+  await position.fill("11");
+  await expect(page.getByRole("button", { name: "Resume", exact: true })).toBeVisible();
+  await expect(page.locator(".endgame-demo-note")).toContainText("c8=R");
+  await expect(position).toHaveValue("11");
+});

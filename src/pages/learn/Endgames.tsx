@@ -25,7 +25,8 @@ function EndgameTrainer({ exercises }: { exercises: Endgame[] }) {
     [busy, setBusy] = useState(false),
     [hint, setHint] = useState(""),
     [tip, setTip] = useState(false),
-    [demoStep, setDemoStep] = useState<number | null>(null);
+    [demoStep, setDemoStep] = useState<number | null>(null),
+    [demoPlaying, setDemoPlaying] = useState(false);
   const generation = useRef(0);
   const hintController = useRef<AbortController | null>(null);
   useEffect(() => () => hintController.current?.abort(), []);
@@ -60,7 +61,8 @@ function EndgameTrainer({ exercises }: { exercises: Endgame[] }) {
     if (
       exercise.goal === "promote" &&
       m.promotion &&
-      m.color === exercise.side
+      m.color === exercise.side &&
+      !b.isDraw()
     ) {
       finish(true, "Promotion achieved.");
       return;
@@ -110,10 +112,10 @@ function EndgameTrainer({ exercises }: { exercises: Endgame[] }) {
     };
   }, [fen, exercise, outcome, demo]);
   useEffect(() => {
-    if (demoStep === null || demoFinished) return;
+    if (demoStep === null || demoFinished || !demoPlaying) return;
     const timer = window.setTimeout(() => setDemoStep(demoStep + 1), 550);
     return () => window.clearTimeout(timer);
-  }, [demoStep, demoFinished, exercise.id]);
+  }, [demoStep, demoFinished, demoPlaying, exercise.id]);
   const claimable =
     c.isThreefoldRepetition() || Number(fen.split(" ")[4]) >= 100;
   function reset(ex = exercise) {
@@ -127,6 +129,7 @@ function EndgameTrainer({ exercises }: { exercises: Endgame[] }) {
     setHint("");
     setTip(false);
     setDemoStep(null);
+    setDemoPlaying(false);
   }
   const premove = usePremoves({
     fen,
@@ -207,6 +210,7 @@ function EndgameTrainer({ exercises }: { exercises: Endgame[] }) {
             {!!exercise.demo?.length && <Button aria-pressed={demo} onClick={() => {
               if (demo) {
                 setDemoStep(null);
+                setDemoPlaying(false);
                 return;
               }
               generation.current++;
@@ -214,6 +218,7 @@ function EndgameTrainer({ exercises }: { exercises: Endgame[] }) {
               premove.clear();
               setBusy(false);
               setDemoStep(0);
+              setDemoPlaying(true);
             }}>
               {demo ? <Square size={16} /> : <Play size={16} />}
               {demo ? demoFinished ? "Return to practice" : "Stop demo" : "Demo"}
@@ -262,9 +267,25 @@ function EndgameTrainer({ exercises }: { exercises: Endgame[] }) {
               Claim draw
             </Button>
           </div>
+          {demoStep !== null && <div className="endgame-demo-timeline">
+            <label>
+              <span>Demo position {demoStep} of {exercise.demo?.length}</span>
+              <input type="range" min={0} max={exercise.demo?.length} value={demoStep}
+                onChange={event => {
+                  setDemoPlaying(false);
+                  setDemoStep(Number(event.target.value));
+                }} />
+            </label>
+            <Button className="secondary" onClick={() => {
+              if (demoFinished) setDemoStep(0);
+              setDemoPlaying(demoFinished || !demoPlaying);
+            }}>{demoFinished ? "Replay" : demoPlaying ? "Pause" : "Resume"}</Button>
+          </div>}
           {demo ? <p className="caption" role="status">
             {demoFinished ? demoResult : lastMove ? `${lastMove.color === "w" ? "White" : "Black"} played ${lastMove.san}.` : "Starting position."}
           </p> : message && <p className="feedback" role="status">{message}</p>}
+          {demoStep !== null && exercise.checkpoints?.[demoStep] &&
+            <p className="endgame-demo-note">{exercise.checkpoints[demoStep]}</p>}
           <button className="options-toggle" onClick={() => setTip(!tip)}>
             Technique tip
             <ChevronDown size={15} />

@@ -2601,5 +2601,173 @@
     "correct": 0,
     "explanation": "Kramnik’s 2006 victory over Topalov reunited the split world championship.",
     "source": "https://en.wikipedia.org/wiki/World_Chess_Championship"
+  },
+  {
+    "id": "fact-preparation-transposition",
+    "prompt": "What is an opening transposition?",
+    "category": "Chess preparation",
+    "answers": [
+      "Different move orders reaching the same position",
+      "Switching the colors of the pieces",
+      "Moving the king and rook together",
+      "Repeating the same check twice"
+    ],
+    "correct": 0,
+    "explanation": "Opening names can differ before the paths converge. Side to move, castling rights and legal en passant captures still matter.",
+    "source": "https://en.wikipedia.org/wiki/Transposition_(chess)"
+  },
+  {
+    "id": "fact-preparation-marshall",
+    "prompt": "Which move starts the classic Marshall Attack after 1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 O-O 8.c3?",
+    "category": "Chess preparation",
+    "answers": [
+      "8...d5",
+      "8...d6",
+      "8...Bb7",
+      "8...Na5"
+    ],
+    "correct": 0,
+    "explanation": "Black plays 8...d5 before White completes development. After the usual exchanges Black seeks an attack in return for a pawn.",
+    "source": "https://en.wikipedia.org/wiki/Ruy_Lopez#Marshall_Attack"
+  },
+  {
+    "id": "fact-preparation-berlin",
+    "prompt": "Who used the Berlin Defense in the 2000 world championship match against Garry Kasparov?",
+    "category": "Chess preparation",
+    "answers": [
+      "Vladimir Kramnik",
+      "Veselin Topalov",
+      "Viswanathan Anand",
+      "Boris Gelfand"
+    ],
+    "correct": 0,
+    "explanation": "Kramnik used 3...Nf6 in several games with Black. He won the match without losing a game.",
+    "source": "https://en.wikipedia.org/wiki/Classical_World_Chess_Championship_2000"
+  },
+  {
+    "id": "fact-preparation-catalan",
+    "prompt": "Which bishop is commonly fianchettoed in the Catalan Opening?",
+    "category": "Chess preparation",
+    "answers": [
+      "White’s king bishop",
+      "White’s queen bishop",
+      "Black’s king bishop only",
+      "Black’s queen bishop only"
+    ],
+    "correct": 0,
+    "explanation": "White’s f1 bishop goes to g2. Its long diagonal is especially important when Black captures the c4 pawn.",
+    "source": "https://en.wikipedia.org/wiki/Catalan_Opening"
+  },
+  {
+    "id": "fact-preparation-bayonet",
+    "prompt": "Which White pawn move identifies the Bayonet Attack in the King’s Indian Defense?",
+    "category": "Chess preparation",
+    "answers": [
+      "b4",
+      "h4",
+      "g4",
+      "f4"
+    ],
+    "correct": 0,
+    "explanation": "White plays 9.b4 in the Classical King’s Indian after 7...Nc6 8.d5 Ne7, starting queenside expansion.",
+    "source": "https://en.wikipedia.org/wiki/King%27s_Indian_Defence"
+  },
+  {
+    "id": "fact-preparation-saavedra",
+    "prompt": "In the classic Saavedra study, what does White promote to in order to win?",
+    "category": "Chess preparation",
+    "answers": [
+      "A rook",
+      "A queen",
+      "A knight",
+      "A bishop"
+    ],
+    "correct": 0,
+    "explanation": "c8=R avoids the stalemate defense available after c8=Q Rc4+ Qxc4. The strength of a promotion depends on the resulting position.",
+    "source": "https://en.wikipedia.org/wiki/Saavedra_position"
+  },
+  {
+    "id": "fact-preparation-repetition-rights",
+    "prompt": "Which can make two otherwise identical diagrams different for a repetition claim?",
+    "category": "Chess preparation",
+    "answers": [
+      "Loss of castling rights",
+      "A new fullmove number",
+      "A change in board orientation",
+      "A different remaining clock time"
+    ],
+    "correct": 0,
+    "explanation": "Possible moves must be the same for the position to count again. A king that returns to its original square may already have lost castling rights.",
+    "source": "https://handbook.fide.com/chapter/E012023"
+  },
+  {
+    "id": "fact-preparation-automatic-repetition",
+    "prompt": "How many occurrences of the same position make a draw automatic under FIDE rules?",
+    "category": "Chess preparation",
+    "answers": [
+      "Five",
+      "Three",
+      "Four",
+      "Six"
+    ],
+    "correct": 0,
+    "explanation": "Threefold repetition can be claimed. Five occurrences make the draw automatic, even if neither player claims it.",
+    "source": "https://handbook.fide.com/chapter/E012023"
+  },
+  {
+    "id": "fact-preparation-multipv",
+    "prompt": "What does the Stockfish MultiPV setting control?",
+    "category": "Chess preparation",
+    "answers": [
+      "How many candidate lines it reports",
+      "How many CPU threads it uses",
+      "How long the chess clock runs",
+      "How many moves a PGN file stores"
+    ],
+    "correct": 0,
+    "explanation": "MultiPV lets you compare several candidate lines at the same position. A single-PV search focuses on finding one best line.",
+    "source": "https://official-stockfish.github.io/docs/stockfish-wiki/UCI-%26-Commands.html"
+  },
+  {
+    "id": "fact-preparation-lucena",
+    "prompt": "What does building a bridge mean in the Lucena rook ending?",
+    "category": "Chess preparation",
+    "answers": [
+      "Using the rook to shelter the king from checks",
+      "Keeping the king on the back rank",
+      "Trading the rook for a pawn immediately",
+      "Using the pawn to attack the opposing rook"
+    ],
+    "correct": 0,
+    "explanation": "The attacking rook can interpose after the king steps away from the promotion square, shielding it from the defender’s checks.",
+    "source": "https://en.wikipedia.org/wiki/Lucena_position"
+  },
+  {
+    "id": "fact-preparation-wrong-bishop",
+    "prompt": "Which promotion square can foil a bishop and rook pawn against a lone king?",
+    "category": "Chess preparation",
+    "answers": [
+      "One of the opposite color to the bishop",
+      "One of the same color as the bishop",
+      "Any square on the b-file",
+      "Any square on a central file"
+    ],
+    "correct": 0,
+    "explanation": "If the defender reaches the corner and the bishop cannot control that color, the attacker may have no way to dislodge the king without stalemate.",
+    "source": "https://en.wikipedia.org/wiki/Wrong_bishop"
+  },
+  {
+    "id": "fact-preparation-reserve-tempo",
+    "prompt": "Why might a pawn move one square instead of two in a king-and-pawn ending?",
+    "category": "Chess preparation",
+    "answers": [
+      "To retain another waiting move",
+      "To gain the right to castle",
+      "To prevent all pawn captures",
+      "To reset the move number twice"
+    ],
+    "correct": 0,
+    "explanation": "The single step may leave a second advance as a reserve tempo. Count which side has to give up the opposition after the reserve moves are used.",
+    "source": "https://en.wikipedia.org/wiki/Opposition_(chess)"
   }
 ]

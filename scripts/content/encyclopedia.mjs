@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import {Chess} from "chess.js";
 import {expandedEntries} from "./encyclopedia-expanded.mjs";
 import {foundationEntries} from "./encyclopedia-foundations.mjs";
+import { preparationEntries } from "./encyclopedia-preparation.mjs";
 const groups = {
   Tactics: [
     [
@@ -543,6 +544,15 @@ for(const article of [...expandedEntries,...foundationEntries]){
  const existing=entries.find(e=>key(e.title)===key(article.title));
  if(existing)Object.assign(existing,{body:article.body,sections:article.sections});
  else entries.push(article);
+}
+for (const article of preparationEntries) {
+  const existing = entries.find(entry => key(entry.title) === key(article.title));
+  if (existing) {
+    const { id, aliases, ...content } = article;
+    Object.assign(existing, content, { aliases: [...new Set([...existing.aliases, ...aliases])] });
+  } else {
+    entries.push(article);
+  }
 }
 writeFileSync(
   "public/data/encyclopedia.json",

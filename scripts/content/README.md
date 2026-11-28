@@ -9,3 +9,5 @@ Run `node scripts/content/encyclopedia.mjs` from the repository root to rebuild 
 `tests/unit/expanded-content.test.mjs` checks quiz structure, unique questions, reachable outcomes, topic coverage, article integrity, and exact legal replay of every rendered named opening.
 
 Run `node scripts/content/opening-continuations.mjs` from the repository root to regenerate the advanced lessons. The script extends the curated workbooks with the bundled single-threaded Stockfish and compares multiple alternatives at each workbook’s decision position. Move commentary on these continuations describes verifiable board changes and replies. Checkpoints shared with the workbooks retain their authored notes.
+
+Run `node scripts/content/opening-continuations.mjs --preparation-only` to refresh the ten preparation lines without regenerating the other advanced lessons. The SAN seeds and human-written position checkpoints live in `preparation-lines.mjs`. Stockfish extends each seed to move 30 when the position permits.

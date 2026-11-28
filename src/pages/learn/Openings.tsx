@@ -20,6 +20,7 @@ import { useApp } from "../../lib/context";
 import { useData, initialFen, uid } from "../../lib/store";
 import { useEngine, useSettledEvaluation, scoreLabel, sanLine } from "../../lib/engine";
 import { useControl } from "../../lib/controls";
+import type { OpeningPositionMatch } from "../../lib/openingPositionSearch";
 import type { Opening } from "../../lib/types";
 import { Board } from "../../components/Board";
 import {
@@ -62,11 +63,13 @@ type Workbook = {
 export default function Openings({
   mode,
   query = "",
+  position = "",
   selectedId,
   sectionTabs,
 }: {
   mode: "train" | "lesson";
   query?: string;
+  position?: string;
   selectedId?: string;
   sectionTabs?: ReactNode;
 }) {
@@ -90,6 +93,7 @@ export default function Openings({
       workbooks={workbooks}
       mode={mode}
       query={query}
+      position={position}
       selectedId={selectedId}
       sectionTabs={sectionTabs}
     />
@@ -102,6 +106,7 @@ function LessonWorkspace({
   workbooks,
   mode,
   query,
+  position,
   selectedId,
   sectionTabs,
 }: {
@@ -111,10 +116,11 @@ function LessonWorkspace({
   workbooks: Workbook[];
   mode: "train" | "lesson";
   query: string;
+  position: string;
   selectedId?: string;
   sectionTabs?: ReactNode;
 }) {
-  const { library, setLibrary, notify, appearance } = useApp();
+  const { library, setLibrary, notify, appearance, navigate } = useApp();
   const layout = useLessonViewport();
   const [search, setSearch] = useState(query),
     [familyFilter, setFamilyFilter] = useState(""),
@@ -123,7 +129,7 @@ function LessonWorkspace({
         all.find((l) => l.id === selectedId) ||
         lessons[0],
     ),
-    [catalog, setCatalog] = useState(!!query),
+    [catalog, setCatalog] = useState(!!(query || position)),
     [branch, setBranch] = useState(0),
     [step, setStep] = useState(0),
     [practice, setPractice] = useState(mode === "train"),
@@ -138,6 +144,23 @@ function LessonWorkspace({
     [decisionActive, setDecisionActive] = useState(false),
     [answer, setAnswer] = useState<number | null>(null),
     [autoplay, setAutoplay] = useState(false);
+  const [positionQuery, setPositionQuery] = useState(position);
+  const [positionFen, setPositionFen] = useState(position);
+  const [positionError, setPositionError] = useState("");
+  const [positionMatches, setPositionMatches] = useState<Map<string, OpeningPositionMatch> | null>(null);
+  function searchPosition(value: string) {
+    try {
+      const next = new Chess(value.trim()).fen();
+      if (next !== positionFen) {
+        setPositionMatches(null);
+        setPositionFen(next);
+      }
+      setPositionError("");
+      setLimit(80);
+    } catch {
+      setPositionError("Enter a valid FEN position.");
+    }
+  }
   const family = openingFamily(selected.name),
     guide =
       guides.find((g) => g.family === family) ||
@@ -174,15 +197,34 @@ function LessonWorkspace({
   const showEngine = mode === "train";
   const engine = useEngine(fen, showEngine, 3);
   const evaluation = useSettledEvaluation(fen, engine.lines[0]) ?? engine.lines[0];
-  const families = useMemo(() => [...new Set(lessons.map(line => openingFamily(line.name)))].sort(), [lessons]);
+  const catalogLines = useMemo(() => {
+    const lessonIds = new Set(lessons.map(line => line.id));
+    return [...lessons, ...all.filter(line => !lessonIds.has(line.id))];
+  }, [all, lessons]);
+  const families = useMemo(() => [...new Set(catalogLines.map(line => openingFamily(line.name)))].sort(), [catalogLines]);
+  useEffect(() => {
+    if (!catalog || !positionFen) return;
+    const worker = new Worker(new URL("../../lib/openingPositionSearch.worker.ts", import.meta.url), { type: "module" });
+    worker.onmessage = ({ data }: MessageEvent<OpeningPositionMatch[]>) => {
+      setPositionMatches(new Map(data.map(match => [match.id, match])));
+      worker.terminate();
+    };
+    worker.onerror = () => {
+      setPositionError("The position search could not finish.");
+      setPositionMatches(new Map());
+      worker.terminate();
+    };
+    worker.postMessage({ fen: positionFen, openings: catalogLines });
+    return () => worker.terminate();
+  }, [catalog, catalogLines, positionFen]);
   const candidates = useMemo(() => {
     const term = search.trim().toLowerCase();
-    const lessonIds = new Set(lessons.map(line => line.id));
-    const source = term ? [...lessons, ...all.filter(line => !lessonIds.has(line.id))] : lessons;
+    const source = term || positionFen || familyFilter ? catalogLines : lessons;
     return source.filter(line =>
+      (!positionFen || positionMatches?.has(line.id)) &&
       (!familyFilter || openingFamily(line.name) === familyFilter) &&
       (!term || `${line.name} ${line.eco}`.toLowerCase().includes(term)));
-  }, [all, lessons, search, familyFilter]);
+  }, [catalogLines, lessons, search, familyFilter, positionFen, positionMatches]);
   const openingGroups = useMemo(() => groupByOpening(candidates, opening => openingFamily(opening.name)), [candidates]);
   let remaining = limit;
   const visibleGroups = openingGroups.flatMap(group => {
@@ -252,10 +294,13 @@ function LessonWorkspace({
   useControl("autoplay", () => {
     if (!practice) setAutoplay((v) => !v);
   });
-  function choose(o: Opening) {
+  function choose(o: Opening, ply = 0) {
     setSelected(o);
     setBranch(0);
-    show(0);
+    setStep(ply);
+    setHint(false);
+    setMessage("");
+    setDecisionActive(false);
     setPerfect(true);
     setAnswer(null);
     setInfo("Study");
@@ -449,7 +494,10 @@ function LessonWorkspace({
                   {currentMove ? <>
                     <h3>{Math.ceil(step / 2)}{currentMove.color === "w" ? "." : "…"} {currentMove.san}</h3>
                     <p>{currentNote}</p>
-                  </> : <p>Play the first move to see its explanation.</p>}
+                  </> : <p>{activeContinuation?.summary ?? "Play the first move to see its explanation."}</p>}
+                  <Button className="secondary" onClick={() => navigate("analysis", "fen:" + fen)}>
+                    Analyze position
+                  </Button>
                 </div>
               ) : guide ? (
                 info === "Decisions" && workbook ? (
@@ -686,8 +734,34 @@ function LessonWorkspace({
                 {families.map(family => <option key={family}>{family}</option>)}
               </select>
             </Field>
-            <div className="list-summary">
-              {search
+            <form className="opening-position-search" onSubmit={event => {
+              event.preventDefault();
+              searchPosition(positionQuery);
+            }}>
+              <Field label="Find by position">
+                <input value={positionQuery} onChange={event => setPositionQuery(event.target.value)}
+                  placeholder="Paste FEN to find transpositions" required />
+              </Field>
+              <div className="button-row">
+                <Button type="submit">Find lines</Button>
+                <Button type="button" className="secondary" onClick={() => {
+                  setPositionQuery(fen);
+                  searchPosition(fen);
+                }}>Use board position</Button>
+                {(positionFen || positionError) && <Button type="button" className="text-button" onClick={() => {
+                  setPositionFen("");
+                  setPositionQuery("");
+                  setPositionError("");
+                  setPositionMatches(null);
+                  setLimit(80);
+                }}>Clear position</Button>}
+              </div>
+              {positionError && <p role="alert" className="feedback">{positionError}</p>}
+            </form>
+            <div className="list-summary" role="status">
+              {positionFen && !positionMatches
+                ? "Searching positions…"
+                : search || familyFilter || positionFen
                 ? `${candidates.length} lines`
                 : `${candidates.length} lessons`}
             </div>
@@ -695,22 +769,23 @@ function LessonWorkspace({
               {visibleGroups.map(({ family, lines }) => (
                 <section className="opening-family" key={family} aria-label={family}>
                   <h3>{family}</h3>
-                  {lines.map((o) => (
-                    <button
-                      className={`opening-row ${selected.id === o.id ? "active" : ""}`}
-                      key={o.id}
-                      onClick={() => choose(o)}
-                    >
-                      <span className="eco">{o.eco}</span>
-                      <span>
-                        {o.name}
-                        <small>{Math.ceil(o.moves.length / 2)} moves</small>
-                      </span>
-                      {library.progress.learned.includes(o.id) && (
-                        <Check size={15} />
-                      )}
-                    </button>
-                  ))}
+                  {lines.map((o) => {
+                    const match = positionFen ? positionMatches?.get(o.id) : undefined;
+                    const detail = match
+                      ? (match.next ? `Next: ${match.next}` : "Line ends here")
+                      : `${Math.ceil(o.moves.length / 2)} moves`;
+                    return (
+                      <button
+                        className={`opening-row ${selected.id === o.id ? "active" : ""}`}
+                        key={o.id}
+                        onClick={() => choose(o, match?.ply)}
+                      >
+                        <span className="eco">{o.eco}</span>
+                        <span>{o.name}<small>{detail}</small></span>
+                        {library.progress.learned.includes(o.id) && <Check size={15} />}
+                      </button>
+                    );
+                  })}
                 </section>
               ))}
               {candidates.length > limit && (
