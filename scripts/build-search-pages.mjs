@@ -40,15 +40,15 @@ for (const [key, page] of entries) {
     <meta property="og:url" content="${canonical}" />
     <meta name="twitter:title" content="${title}" />
     <meta name="twitter:description" content="${description}" />${siteName}`;
-  const content = `<div id="root">
+  const fallback = `<noscript>
       <main>
         <h1>${escape(page.heading)}</h1>
         <p>${description}</p>
         <nav aria-label="Explore Matein4"><ul>${links}</ul></nav>
       </main>
-    </div>`;
+    </noscript>`;
   await mkdir("dist/" + path, { recursive: true });
-  const html = template.replace(head, () => metadata).replace(root, () => content);
+  const html = template.replace(head, () => metadata).replace(root, () => root + "\n    " + fallback);
   await writeFile("dist/" + path + "index.html", html);
 }
 
