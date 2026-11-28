@@ -2106,20 +2106,19 @@ h3 {
   padding: 7px 9px;
   font-size: 0.72rem;
 }
-.profile-page-layout,
-.page-segments:has(+ .profile-page-layout),
+.page-segments.profile-segments {
+  justify-content: flex-start;
+}
 .profile-admin-layout {
   max-width: 1378px;
 }
 .profile-page-layout,
-.profile-controls-layout {
+.profile-controls-layout,
+.profile-admin-layout {
   margin-inline: auto;
-}
-.page-segments:has(+ :is(.profile-page-layout, .profile-controls-layout)) {
-  margin-inline: auto;
-  justify-content: safe center;
 }
 .profile-page-layout {
+  max-width: 1000px;
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(270px, 0.85fr);
   gap: 26px;
@@ -2196,9 +2195,8 @@ h3 {
 .profile-side .toggle-row {
   font-size: 0.82rem;
 }
-.profile-controls-layout,
-.page-segments:has(+ .profile-controls-layout) {
-  max-width: 1040px;
+.profile-controls-layout {
+  max-width: 760px;
 }
 .controls-card {
   margin-bottom: 22px;
@@ -4305,7 +4303,6 @@ select.theme-select {
   border-radius:var(--radius);
   background:var(--panel);
 }
-.page-segments:has(+ .appearance-inline) { margin-inline:auto; }
 .move-sound-upload { display:flex; align-items:center; gap:8px; margin-top:10px; }
 .move-sound-upload .file-button { display:inline-flex; align-items:center; gap:8px; font-size:.8rem; position:relative; cursor:pointer; }
 .move-sound-upload input { position:absolute; width:1px; height:1px; opacity:0; }

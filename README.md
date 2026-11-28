@@ -51,13 +51,13 @@ Federation lookup opens the official FIDE/US Chess record by member ID; official
 
 ## Deploy
 
-Host `dist/` on a static host. The Vite base path is `/NovaChess_website/` for GitHub Pages; hash routes keep navigation within that path. Change the base if hosting at another path. Workers/WASM are included locally and need no cross-origin-isolation headers.
+Host `dist/` on a static host. The Vite base path defaults to `/NovaChess_website/`. Set `VITE_BASE_PATH=/` when building for the root of a custom domain. Workers/WASM are included locally and need no cross-origin-isolation headers.
 
 For GitHub Pages, select **Settings → Pages → Source → GitHub Actions**, then run **Actions → Deploy website → Run workflow** on `main`. The CI workflow builds and runs browser tests on pushes and pull requests. Source pushes alone do not publish the website.
 
 ## Search indexing
 
-The production build publishes `robots.txt` and `sitemap.xml` at the root of `https://matein4.com/`. The sitemap lists the canonical homepage. The app uses hash navigation, so sections such as `/#learn` share the homepage URL for crawling purposes.
+The production build publishes `robots.txt`, generates `sitemap.xml`, and writes public landing pages with crawlable URLs such as `/analysis/` and `/learn/lessons/`. Titles, descriptions, and headings come from `src/seo-pages.json`. Existing hash bookmarks still work. Personal pages and temporary game URLs stay out of the sitemap.
 
 1. Deploy to `matein4.com` and check that `/robots.txt` and `/sitemap.xml` return the expected files.
 2. Add the `matein4.com` Domain property in [Google Search Console](https://search.google.com/search-console/) and verify it using the DNS TXT record Google provides.

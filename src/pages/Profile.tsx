@@ -64,7 +64,7 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
   return (
     <>
       {!embedded && <PageTitle title="Profile" />}
-      <div className="segmented page-segments" aria-label="Profile sections">
+      <div className="segmented page-segments profile-segments" aria-label="Profile sections">
         <button
           className={!["controls", "customize", "admin"].includes(detail) ? "active" : ""}
           onClick={() => navigate("profile")}

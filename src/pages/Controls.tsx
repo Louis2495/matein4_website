@@ -5,6 +5,7 @@ import { useApp } from "../lib/context";
 import { defaultControls, resolveControls } from "../lib/controls";
 import { ChoiceSelect, Button, Card, PageTitle } from "../components/UI";
 const labels: Record<string, string> = {
+  clearArrows: "Clear arrows and highlights",
   flip: "Flip board",
   focusMode: "Board-only focus mode",
   newGame: "New game setup",
@@ -17,7 +18,6 @@ const labels: Record<string, string> = {
   last: "Last move",
   autoplay: "Play / stop",
   clearMarks: "Clear annotations / cancel",
-  clearArrows: "Clear arrows and highlights",
 };
 export default function Controls({ embedded = false }: { embedded?: boolean }) {
   const { appearance, setAppearance, notify } = useApp();

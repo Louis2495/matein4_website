@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "node scripts/check-build-config.mjs && tsc -b && vite build && node scripts/offline.mjs",
+    "build": "node scripts/check-build-config.mjs && tsc -b && vite build && node scripts/build-search-pages.mjs && node scripts/offline.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "test": "npm run test:unit && playwright test",
     "postinstall": "node scripts/prepare-assets.mjs",

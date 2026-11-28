@@ -54,6 +54,7 @@ import { IconButton, Modal, Loading, External } from "./components/UI";
 import WorkspaceShortcuts from "./components/WorkspaceShortcuts";
 import Appearance from "./components/Appearance";
 import HomePage from "./pages/Home";
+import seoPages from "./seo-pages.json";
 import "./styles.css";
 import "./redesign.css";
 const PlayersPage = lazy(() => import("./pages/Players"));
@@ -88,7 +89,11 @@ const validTabs = new Set<string>([
   ...mainNav.map((v) => v.id),
 ]);
 function route() {
-  const [tab, ...rest] = location.hash.slice(1).split("/");
+  const pathname = location.pathname.startsWith(base)
+    ? location.pathname.slice(base.length).replace(/(?:^|\/)index\.html$/, "").replace(/\/$/, "")
+    : "";
+  const publicRoute = Object.hasOwn(seoPages, pathname) ? pathname : "";
+  const [tab, ...rest] = (location.hash.slice(1) || publicRoute).split("/");
   let detail = "";
   try {
     detail = decodeURIComponent(rest.join("/"));
@@ -224,7 +229,10 @@ function App() {
       setMessage(text);
   };
   function navigate(tab: Tab, detail = "") {
-    location.hash = tab + (detail ? "/" + encodeURIComponent(detail) : "");
+    const hash = tab + (detail ? "/" + encodeURIComponent(detail) : "");
+    // Keep in-app state links and auth redirects anchored at the workspace root.
+    if (location.pathname === base) location.hash = hash;
+    else history.pushState(null, "", base + location.search + "#" + hash);
     setLocation({ tab, detail });
     setShowMenu(false);
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -260,7 +268,11 @@ function App() {
   useEffect(() => {
     const handler = () => setLocation(route());
     window.addEventListener("hashchange", handler);
-    return () => window.removeEventListener("hashchange", handler);
+    window.addEventListener("popstate", handler);
+    return () => {
+      window.removeEventListener("hashchange", handler);
+      window.removeEventListener("popstate", handler);
+    };
   }, []);
   useEffect(() => {
     if (!message) return;
@@ -441,8 +453,12 @@ function App() {
     }
   }, []);
   useEffect(() => {
-    document.title = `${mainNav.find((v) => v.id === tab)?.label || "Home"} · Matein4`;
-  }, [tab]);
+    const key = detail ? `${tab}/${detail}` : tab;
+    const page = seoPages[key as keyof typeof seoPages] ?? seoPages[tab as keyof typeof seoPages];
+    const label = page?.title ?? mainNav.find((v) => v.id === tab)?.label
+      ?? (tab === "signin" ? "Sign in" : tab === "profile" ? "Profile" : "Chess workspace");
+    document.title = `${label} | Matein4`;
+  }, [tab, detail]);
 
   const panelHex = appearance.panelColor.replace("#", "");
   const panelRgb = [0, 2, 4]

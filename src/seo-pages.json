@@ -1,0 +1,87 @@
+{
+  "home": {
+    "heading": "Play, analyze and learn chess online",
+    "title": "Play, Analyze & Learn Chess Online",
+    "description": "Play chess against the computer or online, analyze positions with Stockfish, solve 4,000 puzzles, and study openings and endgames on Matein4."
+  },
+  "play": {
+    "heading": "Play chess online or against the computer",
+    "title": "Play Chess Online or Against the Computer",
+    "description": "Play chess against Stockfish at your chosen difficulty or sign in for online games with 3-minute, 3+2, 5-minute and 10-minute time controls."
+  },
+  "variants": {
+    "heading": "Chess variants",
+    "title": "Chess Variants: Duck, Atomic, Chess960 & More",
+    "description": "Explore chess variants including Duck Chess, Atomic, Chess960, Crazyhouse and Fog of War. Browse local, computer and online modes by variant."
+  },
+  "analysis": {
+    "heading": "Stockfish chess analysis board",
+    "title": "Free Chess Analysis Board with Stockfish",
+    "description": "Analyze chess positions with Stockfish in your browser. Compare up to three engine lines, edit positions, explore variations and export your analysis as PGN."
+  },
+  "puzzles": {
+    "heading": "Chess tactics puzzles",
+    "title": "Chess Puzzles & Tactics Training",
+    "description": "Practice chess tactics with 4,000 adaptive puzzles. Choose a theme, solve positions move by move, and review mistakes with explanations."
+  },
+  "puzzles/daily": {
+    "heading": "Daily chess puzzle",
+    "title": "Daily Chess Puzzle with Hints",
+    "description": "Solve a new chess puzzle each day on Matein4. Get a hint when you need one, play the solution on the board, and replay it after you finish."
+  },
+  "puzzles/eval": {
+    "heading": "Guess the Eval",
+    "title": "Guess the Eval: Chess Evaluation Game",
+    "description": "Estimate who is better in five chess positions, then compare your answers with real Stockfish evaluations. See how closely you read the board."
+  },
+  "learn": {
+    "heading": "Learn chess with interactive lessons",
+    "title": "Learn Chess: Openings, Endgames & Famous Games",
+    "description": "Study chess with playable opening lessons, endgame exercises and annotated master games. Explore chess history, strategy, and trivia."
+  },
+  "learn/lessons": {
+    "heading": "Chess opening lessons",
+    "title": "Chess Opening Lessons & Practice",
+    "description": "Learn chess openings with playable variations, typical plans, pawn structures, and common mistakes. Practice recalling moves on an interactive board."
+  },
+  "learn/traps": {
+    "heading": "Chess opening traps and defenses",
+    "title": "Chess Opening Traps, Refutations & Defenses",
+    "description": "Play through chess opening traps, find the refutations, and practice how to defend against common tactical ideas before they appear in your games."
+  },
+  "learn/train": {
+    "heading": "Train a chess opening",
+    "title": "Chess Opening Trainer: Practice the Next Move",
+    "description": "Practice chess opening moves on an interactive board. Follow playable lines and use Stockfish analysis to compare candidate moves."
+  },
+  "learn/endgames": {
+    "heading": "Chess endgame lessons",
+    "title": "Chess Endgame Lessons & Practice Positions",
+    "description": "Study practical chess endgames with playable demonstrations and exercises. Make moves against engine replies and practice converting winning positions."
+  },
+  "learn/famous": {
+    "heading": "Famous chess games",
+    "title": "Famous Chess Games with Move-by-Move Analysis",
+    "description": "Replay annotated master games on an interactive chessboard. Jump to key positions, follow the moves at your own pace, and open a position in Stockfish."
+  },
+  "learn/history": {
+    "heading": "Chess history and world champions",
+    "title": "Chess History & World Chess Champions",
+    "description": "Explore the history of chess through championship matches, master games, and a timeline of world champions and milestones."
+  },
+  "learn/encyclopedia": {
+    "heading": "Chess encyclopedia",
+    "title": "Chess Encyclopedia: Terms, Tactics & Players",
+    "description": "Look up chess terms, tactics, openings, players and events in a searchable encyclopedia. Explore reference articles and playable opening move orders."
+  },
+  "learn/trivia": {
+    "heading": "Chess trivia",
+    "title": "Chess Trivia & Knowledge Quiz",
+    "description": "Test what you know about chess rules, players, history and strategy with multiple-choice questions and clues."
+  },
+  "research": {
+    "heading": "Chess game research",
+    "title": "Chess Game Research & Opening Explorer",
+    "description": "Search public player games from Chess.com or Lichess. Replay games and explore opening moves and their frequency on the board."
+  }
+}
