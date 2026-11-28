@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { Chess } from "chess.js";
 
 test("the Sicilian family offers advanced continuations and plays through the full main line", async ({ page }) => {
   test.setTimeout(60000);
@@ -25,7 +27,7 @@ test("position search opens a preparation line at the matching position", async 
   const field = dialog.getByRole("textbox", { name: "Find by position" });
   await field.fill("not a position");
   await dialog.getByRole("button", { name: "Find lines", exact: true }).click();
-  await expect(dialog.getByRole("alert")).toHaveText("Enter a valid FEN position.");
+  await expect(dialog.getByRole("alert")).toHaveText("Enter a valid FEN or a legal move sequence.");
 
   // After 1.e4 c5. The counters differ from those in the stored opening.
   await field.fill("rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 11 20");
@@ -33,9 +35,22 @@ test("position search opens a preparation line at the matching position", async 
   await dialog.getByRole("button", { name: "Find lines", exact: true }).click();
   const result = dialog.getByRole("button", { name: /Najdorf, English Attack.*Next: Nf3/ });
   await expect(result).toBeVisible({ timeout: 15000 });
+  await dialog.getByLabel("Next move", { exact: true }).selectOption("Nf3");
+  await expect(dialog.getByRole("region", { name: "Next: Nf3" })).toContainText("58 plies to study");
+  await field.fill("1.e4 c5");
+  await dialog.getByRole("button", { name: "Find lines", exact: true }).click();
+  await expect(result).toBeVisible({ timeout: 15000 });
   await result.click();
   await expect(page.locator(".lesson-next")).toContainText("1 / 30");
   await expect(page.locator(".lesson-next")).toContainText("Next: Nf3");
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download line PGN" }).click();
+  const pgn = await readFile((await (await download).path())!, "utf8");
+  const board = new Chess();
+  board.loadPgn(pgn);
+  expect(board.history()).toHaveLength(60);
+  expect(pgn).toContain("The d5 square and the timing");
 
   await page.getByRole("button", { name: "Analyze position", exact: true }).click();
   await expect(page).toHaveURL(/#analysis\/fen/);

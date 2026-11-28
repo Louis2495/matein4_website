@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Chess } from "chess.js";
 import {
   Search,
+  Download,
   ChevronLeft,
   ChevronRight,
   Lightbulb,
@@ -17,7 +18,7 @@ import {
   Square,
 } from "lucide-react";
 import { useApp } from "../../lib/context";
-import { useData, initialFen, uid } from "../../lib/store";
+import { useData, initialFen, uid, download } from "../../lib/store";
 import { useEngine, useSettledEvaluation, scoreLabel, sanLine } from "../../lib/engine";
 import { useControl } from "../../lib/controls";
 import type { OpeningPositionMatch } from "../../lib/openingPositionSearch";
@@ -148,17 +149,28 @@ function LessonWorkspace({
   const [positionFen, setPositionFen] = useState(position);
   const [positionError, setPositionError] = useState("");
   const [positionMatches, setPositionMatches] = useState<Map<string, OpeningPositionMatch> | null>(null);
+  const [nextMoveFilter, setNextMoveFilter] = useState<string | null>(null);
   function searchPosition(value: string) {
     try {
-      const next = new Chess(value.trim()).fen();
+      const input = value.trim();
+      let board: Chess;
+      try {
+        board = new Chess(input);
+      } catch {
+        board = new Chess();
+        board.loadPgn(input);
+        if (!board.history().length) throw new Error("No moves to search");
+      }
+      const next = board.fen();
       if (next !== positionFen) {
         setPositionMatches(null);
         setPositionFen(next);
+        setNextMoveFilter(null);
       }
       setPositionError("");
       setLimit(80);
     } catch {
-      setPositionError("Enter a valid FEN position.");
+      setPositionError("Enter a valid FEN or a legal move sequence.");
     }
   }
   const family = openingFamily(selected.name),
@@ -225,9 +237,17 @@ function LessonWorkspace({
       (!familyFilter || openingFamily(line.name) === familyFilter) &&
       (!term || `${line.name} ${line.eco}`.toLowerCase().includes(term)));
   }, [catalogLines, lessons, search, familyFilter, positionFen, positionMatches]);
-  const openingGroups = useMemo(() => groupByOpening(candidates, opening => openingFamily(opening.name)), [candidates]);
+  const openingGroups = useMemo(() => {
+    if (!positionFen || !positionMatches) return groupByOpening(candidates, opening => openingFamily(opening.name));
+    const depth = (line: Opening) => line.moves.length - (positionMatches.get(line.id)?.ply ?? 0);
+    const deepestFirst = [...candidates].sort((a, b) => depth(b) - depth(a) || a.name.localeCompare(b.name));
+    return groupByOpening(deepestFirst, opening => positionMatches.get(opening.id)?.next ?? "")
+      .sort((a, b) => Number(!a.family) - Number(!b.family) || depth(b.lines[0]) - depth(a.lines[0]));
+  }, [candidates, positionFen, positionMatches]);
+  const filteredGroups = openingGroups.filter(group => !positionFen || nextMoveFilter === null || group.family === nextMoveFilter);
+  const filteredCount = filteredGroups.reduce((count, group) => count + group.lines.length, 0);
   let remaining = limit;
-  const visibleGroups = openingGroups.flatMap(group => {
+  const visibleGroups = filteredGroups.flatMap(group => {
     const lines = group.lines.slice(0, remaining);
     remaining -= lines.length;
     return lines.length ? [{ family: group.family, lines }] : [];
@@ -650,6 +670,22 @@ function LessonWorkspace({
                 <Save size={15} />
                 Save to repertoire
               </Button>
+              <Button className="text-button" onClick={() => {
+                const board = new Chess();
+                board.setHeader("Event", branch === 0 ? selected.name : `${family}: ${lines[branch].name}`);
+                if (branch === 0) board.setHeader("ECO", selected.eco);
+                if (activeContinuation) board.setComment(activeContinuation.summary);
+                const notes = new Map(activeContinuation?.notes.map(note => [note.ply, note.text]));
+                moves.forEach((move, index) => {
+                  board.move(move);
+                  const note = notes.get(index + 1);
+                  if (note) board.setComment(note);
+                });
+                download(`${selected.id}.pgn`, board.pgn(), "application/x-chess-pgn");
+              }}>
+                <Download size={15} />
+                Download line PGN
+              </Button>
             </div>
           </Card>
         </div>
@@ -739,8 +775,8 @@ function LessonWorkspace({
               searchPosition(positionQuery);
             }}>
               <Field label="Find by position">
-                <input value={positionQuery} onChange={event => setPositionQuery(event.target.value)}
-                  placeholder="Paste FEN to find transpositions" required />
+                <textarea rows={2} value={positionQuery} onChange={event => setPositionQuery(event.target.value)}
+                  placeholder="Paste a FEN or moves such as 1.e4 c5" required />
               </Field>
               <div className="button-row">
                 <Button type="submit">Find lines</Button>
@@ -753,26 +789,42 @@ function LessonWorkspace({
                   setPositionQuery("");
                   setPositionError("");
                   setPositionMatches(null);
+                  setNextMoveFilter(null);
                   setLimit(80);
                 }}>Clear position</Button>}
               </div>
               {positionError && <p role="alert" className="feedback">{positionError}</p>}
             </form>
+            {positionFen && openingGroups.length > 0 && (
+              <Field label="Next move">
+                <select value={nextMoveFilter === null ? "*" : nextMoveFilter} onChange={event => {
+                  setNextMoveFilter(event.target.value === "*" ? null : event.target.value);
+                  setLimit(80);
+                }}>
+                  <option value="*">All candidate moves</option>
+                  {openingGroups.map(group => (
+                    <option key={group.family} value={group.family}>
+                      {group.family || "Line ends here"} ({group.lines.length})
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
             <div className="list-summary" role="status">
               {positionFen && !positionMatches
                 ? "Searching positions…"
                 : search || familyFilter || positionFen
-                ? `${candidates.length} lines`
+                ? `${filteredCount} ${filteredCount === 1 ? "line" : "lines"}`
                 : `${candidates.length} lessons`}
             </div>
             <div className="scroll-list">
               {visibleGroups.map(({ family, lines }) => (
-                <section className="opening-family" key={family} aria-label={family}>
-                  <h3>{family}</h3>
+                <section className="opening-family" key={family} aria-label={positionFen ? family ? `Next: ${family}` : "Lines ending here" : family}>
+                  <h3>{positionFen ? family ? `Next: ${family}` : "Lines ending here" : family}</h3>
                   {lines.map((o) => {
                     const match = positionFen ? positionMatches?.get(o.id) : undefined;
                     const detail = match
-                      ? (match.next ? `Next: ${match.next}` : "Line ends here")
+                      ? (match.next ? `Next: ${match.next} · ${o.moves.length - match.ply} plies to study` : "Line ends here")
                       : `${Math.ceil(o.moves.length / 2)} moves`;
                     return (
                       <button
@@ -788,7 +840,7 @@ function LessonWorkspace({
                   })}
                 </section>
               ))}
-              {candidates.length > limit && (
+              {filteredCount > limit && (
                 <Button
                   className="secondary"
                   onClick={() => setLimit(limit + 80)}
