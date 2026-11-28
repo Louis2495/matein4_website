@@ -80,8 +80,14 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
         <button className={detail === "customize" ? "active" : ""} onClick={() => navigate("profile", "customize")}>Customize</button>
       {isAdmin && <button className={detail === "admin" ? "active" : ""} onClick={()=>navigate("profile","admin")}>Admin</button>}
       </div>
-      {detail === "admin" ? <AdminAccounts/> : detail === "controls" ? (
-        <Controls embedded />
+      {detail === "admin" ? (
+        <div className="profile-admin-layout">
+          <AdminAccounts />
+        </div>
+      ) : detail === "controls" ? (
+        <div className="profile-controls-layout">
+          <Controls embedded />
+        </div>
       ) : detail === "customize" ? (
         <Appearance embedded onClose={() => navigate("profile")} />
       ) : (

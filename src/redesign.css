@@ -2106,12 +2106,24 @@ h3 {
   padding: 7px 9px;
   font-size: 0.72rem;
 }
+.profile-page-layout,
+.page-segments:has(+ .profile-page-layout),
+.profile-admin-layout {
+  max-width: 1378px;
+}
+.profile-page-layout,
+.profile-controls-layout {
+  margin-inline: auto;
+}
+.page-segments:has(+ :is(.profile-page-layout, .profile-controls-layout)) {
+  margin-inline: auto;
+  justify-content: safe center;
+}
 .profile-page-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(270px, 0.85fr);
   gap: 26px;
   align-items: start;
-  max-width: 1060px;
 }
 .profile-editor {
   padding: 0 26px 26px;
@@ -2184,8 +2196,11 @@ h3 {
 .profile-side .toggle-row {
   font-size: 0.82rem;
 }
+.profile-controls-layout,
+.page-segments:has(+ .profile-controls-layout) {
+  max-width: 1040px;
+}
 .controls-card {
-  max-width: 800px;
   margin-bottom: 22px;
 }
 .control-row {
@@ -4283,7 +4298,7 @@ select.theme-select {
 .profile-online { grid-column:1 / -1; }
 .appearance-inline {
   box-sizing:border-box;
-  width:min(860px,calc(100% - clamp(12px,5vw,64px)));
+  width:min(1118px,calc(100% - clamp(12px,5vw,64px)));
   margin-inline:auto;
   padding:clamp(12px,2vw,24px);
   border:1px solid var(--border);

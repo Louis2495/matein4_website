@@ -55,6 +55,16 @@ Host `dist/` on a static host. The Vite base path is `/NovaChess_website/` for G
 
 For GitHub Pages, select **Settings → Pages → Source → GitHub Actions**, then run **Actions → Deploy website → Run workflow** on `main`. The CI workflow builds and runs browser tests on pushes and pull requests. Source pushes alone do not publish the website.
 
+## Search indexing
+
+The production build publishes `robots.txt` and `sitemap.xml` at the root of `https://matein4.com/`. The sitemap lists the canonical homepage. The app uses hash navigation, so sections such as `/#learn` share the homepage URL for crawling purposes.
+
+1. Deploy to `matein4.com` and check that `/robots.txt` and `/sitemap.xml` return the expected files.
+2. Add the `matein4.com` Domain property in [Google Search Console](https://search.google.com/search-console/) and verify it using the DNS TXT record Google provides.
+3. Submit `https://matein4.com/sitemap.xml` in **Sitemaps**. To request a crawl of the homepage, use **URL Inspection** and select **Request indexing**.
+
+For Bing, you can submit the same sitemap in [Bing Webmaster Tools](https://www.bing.com/webmasters/).
+
 ## Privacy and licenses
 
 There are no analytics, ads or advertising cookies. Local games, profiles, backgrounds, presets and progress use browser storage. With Supabase connected, accounts, public profiles, multiplayer games, votes, chat and rankings use that project’s database. Service-worker caches hold static application assets. Static hosts and Supabase may retain request logs.
