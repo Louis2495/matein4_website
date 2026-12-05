@@ -85,7 +85,12 @@ export function usePremoves({
   return {
     queue,
     setQueue,
-    cancelOnRightClick: () => {
+    cancelOnRightClick: (latestOnly = false) => {
+      if (latestOnly) {
+        if (!queue.length) return false;
+        setQueue((q) => q.slice(0, -1));
+        return true;
+      }
       if (!queue.length && sent?.fen !== fen) return false;
       setQueue([]);
       setSent(null);

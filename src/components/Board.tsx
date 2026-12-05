@@ -87,7 +87,7 @@ export function Board({
   marks?: BoardMark[];
   onMarksChange?: (marks: BoardMark[]) => void;
   onCancel?: () => void;
-  onCancelPremoves?: () => boolean;
+  onCancelPremoves?: (latestOnly?: boolean) => boolean;
   premoveDestinations?: ReadonlySet<string>;
   onFlip?: () => void;
   materialFen?: string;
@@ -317,8 +317,12 @@ export function Board({
       choose(selected, square);
       return;
     }
+    const canSelect = hidden || moves!.some((m) => m.startsWith(square));
+    if (!canSelect && document.documentElement.hasAttribute("data-matein4-ios")) {
+      onCancelPremoves?.(true);
+    }
     setSelected(
-      hidden || moves!.some((m) => m.startsWith(square))
+      canSelect
         ? selected === square
           ? null
           : square
