@@ -1,3 +1,4 @@
+import CommunityReports from "../components/CommunityReports";
 import {screenName,isGeneratedUsername} from "../lib/screenName";
 import AdminAccounts from "../components/AdminAccounts";
 import Appearance from "../components/Appearance";
@@ -83,6 +84,7 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
       {detail === "admin" ? (
         <div className="profile-admin-layout">
           <AdminAccounts />
+          {isAdmin && <CommunityReports />}
         </div>
       ) : detail === "controls" ? (
         <div className="profile-controls-layout">
@@ -92,6 +94,7 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
         <Appearance embedded onClose={() => navigate("profile")} />
       ) : (
         <div className="profile-page-layout">
+          {session && <div className="profile-online"><OnlineAccount /></div>}
           <Card className="profile-editor">
             <div className="profile-cover" />
             <div className="profile-picture-row">
@@ -228,7 +231,7 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
                   setAppearance((a) => ({ ...a, premoves }))
                 }
               />
-              <Toggle label="Show memes" checked={appearance.showMemes} onChange={showMemes=>setAppearance(a=>({...a,showMemes}))}/>
+              {!("Matein4Native" in window) && <Toggle label="Show memes" checked={appearance.showMemes} onChange={showMemes=>setAppearance(a=>({...a,showMemes}))}/>}
               <Toggle
                 label="Show legal moves"
                 checked={appearance.legalMoves}
@@ -263,7 +266,7 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
               </div>
             </Card>
           </div>
-          <div className="profile-online"><OnlineAccount /></div>
+          {!session && <div className="profile-online"><OnlineAccount /></div>}
           <FederationProfiles />
         </div>
       )}

@@ -742,18 +742,28 @@ function App() {
                 human ratings.
               </p>
               <p>
-                The iPhone app’s CloudKit and Game Center are native-only.
-                Online web features use separate Matein4 accounts.
+                To delete your Matein4 account and its online data, sign in and
+                open Profile → Account → Delete account. The same setting is
+                available in the iPhone app.
               </p>
               <p>
                 Artwork, chess pieces, puzzles, lessons and piano recordings are
                 attributed in the repository. Pieces: CBurnett, Merida, Spatial,
                 Fantasy, Chessnut and Celtic. Website source: AGPL-3.0-or-later.
               </p>
-              <External href="https://github.com/Louis2495/NovaChess_website">
+              <External href="https://github.com/Louis2495/matein4_website">
                 Website source & notices
               </External>
               <External href={APP_SOURCE}>iPhone app source</External>
+              <p>
+                Harassment, threats, hateful content and spam are prohibited.
+                Use Report on a player, chat message or shared repertoire to
+                send it for review. Block a player to hide their messages and
+                stop direct invitations and requests.
+              </p>
+              <External href="https://github.com/Louis2495/matein4_website/issues/new">
+                Contact Matein4 support
+              </External>
             </div>
           </Modal>
         )}

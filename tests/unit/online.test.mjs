@@ -15,6 +15,7 @@ const pg = new PGlite(),
     "44444444-4444-4444-8444-444444444444",
   ];
 let handler, temporary;
+const deletionUser = "77777777-7777-4777-8777-777777777777";
 class Query {
   constructor(table) {
     this.table = table;
@@ -83,10 +84,16 @@ class Query {
 }
 const mockDb = {
   auth: {
-    getClaims: async token=>({data:{claims:users.includes(token)?{sub:token,role:"authenticated"}:null},error:users.includes(token)?null:"Invalid"}),
+    admin: {
+      deleteUser: async (id) => {
+        await pg.query("delete from auth.users where id=$1", [id]);
+        return { error: null };
+      },
+    },
+    getClaims: async token=>({data:{claims:(users.includes(token)||token===deletionUser)?{sub:token,role:"authenticated"}:null},error:(users.includes(token)||token===deletionUser)?null:"Invalid"}),
     getUser: async (token) => ({
-      data: { user: users.includes(token) ? { id: token } : null },
-      error: users.includes(token) ? null : "Invalid",
+      data: { user: (users.includes(token) || token === deletionUser) ? { id: token } : null },
+      error: (users.includes(token) || token === deletionUser) ? null : "Invalid",
     }),
   },
   from: (table) => new Query(table),
@@ -184,6 +191,12 @@ before(async () => {
   await pg.exec(readFileSync("supabase/migrations/202611180022_site_analytics.sql", "utf8"));
   await pg.exec(readFileSync("supabase/migrations/202611180023_site_analytics_filters.sql", "utf8"));
   await pg.exec(readFileSync("supabase/migrations/202611180024_default_analytics_exclusions.sql", "utf8"));
+
+  for (const file of [
+    "202611180019_repertoire_shares.sql",
+    "202611180025_account_deletion.sql",
+    "202611180026_player_safety.sql",
+  ]) await pg.exec(readFileSync(`supabase/migrations/${file}`, "utf8"));
 
   let source = readFileSync("supabase/functions/chess/index.ts", "utf8");
   source = source
@@ -1103,5 +1116,50 @@ test('owner analytics filter excludes linked sessions and rated games for select
     assert.deepEqual((await before()).filters, { enabled: false, emails: [] });
   } finally {
     await pg.exec('reset role');
+  }
+});
+
+test("hard deletion removes the authenticated account and dependent data, preserving other players", async () => {
+  await pg.query("insert into auth.users(id) values ($1)", [deletionUser]);
+  await pg.query("insert into messages(user_id, body) values ($1, 'delete me'), ($2, 'keep me')", [deletionUser, users[1]]);
+  await pg.query("insert into puzzle_messages(user_id, puzzle_key, body) values ($1, 'daily', 'delete me')", [deletionUser]);
+  await pg.query("insert into rooms(host,name,mode,state,members) values ($1,'Deletion test','standard','{}',$2)", [
+    users[1], JSON.stringify([{ id: deletionUser, team: "b" }]),
+  ]);
+  const touched = await call(deletionUser, { action: "delete_account", userId: users[1] });
+  assert.equal(touched.status, 400);
+  assert.equal((await call("unverified", { action: "delete_account", confirm: true })).status, 401);
+  const deleted = await call(deletionUser, { action: "delete_account", confirm: true, userId: users[1] });
+  assert.deepEqual(deleted, { status: 200, data: { deleted: true } });
+  for (const [table, field] of [["auth.users", "id"], ["profiles", "id"], ["messages", "user_id"], ["puzzle_messages", "user_id"]]) {
+    assert.equal((await pg.query(`select 1 from ${table} where ${field}=$1`, [deletionUser])).rows.length, 0);
+  }
+  assert.equal((await pg.query("select 1 from rooms where name='Deletion test'")).rows.length, 0);
+  assert.equal((await pg.query("select 1 from messages where user_id=$1 and body='keep me'", [users[1]])).rows.length, 1);
+});
+
+test("players can report, and blocking removes chat visibility and prevents direct contact", async () => {
+  const sender = users[1], viewer = users[3];
+  const { rows: [message] } = await pg.query("insert into messages(user_id,body) values ($1,'Report and block test') returning id", [sender]);
+  await pg.exec(`set role authenticated; set request.jwt.claim.sub='${viewer}';`);
+  try {
+    await pg.query("select report_community_content('global',$1)", [String(message.id)]);
+    await pg.query("select set_player_block($1,true)", [sender]);
+    assert.equal((await pg.query("select id from messages where id=$1", [message.id])).rows.length, 0);
+    assert.equal((await pg.query("select * from community_reports")).rows.length, 0);
+    await assert.rejects(() => pg.query("select friend_action($1,'send')", [sender]), /unavailable/);
+    await pg.query("select set_player_block($1,false)", [sender]);
+    assert.equal((await pg.query("select id from messages where id=$1", [message.id])).rows.length, 1);
+  } finally {
+    await pg.exec("reset role");
+  }
+  await pg.exec(`set role authenticated; set request.jwt.claim.sub='${users[0]}';`);
+  try {
+    const { rows: [report] } = await pg.query("select id from community_reports where item=$1", [String(message.id)]);
+    assert.ok(report);
+    await pg.query("select review_community_report($1,'remove')", [report.id]);
+    assert.equal((await pg.query("select 1 from messages where id=$1", [message.id])).rows.length, 0);
+  } finally {
+    await pg.exec("reset role");
   }
 });

@@ -46,7 +46,11 @@ select id from public.profiles where username = 'YOUR_USERNAME'
 on conflict do nothing;
 ```
 
-Members can report messages and delete their own. Moderators can see reported messages, delete posts, and ban senders; every moderation action is recorded in the protected audit table. Users cannot grant themselves moderator access. Posting enforces length limits, repeat-message rejection, link-spam limits, per-user rate limits and bans on the server. No automated classifier or round-the-clock human moderation is claimed.
+Players can report chat, profiles and shared repertoires. Site administrators review new reports in **Profile → Admin → Community reports** and can remove content or suspend the sender. Assign someone to check the queue and respond within 24 hours. Blocking hides chat, removes the friendship and prevents new direct invitations, friend requests and repertoire shares between those players. Users can unblock from **Profile → Account → Blocked players**. Chat and online profile text use server-side checks for abusive language.
+
+### Account deletion
+
+After deploying the migrations and the `chess` Edge Function, test **Profile → Account → Delete account** with a disposable production account. Verify it signs out and the account can no longer authenticate. Test the same flow in the iPhone app, which uses the deployed website. Keep any App Review demo account separate from accounts used to test deletion.
 
 ### Throne statistics
 

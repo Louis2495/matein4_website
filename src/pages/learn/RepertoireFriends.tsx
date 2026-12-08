@@ -1,3 +1,4 @@
+import PlayerSafetyActions from "../../components/PlayerSafetyActions";
 import { useEffect, useMemo, useState } from "react";
 import { Button, Card, Field } from "../../components/UI";
 import { useApp } from "../../lib/context";
@@ -54,7 +55,7 @@ function FriendPicker({ pgn, onSent }: { pgn: string; onSent: () => void }) {
   </section>;
 }
 
-type IncomingShare = { id: string; pgn: string; username: string; screen_name: string };
+type IncomingShare = { id: string; sender_id?: string; pgn: string; username: string; screen_name: string };
 
 export function RepertoireInbox() {
   const { session } = useOnlineSession();
@@ -149,6 +150,7 @@ function IncomingRepertoire({ share, onRespond }: { share: IncomingShare; onResp
     <div className="button-row">
       <Button disabled={busy || !lines.length} onClick={() => void respond(true)}>Accept</Button>
       <Button className="secondary" disabled={busy} onClick={() => void respond(false)}>Reject</Button>
+      <PlayerSafetyActions player={share.sender_id} name={sender} source="repertoire" item={share.id} onBlocked={onRespond} />
     </div>
   </article>;
 }

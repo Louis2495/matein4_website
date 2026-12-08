@@ -1,8 +1,10 @@
+import PlayerSafetyActions from "./PlayerSafetyActions";
+import { usePlayerBlocks } from "../lib/playerSafety";
 import { useGlobalChatSetting } from "../lib/globalChatSetting";
 import {screenName} from "../lib/screenName";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
-import { MessageCircle, Send, X, Flag, Trash2, ShieldBan, ArrowDownRight } from "lucide-react";
+import { MessageCircle, Send, X, Trash2, ShieldBan, ArrowDownRight } from "lucide-react";
 import { online, useOnlineSession } from "../lib/online";
 import { useApp } from "../lib/context";
 import { pieceUrl } from "../lib/store";
@@ -63,6 +65,7 @@ function ChatDock() {
     [sending, setSending] = useState(false),
     [moderator, setModerator] = useState(false),
     [reported, setReported] = useState<number[]>([]);
+  const { ids: blocked } = usePlayerBlocks(open ? session?.user.id : undefined);
   const list = useRef<HTMLDivElement>(null),
     input = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -110,27 +113,13 @@ function ChatDock() {
   useEffect(() => {
     if (list.current) list.current.scrollTop = list.current.scrollHeight;
   }, [messages.length]);
-  async function action(message: Message, kind: "delete" | "report" | "ban") {
+  async function action(message: Message, kind: "delete" | "ban") {
     if (!online || !session) return;
     setError("");
-    const result =
-      kind === "report"
-        ? await online
-            .from("reports")
-            .insert({ reporter: session.user.id, message_id: message.id })
-        : moderator
-          ? await online.rpc("moderate_chat", {
-              p_message_id: message.id,
-              p_ban: kind === "ban",
-            })
-          : await online.from("messages").delete().eq("id", message.id);
-    if (result.error)
-      setError(
-        result.error.code === "23505"
-          ? "Already reported."
-          : result.error.message,
-      );
-    else if (kind === "report") setError("Reported for review.");
+    const result = moderator
+      ? await online.rpc("moderate_chat", { p_message_id: message.id, p_ban: kind === "ban" })
+      : await online.from("messages").delete().eq("id", message.id);
+    if (result.error) setError(result.error.message);
     else setMessages((m) => m.filter((v) => v.id !== message.id));
   }
   return (
@@ -187,7 +176,7 @@ function ChatDock() {
             tabIndex={0}
             ref={list}
           >
-            {messages.map((m) => {
+            {messages.filter((m) => !blocked.has(m.user_id)).map((m) => {
               const self = m.user_id === session?.user.id,
                 p = people.find((p) => p.id === m.user_id);
               return (
@@ -226,13 +215,8 @@ function ChatDock() {
                           <Trash2 size={13} />
                         </IconButton>
                       )}
-                      {!self && (
-                        <IconButton
-                          label="Report message"
-                          onClick={() => void action(m, "report")}
-                        >
-                          <Flag size={13} />
-                        </IconButton>
+                      {!self && session && (
+                        <PlayerSafetyActions player={m.user_id} name={screenName(p)} source="global" item={m.id} />
                       )}
                       {moderator && !self && (
                         <IconButton

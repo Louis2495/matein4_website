@@ -789,3 +789,62 @@ test('website analytics uses page categories and opens only for the site owner',
   await expect(page.getByRole('heading', { name: 'Accounts', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Website analytics', exact: true })).toHaveCount(0);
 });
+
+test('account deletion requires confirmation, handles a failed request, and clears the signed-in session', async ({page}) => {
+ await connected(page);
+ let attempts = 0;
+ await page.route('**/functions/v1/chess', async route => {
+  expect(route.request().postDataJSON()).toEqual({action:'delete_account', confirm:true});
+  attempts++;
+  if (attempts === 1) await route.fulfill({status:500, json:{error:'Your account could not be deleted. Please try again.'}});
+  else await route.fulfill({json:{deleted:true}});
+ });
+ await page.route('**/auth/v1/logout?*', route => route.fulfill({status:204}));
+ await page.goto('/#profile');
+ const button = page.getByRole('button', {name:'Delete account', exact:true});
+ await button.click();
+ const dialog = page.getByRole('dialog', {name:'Delete your Matein4 account?'});
+ await dialog.getByRole('button', {name:'Cancel', exact:true}).click();
+ expect(attempts).toBe(0);
+ await button.click();
+ const confirm = dialog.getByRole('button', {name:'Permanently delete account', exact:true});
+ await confirm.click();
+ await expect(dialog.getByRole('alert')).toContainText('could not be deleted');
+ await confirm.click();
+ await expect(dialog).toHaveCount(0);
+ await expect.poll(() => page.evaluate(() => localStorage.getItem('sb-abcdefghijklmnopqrst-auth-token'))).toBeNull();
+ await page.goto('/#profile');
+ await expect(button).toHaveCount(0);
+ expect(attempts).toBe(2);
+});
+
+test('chat report and block actions hide a sender and update the Account block list', async ({page}) => {
+ await connected(page);
+ let blocked = false;
+ let reports = 0;
+ await page.route('**/rest/v1/player_blocks?*', route => route.fulfill({json:blocked ? [{blocked:peer}] : []}));
+ await page.route('**/rest/v1/rpc/set_player_block', async route => {
+  const body = route.request().postDataJSON();
+  expect(body.p_player).toBe(peer);
+  blocked = body.p_block;
+  await route.fulfill({status:204});
+ });
+ await page.route('**/rest/v1/rpc/report_community_content', async route => {
+  expect(route.request().postDataJSON()).toEqual({p_source:'global',p_item:'1'});
+  reports++;
+  await route.fulfill({status:204});
+ });
+ await page.goto('/');
+ await page.getByRole('button', {name:'Open global chat', exact:true}).click();
+ const message = page.locator('.chat-entry').filter({hasText:'Initial message'});
+ await message.getByRole('button',{name:'Report message'}).click();
+ await expect(page.getByText('Reported for review.',{exact:true})).toBeVisible();
+ expect(reports).toBe(1);
+ await message.getByRole('button',{name:'Block player'}).click();
+ await page.getByRole('dialog').getByRole('button',{name:'Block player',exact:true}).click();
+ await expect(message).toHaveCount(0);
+ await page.goto('/#profile');
+ await page.getByText('Blocked players',{exact:true}).click();
+ await page.getByRole('button',{name:'Unblock',exact:true}).click();
+ await expect(page.getByText('No blocked players.',{exact:true})).toBeVisible();
+});

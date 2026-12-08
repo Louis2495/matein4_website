@@ -237,7 +237,10 @@ export function Modal({
     <dialog
       className={wide ? "modal wide" : "modal"}
       ref={ref}
-      onCancel={onClose}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
       onClick={(e) => {
         const r = e.currentTarget.getBoundingClientRect();
         if (

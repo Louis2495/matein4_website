@@ -1,3 +1,4 @@
+import PlayerSafetyActions from "../components/PlayerSafetyActions";
 import {useState} from 'react';
 import {UserPlus,Check,X,UserMinus,Play,Users} from 'lucide-react';
 import {useApp} from '../lib/context';
@@ -40,6 +41,7 @@ export default function Players(){
     <div className="button-row player-actions">
       {player.relationship==='incoming'?<><Button disabled={!!busy} onClick={()=>void action(player,'accept')}><Check size={16}/>Accept</Button><Button className="secondary" disabled={!!busy} onClick={()=>void action(player,'remove')}><X size={16}/>Decline</Button></>:player.relationship==='friends'?<Button className="secondary" disabled={!!busy} onClick={()=>void action(player,'remove')}><UserMinus size={16}/>Remove friend</Button>:player.relationship==='outgoing'?<Button className="secondary" disabled={!!busy} onClick={()=>void action(player,'remove')}>Cancel request</Button>:<Button className="secondary" disabled={!!busy} onClick={()=>void action(player,'send')}><UserPlus size={16}/>Add friend</Button>}
       <Button disabled={!!busy} onClick={()=>void challenge(player)}><Play size={16}/>Play</Button>
+      <PlayerSafetyActions player={player.id} name={name} source="profile" item={player.id} onBlocked={() => { list.refresh(); requests.refresh(); }} />
     </div>
   </article>;
  }

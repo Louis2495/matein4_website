@@ -1,3 +1,5 @@
+import BlockedPlayers from "./BlockedPlayers";
+import DeleteAccount from "./DeleteAccount";
 import {isGeneratedUsername} from "../lib/screenName";
 import { useEffect, useState } from "react";
 import { online, useOnlineSession, onlineAuthOptions, useRecoveryState, finishPasswordRecovery, requestPasswordReset, oauthSignupIntent, oauthProfilePending } from "../lib/online";
@@ -35,7 +37,7 @@ export default function OnlineAccount() {
     <Button className={!reset && mode === "signin" ? "sign-in-action" : undefined} disabled={busy || avatarBusy}>{busy?'Saving…':'Save profile'}</Button>
   </form>
  </Card>;
- if(session && !reset && mode!=='forgot')return <Card><div className="card-heading"><h2>Account</h2><span className="pill">Connected</span></div><p className="caption">{session.user.email}</p><Button className="secondary" onClick={()=>online!.auth.signOut()}>Sign out</Button></Card>;
+ if(session && !reset && mode!=='forgot')return <Card><div className="card-heading"><h2>Account</h2><span className="pill">Connected</span></div><p className="caption">{session.user.email}</p><div className="button-row"><Button className="secondary" onClick={()=>online!.auth.signOut()}>Sign out</Button><DeleteAccount key={session.user.id} /></div><BlockedPlayers key={session.user.id} userId={session.user.id} /></Card>;
  return <Card className="account-form">
   <h2>{reset?'Reset password':mode==='signup'?'Create account':mode==='forgot'?'Forgot password':'Sign in'}</h2>
   {message && <p role="status">{message}</p>}{error && <p className="auth-error" role="alert">{error}</p>}

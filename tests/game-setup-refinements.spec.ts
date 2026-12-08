@@ -82,7 +82,7 @@ test("game setup offers two strength choices, defaults to rated and centers stan
   }
 });
 
-test("desktop meme uses a white frame beside the puzzle, and Analysis starts at a screen-friendly board size", async ({
+test("desktop meme uses a black frame beside the puzzle, and Analysis starts at a screen-friendly board size", async ({
   page,
   isMobile,
 }) => {
@@ -95,7 +95,7 @@ test("desktop meme uses a white frame beside the puzzle, and Analysis starts at 
     meme = (await page.locator(".daily-meme").boundingBox())!;
   expect(Math.abs(puzzle.y+puzzle.height/2-meme.y-meme.height/2)).toBeLessThan(2);
   await expect(page.locator('.daily-meme-image')).toHaveCSS('object-fit','contain');
-  await expect(page.locator('.daily-meme')).toHaveCSS('background-color','rgb(255, 255, 255)');
+  await expect(page.locator('.daily-meme-image')).toHaveCSS('border-top-color','rgb(0, 0, 0)');
   await page.goto("/#analysis");
   const board = (await page.locator(".analysis-layout .board").boundingBox())!;
   const panels = (await page

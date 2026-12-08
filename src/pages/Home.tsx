@@ -73,8 +73,9 @@ export default function HomePage() {
   const lastPlayed = library.lastPlayedVariant ?? lastSavedVariant;
   const recentVariant = lastPlayed && lastPlayed.id !== "vote" ? variantShortcut(lastPlayed.id) : undefined;
   const appStoreUrl = import.meta.env.VITE_APP_STORE_URL?.trim();
+  const showMemes = appearance.showMemes && !("Matein4Native" in window);
   return (
-    <div ref={homeRef} className={`home-page home-dashboard${appearance.showMemes ? "" : " memes-hidden"}`}>
+    <div ref={homeRef} className={`home-page home-dashboard${showMemes ? "" : " memes-hidden"}`}>
       <section className="new-game-section home-welcome" aria-label="New game">
         <div className="home-welcome-art" aria-hidden="true"><span className="multiplayer-picture home-team-cutout" style={{backgroundImage:`url("${base}home-team.webp")`}}/></div>
         <div className="home-welcome-actions">
@@ -127,7 +128,7 @@ export default function HomePage() {
           </div>
           <span className="home-puzzle-action">{daily ? "View puzzle" : "Solve puzzle"} <ArrowRight size={16} aria-hidden="true" /></span>
         </section>
-        {appearance.showMemes && <DailyMeme/>}
+        {showMemes && <DailyMeme/>}
       </div>
       <section className="home-recent" aria-labelledby="recent-games-title">
         <div className="home-section-heading">

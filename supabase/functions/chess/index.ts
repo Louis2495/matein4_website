@@ -80,6 +80,18 @@ Deno.serve(async (req) => {
     const uid=verified?.claims?.sub;
     if(authError || !uid || verified?.claims?.role!=="authenticated")return json({error:"Sign in to play online."},401);
     const body=await req.json();
+    if (body.action === "delete_account") {
+      if (body.confirm !== true) return json({ error: "Confirm account deletion first." }, 400);
+      const { data, error: userError } = await db.auth.getUser(token);
+      if (userError || data.user?.id !== uid)
+        return json({ error: "Sign in again to delete your account." }, 401);
+      const { error } = await db.auth.admin.deleteUser(uid);
+      if (error) {
+        console.error("Account deletion failed", error.code, error.status);
+        return json({ error: "Your account could not be deleted. Please try again." }, 500);
+      }
+      return json({ deleted: true });
+    }
     let action=body.action;
     const finishing=action==="finish";
     if (action === "invite_teammates") {
