@@ -57,6 +57,7 @@ import HomePage from "./pages/Home";
 import seoPages from "./seo-pages.json";
 import "./styles.css";
 import "./redesign.css";
+import "./workspace.css";
 const PlayersPage = lazy(() => import("./pages/Players"));
 const SignIn = lazy(() => import("./pages/SignIn")),
   Analysis = lazy(() => import("./pages/Analysis")),
@@ -135,6 +136,19 @@ function App() {
     [query, setQuery] = useState(""),
     [info, setInfo] = useState(false);
   useEffect(() => {
+    setAppearance(a => {
+      if (a.background !== "Default" || a.backgroundColor !== "#24394b" || a.panelColor !== "#36536a") return a;
+      return {
+        ...a,
+        backgroundColor: defaults.backgroundColor,
+        panelColor: defaults.panelColor,
+        ...(a.theme === "Sea Glass" && a.accent === "#b5eddc" ? { theme: defaults.theme, accent: defaults.accent } : {}),
+        ...(a.buttonColor === "#add9ed" ? { buttonColor: defaults.buttonColor } : {}),
+        ...(a.textColor === "#f3f6fa" ? { textColor: defaults.textColor } : {}),
+        ...(a.mutedColor === "#bdc9d5" ? { mutedColor: defaults.mutedColor } : {}),
+        ...(a.radius === 18 ? { radius: defaults.radius } : {}),
+      };
+    });
     setAppearance(a => a.background === "Default" && a.backgroundColor === "#252e3a" && a.panelColor === "#354354" ? {
       ...a, backgroundColor:defaults.backgroundColor, panelColor:defaults.panelColor,
       ...(a.theme === "Steel" && a.accent === "#b2d3e7" ? {theme:defaults.theme,accent:defaults.accent} : {}),
@@ -456,7 +470,7 @@ function App() {
     const key = detail ? `${tab}/${detail}` : tab;
     const page = seoPages[key as keyof typeof seoPages] ?? seoPages[tab as keyof typeof seoPages];
     const label = page?.title ?? mainNav.find((v) => v.id === tab)?.label
-      ?? (tab === "signin" ? "Sign in" : tab === "profile" ? "Profile" : "Chess workspace");
+      ?? (tab === "signin" ? (detail === "signup" ? "Create account" : "Sign in") : tab === "profile" ? "Profile" : "Chess workspace");
     document.title = `${label} | Matein4`;
   }, [tab, detail]);
 
@@ -581,7 +595,7 @@ function App() {
             onClick={() => navigate("home")}
             aria-label="Matein4 home"
           >
-            <img src={`${base}matein4-logo.png`} alt="" />
+            <img src={`${base}knight.svg`} alt="" />
             <span>Matein4</span>
           </button>
 
@@ -596,13 +610,17 @@ function App() {
               >
                 <Icon size={19} />
                 <span>{label}</span>
-                {tab === id && <span className="nav-dot" />}
               </button>
             ))}
             <div id="sidebar-chat" />
           </nav>
           <div className="sidebar-bottom">
-            {authReady && !session && tab !== "signin" && <button className="sidebar-sign-in btn sign-in-action" onClick={()=>navigate("signin")}>Sign in</button>}
+            {online && authReady && !session && tab !== "signin" && (
+              <div className="guest-actions">
+                <button className="btn" onClick={() => navigate("signin", "signup")}>Create account</button>
+                <button className="sidebar-sign-in text-link" onClick={() => navigate("signin")}>Sign in</button>
+              </div>
+            )}
             <button
               className="account-stamp"
               onClick={() => navigate("profile")}
@@ -648,8 +666,10 @@ function App() {
             >
               <Menu size={21} />
             </IconButton>
-            <span className="mobile-wordmark"><img src={`${base}matein4-logo.png`} alt="" />Matein4</span>
-            <div className="topbar-right"></div>
+            <span className="mobile-wordmark"><img src={`${base}knight.svg`} alt="" />Matein4</span>
+            <div className="topbar-right">
+              {online && authReady && !session && tab !== "signin" && <button className="text-link" onClick={() => navigate("signin", "signup")}>Join free</button>}
+            </div>
           </header>
           <main id="workspace" tabIndex={-1} className="workspace">
             <div key="page-view">

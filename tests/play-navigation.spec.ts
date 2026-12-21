@@ -4,7 +4,7 @@ test('Play offers standard computer or online games and Variants has separate ga
  const opponent=page.getByRole('group',{name:'Opponent',exact:true});await expect(opponent.getByRole('button').first()).toHaveText('Online');await expect(opponent.getByRole('button').last()).toHaveText('Computer');
  await expect(page.getByRole('button',{name:'Multiplayer',exact:true})).toHaveCount(0);
  await expect(page.locator('.variant-gallery')).toHaveCount(0);
- await expect(page.getByRole('button',{name:'Online',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(page.getByRole('button',{name:'Computer',exact:true})).toHaveAttribute('aria-pressed','true');
  await page.getByRole('button',{name:'Computer',exact:true}).click();
  await expect(page.getByRole('button',{name:'Game options',exact:true})).toHaveCount(0);
  await expect(page.getByLabel('Variant',{exact:true})).toHaveCount(0);

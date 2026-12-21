@@ -41,7 +41,7 @@ test("two/three option selectors render as working toggle bars, including federa
     );
   expect(leftovers).toEqual([]);
 });
-test("returning default lavender palette becomes neutral slate without changing board preferences", async ({
+test("returning default lavender palette becomes sage without changing board preferences", async ({
   page,
 }) => {
   await page.addInitScript(() =>
@@ -63,8 +63,8 @@ test("returning default lavender palette becomes neutral slate without changing 
     ),
   );
   await page.goto("/");
-  await expect(page.locator(".app")).toHaveCSS("--base", "#24394b");
-  await expect(page.locator(".app")).toHaveCSS("--accent", "#b5eddc");
+  await expect(page.locator(".app")).toHaveCSS("--base", "#181c1b");
+  await expect(page.locator(".app")).toHaveCSS("--accent", "#b1d6aa");
   await expect
     .poll(() =>
       page.evaluate(
@@ -73,7 +73,7 @@ test("returning default lavender palette becomes neutral slate without changing 
             .theme,
       ),
     )
-    .toBe("Sea Glass");
+    .toBe("Sage");
   expect(
     await page.evaluate(
       () =>

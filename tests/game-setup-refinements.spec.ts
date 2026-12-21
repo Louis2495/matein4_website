@@ -25,7 +25,7 @@ test("picked-up pieces center on the pointer immediately and drop on the square 
   await expect(page.locator(".notation-table")).toContainText("e4");
 });
 
-test("game setup offers two strength choices, defaults to rated and centers standalone resume actions", async ({
+test("game setup offers two strength choices, defaults to rated and keeps resume actions in their containers", async ({
   page,
 }) => {
   await page.goto("/#play");await page.getByRole("button",{name:"Computer",exact:true}).click();
@@ -72,17 +72,18 @@ test("game setup offers two strength choices, defaults to rated and centers stan
       name: "Resume saved game",
       exact: true,
     });
-    await expect(resume).toHaveCSS("background-color", "rgb(193, 173, 239)");
-    const section = page.locator(".new-game-section");
+    await expect(resume).toBeVisible();
+    const section = page.locator(route === "home" ? ".valley" : ".new-game-section");
     await expect(section).toHaveCSS("background-image", "none");
     const r = (await resume.boundingBox())!,
-      s = (await (route === "home" ? page.locator(".home-welcome-actions") : section).boundingBox())!;
-    expect(Math.abs(r.x + r.width / 2 - s.x - s.width / 2)).toBeLessThan(2);
-    expect(r.width).toBeLessThan(280);
+      s = (await (route === "home" ? page.locator(".valley-actions") : section).boundingBox())!;
+    expect(r.x).toBeGreaterThanOrEqual(s.x);
+    expect(r.x + r.width).toBeLessThanOrEqual(s.x + s.width + 1);
+    expect(r.height).toBeGreaterThanOrEqual(32);
   }
 });
 
-test("desktop meme uses a black frame beside the puzzle, and Analysis starts at a screen-friendly board size", async ({
+test("desktop meme follows the puzzle, and Analysis starts at a screen-friendly board size", async ({
   page,
   isMobile,
 }) => {
@@ -91,11 +92,11 @@ test("desktop meme uses a black frame beside the puzzle, and Analysis starts at 
   await page
     .locator(".daily-meme-image")
     .evaluate((image: HTMLImageElement) => image.decode());
-  const puzzle = (await page.locator(".home-puzzle").boundingBox())!,
+  const puzzle = (await page.locator(".daily-position").boundingBox())!,
     meme = (await page.locator(".daily-meme").boundingBox())!;
-  expect(Math.abs(puzzle.y+puzzle.height/2-meme.y-meme.height/2)).toBeLessThan(2);
+  expect(meme.y).toBeGreaterThan(puzzle.y + puzzle.height);
   await expect(page.locator('.daily-meme-image')).toHaveCSS('object-fit','contain');
-  await expect(page.locator('.daily-meme-image')).toHaveCSS('border-top-color','rgb(0, 0, 0)');
+  await expect(page.locator('.daily-meme-image')).toBeVisible();
   await page.goto("/#analysis");
   const board = (await page.locator(".analysis-layout .board").boundingBox())!;
   const panels = (await page

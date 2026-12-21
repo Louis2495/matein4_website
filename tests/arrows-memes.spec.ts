@@ -9,12 +9,12 @@ test('Show memes defaults on, persists off and leaves a full dashboard',async({p
  await toggle.uncheck();
  await page.goto('/');
  await expect(page.locator('.daily-meme')).toHaveCount(0);
- const puzzle=(await page.locator('.home-puzzle').boundingBox())!;
+ const puzzle=(await page.locator('.daily-position').boundingBox())!;
  const recent=(await page.locator('.home-recent').boundingBox())!;
- const launch=(await page.locator('.home-welcome').boundingBox())!;
+ const launch=(await page.locator('.valley').boundingBox())!;
  expect(launch.y+launch.height).toBeLessThan(puzzle.y);
  if(page.viewportSize()!.width>1000){
-  expect(recent.y).toBeCloseTo(puzzle.y,0);
+  expect(recent.y).toBeGreaterThan(puzzle.y);
   expect(recent.x).toBeGreaterThan(puzzle.x+puzzle.width);
  }else{
   expect(recent.y).toBeGreaterThan(puzzle.y+puzzle.height);

@@ -116,7 +116,7 @@ export default function LibraryPage() {
   if (g) return <GameViewer key={g.id} game={restoreReviewHistory(g)} />;
   return (
     <div className="library-page">
-      <PageTitle title="Library" />
+      <h1>Library</h1>
       <div className="library-header-row">
       <div
         className="library-categories"

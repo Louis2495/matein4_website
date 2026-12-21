@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useApp } from "../lib/context";
+import { online as backend } from "../lib/online";
 import Play from "./Play";
 import Community from "./Community";
 import {variantList,variantRank} from "../lib/variantCatalog";
@@ -24,7 +25,7 @@ export default function PlayHub({ variants = false }: { variants?: boolean }) {
   const choice = variants ? /^choose\/(online\/)?([^/]+)$/.exec(detail) : null;
   const selectedVariant = onlineVariants.find(([id]) => id === choice?.[2])?.[0];
   const onlineOnly = selectedVariant && teamModes.includes(selectedVariant);
-  const [opponent, setOpponent] = useState(selectedVariant && !onlineOnly && !choice?.[1] ? "computer" : "online"),
+  const [opponent, setOpponent] = useState((!variants && !backend) || (selectedVariant && !onlineOnly && !choice?.[1]) ? "computer" : "online"),
     [mode, setMode] = useState(selectedVariant ?? "throne"),
     [playing, setPlaying] = useState(false),[timeControl,setTimeControl]=useState("180:0");
   const [friendSettingsHost,setFriendSettingsHost]=useState<HTMLDivElement|null>(null);
@@ -36,12 +37,15 @@ export default function PlayHub({ variants = false }: { variants?: boolean }) {
   if (detail === "resume") return <Play variantsOnly={variants} />;
   return <div data-online-variant={variants && online ? mode : undefined} className={`play-hub ${variants ? "variants-hub" : "standard-play-hub"} ${playing ? "match-active" : "setup-active"} ${online ? "online-opponent" : "computer-opponent"}`}>
     {!playing && <div className="play-hub-heading">
-      {online ? <h1 className="sr-only">{variants ? "Variants" : "Play"}</h1> : <h2 className="sr-only">{variants ? "Variants" : "Play"}</h2>}
+      {variants ? <h1 className="sr-only">Variants</h1> : online ? <h1>New game</h1> : <div className="game-heading">New game</div>}
       {!variants && online && <div className="time-control-toggle" role="group" aria-label="Time control">{[["180:0","3"],["180:2","3|2"],["300:0","5"],["600:0","10"]].map(([id,label])=><button key={id} aria-pressed={timeControl===id} onClick={()=>setTimeControl(id)}>{label}</button>)}</div>}
       <div className="play-opponent-toggle" role="group" aria-label="Opponent">
         {[["online", "Online"], ["computer", "Computer"]].map(([id, label]) =>
           <button key={id} aria-pressed={opponent === id} onClick={() => setOpponent(id)}>{label}</button>)}
       </div>
+      {online && !variants && <p className="clock-description">
+        {Number(timeControl.split(":")[0]) / 60} minutes per player{timeControl === "180:2" && " + 2 seconds per move"}
+      </p>}
       {online && !variants && <div className="friend-settings-slot" ref={setFriendSettingsHost}/>}
     </div>}
 

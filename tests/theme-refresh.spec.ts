@@ -21,9 +21,9 @@ test("returning users receive the refreshed default palette while keeping board 
     previous,
   );
   await page.goto("/");
-  await expect(page.locator(".app")).toHaveCSS("--base", "#24394b");
-  await expect(page.locator(".app")).toHaveCSS("--accent", "#b5eddc");
-  await expect(page.locator(".app")).toHaveCSS("--button", "#add9ed");
+  await expect(page.locator(".app")).toHaveCSS("--base", "#181c1b");
+  await expect(page.locator(".app")).toHaveCSS("--accent", "#b1d6aa");
+  await expect(page.locator(".app")).toHaveCSS("--button", "#b1d6aa");
   await expect
     .poll(() =>
       page.evaluate(
@@ -32,7 +32,7 @@ test("returning users receive the refreshed default palette while keeping board 
             .theme,
       ),
     )
-    .toBe("Sea Glass");
+    .toBe("Sage");
   const saved = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("novachess-appearance-v2") || "{}"),
   );

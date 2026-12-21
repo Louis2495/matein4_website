@@ -58,7 +58,7 @@ export default function Learn() {
     {id:"famous",title:"Famous Games",text:"Replay legendary chess games",tile:6},
     {id:"trivia",title:"Trivia",text:"Test your chess knowledge",tile:7},
   ];
-  return <div className="learn-landing"><PageTitle title="Learn"/><div className="learn-study-art"><img src={`${base}learn/studying-knight.webp`} alt="A knight wearing reading glasses studies an open book"/></div><div className="learn-groups">{[
+  return <div className="learn-landing"><h1>Learn</h1><div className="learn-groups">{[
     {title:"Lessons & practice",ids:["repertoire","lessons","endgames","train"]},
     {title:"Explore chess",ids:["history","encyclopedia","trivia","famous"]},
   ].map(group=><section className="learn-group" key={group.title}><h2 className="learn-group-title">{group.title}</h2><div className="learn-hub">{group.ids.map(id=>tiles.find(t=>t.id===id)!).map(t=><button className="card learn-tile" key={t.id} onClick={()=>navigate("learn",t.id)}>{t.id==="famous" ? <img className="learn-picture famous-games-picture" src={`${base}learn/famous-games.webp`} alt=""/> : <span className="learn-picture" aria-hidden="true" style={{backgroundImage:`url("${base}learn/${t.tile===3?'illustrations.webp':'subjects.webp'}")`,backgroundSize:"400% 200%",backgroundPosition:`${(t.tile%4)*100/3}% ${Math.floor(t.tile/4)*100}%`}}/>}<h2>{t.title}</h2><p>{t.text}</p></button>)}</div></section>)}</div></div>;

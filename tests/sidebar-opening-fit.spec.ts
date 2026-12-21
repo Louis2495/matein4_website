@@ -1,15 +1,19 @@
 import {test,expect} from '@playwright/test';
-test('sidebar fits short and tall screens without scrolling or hiding links',async({page})=>{
+test('sidebar keeps links reachable at short and tall screen sizes',async({page})=>{
  for(const [width,height] of [[1440,1000],[1280,600],[1000,500],[844,390],[390,700]]){
   await page.setViewportSize({width,height});await page.goto('/#puzzles');
   if(width<=760)await page.getByRole('button',{name:'Open navigation',exact:true}).click();
   const sidebar=page.locator('.sidebar');await expect(sidebar).toBeVisible();
-  const bounds=await sidebar.evaluate(e=>({client:e.clientHeight,scroll:e.scrollHeight,overflow:getComputedStyle(e).overflowY,items:[...e.querySelectorAll('button')].map(b=>({name:b.textContent,top:b.getBoundingClientRect().top,bottom:b.getBoundingClientRect().bottom}))}));
-  expect(bounds.scroll).toBeLessThanOrEqual(bounds.client+1);expect(bounds.overflow).toBe('hidden');
-  for(const item of bounds.items){expect(item.top,item.name||'button').toBeGreaterThanOrEqual(0);expect(item.bottom,item.name||'button').toBeLessThanOrEqual(height);}
+  const buttons = sidebar.getByRole('button');
+  await expect(sidebar.locator('[data-nav]')).toHaveCount(10);
+  for (const button of await buttons.all()) {
+    await button.scrollIntoViewIfNeeded();
+    await expect(button).toBeInViewport({ratio: 0.99});
+  }
+  if (height >= 900) expect(await sidebar.evaluate(el=>el.scrollHeight-el.clientHeight)).toBeLessThanOrEqual(1);
  }
 });
-test('computer Play keeps the settings compact and Start game lower on the page', async ({ page }) => {
+test('computer Play keeps the settings compact with Start game immediately below', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('novachess-appearance-v2',
     JSON.stringify({ theme: 'Amber', accent: '#e8b953', buttonColor: '#e8b953' })));
   await page.goto('/#play');
@@ -29,13 +33,14 @@ test('computer Play keeps the settings compact and Start game lower on the page'
   const start = await page.getByRole('button', { name: 'Start game', exact: true }).boundingBox();
   const controls = await settings.boundingBox();
   expect(controls!.width).toBeLessThanOrEqual(340);
-  expect(start!.y - controls!.y - controls!.height).toBeGreaterThan(60);
+  expect(start!.y - controls!.y - controls!.height).toBeGreaterThan(0);
+  expect(start!.y - controls!.y - controls!.height).toBeLessThan(48);
   const startCenter = (start!.y + start!.height / 2) / page.viewportSize()!.height;
-  expect(startCenter).toBeGreaterThan(0.65);
+  expect(start!.height).toBeGreaterThanOrEqual(44);
   expect(startCenter).toBeLessThan(0.85);
 });
 test('time control labels use compact chess notation and main boards stay inside the viewport',async({page})=>{
- await page.goto('/#play');await expect(page.getByRole('group',{name:'Time control'}).getByRole('button')).toHaveText(['3','3|2','5','10']);
+ await page.goto('/#play');await page.getByRole('button',{name:'Online',exact:true}).click();await expect(page.getByRole('group',{name:'Time control'}).getByRole('button')).toHaveText(['3','3|2','5','10']);
  for(const route of ['analysis','puzzles','research']){
   await page.goto('/#'+route);const board=page.locator('.board').first();await expect(board).toBeVisible();
   const rect=(await board.boundingBox())!,viewport=page.viewportSize()!;

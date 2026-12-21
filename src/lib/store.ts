@@ -5,6 +5,7 @@ export const base = import.meta.env.BASE_URL;
 export const initialFen =
   "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 export const themes: Record<string, string> = {
+  Sage: "#b1d6aa",
   "Sea Glass": "#b5eddc",
   Steel: "#b2d3e7",
   Periwinkle: "#c7c1ff",
@@ -64,14 +65,14 @@ export const annotationColors = {
   gold: "#ff9c16",
 };
 export const defaults: Appearance = {
-  theme: "Sea Glass",
+  theme: "Sage",
   background: "Default",
-  backgroundColor: "#24394b",
-  accent: "#b5eddc",
-  buttonColor: "#add9ed",
-  textColor: "#f3f6fa",
-  mutedColor: "#bdc9d5",
-  panelColor: "#36536a",
+  backgroundColor: "#181c1b",
+  accent: "#b1d6aa",
+  buttonColor: "#b1d6aa",
+  textColor: "#f5f4ed",
+  mutedColor: "#b3bdb7",
+  panelColor: "#232927",
   board: "Classic",
   light: boards.Classic[0],
   dark: boards.Classic[1],
@@ -80,8 +81,8 @@ export const defaults: Appearance = {
   backgroundBlur: 0,
   backgroundDim: 65,
   panelOpacity: 92,
-  radius: 18,
-  font: "Nunito",
+  radius: 12,
+  font: "DM Sans",
   fontSize: 16,
   density: "Comfortable",
   coordinates: true,

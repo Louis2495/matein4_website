@@ -7,7 +7,8 @@ import { variantList } from "../lib/variants";
 import { duration } from "../lib/speedrun";
 import DailyMeme from "../components/DailyMeme";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Plus, RotateCcw, Smartphone } from "lucide-react";
+import { ArrowRight, BookOpen, ChevronRight, Dices, History, Puzzle, RotateCcw, Search, Swords, Telescope } from "lucide-react";
+import { online, useOnlineSession } from "../lib/online";
 import { useApp } from "../lib/context";
 import { useData, today, base, emptyLibrary } from "../lib/store";
 import type { PuzzleData, SavedGame } from "../lib/types";
@@ -47,12 +48,7 @@ export default function HomePage() {
     c.move(puzzle.moves[0]);
     fen = c.fen();
   }
-  const puzzleRef=useRef<HTMLElement>(null),homeRef=useRef<HTMLDivElement>(null);
-  useLayoutEffect(()=>{
-    const puzzle=puzzleRef.current,home=homeRef.current;if(!puzzle||!home)return;
-    const measure=()=>home.style.setProperty("--home-preview-height",`${puzzle.getBoundingClientRect().height}px`);
-    const observer=new ResizeObserver(measure);observer.observe(puzzle);measure();return()=>observer.disconnect();
-  },[]);
+  const { session, ready } = useOnlineSession();
   const daily = !!library.progress.daily?.[today()]?.completed;
   const resumable = library.activeGame?.result === "*";
   const name = screenName(library.profile, "");
@@ -75,29 +71,27 @@ export default function HomePage() {
   const appStoreUrl = import.meta.env.VITE_APP_STORE_URL?.trim();
   const showMemes = appearance.showMemes && !("Matein4Native" in window);
   return (
-    <div ref={homeRef} className={`home-page home-dashboard${showMemes ? "" : " memes-hidden"}`}>
-      <section className="new-game-section home-welcome" aria-label="New game">
-        <div className="home-welcome-art" aria-hidden="true"><span className="multiplayer-picture home-team-cutout" style={{backgroundImage:`url("${base}home-team.webp")`}}/></div>
-        <div className="home-welcome-actions">
+    <div className="chess-home">
+      <section className="valley" aria-label="New game">
+        <img src={base + "chess-valley.webp"} alt="" fetchPriority="high" />
+        <div>
           <h1>{welcome}</h1>
-          <Button className="new-game-primary" onClick={() => navigate("play")}>
-            <Plus aria-hidden="true" /> New game
-          </Button>
-          {resumable && (
-            <button
-              className="resume-link resume-game-button"
-              onClick={() => navigate(library.activeGame?.variant !== "chess" || library.activeGame?.speedrun ? "variants" : "play", "resume")}
-            >
-              <RotateCcw size={15} />
-              Resume saved game
-            </button>
-          )}
+          <p>Play a game, solve a puzzle, or study an opening.</p>
+          <div className="valley-actions">
+            <Button onClick={() => navigate("play")}><Swords size={20}/> New game</Button>
+            {resumable ? (
+              <Button className="secondary" onClick={() => navigate(library.activeGame?.variant !== "chess" || library.activeGame?.speedrun ? "variants" : "play", "resume")}>
+                <RotateCcw size={17}/> Resume saved game
+              </Button>
+            ) : (
+              <Button className="secondary" onClick={() => navigate("analysis")}><Search size={18}/> Analyze</Button>
+            )}
+          </div>
         </div>
       </section>
-      <div className="home-practice-grid">
+      <div className="home-columns">
         <section
-          ref={puzzleRef}
-          className={`home-puzzle${daily ? " is-completed" : ""}`}
+          className={`daily-position${daily ? " is-completed" : ""}`}
           aria-labelledby="daily-title"
           role="link"
           tabIndex={0}
@@ -109,71 +103,60 @@ export default function HomePage() {
             }
           }}
         >
-          <div className="home-section-heading">
-            <h2 id="daily-title">Daily puzzle</h2>
+          <div className="home-line">
+            <h2 id="daily-title"><Puzzle/> Daily puzzle</h2>
+            {fen && <span className="move-side"><i className={fen.split(" ")[1]} />{fen.split(" ")[1] === "b" ? "Black" : "White"} to move</span>}
           </div>
-          <div className="home-puzzle-content">
-            {fen ? (
-              <div className="daily-board-preview" inert>
-                <Board
-                  fen={fen}
-                  flipped={fen.split(" ")[1] === "b"}
-                  disabled
-                  compact
-                />
-              </div>
-            ) : (
-              <div className="daily-board-placeholder" />
-            )}
+          <div className="daily-board-preview" inert>
+            {fen && <Board fen={fen} flipped={fen.split(" ")[1] === "b"} disabled compact />}
           </div>
-          <span className="home-puzzle-action">{daily ? "View puzzle" : "Solve puzzle"} <ArrowRight size={16} aria-hidden="true" /></span>
+          <span className="solve-link">{daily ? "View solved puzzle" : "Solve puzzle"} <ArrowRight size={16}/></span>
         </section>
-        {showMemes && <DailyMeme/>}
+        <div className="home-tools">
+          <section aria-label="Explore">
+            <h2>Explore</h2>
+            {([
+              [BookOpen, "Opening lessons", "Learn the ideas behind the moves", "learn", "lessons"],
+              [Telescope, "Opening research", "Explore games by player and position", "research", ""],
+              [Dices, "Chess variants", "Try a different set of rules", "variants", ""],
+            ] as const).map(([Icon, title, hint, tab, detail]) =>
+              <button className="home-destination" key={title} onClick={() => navigate(tab, detail)}>
+                <Icon/><span><strong>{title}</strong><small>{hint}</small></span><ChevronRight size={18}/>
+              </button>
+            )}
+          </section>
+          <section className="game-history home-recent" aria-labelledby="recent-games-title">
+            <div className="home-line">
+              <h2 id="recent-games-title">Recent games</h2>
+              <button className="text-link" onClick={() => navigate("library")}>
+                View all
+                <ArrowRight size={14} />
+              </button>
+            </div>
+            {recent.length ? (
+              <div className="home-recent-list">{recent.map((g) => (
+                <RecentGame key={g.id} game={g} open={() => navigate("library", g.id)} />
+              ))}</div>
+            ) : (
+              <div className="first-game">
+                <History size={28} />
+                <p>Your games will appear here.</p>
+                <button className="text-link" onClick={() => navigate("play")}>Play your first game <ArrowRight size={15}/></button>
+              </div>
+            )}
+          </section>
+        </div>
       </div>
-      <section className="home-recent" aria-labelledby="recent-games-title">
-        <div className="home-section-heading">
-          <h2 id="recent-games-title">Recent games</h2>
-          <button className="text-link" onClick={() => navigate("library")}>
-            View all
-            <ArrowRight size={14} />
-          </button>
-        </div>
-        {recent.length ? (
-          <div className="home-recent-list">{recent.map((g) => (
-            <RecentGame key={g.id} game={g} open={() => navigate("library", g.id)} />
-          ))}</div>
-        ) : (
-          <div className="home-recent-empty">
-            <img src={`${base}recent-games-empty.webp`} alt="" />
-            <p>No games yet.</p>
-            <Button className="secondary" onClick={() => navigate("play")}>
-              Play your first game <ArrowRight size={15} aria-hidden="true" />
-            </Button>
-          </div>
-        )}
-      </section>
-      <div className="home-extras">
-        <div className="home-app-group">
-          <section className="home-app" aria-labelledby="home-app-title">
-            <span className="home-app-icon"><Smartphone size={28} aria-hidden="true" /></span>
-            <div>
-              <h2 id="home-app-title">Try the app</h2>
-              {appStoreUrl
-                ? <a className="text-link" href={appStoreUrl}>Get Matein4 on the App Store <ArrowRight size={14} aria-hidden="true" /></a>
-                : <p>Coming soon to the App Store</p>}
-            </div>
-          </section>
-          <section className="home-free" aria-label="Free chess tools">
-            <div className="home-free-copy">
-              <strong>1000% Free</strong>
-              <strong>No Ads</strong>
-              <p>All the best chess tools in one place</p>
-            </div>
-            <img className="home-free-art" src={`${base}learn/studying-knight.webp`} alt="" width={512} height={614} />
-          </section>
-        </div>
-        <div className="home-featured-group">
-          <button type="button" className="home-featured home-featured-vote" onClick={() => navigate("variants", "choose/vote")}>
+      {online && ready && !session && (
+        <section className="join-table">
+          <div><h2>Play with friends</h2><p>Create a free account to challenge friends and play online.</p></div>
+          <Button onClick={() => navigate("signin", "signup")}>Create account</Button>
+        </section>
+      )}
+      <div className="home-more">
+        {showMemes && <DailyMeme/>}
+        <div>
+          <button type="button" className="variant-link" onClick={() => navigate("variants", "choose/vote")}>
             <img className="home-vote-art" src={`${base}variants/vote-home.webp`} alt="" width={256} height={256} />
             <span>
               <strong>Vote Chess</strong>
@@ -181,7 +164,7 @@ export default function HomePage() {
             </span>
           </button>
           {lastPlayed && recentVariant && (
-            <button type="button" className="home-featured" onClick={() => navigate("variants", `choose/${lastPlayed.online ? "online/" : ""}${lastPlayed.id}`)}>
+            <button type="button" className="variant-link" onClick={() => navigate("variants", `choose/${lastPlayed.online ? "online/" : ""}${lastPlayed.id}`)}>
               {recentVariant.multiplayer ? <MultiplayerPicture mode={lastPlayed.id} />
                 : lastPlayed.id === "speedrun" ? <img className="speedrun-picture" src={`${base}variants/speedrun.webp`} alt="" />
                 : <VariantIcon id={lastPlayed.id} size={112} />}
@@ -193,6 +176,7 @@ export default function HomePage() {
           )}
         </div>
       </div>
+      <footer>Free to play · No ads {appStoreUrl && <a className="text-link" href={appStoreUrl}>Get Matein4 on the App Store <ArrowRight size={14}/></a>}</footer>
     </div>
   );
 }

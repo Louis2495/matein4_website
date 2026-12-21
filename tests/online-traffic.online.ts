@@ -725,7 +725,7 @@ test('guests see a sign-in action in online Play and can still start computer ga
   const hub = page.locator('.standard-play-hub');
   const signIn = hub.getByRole('button', { name: 'Sign in to play online' });
   await expect(signIn).toBeEnabled();
-  await expect(signIn).toHaveCSS('background-color', 'rgb(255, 88, 111)');
+  await expect(signIn).toHaveCSS('background-color', 'rgb(177, 214, 170)');
   await expect(hub.locator('.account-form')).toHaveCount(0);
   await hub.getByRole('button', { name: 'Computer', exact: true }).click();
   await expect(signIn).toHaveCount(0);
@@ -847,4 +847,20 @@ test('chat report and block actions hide a sender and update the Account block l
  await page.getByText('Blocked players',{exact:true}).click();
  await page.getByRole('button',{name:'Unblock',exact:true}).click();
  await expect(page.getByText('No blocked players.',{exact:true})).toBeVisible();
+});
+
+test('guests can go straight from Home to registration on desktop and mobile', async ({page}) => {
+  await connected(page, false);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({width, height: 820});
+    await page.goto('/');
+    const action = width === 390
+      ? page.getByRole('button', {name:'Join free'})
+      : page.locator('.sidebar').getByRole('button', {name:'Create account'});
+    await action.click();
+    await expect(page.getByRole('heading', {name:'Create account',level:1})).toBeVisible();
+    await expect(page.getByLabel('Screen name')).toBeVisible();
+    await page.getByRole('button',{name:'Already have an account?'}).click();
+    await expect(page.getByRole('heading', {name:'Sign in',level:1})).toBeVisible();
+  }
 });

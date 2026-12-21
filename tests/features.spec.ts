@@ -52,9 +52,9 @@ test("the entire daily puzzle card opens the daily puzzle and has no small actio
   page,
 }) => {
   for (const selector of [
-    ".home-puzzle h2",
-    ".home-puzzle .board",
-    ".home-puzzle",
+    ".daily-position h2",
+    ".daily-position .board",
+    ".daily-position",
   ]) {
     await page.goto("/");
     await expect(page.locator(selector)).toBeVisible();

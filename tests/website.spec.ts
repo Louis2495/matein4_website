@@ -33,15 +33,15 @@ test("dark Home provides tools, has no clock/camera/slogans, and fits responsive
   await expect(
     page.getByRole("heading", { name: "Welcome to Matein4", exact: true }),
   ).toBeVisible();
-  await expect(page).toHaveTitle("Home · Matein4");
+  await expect(page).toHaveTitle("Play, Analyze & Learn Chess Online | Matein4");
   const logo = page.locator('.brand img:visible, .mobile-wordmark img:visible').first();
   await expect(logo).toBeVisible();
-  await expect(logo).toHaveAttribute("src", /matein4-logo\.png$/);
+  await expect(logo).toHaveAttribute("src", /knight\.svg$/);
   await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await expect(page.getByRole("link", { name: /Daily puzzle/ })).toBeVisible();
   await expect(page.locator(".app")).toHaveCSS(
     "background-color",
-    "rgb(36, 57, 75)",
+    "rgb(24, 28, 27)",
   );
   await expect(
     page.getByRole("heading", { name: /Your next move|A little brighter/ }),
@@ -115,7 +115,7 @@ test("appearance themes, custom colors, board/pieces/layout persist and presets 
     .getByRole("region", { name: "Appearance" })
     .getByRole("button", { name: "Reset appearance", exact: true })
     .click();
-  await expect(page.locator(".app")).toHaveCSS("--accent", "#b5eddc");
+  await expect(page.locator(".app")).toHaveCSS("--accent", "#b1d6aa");
 });
 
 test("uploaded backgrounds stay local and can be removed", async ({ page }) => {
@@ -791,7 +791,7 @@ test("Home has one large New Game action", async ({
   await expect(
     page.getByRole("button", { name: "New game", exact: true }),
   ).toHaveCount(1);
-  expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(58);
+  expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await expect(
     page.getByRole("button", { name: "Customize", exact: true }),
   ).toHaveCount(0);
@@ -812,7 +812,7 @@ test("Home shows the meme without a visible label", async ({
 }) => {
   await page.goto("/");
   await expect(
-    page.locator(".home-practice-grid .daily-meme-image"),
+    page.locator(".home-more .daily-meme-image"),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Chess meme", exact: true }),
