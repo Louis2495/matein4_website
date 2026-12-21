@@ -137,16 +137,23 @@ function App() {
     [info, setInfo] = useState(false);
   useEffect(() => {
     setAppearance(a => {
-      if (a.background !== "Default" || a.backgroundColor !== "#24394b" || a.panelColor !== "#36536a") return a;
+      if (a.background !== "Default") return a;
+      const sage = a.backgroundColor === "#181c1b" && a.panelColor === "#232927";
+      const blue = a.backgroundColor === "#24394b" && a.panelColor === "#36536a";
+      if (!sage && !blue) return a;
+      const classic = a.board === "Classic" && a.light === "#e8e3d1" && a.dark === "#7b997f";
       return {
         ...a,
         backgroundColor: defaults.backgroundColor,
         panelColor: defaults.panelColor,
-        ...(a.theme === "Sea Glass" && a.accent === "#b5eddc" ? { theme: defaults.theme, accent: defaults.accent } : {}),
-        ...(a.buttonColor === "#add9ed" ? { buttonColor: defaults.buttonColor } : {}),
-        ...(a.textColor === "#f3f6fa" ? { textColor: defaults.textColor } : {}),
-        ...(a.mutedColor === "#bdc9d5" ? { mutedColor: defaults.mutedColor } : {}),
-        ...(a.radius === 18 ? { radius: defaults.radius } : {}),
+        showMemes: false,
+        ...(classic ? { board: defaults.board, light: defaults.light, dark: defaults.dark } : {}),
+        ...(a.theme === (sage ? "Sage" : "Sea Glass") && a.accent === (sage ? "#b1d6aa" : "#b5eddc")
+          ? { theme: defaults.theme, accent: defaults.accent } : {}),
+        ...(a.buttonColor === (sage ? "#b1d6aa" : "#add9ed") ? { buttonColor: defaults.buttonColor } : {}),
+        ...(a.textColor === (sage ? "#f5f4ed" : "#f3f6fa") ? { textColor: defaults.textColor } : {}),
+        ...(a.mutedColor === (sage ? "#b3bdb7" : "#bdc9d5") ? { mutedColor: defaults.mutedColor } : {}),
+        ...(blue && a.radius === 18 ? { radius: defaults.radius } : {}),
       };
     });
     setAppearance(a => a.background === "Default" && a.backgroundColor === "#252e3a" && a.panelColor === "#354354" ? {
@@ -177,7 +184,7 @@ function App() {
       return board || changed || font
         ? {
             ...a,
-            ...(board ? { dark: defaults.dark } : {}),
+            ...(board ? { dark: "#7b997f" } : {}),
             ...(font ? { font: defaults.font } : {}),
             ...(changed ? { markColors: marks } : {}),
           }

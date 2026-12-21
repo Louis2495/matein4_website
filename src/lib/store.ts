@@ -5,6 +5,7 @@ export const base = import.meta.env.BASE_URL;
 export const initialFen =
   "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 export const themes: Record<string, string> = {
+  Chestnut: "#e6b783",
   Sage: "#b1d6aa",
   "Sea Glass": "#b5eddc",
   Steel: "#b2d3e7",
@@ -20,6 +21,7 @@ export const themes: Record<string, string> = {
   Graphite: "#a5b4c7",
 };
 export const boards: Record<string, [string, string]> = {
+  Maple: ["#efd8b9", "#a4704e"],
   Classic: ["#e8e3d1", "#7b997f"],
   Walnut: ["#ead7b7", "#6e4730"],
   Slate: ["#dfe6ee", "#526680"],
@@ -65,17 +67,17 @@ export const annotationColors = {
   gold: "#ff9c16",
 };
 export const defaults: Appearance = {
-  theme: "Sage",
+  theme: "Chestnut",
   background: "Default",
-  backgroundColor: "#181c1b",
-  accent: "#b1d6aa",
-  buttonColor: "#b1d6aa",
-  textColor: "#f5f4ed",
-  mutedColor: "#b3bdb7",
-  panelColor: "#232927",
-  board: "Classic",
-  light: boards.Classic[0],
-  dark: boards.Classic[1],
+  backgroundColor: "#141110",
+  accent: "#e6b783",
+  buttonColor: "#dda870",
+  textColor: "#f7eee4",
+  mutedColor: "#c5b6aa",
+  panelColor: "#241d19",
+  board: "Maple",
+  light: boards.Maple[0],
+  dark: boards.Maple[1],
   pieceStyle: "Illustrated",
   customBackground: "",
   backgroundBlur: 0,
@@ -87,7 +89,7 @@ export const defaults: Appearance = {
   density: "Comfortable",
   coordinates: true,
   legalMoves: false,
-  showMemes: true,
+  showMemes: false,
   lastMove: true,
   animation: true,
   sound: false,

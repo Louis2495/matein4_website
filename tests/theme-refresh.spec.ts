@@ -21,9 +21,9 @@ test("returning users receive the refreshed default palette while keeping board 
     previous,
   );
   await page.goto("/");
-  await expect(page.locator(".app")).toHaveCSS("--base", "#181c1b");
-  await expect(page.locator(".app")).toHaveCSS("--accent", "#b1d6aa");
-  await expect(page.locator(".app")).toHaveCSS("--button", "#b1d6aa");
+  await expect(page.locator(".app")).toHaveCSS("--base", "#141110");
+  await expect(page.locator(".app")).toHaveCSS("--accent", "#e6b783");
+  await expect(page.locator(".app")).toHaveCSS("--button", "#dda870");
   await expect
     .poll(() =>
       page.evaluate(
@@ -32,7 +32,7 @@ test("returning users receive the refreshed default palette while keeping board 
             .theme,
       ),
     )
-    .toBe("Sage");
+    .toBe("Chestnut");
   const saved = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("novachess-appearance-v2") || "{}"),
   );
@@ -62,4 +62,24 @@ test("custom colors and uploaded backgrounds remain unchanged", async ({
   );
   await expect(page.locator(".app")).toHaveCSS("--accent", custom.accent);
   await expect(page.locator(".app")).toHaveCSS("--button", custom.buttonColor);
+});
+
+test("returning default boards and green surfaces switch to the brown palette once", async ({page}) => {
+  await page.addInitScript(() => {
+    const key = "novachess-appearance-v2";
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
+      backgroundColor: "#181c1b", panelColor: "#232927", theme: "Sage",
+      accent: "#b1d6aa", buttonColor: "#b1d6aa", showMemes: true,
+      board: "Classic", light: "#e8e3d1", dark: "#7b997f",
+    }));
+  });
+  await page.goto("/");
+  await expect(page.locator(".app")).toHaveCSS("--base", "#141110");
+  await expect.poll(() => page.evaluate(() =>
+    JSON.parse(localStorage.getItem("novachess-appearance-v2")!)
+  )).toMatchObject({theme: "Chestnut", board: "Maple", showMemes: false});
+  await page.goto("/#profile");
+  await page.getByRole("checkbox", {name: "Show memes"}).check();
+  await page.goto("/");
+  await expect(page.locator(".daily-meme")).toBeVisible();
 });

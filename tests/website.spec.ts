@@ -41,7 +41,7 @@ test("dark Home provides tools, has no clock/camera/slogans, and fits responsive
   await expect(page.getByRole("link", { name: /Daily puzzle/ })).toBeVisible();
   await expect(page.locator(".app")).toHaveCSS(
     "background-color",
-    "rgb(24, 28, 27)",
+    "rgb(20, 17, 16)",
   );
   await expect(
     page.getByRole("heading", { name: /Your next move|A little brighter/ }),
@@ -115,7 +115,7 @@ test("appearance themes, custom colors, board/pieces/layout persist and presets 
     .getByRole("region", { name: "Appearance" })
     .getByRole("button", { name: "Reset appearance", exact: true })
     .click();
-  await expect(page.locator(".app")).toHaveCSS("--accent", "#b1d6aa");
+  await expect(page.locator(".app")).toHaveCSS("--accent", "#e6b783");
 });
 
 test("uploaded backgrounds stay local and can be removed", async ({ page }) => {
@@ -810,6 +810,7 @@ test("Home has one large New Game action", async ({
 test("Home shows the meme without a visible label", async ({
   page,
 }) => {
+ await page.addInitScript(() => localStorage.setItem('novachess-appearance-v2', JSON.stringify({showMemes:true})));
   await page.goto("/");
   await expect(
     page.locator(".home-more .daily-meme-image"),

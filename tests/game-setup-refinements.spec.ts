@@ -73,10 +73,10 @@ test("game setup offers two strength choices, defaults to rated and keeps resume
       exact: true,
     });
     await expect(resume).toBeVisible();
-    const section = page.locator(route === "home" ? ".valley" : ".new-game-section");
+    const section = page.locator(route === "home" ? ".home-start" : ".new-game-section");
     await expect(section).toHaveCSS("background-image", "none");
     const r = (await resume.boundingBox())!,
-      s = (await (route === "home" ? page.locator(".valley-actions") : section).boundingBox())!;
+      s = (await (route === "home" ? page.locator(".home-actions") : section).boundingBox())!;
     expect(r.x).toBeGreaterThanOrEqual(s.x);
     expect(r.x + r.width).toBeLessThanOrEqual(s.x + s.width + 1);
     expect(r.height).toBeGreaterThanOrEqual(32);
@@ -87,7 +87,9 @@ test("desktop meme follows the puzzle, and Analysis starts at a screen-friendly 
   page,
   isMobile,
 }) => {
-  test.skip(isMobile, "Side-by-side layout applies to desktop.");
+  test.skip(isMobile, "Desktop layout only.");
+ await page.addInitScript(() => localStorage.setItem('novachess-appearance-v2', JSON.stringify({showMemes:true})));
+
   await page.goto("/");
   await page
     .locator(".daily-meme-image")

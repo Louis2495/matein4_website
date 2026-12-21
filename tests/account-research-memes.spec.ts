@@ -29,6 +29,7 @@ test('Research controls stack in the search panel and chat opens from the sideba
  const chat=page.getByRole('navigation',{name:'Main navigation',exact:true}).getByRole('button',{name:'Open global chat',exact:true});await chat.click();await expect(page.getByRole('complementary',{name:'Global chat',exact:true})).toBeVisible();
 });
 test('all 22 owner memes rotate once per day before repeating, including an open page at midnight',async({page})=>{
+ await page.addInitScript(() => localStorage.setItem('novachess-appearance-v2', JSON.stringify({showMemes:true})));
  await page.clock.install({time:new Date('2026-11-16T12:00:00')});await page.goto('/#home');const card=page.locator('.daily-meme');await expect(card).toBeVisible();const first=await card.getAttribute('data-meme-id'),seen=new Set([first]);
  for(let i=1;i<22;i++){await page.clock.fastForward(86400000);await expect.poll(()=>card.getAttribute('data-meme-id')).not.toBe([...seen].at(-1));seen.add(await card.getAttribute('data-meme-id'));}
  expect(seen.size).toBe(22);await page.clock.fastForward(86400000);await expect(card).toHaveAttribute('data-meme-id',first!);await expect(page.locator('.daily-meme-image')).toHaveAttribute('src',/IMG_55/);
