@@ -129,7 +129,7 @@ test("uploaded backgrounds stay local and can be removed", async ({ page }) => {
   await d.locator(".upload-tile input").setInputFiles({
     name: "background.png",
     mimeType: "image/png",
-    buffer: fs.readFileSync("public/favicon.png"),
+    buffer: fs.readFileSync("public/m4-favicon.png"),
   });
   await expect(d.getByAltText("Your background")).toBeVisible();
   await expect(page.locator(".app")).toHaveClass(/bg-custom/);

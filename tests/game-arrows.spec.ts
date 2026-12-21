@@ -11,7 +11,7 @@ test("arrow keys browse a computer game without undoing moves or playing from hi
     result:"*", human:"w", folder:"Games", created:Date.now()};
   await page.addInitScript(activeGame => localStorage.setItem("novachess-library-v2", JSON.stringify({activeGame})), game);
   await page.goto("/#play/resume");
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", /favicon\.png$/);
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", /m4-favicon\.png$/);
   const square = (name:string) => page.getByRole("button", {name, exact:true});
   await square("e5, black pawn").focus();
   await page.keyboard.press("ArrowLeft");
