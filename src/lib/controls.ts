@@ -47,10 +47,11 @@ export function useControl(action: ControlAction, fn: () => void) {
   ref.current = fn;
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      if (e.defaultPrevented && ["previous", "next", "first", "last"].includes(action)) return;
       if (
         e.target instanceof HTMLElement &&
         e.target.closest(
-          "input,textarea,select,[contenteditable=true],dialog,[role=dialog]",
+          "input,textarea,select,[contenteditable=true],dialog,[role=dialog],[role=slider]",
         )
       )
         return;

@@ -54,6 +54,11 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  const score = page.locator('.review-score');
  await page.locator('.review-notation td button').nth(2).click();
  await expect(score).toHaveText('-0.70');
+ const reviewBoard = page.locator('.game-review-layout .board');
+ await reviewBoard.locator('.board-square').first().press('ArrowLeft');
+ await expect(page.locator('.review-notation .current > span:last-child')).toHaveText('e5');
+ await page.keyboard.press('ArrowRight');
+ await expect(page.locator('.review-notation .current > span:last-child')).toHaveText('Nf3');
  await expect(score).toHaveAttribute('data-end', 'top');
  await page.keyboard.press('f');
  await expect(score).toHaveAttribute('data-end', 'bottom');

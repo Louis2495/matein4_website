@@ -64,7 +64,7 @@ test("returning default lavender palette becomes Espresso without changing board
   );
   await page.goto("/");
   await expect(page.locator(".app")).toHaveCSS("--base", "#141110");
-  await expect(page.locator(".app")).toHaveCSS("--accent", "#be9681");
+  await expect(page.locator(".app")).toHaveCSS("--accent", "#b59c92");
   await expect
     .poll(() =>
       page.evaluate(

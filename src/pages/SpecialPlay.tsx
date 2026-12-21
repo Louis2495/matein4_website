@@ -1,3 +1,4 @@
+import GameBoard from "../components/GameBoard";
 import BoardPlayer from "../components/BoardPlayer";
 import {screenName} from "../lib/screenName";
 import { usePremoves } from "../lib/usePremoves";
@@ -20,7 +21,6 @@ import {
   type SpecialVariant,
   type SpecialState,
 } from "../lib/specialRules";
-import { Board } from "../components/Board";
 import { Button, Card } from "../components/UI";
 import GameResult from "../components/GameResult";
 import GameGIFButton from "../components/GameGIFButton";
@@ -145,7 +145,7 @@ export default function SpecialPlay({
       <div className="chess-layout play-match special-match">
         <div className="board-column">
           <BoardPlayer placement="top" side={boardFlipped?'w':'b'} name={(boardFlipped?'w':'b')===side?screenName(library.profile):'Computer'} rating={(boardFlipped?'w':'b')===side?library.localRating:undefined} result={state.result}/>
-          <Board
+          <GameBoard history={state} variant={variant}
             fen={premove.preview}
             overlayId={saved.id + state.result}
             overlay={<GameResult result={state.result} human={side} onReview={() => navigate("library", saved.id)}/>}

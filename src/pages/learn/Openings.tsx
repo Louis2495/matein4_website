@@ -702,7 +702,7 @@ function LessonWorkspace({
             clear={premove.clear}
           />
           <div className="lesson-board-slot">
-            <Board
+            <Board moveNavigation
               fen={premove.preview}
               materialFen={fen}
               evaluation={showEngine ? {

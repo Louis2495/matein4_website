@@ -88,7 +88,7 @@ test("boards can be resized in puzzles and play, and only Blindfold text offers 
     )
     .toBeGreaterThan(0);
 });
-test("top lines shrink with the line count, including Black-to-play positions", async ({
+test("vertical top lines fill the available width, including Black-to-play positions", async ({
   page,
   isMobile,
 }) => {
@@ -106,20 +106,24 @@ test("top lines shrink with the line count, including Black-to-play positions", 
   );
   const lines = page.locator(".variation-moves");
   await expect(lines).toHaveCount(3);
-  await expect(lines.first().locator(".variation-number").first()).toHaveText("1…");
-  await expect(lines.first().getByLabel("Black e5")).toBeVisible();
-  await expect(lines.first().getByLabel("White Nf3")).toBeVisible();
-  const panel = page.locator(".engine-top-lines");
+  await expect(lines.first().getByRole("columnheader", { name: "White" })).toBeVisible();
+  await expect(lines.first().getByRole("columnheader", { name: "Black" })).toBeVisible();
+  await expect(lines.first().locator("tbody tr").first().locator("td")).toHaveText(["—", "e5"]);
+  await expect(lines.first().locator("tbody tr").nth(1).locator("td")).toHaveText(["Nf3", "Nc6"]);
+  const first = (await lines.first().boundingBox())!;
+  const second = (await lines.nth(1).boundingBox())!;
+  expect(second.x).toBeGreaterThan(first.x + first.width);
+  expect(second.y).toBeCloseTo(first.y, 0);
   const board = page.locator(".analysis-layout .board");
   const initial = (await board.boundingBox())!;
-  let height = (await panel.boundingBox())!.height;
+  let width = first.width;
   for (const count of [2, 1]) {
     await page.getByRole("group", { name: "Number of engine lines" })
       .getByRole("button", { name: String(count), exact: true }).click();
     await expect(lines).toHaveCount(count);
-    const next = (await panel.boundingBox())!.height;
-    expect(next).toBeLessThan(height);
-    height = next;
+    const next = (await lines.first().boundingBox())!.width;
+    expect(next).toBeGreaterThan(width);
+    width = next;
     expect((await board.boundingBox())!.width).toBe(initial.width);
   }
   // Tapping the line selector can scroll the mobile viewport.

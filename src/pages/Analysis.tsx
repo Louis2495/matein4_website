@@ -214,7 +214,7 @@ export default function Analysis() {
               <div style={{ height: `${50 + Math.tanh(white / 450) * 46}%` }} />
             </div>
 
-            <Board
+            <Board moveNavigation
               fen={fen}
               onMove={play}
               flipped={flipped}
@@ -304,7 +304,7 @@ export default function Analysis() {
                 ))}
               </ChoiceSelect>
             </div>
-            <div className="engine-lines">
+            <div className="engine-lines" style={{ gridTemplateColumns: `repeat(${lineCount}, minmax(0, 1fr))` }}>
               {Array.from({ length: lineCount }, (_, i) => {
                 const line = engine.lines[i];
                 return (
@@ -313,15 +313,24 @@ export default function Analysis() {
                       <span>{i + 1}</span>
                       <strong>{scoreLabel(line)}</strong>
                     </div>
-                    <div className="variation-moves">
-                      {line ? engineMoveRows(fen, line.moves).map(row => (
-                        <span key={row.number}>
-                          <span className="variation-number">{row.number}{row.white ? "." : "…"}</span>
-                          {row.white && <span aria-label={`White ${row.white}`}>{row.white}</span>}
-                          {row.black && <span aria-label={`Black ${row.black}`}>{row.black}</span>}
-                        </span>
-                      )) : "…"}
-                    </div>
+                    <table className="variation-moves" aria-label={`Engine line ${i + 1} moves`}>
+                      <thead>
+                        <tr>
+                          <th scope="col">#</th>
+                          <th scope="col">White</th>
+                          <th scope="col">Black</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {line ? engineMoveRows(fen, line.moves).map(row => (
+                          <tr key={row.number}>
+                            <th scope="row">{row.number}</th>
+                            <td>{row.white || "—"}</td>
+                            <td>{row.black || "—"}</td>
+                          </tr>
+                        )) : <tr><td colSpan={3}>…</td></tr>}
+                      </tbody>
+                    </table>
                   </div>
                 );
               })}

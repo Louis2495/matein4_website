@@ -22,8 +22,8 @@ test("returning users receive the refreshed default palette while keeping board 
   );
   await page.goto("/");
   await expect(page.locator(".app")).toHaveCSS("--base", "#141110");
-  await expect(page.locator(".app")).toHaveCSS("--accent", "#be9681");
-  await expect(page.locator(".app")).toHaveCSS("--button", "#865c49");
+  await expect(page.locator(".app")).toHaveCSS("--accent", "#b59c92");
+  await expect(page.locator(".app")).toHaveCSS("--button", "#583e36");
   await expect
     .poll(() =>
       page.evaluate(
@@ -91,10 +91,10 @@ test("Chestnut defaults transition to Espresso while keeping a chosen font", asy
     font: "Manrope", fontCustomized: true,
   })));
   await page.goto("/");
-  await expect(page.locator(".app")).toHaveCSS("--accent", "#be9681");
+  await expect(page.locator(".app")).toHaveCSS("--accent", "#b59c92");
   await expect.poll(() => page.evaluate(() =>
     JSON.parse(localStorage.getItem("novachess-appearance-v2")!)
-  )).toMatchObject({theme: "Espresso", board: "Mocha", buttonColor: "#865c49", font: "Manrope"});
+  )).toMatchObject({theme: "Espresso", board: "Mocha", buttonColor: "#583e36", font: "Manrope"});
 });
 
 test("previous light buttons switch to walnut without changing the chosen board", async ({page}) => {
@@ -103,8 +103,17 @@ test("previous light buttons switch to walnut without changing the chosen board"
     board: "Rose", light: "#f5dfe4", dark: "#a85d77",
   })));
   await page.goto("/");
-  await expect(page.locator(".app")).toHaveCSS("--button", "#865c49");
+  await expect(page.locator(".app")).toHaveCSS("--button", "#583e36");
   await expect.poll(() => page.evaluate(() =>
     JSON.parse(localStorage.getItem("novachess-appearance-v2")!)
   )).toMatchObject({theme:"Espresso", board:"Rose"});
+});
+
+test("returning espresso users receive the darker buttons", async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem("novachess-appearance-v2", JSON.stringify({
+    theme: "Espresso", accent: "#be9681", buttonColor: "#865c49",
+  })));
+  await page.goto("/");
+  await expect(page.locator(".app")).toHaveCSS("--button", "#583e36");
+  await expect(page.locator(".app")).toHaveCSS("--accent", "#b59c92");
 });

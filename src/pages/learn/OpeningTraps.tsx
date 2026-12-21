@@ -91,7 +91,7 @@ function TrapArchive({ traps, sectionTabs }: { traps: Trap[]; sectionTabs: React
             </Button>
           </div>
           <div className="lesson-board-slot">
-            <Board
+            <Board moveNavigation
               fen={fen}
               disabled={!drill}
               flipped={

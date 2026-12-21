@@ -313,7 +313,7 @@
 .side-disc.white { background: #fffcf6; border: 1px solid #0003; }
 .side-disc.black { background: #161312; border: 1px solid #aca39e; }
 
-/* Use the available width for the board. Engine variations flow across the rail. */
+/* Use the available width for the board. Give each engine variation its own White and Black columns. */
 @media(min-width:1001px) {
   .app .workspace:has(.analysis-layout) { padding: 10px 18px; justify-content: flex-start; }
   .app .workspace .analysis-layout {
@@ -335,30 +335,33 @@
 .analysis-summary-row .analysis-tools-menu > button { width: 34px; height: 36px; padding: 7px; border-radius: 8px; }
 .analysis-summary-row .evaluation-readout { font-size: 1.65rem; line-height: 1.1; }
 .analysis-summary-row .analysis-engine-label { font-size: .76rem; grid-column: 1; }
-.analysis-layout .engine-lines { display: grid; grid-template-columns: minmax(0,1fr); }
+.analysis-layout .engine-lines {
+  display:grid; align-items:start; border-top:1px solid var(--border); padding-top:10px;
+}
 .analysis-layout .engine-line {
-  display: grid;
-  grid-template-columns: 4.65rem minmax(0,1fr);
-  gap: 9px;
-  align-items: start;
-  min-width: 0;
-  padding: 10px 0;
-  border-top: 1px solid var(--border);
-  font-size: .88rem;
+  container-type:inline-size; min-width:0; padding-inline:4px;
+  font-variant-numeric:tabular-nums;
 }
-.analysis-layout .engine-line:last-child { padding-bottom: 2px; }
-.analysis-layout .engine-line .pv-heading {
-  display: flex;
-  align-items: center;
-  font-variant-numeric: tabular-nums;
-  font-size: .83rem;
-  gap: 5px;
+.analysis-layout .engine-line + .engine-line { border-left:1px solid var(--border); }
+.analysis-layout .pv-heading {
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  margin-bottom:6px; font-size:.82rem;
 }
-.analysis-layout .pv-heading > span { font-weight: 700; color: var(--muted); font-size: .74rem; }
-.analysis-layout .pv-heading strong { color: var(--accent); padding: 2px 7px; background: var(--accent-soft); border-radius: 7px; white-space: nowrap; }
-.variation-moves { display: flex; flex-wrap: wrap; gap: 2px 12px; line-height: 1.65; font-weight: 650; }
-.variation-moves > span { display: inline-flex; gap: 5px; }
-.variation-number { color: var(--muted); font-weight: 450; }
+.analysis-layout .pv-heading > span { font-weight:700; color:var(--muted); font-size:.74rem; }
+.analysis-layout .pv-heading strong {
+  color:var(--accent); padding:2px 6px; background:var(--accent-soft); border-radius:7px;
+}
+.variation-moves {
+  width:100%; table-layout:fixed; border-collapse:collapse; text-align:center;
+  font-size:clamp(.75rem, 10cqi, .9rem); font-weight:700;
+}
+.variation-moves :is(td,th) { padding:4px 0; overflow-wrap:anywhere; }
+.variation-moves th { color:var(--muted); font-size:.9em; font-weight:600; }
+.variation-moves th:first-child { width:2em; }
+.variation-moves tbody tr:nth-child(odd) { background:var(--accent-soft); }
+@container (max-width:109px) {
+  .variation-moves th:first-child { display:none; }
+}
 .analysis-notation .notation-table { max-height: clamp(130px, 24dvh, 340px); scrollbar-width: thin; }
 .analysis-notation .notation-table > div:first-child { font-size: .8rem; font-weight: 700; }
 .analysis-notation .notation-table button { font-weight: 650; }
@@ -424,4 +427,10 @@
   .workspace:has(.game-review-layout) .page-title { margin-bottom:-12px; }
   .game-review-layout:has(.has-eval) { --review-rail:29px; }
   .review-score { writing-mode:vertical-rl; transform:rotate(180deg); padding:6px 0; width:100%; line-height:19px; font-size:12px; }
+}
+
+.board-frame .history-label {
+  position:absolute; bottom:0; left:50%; transform:translateX(-50%);
+  color:var(--text); background:var(--panel-solid); padding:1px 8px;
+  border-radius:6px; font-size:.76rem; font-weight:700; white-space:nowrap;
 }

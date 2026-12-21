@@ -1488,11 +1488,7 @@ h3 {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: linear-gradient(
-    115deg,
-    var(--button),
-    color-mix(in srgb, var(--button) 84%, white)
-  );
+  background: var(--button);
   box-shadow: 0 12px 40px color-mix(in srgb, var(--button) 12%, transparent);
 }
 .new-game-section .new-game-primary:hover {

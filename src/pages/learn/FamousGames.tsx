@@ -180,7 +180,7 @@ function Archive({ games }: { games: FamousGame[] }) {
         <div className="master-replay">
           <BoardPlayer placement="top" side={flipped?'w':'b'} name={flipped?game.white:game.black} rating={flipped?game.whiteRating:game.blackRating} result={game.result}/>
           <div className="master-board-slot">
-            <Board
+            <Board moveNavigation
               fen={game.positions[cursor]}
               disabled
               flipped={flipped}

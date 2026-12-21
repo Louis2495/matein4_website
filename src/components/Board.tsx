@@ -65,10 +65,14 @@ export function Board({
   badge,
   overlay,
   overlayId,
+  moveNavigation,
+  historyLabel,
   onDismissOverlay,
 }: {
   overlay?: React.ReactNode;
   overlayId?: string;
+  moveNavigation?: boolean;
+  historyLabel?: string;
   onDismissOverlay?: () => void;
   badge?: { square: string; content: React.ReactNode };
   fen: string;
@@ -508,6 +512,7 @@ export function Board({
         }
       }
     >
+      {historyLabel && <span className="history-label" role="status">{historyLabel}</span>}
       {evaluation && <div className="eval-meter board-edge-evaluation" role="img"
         aria-label={`Evaluation ${evaluation.label}`} data-flipped={flipped}>
         <div style={{ height: `${evaluation.whitePercent}%` }} />
@@ -676,6 +681,9 @@ export function Board({
                   e.currentTarget.setPointerCapture(e.pointerId);
                 }}
                 onKeyDown={(e) => {
+                  // Leave move shortcuts to the game. Shift + arrows still
+                  // moves keyboard focus between individual squares.
+                  if (moveNavigation && !e.shiftKey && e.key.startsWith("Arrow")) return;
                   let delta = 0;
                   if (e.key === "ArrowRight") delta = 1;
                   if (e.key === "ArrowLeft") delta = -1;

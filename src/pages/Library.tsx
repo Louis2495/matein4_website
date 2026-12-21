@@ -388,12 +388,14 @@ function GameViewer({ game }: { game: SavedGame }) {
     [status, setStatus] = useState(""),
     [flipped, setFlipped] = useState(game.human === "b"),
     [title, setTitle] = useState(game.title);
-  useControl("next", () =>
-    setCursor((n) => Math.min(game.moves.length, n + 1)),
-  );
-  useControl("previous", () => setCursor((n) => Math.max(0, n - 1)));
-  useControl("first", () => setCursor(0));
-  useControl("last", () => setCursor(game.moves.length));
+  function seek(index: number) {
+    setPlaying(false);
+    setCursor(Math.max(0, Math.min(game.moves.length, index)));
+  }
+  useControl("next", () => seek(cursor + 1));
+  useControl("previous", () => seek(cursor - 1));
+  useControl("first", () => seek(0));
+  useControl("last", () => seek(game.moves.length));
   useControl("autoplay", () => {
     if (cursor === game.moves.length) setCursor(0);
     setPlaying((v) => !v);
@@ -631,7 +633,7 @@ function GameViewer({ game }: { game: SavedGame }) {
               <strong className="review-score" data-end={(evaluation < 0) !== flipped ? "top" : "bottom"}
                 data-side={evaluation < 0 ? "black" : "white"}>{evaluationLabel}</strong>
             </div>}
-          <Board
+          <Board moveNavigation
             fen={game.positions[cursor] || game.initial}
             visible={game.variant === "cvfog" && fogEnabled ? fog(game.positions[cursor] || game.initial, game.human) : undefined}
             blocked={

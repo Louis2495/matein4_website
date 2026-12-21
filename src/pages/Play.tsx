@@ -1,3 +1,4 @@
+import GameBoard from "../components/GameBoard";
 import { resolvePlayColor } from "../lib/playColor";
 import {SavedBoardPlayer} from "../components/BoardPlayer";
 import { useReviewWarmup } from "../lib/useReviewWarmup";
@@ -805,7 +806,7 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
                 onSelect={() => {}}
               />
               <SavedBoardPlayer game={game} side={flipped?'w':'b'} placement="top" clock={(flipped ? "w" : "b") === game.human ? moveTime : undefined}/>
-              <Board
+              <GameBoard history={game} variant={game.variant} fogSide={game.variant === "cvfog" ? game.human : undefined}
                 fen={duck?.fen || premove.preview}
                 overlayId={game.id + game.result}
                 overlay={<GameResult result={game.result} human={game.human} onReview={() => navigate("library", game.id)}/>}

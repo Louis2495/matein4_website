@@ -725,7 +725,7 @@ test('guests see a sign-in action in online Play and can still start computer ga
   const hub = page.locator('.standard-play-hub');
   const signIn = hub.getByRole('button', { name: 'Sign in to play online' });
   await expect(signIn).toBeEnabled();
-  await expect(signIn).toHaveCSS('background-color', 'rgb(134, 92, 73)');
+  await expect(signIn).toHaveCSS('background-color', 'rgb(88, 62, 54)');
   await expect(hub.locator('.account-form')).toHaveCount(0);
   await hub.getByRole('button', { name: 'Computer', exact: true }).click();
   await expect(signIn).toHaveCount(0);
@@ -863,4 +863,23 @@ test('guests can go straight from Home to registration on desktop and mobile', a
     await page.getByRole('button',{name:'Already have an account?'}).click();
     await expect(page.getByRole('heading', {name:'Sign in',level:1})).toBeVisible();
   }
+});
+
+test("online arrows rebuild compact history and follow new moves without submitting a turn", async ({page}) => {
+  const env = await connected(page), initial = env.c.fen();
+  env.c.move("e4"); env.c.move("e5"); env.c.move("Nf3");
+  env.room.state = {...env.room.state, initial, fen:env.c.fen(), positions:[initial,env.c.fen()],
+    moves:["e2e4","e7e5","g1f3"], notation:["e4","e5","Nf3"]};
+  await page.goto("/#play/online/"+roomId);
+  await page.getByRole("button",{name:"f3, white knight",exact:true}).press("ArrowLeft");
+  await expect(page.getByRole("button",{name:"g1, white knight",exact:true})).toBeVisible();
+  await expect(page.getByRole("button",{name:"e5, black pawn",exact:true})).toBeVisible();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("button",{name:"e7, black pawn",exact:true})).toBeVisible();
+  await expect.poll(()=>env.joins.some(j=>j.topic==="realtime:room-"+roomId)).toBe(true);
+  env.c.move("Nc6");
+  env.emit("rooms",{...env.room,revision:1,state:{...env.room.state,fen:env.c.fen(),positions:[initial,env.c.fen()],
+    moves:[...env.room.state.moves,"b8c6"],notation:[...env.room.state.notation,"Nc6"]}});
+  await expect(page.getByRole("button",{name:"c6, black knight",exact:true})).toBeVisible();
+  expect(env.actions.filter(a=>a.action==="move")).toEqual([]);
 });
