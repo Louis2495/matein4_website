@@ -725,7 +725,7 @@ test('guests see a sign-in action in online Play and can still start computer ga
   const hub = page.locator('.standard-play-hub');
   const signIn = hub.getByRole('button', { name: 'Sign in to play online' });
   await expect(signIn).toBeEnabled();
-  await expect(signIn).toHaveCSS('background-color', 'rgb(88, 62, 54)');
+  await expect(signIn).toHaveCSS('background-color', 'rgb(102, 86, 66)');
   await expect(hub.locator('.account-form')).toHaveCount(0);
   await hub.getByRole('button', { name: 'Computer', exact: true }).click();
   await expect(signIn).toHaveCount(0);

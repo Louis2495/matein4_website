@@ -17,5 +17,5 @@ test('Analysis uses icon tools, full-width insights, notation beside the engine 
 test('recent-game preview slider fills its strip',async({page})=>{
  const c=new Chess(),initial=c.fen();c.move('e4');
  await page.addInitScript(g=>localStorage.setItem('novachess-library-v2',JSON.stringify({games:[g]})),{id:'recent',title:'Recent',created:Date.now(),initial,positions:[initial,c.fen()],moves:['e2e4'],notation:['e4'],human:'w',variant:'chess',result:'1-0',folder:'Games'});
- await page.goto('/#home');const slider=page.getByRole('slider',{name:'Preview Recent',exact:true});await expect(slider).toHaveCSS('height','14px');
+ await page.goto('/#home');const slider=page.getByRole('slider',{name:'Preview Recent',exact:true});await expect(slider).toHaveCSS('height','24px');
 });

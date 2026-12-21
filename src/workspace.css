@@ -124,9 +124,106 @@
 .solve-link { min-height: 48px; color: var(--accent); font-weight: 600; font-size: .97rem; }
 .daily-position:hover .solve-link { text-decoration: underline; }
 .game-history, .home-more, .chess-home footer { grid-column: 1 / -1; }
-.game-history { container-type: inline-size; margin: 0; padding-top: 14px; }
-.game-history .recent-game-entry { margin: 12px 0 0; border-width: 0 0 0 2px; border-radius: 6px; }
-.game-history .recent-game-row { padding: 12px; grid-template-columns: minmax(0, 1fr) minmax(96px, 35%); }
+.game-history { container-type:inline-size; min-width:0; }
+.game-history .home-line { margin-bottom:12px; }
+.home-recent-list { display:grid; grid-auto-columns:minmax(0,1fr); grid-auto-flow:column; gap:14px; }
+.recent-game-entry {
+  container-type:inline-size;
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  --outcome:var(--muted);
+}
+.recent-game-entry.result-win { --outcome:#e4c383; }
+.recent-game-entry.result-loss { --outcome:#dfa29b; }
+.recent-game-entry.result-draw { --outcome:#b0bed0; }
+.recent-game-entry:is(:hover,:focus-within) { border-color:var(--accent); }
+.recent-game-row {
+  flex:1;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-content:space-between;
+  gap:14px;
+  width:100%;
+  padding:15px 18px 3px;
+  text-align:left;
+  color:var(--text);
+  border-radius:inherit;
+  font-variant-numeric:tabular-nums;
+}
+.recent-heading, .recent-player, .recent-identity, .recent-meta, .recent-meta time {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  min-width:0;
+}
+.recent-heading { font-size:.83rem; color:var(--muted); }
+.recent-heading svg { margin-left:auto; flex:none; }
+.recent-result {
+  padding:3px 10px;
+  background:color-mix(in srgb,var(--outcome) 11%,transparent);
+  color:var(--outcome);
+  font-weight:800;
+  border-radius:6px;
+}
+.recent-format, .recent-player-name { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.recent-players { display:grid; gap:8px; }
+.recent-color-chip { width:13px; height:13px; border-radius:3px; border:1px solid #a49583; flex:none; }
+.recent-color-chip.white { background:#f1e9de; }
+.recent-color-chip.black { background:#151413; }
+.recent-identity { gap:5px; align-items:baseline; }
+.recent-player-name { font-weight:700; font-size:1rem; }
+.recent-rating { white-space:nowrap; flex:none; color:var(--muted); font-size:.83rem; }
+.recent-player-score { margin-left:auto; font-weight:800; font-size:1.05rem; }
+.recent-meta {
+  flex-wrap:wrap;
+  justify-content:space-between;
+  border-top:1px solid var(--border);
+  padding-top:9px;
+  gap:4px 8px;
+  font-size:.76rem;
+  color:var(--muted);
+}
+.recent-meta time { gap:6px; flex-wrap:wrap; }
+.recent-meta time span + span::before { content:"·"; margin-right:6px; }
+.recent-game-scrubber { height:24px; }
+.recent-game-scrubber input {
+  display:block;
+  appearance:none;
+  margin:0;
+  padding:0;
+  width:100%;
+  height:100%;
+  min-height:0;
+  border:0;
+  cursor:ew-resize;
+  background:linear-gradient(var(--border-strong),var(--border-strong)) center / calc(100% - 36px) 3px no-repeat;
+  outline-offset:-3px;
+  --thumb:transparent;
+}
+.recent-game-scrubber input:is(:hover,:focus-visible,:active) { --thumb:var(--accent); }
+.recent-game-scrubber input::-webkit-slider-thumb {
+  appearance:none; width:10px; height:10px; border-radius:50%; background:var(--thumb);
+}
+.recent-game-scrubber input::-moz-range-thumb {
+  width:10px; height:10px; border:0; border-radius:50%; background:var(--thumb);
+}
+@container (max-width:735px) {
+  .home-recent-list { grid-auto-flow:row; gap:10px; }
+}
+@container (max-width:290px) {
+  .recent-game-row { padding-inline:12px; gap:10px; }
+  .recent-meta { font-size:.72rem; }
+}
+@container (min-width:560px) {
+  .recent-game-row { grid-template-columns:minmax(145px,1fr) minmax(210px,2fr) minmax(135px,1fr); align-items:center; gap:24px; }
+  .recent-meta { border:0; padding:0; display:grid; justify-items:end; justify-content:end; }
+  .recent-meta time { justify-content:end; }
+  .recent-heading svg { display:none; }
+}
 .home-more .daily-meme { padding: 0; margin: 0 auto; background: none; border: none; width: fit-content; max-width: 100%; }
 .home-more .daily-meme-image {
   max-height: 270px;

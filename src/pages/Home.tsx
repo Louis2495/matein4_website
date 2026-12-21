@@ -138,18 +138,45 @@ function RecentGame({ game: g, open }: { game: SavedGame; open: () => void }) {
   const positions = g.positions.length ? g.positions : [g.initial];
   const result = g.result === "*" ? "unfinished" : g.result === "1/2-1/2" ? "draw" :
     (g.result === "1-0") === (g.human === "w") ? "win" : "loss";
-  const yours=(g.human==='w'?g.whiteName:g.blackName) || screenName(library.profile,"You"),opponent=(g.human==='w'?g.blackName:g.whiteName) || screenName({name:g.opponent},g.opponent || g.origin === "archive" ? "Opponent" : "Computer");
-  const yourRating=g.humanRating ?? (g.origin==='archive'?undefined:library.localRating),opponentRating=g.opponentRating ?? g.botRating;
-  const scores=g.result==='1-0'?['1','0']:g.result==='0-1'?['0','1']:g.result==='1/2-1/2'?['½','½']:['—','—'];
-  const moves=Math.ceil(g.moves.length/2);
+  const outcome = {win: "Win", loss: "Loss", draw: "Draw", unfinished: "Unfinished"}[result];
+  const opponent = screenName({name: g.opponent}, g.opponent || g.origin === "archive" ? "Opponent" : "Computer");
+  const yourRating = g.humanRating ?? (g.origin === "archive" ? undefined : library.localRating);
+  const scores = g.result === "1-0" ? ["1", "0"] : g.result === "0-1" ? ["0", "1"]
+    : g.result === "1/2-1/2" ? ["½", "½"] : ["—", "—"];
+  const moves = Math.ceil(g.moves.length / 2);
   const playedAt = new Date(g.created);
+  const variant = g.speedrun ? "Speedrun" : variantList.find(v => v.id === g.variant)?.name || g.title;
   return <div className={`recent-game-entry result-${result}`}>
     <button className="recent-game-row" onClick={open}>
-      <span className="recent-players">{(['w','b'] as const).map((side,i)=><span className="recent-player" key={side}><span className={`recent-color-chip ${side==='w'?'white':'black'}`} aria-label={side==='w'?'White':'Black'}/><span className={`recent-player-score score-${scores[i]==='1'?'win':scores[i]==='0'?'loss':'draw'}`}>{scores[i]}</span><b><span className="recent-player-name" title={side===g.human?yours:opponent}>{side===g.human?yours:opponent}</span>{" "}<span>({(side===g.human?yourRating:opponentRating) ?? "—"})</span></b></span>)}</span>
-      <span className="recent-game-details"><span>{g.speedrun ? "Speedrun" : variantList.find(v=>v.id===g.variant)?.name || g.title}</span><span>{moves} {moves===1?'move':'moves'}{g.timeControl ? ` · ${g.timeControl}` : ""}{g.speedrun ? ` · ${duration(g.speedrun.elapsedMs)}` : ""}</span><time dateTime={playedAt.toISOString()}>
-        <span>{playedAt.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}</span>
-        <span>{playedAt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</span>
-      </time></span>
+      <span className="recent-heading">
+        <span className="recent-result">{outcome}</span>
+        <span className="recent-format">{variant}{g.timeControl && ` · ${g.timeControl}`}</span>
+        <ChevronRight size={17} aria-hidden="true" />
+      </span>
+      <span className="recent-players">
+        {(["w", "b"] as const).map((side, i) => {
+          const yours = side === g.human;
+          const name = (side === "w" ? g.whiteName : g.blackName) ||
+            (yours ? screenName(library.profile, "You") : opponent);
+          const rating = yours ? yourRating : g.opponentRating ?? g.botRating;
+          return <span className="recent-player" key={side}>
+            <span className={`recent-color-chip ${side === "w" ? "white" : "black"}`}
+              role="img" aria-label={side === "w" ? "White" : "Black"} />
+            <span className="recent-identity">
+              <span className="recent-player-name" title={name}>{name}</span>
+              {rating != null && <span className="recent-rating"> ({rating})</span>}
+            </span>
+            <span className="recent-player-score">{scores[i]}</span>
+          </span>;
+        })}
+      </span>
+      <span className="recent-meta">
+        <span>{moves} {moves === 1 ? "move" : "moves"}{g.speedrun && ` · ${duration(g.speedrun.elapsedMs)}`}</span>
+        <time dateTime={playedAt.toISOString()}>
+          <span>{playedAt.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}</span>
+          <span>{playedAt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</span>
+        </time>
+      </span>
     </button>
     <div ref={scrubberRef} className="recent-game-scrubber" onPointerLeave={() => setPreview(null)}>
       <input type="range" min={0} max={positions.length - 1} value={preview ?? 0}

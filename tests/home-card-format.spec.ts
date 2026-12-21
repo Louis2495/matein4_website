@@ -41,20 +41,29 @@ test('Home completion shows the solved state and recent games show stacked playe
  await page.addInitScript(()=>{const initial='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',d=new Date(),date=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;localStorage.setItem('novachess-library-v2',JSON.stringify({profile:{name:'My name'},progress:{daily:{[date]:{id:'test',completed:true,correct:true}}},games:['1-0','0-1','1/2-1/2'].map((result,i)=>({id:String(i),title:'Standard',initial,positions:[initial],moves:['e2e4','e7e5'],notation:['e4','e5'],result,human:'b',variant:'chess',folder:'Games',kind:'game',created:Date.UTC(2026,10,18,18,25),opponent:'Opponent name',humanRating:1234,opponentRating:1567}))}));});
  await page.goto('/');await expect(page.locator('.completion-label')).toHaveCount(0);await expect(page.locator('.daily-position')).toContainText('View solved puzzle');
  const entries=page.locator('.recent-game-entry');await expect(entries).toHaveCount(3);await expect(entries.locator('.recent-variant-picture')).toHaveCount(0);
- for(const entry of await entries.all()){const players=entry.locator('.recent-player');await expect(players.first()).toContainText('Opponent name (1567)');await expect(players.last()).toContainText('My name (1234)');expect((await players.first().boundingBox())!.y).toBeLessThan((await players.last().boundingBox())!.y);const date=entry.locator('time span').first(),time=entry.locator('time span').last();await expect(date).toContainText('2026');await expect(time).toHaveText(/\d.*:\d\d/);expect((await time.boundingBox())!.y).toBeGreaterThan((await date.boundingBox())!.y);await expect(entry.locator('.game-result-label')).toHaveCount(0);}
- const player = entries.first().locator('.recent-player').first();
- const nameSize = await player.locator('.recent-player-name').evaluate(el => getComputedStyle(el).fontSize);
- const scoreSize = await player.locator('.recent-player-score').evaluate(el => getComputedStyle(el).fontSize);
- expect(parseFloat(scoreSize)).toBeCloseTo(parseFloat(nameSize) * .85, 1);
- await expect(entries.first().locator('.recent-player-score').first()).toHaveText('1');await expect(entries.first().locator('.recent-player-score').first()).toHaveCSS('color','rgb(57, 237, 131)');await expect(entries.first().locator('.recent-player-score').last()).toHaveCSS('color','rgb(255, 83, 100)');await expect(entries.last().locator('.recent-player-score').first()).toHaveText('½');
- await expect(page.locator('.home-recent-list')).toHaveCSS('scrollbar-color','rgb(255, 255, 255) rgba(0, 0, 0, 0)');
- await expect(entries.first()).toHaveCSS('margin-bottom','0px');
- for(const [width,height] of [[1440,1000],[1280,700],[1024,768],[390,844]]){await page.setViewportSize({width,height});await expect.poll(()=>page.locator('.home-recent-list').evaluate(e=>e.scrollHeight-e.clientHeight),{message:`Recent games fit at ${width}x${height}`}).toBeLessThanOrEqual(1);}
-
+ for(const entry of await entries.all()){const players=entry.locator('.recent-player');await expect(players.first()).toContainText('Opponent name (1567)');await expect(players.last()).toContainText('My name (1234)');expect((await players.first().boundingBox())!.y).toBeLessThan((await players.last().boundingBox())!.y);const date=entry.locator('time span').first(),time=entry.locator('time span').last();await expect(date).toContainText('2026');await expect(time).toHaveText(/\d.*:\d\d/);}
+ await expect(entries.locator('.recent-result')).toHaveText(['Loss','Win','Draw']);
+ await expect(entries.locator('.recent-player-score')).toHaveText(['1','0','0','1','½','½']);
+ for(const [width,height] of [[1440,1000],[1280,700],[1024,768],[390,844],[320,640]]){
+  await page.setViewportSize({width,height});
+  const [first,second,third]=await entries.evaluateAll(cards=>cards.map(card=>card.getBoundingClientRect()));
+  if(width>=1024){
+   expect(first.y).toBe(third.y);
+   expect(second.left).toBeGreaterThan(first.right);
+   expect(third.left).toBeGreaterThan(second.right);
+  }else{
+   expect(second.top).toBeGreaterThan(first.bottom);
+   expect(third.top).toBeGreaterThan(second.bottom);
+  }
+  expect(await entries.evaluateAll(cards=>cards.every(card=>card.scrollWidth<=card.clientWidth))).toBe(true);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+ }
  await entries.first().getByRole('slider').focus();const preview=page.locator('.recent-game-preview');await expect(preview).toBeVisible();
  expect(await preview.evaluate(el=>!!el.closest('.home-recent-list,.home-recent'))).toBe(false);
  const popup=(await preview.boundingBox())!;expect(popup.x).toBeGreaterThanOrEqual(0);expect(popup.y).toBeGreaterThanOrEqual(0);expect(popup.x+popup.width).toBeLessThanOrEqual(page.viewportSize()!.width);expect(popup.y+popup.height).toBeLessThanOrEqual(page.viewportSize()!.height);
- const faint=await entries.first().evaluate(e=>{const s=getComputedStyle(e);return s.backgroundColor!==s.borderTopColor});expect(faint).toBe(true);
+ await entries.first().getByRole('slider').blur();
+ await entries.first().getByRole('button').click();
+ await expect(page).toHaveURL(/#library\/0$/);
 });
 
 test('Home offers analysis and opens Vote Chess from the entire tile',async({page})=>{

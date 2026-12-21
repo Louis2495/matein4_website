@@ -5,6 +5,7 @@ export const base = import.meta.env.BASE_URL;
 export const initialFen =
   "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 export const themes: Record<string, string> = {
+  Oak: "#bba787",
   Espresso: "#b59c92",
   Latte: "#e3cebc",
   Chestnut: "#e6b783",
@@ -70,11 +71,11 @@ export const annotationColors = {
   gold: "#ff9c16",
 };
 export const defaults: Appearance = {
-  theme: "Espresso",
+  theme: "Oak",
   background: "Default",
   backgroundColor: "#141110",
-  accent: themes.Espresso,
-  buttonColor: "#583e36",
+  accent: themes.Oak,
+  buttonColor: "#665642",
   textColor: "#f7eee4",
   mutedColor: "#c5b6aa",
   panelColor: "#241d19",

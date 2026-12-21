@@ -141,7 +141,10 @@ function App() {
       if (a.background !== "Default") return a;
       if (a.backgroundColor === defaults.backgroundColor && a.panelColor === defaults.panelColor) {
         const latte = a.theme === "Latte" && a.accent === "#e3cebc" && a.buttonColor === "#d6bfae";
-        const espresso = a.theme === "Espresso" && a.accent === "#be9681" && a.buttonColor === "#865c49";
+        const espresso = a.theme === "Espresso" && (
+          (a.accent === "#be9681" && a.buttonColor === "#865c49") ||
+          (a.accent === "#b59c92" && a.buttonColor === "#583e36")
+        );
         if (latte || espresso)
           return { ...a, theme: defaults.theme, accent: defaults.accent, buttonColor: defaults.buttonColor };
         const maple = a.board === "Maple" && a.light === boards.Maple[0] && a.dark === boards.Maple[1];

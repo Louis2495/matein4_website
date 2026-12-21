@@ -41,7 +41,7 @@ test("two/three option selectors render as working toggle bars, including federa
     );
   expect(leftovers).toEqual([]);
 });
-test("returning default lavender palette becomes Espresso without changing board preferences", async ({
+test("returning default lavender palette becomes Oak without changing board preferences", async ({
   page,
 }) => {
   await page.addInitScript(() =>
@@ -64,7 +64,7 @@ test("returning default lavender palette becomes Espresso without changing board
   );
   await page.goto("/");
   await expect(page.locator(".app")).toHaveCSS("--base", "#141110");
-  await expect(page.locator(".app")).toHaveCSS("--accent", "#b59c92");
+  await expect(page.locator(".app")).toHaveCSS("--accent", "#bba787");
   await expect
     .poll(() =>
       page.evaluate(
@@ -73,7 +73,7 @@ test("returning default lavender palette becomes Espresso without changing board
             .theme,
       ),
     )
-    .toBe("Espresso");
+    .toBe("Oak");
   expect(
     await page.evaluate(
       () =>
