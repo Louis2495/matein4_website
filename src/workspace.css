@@ -180,7 +180,6 @@
 }
 .standard-play-hub .play-hub-heading :is(h1,.game-heading) { font-size: 2rem; line-height: 1.25; font-weight: 700; letter-spacing: -.04em; }
 .standard-play-hub .play-hub-heading .play-opponent-toggle { order: 0; }
-.standard-play-hub .play-hub-heading .clock-description { order: 2; color: var(--muted); font-size: .9rem; margin-top: -8px; }
 .standard-play-hub .play-hub-heading .friend-settings-slot { order: 3; }
 .standard-play-hub.setup-active > .quick-online-play .new-game-primary {
   margin: 0;
@@ -284,36 +283,30 @@
   .chess-home { width: min(96%, 800px); }
 }
 
-/* Side selection uses a visible name as well as a symbol. */
-.standard-game-settings .play-color-choice {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  background: none;
-  padding: 0;
-  border: 0;
+.game-options .play-color-choice {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  width:100%;
+  gap:3px;
+  padding:4px;
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  background:var(--input);
 }
-.standard-game-settings .play-color-choice button {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 7px;
-  padding: 10px 2px;
-  min-height: 76px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border-strong);
-  background: var(--input);
-  color: var(--text);
-  font-size: .88rem;
-  font-weight: 700;
+.game-options .play-color-choice button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  padding:6px 2px;
+  min-height:40px;
+  font-size:.9rem;
+  font-weight:700;
+  border-radius:calc(var(--radius) * .72);
 }
-.standard-game-settings .play-color-choice button:is(:hover,[aria-pressed=true]) { border-color: var(--accent); }
-.side-disc { width: 21px; height: 21px; border-radius: 50%; box-shadow: 0 1px 3px #0003; }
-.side-disc.white { background: #fffcf6; border: 1px solid #0003; }
-.side-disc.black { background: #161312; border: 1px solid #aca39e; }
+.game-options .play-color-choice button:not([aria-pressed=true]):hover { background:var(--accent-soft); }
 
-/* Use the available width for the board. Give each engine variation its own White and Black columns. */
+/* Use the available width for the board. */
 @media(min-width:1001px) {
   .app .workspace:has(.analysis-layout) { padding: 10px 18px; justify-content: flex-start; }
   .app .workspace .analysis-layout {
@@ -377,7 +370,6 @@
   .workspace .standard-play-hub.setup-active:has(> .quick-online-play, .standard-game-settings) {
     margin-block: clamp(12px, 3dvh, 30px);
   }
-  .standard-game-settings .play-color-choice button { min-height: 66px; padding-block: 7px; gap: 4px; }
   .app .workspace:has(.analysis-layout,.research-layout) { padding-inline: 8px; }
   .workspace :is(.analysis-layout,.research-layout) { --board-rail: 17px; }
   .analysis-layout .board-with-eval, .research-board-with-eval { gap: 6px; }
@@ -433,4 +425,56 @@
   position:absolute; bottom:0; left:50%; transform:translateX(-50%);
   color:var(--text); background:var(--panel-solid); padding:1px 8px;
   border-radius:6px; font-size:.76rem; font-weight:700; white-space:nowrap;
+}
+
+/* Share the space with notation when fewer variations are requested. */
+.analysis-layout > .side-panels[data-lines] {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-content:start;
+  align-items:start;
+  container:analysis-panel / inline-size;
+}
+.analysis-layout > .side-panels[data-lines="1"] {
+  grid-template-columns:min(46%,184px) minmax(0,1fr);
+}
+.analysis-layout > .side-panels[data-lines="2"] {
+  grid-template-columns:min(58%,300px) minmax(0,1fr);
+}
+.analysis-layout > .side-panels[data-lines] > * { grid-column:1/-1; }
+.analysis-layout .side-panels:is([data-lines="1"],[data-lines="2"]) .variation-moves { font-size:.81rem; }
+.analysis-layout .side-panels:is([data-lines="1"],[data-lines="2"]) .variation-moves :is(td,th) { padding-block:2px; }
+.analysis-layout [data-lines="1"] .pv-heading > span { display:none; }
+.analysis-layout [data-lines="1"] .engine-top-lines { position:relative; }
+.analysis-layout [data-lines="1"] .pv-heading { position:absolute; top:12px; right:8px; font-size:.76rem; }
+.analysis-layout [data-lines="1"] .engine-line { container-type:normal; }
+.analysis-layout [data-lines="1"] .choice-select { width:100%; }
+.analysis-layout .branch-list button { min-width:0; overflow-wrap:anywhere; }
+.analysis-layout [data-lines="1"] .engine-top-lines .card-heading {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:8px;
+}
+.analysis-layout .engine-top-lines .choice-select { min-width:0; }
+.analysis-layout .engine-top-lines .choice-select button { min-width:0; padding:5px 9px; min-height:30px; }
+.analysis-layout .side-panels:is([data-lines="1"],[data-lines="2"]) > .engine-top-lines { padding:12px 8px; }
+.analysis-layout .side-panels:is([data-lines="1"],[data-lines="2"]) .engine-lines { padding-top:5px; }
+.analysis-layout .side-panels:is([data-lines="1"],[data-lines="2"]) .card-heading h2 { font-size:.96rem; }
+.analysis-layout .side-panels[data-lines] > .engine-top-lines { grid-column:1; }
+.analysis-layout .side-panels[data-lines] > .analysis-notation { grid-column:-2/-1; }
+.analysis-layout .analysis-notation { container:notation / inline-size; }
+.analysis-layout .side-panels:is([data-lines="1"],[data-lines="2"]) .variation-moves { max-width:160px; margin:auto; }
+@container notation (max-width:230px) {
+  .analysis-notation .card-heading .pill { display:none; }
+  .analysis-notation .card-heading, .analysis-notation .notation-toggle { gap:4px; }
+  .analysis-notation .notation-table > div { grid-template-columns:18px minmax(0,1fr) minmax(0,1fr); gap:2px; min-height:28px; }
+  .analysis-notation .notation-table :is(button,span) { font-size:.76rem; padding:3px 0; text-align:center; overflow-wrap:anywhere; }
+  .analysis-notation .notation-table .muted { font-size:.8rem; }
+}
+@container analysis-panel (max-width:475px) {
+  .analysis-layout .side-panels:is([data-lines="1"],[data-lines="2"]) > .analysis-notation { padding:10px 7px; }
+}
+@container analysis-panel (max-width:365px) {
+  .analysis-layout .side-panels[data-lines="2"] > :is(.analysis-notation,.engine-top-lines) { grid-column:1/-1; }
+}
+@container analysis-panel (max-width:315px) {
+  .analysis-layout .side-panels[data-lines="1"] > :is(.analysis-notation,.engine-top-lines) { grid-column:1/-1; }
 }

@@ -43,9 +43,6 @@ export default function PlayHub({ variants = false }: { variants?: boolean }) {
         {[["online", "Online"], ["computer", "Computer"]].map(([id, label]) =>
           <button key={id} aria-pressed={opponent === id} onClick={() => setOpponent(id)}>{label}</button>)}
       </div>
-      {online && !variants && <p className="clock-description">
-        {Number(timeControl.split(":")[0]) / 60} minutes per player{timeControl === "180:2" && " + 2 seconds per move"}
-      </p>}
       {online && !variants && <div className="friend-settings-slot" ref={setFriendSettingsHost}/>}
     </div>}
 

@@ -32,6 +32,7 @@ test("Fog reveals attacked squares only, hides move traces, and uses checkmate r
   expect(result).toEqual({ forward: false, twoForward: false, diagonal: true, own: true });
   await page.getByRole("button", { name: "Game options", exact: true }).click();
   await page.getByLabel("Variant", { exact: true }).selectOption("cvfog");
+  await page.getByRole("group", { name: "Your color" }).getByRole("button", { name: "White", exact: true }).click();
   await page.getByRole("button", { name: "Start game", exact: true }).click();
   await expect(page.locator('.board-square[aria-label="e4, empty"]')).toHaveClass(/fogged/);
   await page.getByRole("button", { name: "e2, white pawn", exact: true }).click();

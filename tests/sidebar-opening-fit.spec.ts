@@ -25,10 +25,15 @@ test('computer Play keeps the settings compact with Start game immediately below
   await expect(rated).toHaveCSS('background-color', 'rgb(232, 185, 83)');
   await expect(rated).toHaveCSS('color', 'rgb(16, 22, 16)');
   await expect(settings.locator('.opponent-choices label:has(input:checked) small')).toHaveCSS('color', 'rgb(16, 22, 16)');
-  await expect(settings.getByRole('button', { name: 'White', exact: true })).toHaveCSS('color', 'rgb(16, 22, 16)');
-  await expect(settings.getByRole('button', { name: 'White', exact: true }).locator('.side-disc.white')).toBeVisible();
-  await expect(settings.getByRole('button', { name: 'Black', exact: true }).locator('.side-disc.black')).toBeVisible();
-  await expect(settings.getByRole('button', { name: 'Random', exact: true }).locator('.lucide-shuffle')).toBeVisible();
+  const sides = settings.getByRole('group', {name:'Your color'}).getByRole('button');
+  await expect(sides).toHaveText(['Random', 'White', 'Black']);
+  await expect(sides.first()).toHaveAttribute('aria-pressed','true');
+  await expect(sides.first()).toHaveCSS('color', 'rgb(16, 22, 16)');
+  await sides.first().press('ArrowRight');
+  await expect(sides.nth(1)).toHaveAttribute('aria-pressed','true');
+  await expect(sides.nth(1).locator('svg')).toBeVisible();
+  await sides.last().click();
+  await expect(sides.last()).toHaveAttribute('aria-pressed','true');
   await expect(settings.locator('.opponent-choices label > span').first()).toHaveCSS('justify-content', 'center');
   const start = await page.getByRole('button', { name: 'Start game', exact: true }).boundingBox();
   const controls = await settings.boundingBox();
@@ -41,6 +46,9 @@ test('computer Play keeps the settings compact with Start game immediately below
 });
 test('time control labels use compact chess notation and main boards stay inside the viewport',async({page})=>{
  await page.goto('/#play');await page.getByRole('button',{name:'Online',exact:true}).click();await expect(page.getByRole('group',{name:'Time control'}).getByRole('button')).toHaveText(['3','3|2','5','10']);
+ await expect(page.getByText(/minutes per player/i)).toHaveCount(0);
+ await page.getByRole('button',{name:'3|2',exact:true}).click();
+ await expect(page.getByText(/minutes per player/i)).toHaveCount(0);
  for(const route of ['analysis','puzzles','research']){
   await page.goto('/#'+route);const board=page.locator('.board').first();await expect(board).toBeVisible();
   const rect=(await board.boundingBox())!,viewport=page.viewportSize()!;

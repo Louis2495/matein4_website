@@ -366,6 +366,7 @@ for (const variant of ["dropping", "chaos", "random"])
       await expect(page.getByLabel("Squares to drop")).toHaveValue("2");
       await page.getByLabel("Squares to drop").selectOption("4");
     }
+    await page.getByRole("group", { name: "Your color" }).getByRole("button", { name: "White", exact: true }).click();
     await page.getByRole("button", { name: "Start game", exact: true }).click();
     const key = "novachess-special-" + variant;
     await expect
@@ -438,6 +439,7 @@ for (const variant of ["dropping", "chaos", "random"])
         .getByLabel("Variant", { exact: true })
         .selectOption("dropping");
       await page.getByLabel("Squares to drop").selectOption("1");
+      await page.getByRole("group", { name: "Your color" }).getByRole("button", { name: "White", exact: true }).click();
       await page
         .getByRole("button", { name: "Start game", exact: true })
         .click();

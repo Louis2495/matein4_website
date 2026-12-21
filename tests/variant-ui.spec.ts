@@ -130,6 +130,7 @@ test("right click cancels premoves before highlighting and the next right click 
     }),
   );
   await page.goto("/#play");await page.getByRole("button",{name:"Computer",exact:true}).click();
+  await page.getByRole("group", { name: "Your color" }).getByRole("button", { name: "White", exact: true }).click();
   await page.getByRole("button", { name: "Start game", exact: true }).click();
   await move(page, "e2e4");
   await move(page, "g1f3");

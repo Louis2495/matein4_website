@@ -263,7 +263,7 @@ export default function Analysis() {
             </IconButton>
           </div>
         </div>
-        <div className="side-panels">
+        <div className="side-panels" data-lines={lineCount}>
           <h1 className="sr-only">Analysis</h1>
           <div className="analysis-summary-row">
         <div className="analysis-position-meta">

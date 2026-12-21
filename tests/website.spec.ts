@@ -585,6 +585,7 @@ for (const variant of [
       await page.getByRole("button", { name: "Game options", exact: true }).click();
       await page.getByLabel("Variant", { exact: true }).selectOption(variant);
     }
+    await page.getByRole("group", { name: "Your color" }).getByRole("button", { name: "White", exact: true }).click();
     await page.getByRole("button", { name: "Start game", exact: true }).click();
     await expect(
       page.getByRole("group", { name: "Chessboard", exact: true }).first(),

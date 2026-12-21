@@ -10,7 +10,7 @@ import { usePremoves } from "../lib/usePremoves";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FairyStockfish } from "ffish-es6";
 import {
-  Shuffle,
+  Check,
   Timer,
   RotateCcw,
   Flag,
@@ -128,7 +128,7 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
         : null,
     ),
     [dropCount, setDropCount] = useState(2),
-    [colorChoice, setColorChoice] = useState("w"),
+    [colorChoice, setColorChoice] = useState("random"),
     [choice, setChoice] = useState("Current rating"),
     [rating, setRating] = useState(1200),
     [rated, setRated] = useState(true),
@@ -642,11 +642,14 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
           </ChoiceSelect>
         </Field>
       )}
-      <ChoiceSelect aria-label="Your color" className={variantsOnly ? undefined : "play-color-choice"}
+      <ChoiceSelect aria-label="Your color" className="play-color-choice"
         value={colorChoice} onChange={e => setColorChoice(e.target.value)}>
-        <option value="w">{!variantsOnly && <span className="side-disc white" aria-hidden="true"/>}White</option>
-        <option value="b">{!variantsOnly && <span className="side-disc black" aria-hidden="true"/>}Black</option>
-        <option value="random">{!variantsOnly && <Shuffle size={21} aria-hidden="true"/>}Random</option>
+        {[["random", "Random"], ["w", "White"], ["b", "Black"]].map(([value, label]) => (
+          <option key={value} value={value}>
+            {colorChoice === value && <Check size={15} strokeWidth={2.6} aria-hidden="true" />}
+            {label}
+          </option>
+        ))}
       </ChoiceSelect>
       {!speedrunMode && !["dropping", "chaos", "random"].includes(variant) && (
         <>

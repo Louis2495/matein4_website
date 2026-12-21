@@ -73,6 +73,7 @@ test("boards can be resized in puzzles and play, and only Blindfold text offers 
   await page.goto("/#variants");await page.getByRole("button",{name:"Computer",exact:true}).click();
   await page.getByRole("button", { name: "Game options", exact: true }).click();
   await page.getByLabel("Variant", { exact: true }).selectOption("blindtext");
+  await page.getByRole("group", { name: "Your color" }).getByRole("button", { name: "White", exact: true }).click();
   await page.getByRole("button", { name: "Start game", exact: true }).click();
   const input = page.getByLabel("Blindfold move", { exact: true });
   await expect(input).toBeVisible();
@@ -88,7 +89,7 @@ test("boards can be resized in puzzles and play, and only Blindfold text offers 
     )
     .toBeGreaterThan(0);
 });
-test("vertical top lines fill the available width, including Black-to-play positions", async ({
+test("vertical top lines share space with notation, including Black-to-play positions", async ({
   page,
   isMobile,
 }) => {
@@ -116,14 +117,20 @@ test("vertical top lines fill the available width, including Black-to-play posit
   expect(second.y).toBeCloseTo(first.y, 0);
   const board = page.locator(".analysis-layout .board");
   const initial = (await board.boundingBox())!;
-  let width = first.width;
+  const panel = page.locator(".engine-top-lines");
+  const fullWidth = (await panel.boundingBox())!.width;
   for (const count of [2, 1]) {
     await page.getByRole("group", { name: "Number of engine lines" })
       .getByRole("button", { name: String(count), exact: true }).click();
     await expect(lines).toHaveCount(count);
-    const next = (await lines.first().boundingBox())!.width;
-    expect(next).toBeGreaterThan(width);
-    width = next;
+    const compact = (await panel.boundingBox())!;
+    const notation = (await page.locator(".analysis-notation").boundingBox())!;
+    expect((await lines.first().boundingBox())!.width).toBeLessThanOrEqual(160);
+    if (count === 1 || fullWidth > 365) {
+      expect(compact.width).toBeLessThan(fullWidth * .6);
+      expect(notation.x).toBeGreaterThan(compact.x + compact.width);
+      expect(notation.y).toBeCloseTo(compact.y, 0);
+    }
     expect((await board.boundingBox())!.width).toBe(initial.width);
   }
   // Tapping the line selector can scroll the mobile viewport.

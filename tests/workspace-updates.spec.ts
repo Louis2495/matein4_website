@@ -33,6 +33,7 @@ test("notation follows the current move, respects manual scrolling, and can resu
   );
   await page.goto("/#analysis");
   await expect(page.getByRole("button", { name: "Notation", exact: true })).toHaveAttribute("aria-expanded", "true");
+  await page.getByRole("group", {name:"Number of engine lines"}).getByRole("button", {name:"1", exact:true}).click();
   const list = page.getByLabel("Game notation", { exact: true });
   await expect.poll(() => list.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
   await page

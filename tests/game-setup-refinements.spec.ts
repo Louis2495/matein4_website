@@ -48,7 +48,6 @@ test("game setup offers two strength choices, defaults to rated and keeps resume
   await page.getByLabel("Custom", { exact: true }).check();
   await page.getByLabel("Rating", { exact: true }).fill("1500");
   const random = page.getByRole("group", { name: "Your color" }).getByRole("button", { name: "Random", exact: true });
-  await random.click();
   await expect(random).toHaveAttribute("aria-pressed", "true");
   await page.evaluate(() => { Math.random = () => 0.9; });
   await page.getByRole("button", { name: "Start game", exact: true }).click();
