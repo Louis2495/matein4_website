@@ -115,7 +115,7 @@ test("appearance themes, custom colors, board/pieces/layout persist and presets 
     .getByRole("region", { name: "Appearance" })
     .getByRole("button", { name: "Reset appearance", exact: true })
     .click();
-  await expect(page.locator(".app")).toHaveCSS("--accent", "#e3cebc");
+  await expect(page.locator(".app")).toHaveCSS("--accent", "#be9681");
 });
 
 test("uploaded backgrounds stay local and can be removed", async ({ page }) => {

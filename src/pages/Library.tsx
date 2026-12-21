@@ -596,6 +596,7 @@ function GameViewer({ game }: { game: SavedGame }) {
   }));
   const settledEvaluation = useSettledEvaluation(game.positions[cursor] || game.initial, liveEngine.lines[0]);
   const evaluation = settledEvaluation?.score ?? (cursor ? rows.find(r=>r.ply===cursor-1)?.afterScore : rows[0]?.score) ?? 0;
+  const evaluationLabel = settledEvaluation ? scoreLabel(settledEvaluation) : `${evaluation>=0?"+":""}${(evaluation/100).toFixed(2)}`;
   const selectedMove = cursor ? game.moves[cursor-1]?.split(",")[0].slice(2,4) : "";
   return (
     <>
@@ -618,11 +619,6 @@ function GameViewer({ game }: { game: SavedGame }) {
       </Modal>}
       <div className="chess-layout game-review-layout">
         <div className="board-column">
-          {standard && (
-            <div className="live-game-evaluation">
-              <strong>{settledEvaluation ? scoreLabel(settledEvaluation) : `${evaluation>=0?"+":""}${(evaluation/100).toFixed(2)}`}</strong>
-            </div>
-          )}
           {liveEngine.error && (
             <p role="alert" className="error">
               {liveEngine.error}
@@ -630,8 +626,10 @@ function GameViewer({ game }: { game: SavedGame }) {
           )}
           <SavedBoardPlayer game={game} side={flipped?'w':'b'} placement="top"/>
           <div className={`review-board-eval ${standard ? "has-eval" : ""}`}>
-            {standard && <div className="eval-meter" style={{justifyContent:flipped?"flex-start":"flex-end"}} role="img" aria-label={`Evaluation ${(evaluation/100).toFixed(2)}`}>
+            {standard && <div className="eval-meter" style={{justifyContent:flipped?"flex-start":"flex-end"}} role="img" aria-label={`Evaluation ${evaluationLabel}`}>
               <div style={{height:`${50+Math.tanh(evaluation/450)*46}%`}}/>
+              <strong className="review-score" data-end={(evaluation < 0) !== flipped ? "top" : "bottom"}
+                data-side={evaluation < 0 ? "black" : "white"}>{evaluationLabel}</strong>
             </div>}
           <Board
             fen={game.positions[cursor] || game.initial}

@@ -1,15 +1,15 @@
-import { BookOpen, Check, Star } from "lucide-react";
+import { BookOpenText, Check, Star, Sparkles, CircleHelp, TriangleAlert, X } from "lucide-react";
 import { reviewQuality } from "../lib/gameReview";
 import type { ReviewRow } from "../lib/types";
 const moveLabels = ["Book", "Best", "Great", "Good", "Inaccuracy", "Mistake", "Blunder"] as const;
 const moveSymbols = {
-  book: <BookOpen aria-hidden="true" />,
-  best: <Star aria-hidden="true" />,
-  great: "!",
+  book: <BookOpenText aria-hidden="true" />,
+  best: <Star fill="currentColor" aria-hidden="true" />,
+  great: <Sparkles aria-hidden="true" />,
   good: <Check aria-hidden="true" />,
-  inaccuracy: "?!",
-  mistake: "?",
-  blunder: "??",
+  inaccuracy: <CircleHelp aria-hidden="true" />,
+  mistake: <TriangleAlert aria-hidden="true" />,
+  blunder: <X aria-hidden="true" />,
 };
 
 export function MoveBadge({ label, decorative = false }: { label: string; decorative?: boolean }) {

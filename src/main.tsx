@@ -140,6 +140,8 @@ function App() {
     setAppearance(a => {
       if (a.background !== "Default") return a;
       if (a.backgroundColor === defaults.backgroundColor && a.panelColor === defaults.panelColor) {
+        if (a.theme === "Latte" && a.accent === "#e3cebc" && a.buttonColor === "#d6bfae")
+          return { ...a, theme: defaults.theme, accent: defaults.accent, buttonColor: defaults.buttonColor };
         const maple = a.board === "Maple" && a.light === boards.Maple[0] && a.dark === boards.Maple[1];
         if (a.theme !== "Chestnut" || a.accent !== "#e6b783") return a;
         return {

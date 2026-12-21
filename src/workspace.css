@@ -385,3 +385,43 @@
     margin-left: var(--board-rail);
   }
 }
+
+/* Game review keeps the actions level with the upper player label. */
+.review-score {
+  position:absolute; left:0; right:0; padding-block:5px;
+  font-size:11px; font-weight:850; text-align:center;
+  line-height:1; font-variant-numeric:tabular-nums;
+}
+.review-score[data-side="white"] { background:#f1e8de; color:#191614; }
+.review-score[data-side="black"] { background:#191614; color:#f1e8de; }
+.review-score[data-end="top"] { top:0; }
+.review-score[data-end="bottom"] { bottom:0; }
+.game-review-layout .side-panels { gap:10px; }
+.game-review-layout .side-panels > .card { padding:10px; }
+.game-review-layout .review-player-metric { padding:9px 5px; }
+.game-review-layout .review-player-metric dt { font-size:.82rem; }
+.game-review-layout .review-player-metric dd { font-size:1.22rem; }
+.game-review-layout .review-player-metric dd:first-of-type { font-size:1.65rem; margin-bottom:3px; }
+.game-review-layout .review-summary { grid-template-columns:1fr 1fr; }
+@media(min-width:1001px) {
+  .app .workspace:has(.game-review-layout) { padding:8px 16px; }
+  .workspace:has(.game-review-layout) .page-title {
+    position:relative; z-index:2; width:fit-content; margin:0 0 -40px auto; min-height:40px;
+  }
+  .game-review-layout .board-player-label { max-width:calc(100% - var(--review-rail)); }
+}
+@media(min-width:1001px) and (max-width:1200px) {
+  .app .workspace .game-review-layout.chess-layout {
+    grid-template-columns:minmax(0,calc(var(--auto-board-limit,var(--board-max)) + var(--review-rail))) minmax(268px,1fr);
+    row-gap:12px;
+  }
+  .game-review-layout > .board-column { grid-row:1/3; }
+  .game-review-layout > .review-notation-card { height:min(36dvh,320px); }
+  .workspace .game-review-layout.chess-layout > .side-panels { margin-top:0; }
+}
+@media(max-width:760px) {
+  .app .workspace:has(.game-review-layout) { padding-top:6px; }
+  .workspace:has(.game-review-layout) .page-title { margin-bottom:-12px; }
+  .game-review-layout:has(.has-eval) { --review-rail:29px; }
+  .review-score { writing-mode:vertical-rl; transform:rotate(180deg); padding:6px 0; width:100%; line-height:19px; font-size:12px; }
+}

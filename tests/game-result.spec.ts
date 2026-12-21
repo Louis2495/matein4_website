@@ -9,7 +9,7 @@ test('computer game result can be dismissed outside the message and opened for r
   await page.goto('/#play/resume');
   const message = page.locator('.game-result-banner');
   await expect(message.locator('img')).toHaveCount(0);
-  await message.getByText('Victory', {exact:true}).click();
+  await message.getByText('Nice win!', {exact:true}).click();
   await expect(message).toBeVisible();
   const bounds = (await page.locator('.play-match .board').boundingBox())!;
   await page.mouse.click(bounds.x+8,bounds.y+8);

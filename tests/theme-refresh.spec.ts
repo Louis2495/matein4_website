@@ -22,8 +22,8 @@ test("returning users receive the refreshed default palette while keeping board 
   );
   await page.goto("/");
   await expect(page.locator(".app")).toHaveCSS("--base", "#141110");
-  await expect(page.locator(".app")).toHaveCSS("--accent", "#e3cebc");
-  await expect(page.locator(".app")).toHaveCSS("--button", "#d6bfae");
+  await expect(page.locator(".app")).toHaveCSS("--accent", "#be9681");
+  await expect(page.locator(".app")).toHaveCSS("--button", "#865c49");
   await expect
     .poll(() =>
       page.evaluate(
@@ -32,7 +32,7 @@ test("returning users receive the refreshed default palette while keeping board 
             .theme,
       ),
     )
-    .toBe("Latte");
+    .toBe("Espresso");
   const saved = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("novachess-appearance-v2") || "{}"),
   );
@@ -77,22 +77,34 @@ test("returning default boards and green surfaces switch to the brown palette on
   await expect(page.locator(".app")).toHaveCSS("--base", "#141110");
   await expect.poll(() => page.evaluate(() =>
     JSON.parse(localStorage.getItem("novachess-appearance-v2")!)
-  )).toMatchObject({theme: "Latte", board: "Mocha", showMemes: false});
+  )).toMatchObject({theme: "Espresso", board: "Mocha", showMemes: false});
   await page.goto("/#profile");
   await page.getByRole("checkbox", {name: "Show memes"}).check();
   await page.goto("/");
   await expect(page.locator(".daily-meme")).toBeVisible();
 });
 
-test("Chestnut defaults transition to Latte while keeping a chosen font", async ({ page }) => {
+test("Chestnut defaults transition to Espresso while keeping a chosen font", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("novachess-appearance-v2", JSON.stringify({
     theme: "Chestnut", accent: "#e6b783", buttonColor: "#dda870",
     board: "Maple", light: "#efd8b9", dark: "#a4704e",
     font: "Manrope", fontCustomized: true,
   })));
   await page.goto("/");
-  await expect(page.locator(".app")).toHaveCSS("--accent", "#e3cebc");
+  await expect(page.locator(".app")).toHaveCSS("--accent", "#be9681");
   await expect.poll(() => page.evaluate(() =>
     JSON.parse(localStorage.getItem("novachess-appearance-v2")!)
-  )).toMatchObject({theme: "Latte", board: "Mocha", buttonColor: "#d6bfae", font: "Manrope"});
+  )).toMatchObject({theme: "Espresso", board: "Mocha", buttonColor: "#865c49", font: "Manrope"});
+});
+
+test("previous light buttons switch to walnut without changing the chosen board", async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem("novachess-appearance-v2", JSON.stringify({
+    theme: "Latte", accent: "#e3cebc", buttonColor: "#d6bfae",
+    board: "Rose", light: "#f5dfe4", dark: "#a85d77",
+  })));
+  await page.goto("/");
+  await expect(page.locator(".app")).toHaveCSS("--button", "#865c49");
+  await expect.poll(() => page.evaluate(() =>
+    JSON.parse(localStorage.getItem("novachess-appearance-v2")!)
+  )).toMatchObject({theme:"Espresso", board:"Rose"});
 });

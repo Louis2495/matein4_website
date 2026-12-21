@@ -236,9 +236,19 @@ export function Board({
         canceledRight.current = false;
       }
     };
+    // With the left button held, pressing a second button emits pointermove
+    // rather than another pointerdown. Also handle mouse-only input.
+    const secondaryPress = (event: MouseEvent) => {
+      if (gesture.current && !gesture.current.right && event.button === 2 && (event.buttons & 2))
+        mouseDown(event);
+    };
+    window.addEventListener("pointermove", secondaryPress, true);
+    window.addEventListener("mousedown", secondaryPress, true);
     window.addEventListener("pointerdown", mouseDown, true);
     window.addEventListener("contextmenu", contextMenu, true);
     return () => {
+      window.removeEventListener("pointermove", secondaryPress, true);
+      window.removeEventListener("mousedown", secondaryPress, true);
       window.removeEventListener("pointerdown", mouseDown, true);
       window.removeEventListener("contextmenu", contextMenu, true);
     };
@@ -392,7 +402,7 @@ export function Board({
       const top = rect.top + window.scrollY;
       let reserve = 90;
       if (el.closest(".game-review-layout")) {
-        reserve = window.innerWidth <= 800 ? 205 : 145;
+        reserve = window.innerWidth <= 800 ? 123 : 112;
       } else if (tab === "puzzles") {
         const narrow = window.innerWidth <= 1000;
         const daily = !!el.closest(".daily-puzzle-layout");

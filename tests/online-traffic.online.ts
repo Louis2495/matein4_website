@@ -192,7 +192,7 @@ test('committed private broadcast updates the opponent board without a database-
 test('Throne has one illustrated title, scoped chat and a persistent resignation result',async({page})=>{
  const env=await connected(page);env.room.mode='throne';env.room.state.gameKey='round1';await page.route('**/rest/v1/room_messages?*',r=>r.fulfill({json:[]}));let sent:any;await page.route('**/rest/v1/rpc/post_room_message',async r=>{sent=r.request().postDataJSON();await r.fulfill({json:{id:20,room_id:roomId,user_id:uid,body:sent.p_body,created_at:new Date().toISOString()}});});
  await page.goto('/#variants/online/'+roomId);await expect(page.getByRole('heading',{name:'Throne',exact:true})).toHaveCount(1);await expect(page.locator('.online-game-heading .multiplayer-picture')).toBeVisible();await expect(page.getByRole('button',{name:'Invite friends',exact:true})).toHaveCount(0);await page.getByLabel('Game chat message',{exact:true}).fill('Good game!');await page.getByRole('button',{name:'Send chat message',exact:true}).click();await expect(page.getByRole('log',{name:'Game chat',exact:true})).toContainText('Good game!');expect(sent.p_room).toBe(roomId);
- await expect.poll(()=>env.joins.some(j=>j.topic==='realtime:room-'+roomId)).toBe(true);env.emit('rooms',{...env.room,revision:1,members:[{id:uid,team:'w'},{id:peer,team:null}],status:'waiting',state:{...env.room.state,gameKey:'round2',lastWinner:uid,lastGame:{id:'round1',result:'1-0',white:uid,black:peer,reason:'resignation',resignedBy:peer}}});await expect(page.getByText('Victory',{exact:true})).toBeVisible();await expect(page.getByText('Opponent resigned.',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Continue',exact:true}).click();await expect(page.locator('.throne-round-result')).toHaveCount(0);
+ await expect.poll(()=>env.joins.some(j=>j.topic==='realtime:room-'+roomId)).toBe(true);env.emit('rooms',{...env.room,revision:1,members:[{id:uid,team:'w'},{id:peer,team:null}],status:'waiting',state:{...env.room.state,gameKey:'round2',lastWinner:uid,lastGame:{id:'round1',result:'1-0',white:uid,black:peer,reason:'resignation',resignedBy:peer}}});await expect(page.getByText('Nice win!',{exact:true})).toBeVisible();await expect(page.getByText('Opponent resigned.',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Continue',exact:true}).click();await expect(page.locator('.throne-round-result')).toHaveCount(0);
 });
 test('leaving the Throne variant sends Finish for the waiting champion', async ({page}) => {
  const env = await connected(page);
@@ -228,7 +228,7 @@ test('consecutive online premoves advance on verified updates while an older HTT
 test('an expired live clock waits for server confirmation before showing the result',async({page})=>{
  const env=await connected(page);env.room.state.clock={remaining:{w:0,b:60000},startedAt:Date.now()-1000};let release:(()=>void)|undefined;let claim:any;
  await page.route('**/functions/v1/chess',async r=>{claim=r.request().postDataJSON();await new Promise<void>(resolve=>release=resolve);await r.fulfill({json:{...env.room,revision:1,status:'finished',state:{...env.room.state,result:'0-1',clock:{...env.room.state.clock,startedAt:null}}}});});
- await page.goto('/#play/online/'+roomId);await expect(page.getByRole('timer',{name:'White clock',exact:true})).toHaveText('0:00');await expect.poll(()=>claim?.action).toBe('claim_timeout');await expect(page.getByText('Defeat',{exact:true})).toHaveCount(0);release!();await expect(page.getByText('Defeat',{exact:true})).toBeVisible();
+ await page.goto('/#play/online/'+roomId);await expect(page.getByRole('timer',{name:'White clock',exact:true})).toHaveText('0:00');await expect.poll(()=>claim?.action).toBe('claim_timeout');await expect(page.getByText('Tough loss',{exact:true})).toHaveCount(0);release!();await expect(page.getByText('Tough loss',{exact:true})).toBeVisible();
 });
 
 test('3+2 matchmaking sends both the base time and increment',async({page})=>{
@@ -365,7 +365,7 @@ test('online win has a plain score, paired notation, review and outside-board di
  env.room.status='finished';env.room.state={...env.room.state,initial,fen:env.c.fen(),moves:['e2e4','e7e5'],notation:['e4','e5'],positions:[initial,afterWhite,env.c.fen()],result:'1-0'};
  await page.goto('/#play/online/'+roomId);const message=page.locator('.game-result-banner');await expect(message.locator('img')).toHaveCount(0);await expect(message.locator('.result-score b')).toHaveText('1 – 0');await expect(message.getByRole('button',{name:'Game review',exact:true})).toBeVisible();
  const notation=page.getByRole('table',{name:'Game notation'});await expect(notation.getByRole('columnheader')).toHaveText(['Move','White','Black']);await expect(notation.locator('tbody tr').first().getByRole('cell')).toHaveText(['e4','e5']);
- await message.getByText('Victory',{exact:true}).click();await expect(message).toBeVisible();
+ await message.getByText('Nice win!',{exact:true}).click();await expect(message).toBeVisible();
  const board=(await page.locator('.board').boundingBox())!;await page.mouse.click(board.x+8,board.y+8);await expect(message).toHaveCount(0);
  await page.reload();await page.getByRole('button',{name:'Game review',exact:true}).click();await expect(page).toHaveURL(/#library\//);
  const game=await page.evaluate(()=>JSON.parse(localStorage.getItem('novachess-library-v2')!).games[0]);expect(game.moves).toEqual(['e2e4','e7e5']);expect(game.result).toBe('1-0');
@@ -394,7 +394,7 @@ test('human games show Offer draw beside Leave and allow accepting an opponent o
  await offer.click();await expect(page.getByRole('button',{name:'Draw offered',exact:true})).toBeDisabled();expect(env.actions[0].action).toBe('draw');
  await expect.poll(()=>env.joins.length).toBeGreaterThan(0);
  env.room.state.drawOffer='b';env.room.revision++;env.emit('rooms',structuredClone(env.room));
- await expect(page.getByRole('button',{name:'Decline draw',exact:true})).toBeVisible();await page.getByRole('button',{name:'Accept draw',exact:true}).click();await expect(page.locator('.game-result-banner strong')).toHaveText('Draw');
+ await expect(page.getByRole('button',{name:'Decline draw',exact:true})).toBeVisible();await page.getByRole('button',{name:'Accept draw',exact:true}).click();await expect(page.locator('.game-result-banner strong')).toHaveText('It’s a draw!');
 });
 
 test('admin accounts show recent online status and separate hash/reset actions',async({page})=>{
@@ -725,7 +725,7 @@ test('guests see a sign-in action in online Play and can still start computer ga
   const hub = page.locator('.standard-play-hub');
   const signIn = hub.getByRole('button', { name: 'Sign in to play online' });
   await expect(signIn).toBeEnabled();
-  await expect(signIn).toHaveCSS('background-color', 'rgb(214, 191, 174)');
+  await expect(signIn).toHaveCSS('background-color', 'rgb(134, 92, 73)');
   await expect(hub.locator('.account-form')).toHaveCount(0);
   await hub.getByRole('button', { name: 'Computer', exact: true }).click();
   await expect(signIn).toHaveCount(0);

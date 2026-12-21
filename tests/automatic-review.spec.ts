@@ -1,8 +1,8 @@
 import {test,expect} from '@playwright/test';
 import {Chess} from 'chess.js';
 for (const [human, title, score] of [
-  ['w', 'Victory', '1 – 0'],
-  ['b', 'Defeat', '1 – 0'],
+  ['w', 'Nice win!', '1 – 0'],
+  ['b', 'Tough loss', '1 – 0'],
 ] as const) {
   test(`result banner is centered and shows "${title}"`, async ({ page }) => {
     const initial = new Chess().fen();

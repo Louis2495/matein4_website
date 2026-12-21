@@ -22,13 +22,14 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  await expect(row.locator('td').nth(2)).toHaveCSS('padding-inline-start', '8px');
  const firstMove = page.locator('.review-notation td button').first();
  const book = firstMove.locator('.quality-book');
- await expect(book).toHaveCSS('color', 'rgb(255, 255, 255)');
+ await expect(book.locator('svg')).toBeVisible();
  const moveText = (await firstMove.locator('span').last().boundingBox())!;
  const badge = (await book.boundingBox())!;
- expect(moveText.x - (badge.x + badge.width)).toBeCloseTo(14, 0);
+ expect(moveText.x - (badge.x + badge.width)).toBeCloseTo(7, 0);
  await expect(page.locator('.evaluation-graph polyline')).toHaveAttribute('points',/\S+ \S+/);
  const breakdown = page.getByLabel('Move breakdown', { exact: true });
  await expect(breakdown.locator('dt > span:last-child')).toHaveText(['Book','Best','Great','Good','Inaccuracy','Mistake','Blunder']);
+ await expect(breakdown.locator('.move-quality svg')).toHaveCount(7);
  const badgeLabels = await page.locator('.review-notation .move-quality').evaluateAll(badges => badges.map(badge => badge.getAttribute('aria-label')));
  for (const label of ['Book','Best','Great','Good','Inaccuracy','Mistake','Blunder']) {
   await expect(breakdown.locator('div').filter({ has: page.getByText(label, { exact: true }) }).locator('dd'))
@@ -50,6 +51,12 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  }
  await expect(highlights.getByRole('button')).toHaveCount(2);
  const board=(await page.locator('.game-review-layout .board').boundingBox())!,bar=(await page.locator('.review-board-eval .eval-meter').boundingBox())!;expect(bar.x+bar.width).toBeLessThan(board.x);expect(Math.abs(bar.height-board.height)).toBeLessThan(1);
+ const score = page.locator('.review-score');
+ await page.locator('.review-notation td button').nth(2).click();
+ await expect(score).toHaveText('-0.70');
+ await expect(score).toHaveAttribute('data-end', 'top');
+ await page.keyboard.press('f');
+ await expect(score).toHaveAttribute('data-end', 'bottom');
  await page.getByRole('button',{name:'Share',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Share game',exact:true});await expect(dialog.getByRole('button',{name:'Download PGN',exact:true})).toBeVisible();await expect(dialog.getByRole('button',{name:'Game GIF',exact:true})).toBeVisible();
  const download=page.waitForEvent('download');await dialog.getByRole('button',{name:'Download PGN',exact:true}).click();expect((await download).suggestedFilename()).toMatch(/\.pgn$/);
 });
@@ -99,7 +106,16 @@ test('game review runs real Stockfish when WASM is served as binary', async ({ p
     stats.locator('dl[aria-label="Black"]').boundingBox(),
   ]);
   expect(Math.abs(white!.x + white!.width - black!.x)).toBeLessThan(1);
-  await expect(page.locator('.live-game-evaluation')).toHaveText(/^[+-][0-9.]+$/);
+  const meter = page.locator('.review-board-eval .eval-meter');
+  const score = meter.locator('.review-score');
+  await expect(score).toHaveText(/^[+-][0-9.]+$/);
+  const rail = (await meter.boundingBox())!;
+  const label = (await score.boundingBox())!;
+  expect(label.x).toBeGreaterThanOrEqual(rail.x);
+  expect(label.x + label.width).toBeLessThanOrEqual(rail.x + rail.width);
+  expect(label.y).toBeGreaterThanOrEqual(rail.y);
+  expect(label.y + label.height).toBeLessThanOrEqual(rail.y + rail.height);
+  if (!isMobile) expect(rail.y).toBeLessThan(80);
 
   const sizes = await stats.locator('dl').first().evaluate(panel => {
     const [rating, loss] = panel.querySelectorAll('dd');

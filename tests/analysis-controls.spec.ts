@@ -62,6 +62,7 @@ test("right click cancels a held piece without moving or marking, and a differen
   await expect(page.locator(".drag-piece")).toBeVisible();
   await page.mouse.move((await page.viewportSize())!.width - 3, 3);
   await page.mouse.down({ button: "right" });
+  await expect(page.locator(".drag-piece")).toHaveCount(0);
   await page.mouse.up({ button: "right" });
   await expect(page.locator(".drag-piece")).toHaveCount(0);
   await page.mouse.up();
