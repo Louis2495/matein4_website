@@ -1,8 +1,8 @@
 import {test,expect} from '@playwright/test';
 import {Chess} from 'chess.js';
-for (const [human, title, image] of [
-  ['w', 'You won!', 'Happy chess king'],
-  ['b', 'White won', 'Sad chess king'],
+for (const [human, title, score] of [
+  ['w', 'Victory', '1 – 0'],
+  ['b', 'Defeat', '1 – 0'],
 ] as const) {
   test(`result banner is centered and shows "${title}"`, async ({ page }) => {
     const initial = new Chess().fen();
@@ -16,7 +16,8 @@ for (const [human, title, image] of [
     await page.goto('/#play/resume');
     const banner = page.locator('.board-result-overlay .game-result-banner');
     await expect(banner.getByText(title, { exact: true })).toBeVisible({ timeout: 15000 });
-    await expect(banner.getByRole('img', { name: image })).toBeVisible();
+    await expect(banner.locator('img')).toHaveCount(0);
+    await expect(banner.locator('.result-score b')).toHaveText(score);
 
     const board = (await page.locator('.play-match .board').boundingBox())!;
     const result = (await banner.boundingBox())!;

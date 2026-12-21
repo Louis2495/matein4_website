@@ -409,7 +409,7 @@ export function Board({
       // Center these workspaces using a stable viewport budget, independent
       // of the centered board's changing document position.
       if (!compact && window.innerWidth > 1000 && (tab === "analysis" || tab === "research"))
-        heightLimit = Math.max(160, window.innerHeight - 166);
+        heightLimit = Math.max(160, window.innerHeight - (tab === "analysis" ? 124 : 156));
       if (!compact && tab === "puzzles" && window.innerWidth > 1000) {
         const layout = el.closest<HTMLElement>(".puzzle-layout");
         const workspace = el.closest<HTMLElement>(".workspace");
@@ -425,7 +425,7 @@ export function Board({
           const layoutRect=layout.getBoundingClientRect();
           const pageCenter=document.documentElement.clientWidth/2;
           const centerOffset=layoutRect.left+layoutRect.width/2-pageCenter;
-          const boardWidth = Math.max(80,Math.min(preferredBoardWidth, availableWidth - (panelWidth + gap) * 2,2*(pageCenter-layoutRect.left)));
+          const boardWidth = Math.max(80,Math.min(preferredBoardWidth, 2 * (layoutRect.right - pageCenter - panelWidth - gap),2*(pageCenter-layoutRect.left)));
           for (const [name, value] of Object.entries({
             "--puzzle-board-width": boardWidth,
             "--puzzle-center-offset": centerOffset,

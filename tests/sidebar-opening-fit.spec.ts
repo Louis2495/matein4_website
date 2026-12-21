@@ -26,9 +26,9 @@ test('computer Play keeps the settings compact with Start game immediately below
   await expect(rated).toHaveCSS('color', 'rgb(16, 22, 16)');
   await expect(settings.locator('.opponent-choices label:has(input:checked) small')).toHaveCSS('color', 'rgb(16, 22, 16)');
   await expect(settings.getByRole('button', { name: 'White', exact: true })).toHaveCSS('color', 'rgb(16, 22, 16)');
-  await expect(settings.getByRole('button', { name: 'White', exact: true }).locator('img')).toBeVisible();
-  await expect(settings.getByRole('button', { name: 'Black', exact: true }).locator('img')).toBeVisible();
-  await expect(settings.getByRole('button', { name: 'Random', exact: true }).locator('.split-color-pawn img')).toHaveCount(2);
+  await expect(settings.getByRole('button', { name: 'White', exact: true }).locator('.side-disc.white')).toBeVisible();
+  await expect(settings.getByRole('button', { name: 'Black', exact: true }).locator('.side-disc.black')).toBeVisible();
+  await expect(settings.getByRole('button', { name: 'Random', exact: true }).locator('.lucide-shuffle')).toBeVisible();
   await expect(settings.locator('.opponent-choices label > span').first()).toHaveCSS('justify-content', 'center');
   const start = await page.getByRole('button', { name: 'Start game', exact: true }).boundingBox();
   const controls = await settings.boundingBox();

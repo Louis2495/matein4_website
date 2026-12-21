@@ -9,6 +9,7 @@ import { usePremoves } from "../lib/usePremoves";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FairyStockfish } from "ffish-es6";
 import {
+  Shuffle,
   Timer,
   RotateCcw,
   Flag,
@@ -642,9 +643,9 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
       )}
       <ChoiceSelect aria-label="Your color" className={variantsOnly ? undefined : "play-color-choice"}
         value={colorChoice} onChange={e => setColorChoice(e.target.value)}>
-        <option value="w">{variantsOnly ? "White" : <><Piece symbol="P" /><span className="sr-only">White</span></>}</option>
-        <option value="b">{variantsOnly ? "Black" : <><Piece symbol="p" /><span className="sr-only">Black</span></>}</option>
-        <option value="random">{variantsOnly ? "Random" : <><span className="split-color-pawn" aria-hidden="true"><Piece symbol="P" /><Piece symbol="p" /></span><span className="sr-only">Random</span></>}</option>
+        <option value="w">{!variantsOnly && <span className="side-disc white" aria-hidden="true"/>}White</option>
+        <option value="b">{!variantsOnly && <span className="side-disc black" aria-hidden="true"/>}Black</option>
+        <option value="random">{!variantsOnly && <Shuffle size={21} aria-hidden="true"/>}Random</option>
       </ChoiceSelect>
       {!speedrunMode && !["dropping", "chaos", "random"].includes(variant) && (
         <>

@@ -4,14 +4,14 @@ const square = (page: any, s: string) =>
     .getByRole("group", { name: "Chessboard", exact: true })
     .first()
     .getByRole("button", { name: new RegExp("^" + s + ",") });
-test("analysis starts with closed notation and three adjustable engine lines, names only when saving, and aligns navigation beneath the board", async ({
+test("analysis starts with open notation and three adjustable engine lines, names only when saving, and aligns navigation beneath the board", async ({
   page,
 }) => {
   await page.goto("/#analysis");
   await expect(
     page.getByRole("button", { name: "Notation", exact: true }),
-  ).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByLabel("Game notation", { exact: true })).toBeHidden();
+  ).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByLabel("Game notation", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Study name", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Number of engine lines" }).getByRole("button", {name:"3", exact:true})).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".engine-line")).toHaveCount(3);
@@ -24,10 +24,12 @@ test("analysis starts with closed notation and three adjustable engine lines, na
   expect(bar.y).toBeGreaterThan(board.y + board.height + 10);
   const cards = await page.locator('.analysis-layout > .side-panels > .card').evaluateAll(elements => elements.map(element => element.className));
   expect(cards[0]).toContain('engine-top-lines');
-  expect(cards[1]).toContain('positional-insights');
-  expect(cards[2]).toContain('analysis-notation');
+  expect(cards[2]).toContain('positional-insights');
+  expect(cards[1]).toContain('analysis-notation');
   await square(page, "e2").click();
   await square(page, "e4").click();
+  await page.getByRole("button", { name: "Notation", exact: true }).click();
+  await expect(page.getByLabel("Game notation", { exact: true })).toBeHidden();
   await page.getByRole("button", { name: "Notation", exact: true }).click();
   await expect(page.getByLabel("Game notation", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Game notation", { exact: true })).toContainText(

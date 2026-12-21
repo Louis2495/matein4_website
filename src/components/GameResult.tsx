@@ -1,4 +1,3 @@
-import { base } from "../lib/store";
 import { Button } from "./UI";
 
 export default function GameResult({ result, human, onReview }: {
@@ -10,17 +9,18 @@ export default function GameResult({ result, human, onReview }: {
 
   const draw = result === "1/2-1/2";
   const winner = result === "1-0" ? "w" : "b";
-  const won = human === winner;
-  const lost = !draw && human != null && !won;
-  const title = draw ? "Draw" : won ? "You won!" : winner === "w" ? "White won" : "Black won";
+  const title = draw ? "Draw" : human ? (human === winner ? "Victory" : "Defeat")
+    : winner === "w" ? "White wins" : "Black wins";
+  const score = draw ? "½ – ½" : winner === "w" ? "1 – 0" : "0 – 1";
 
   return (
-    <div className={`game-result-banner ${draw ? "draw" : lost ? "loss" : "win"}`} role="status">
-      {!draw && (
-        <img className="game-result-king" src={`${base}${lost ? "sad-king.png" : "novachess-king.png"}`}
-          alt={lost ? "Sad chess king" : "Happy chess king"} />
-      )}
+    <div className="game-result-banner" role="status">
       <strong>{title}</strong>
+      <div className="result-score">
+        <span>White</span>
+        <b>{score}</b>
+        <span>Black</span>
+      </div>
       {onReview && <Button onClick={onReview}>Game review</Button>}
     </div>
   );

@@ -801,7 +801,7 @@ option {
   width: 20px;
   position: relative;
   flex-shrink: 0;
-  background: #101a14;
+  background: #191614;
   border: 1px solid #ffffff25;
   border-radius: 4px;
   overflow: hidden;
@@ -810,7 +810,7 @@ option {
   justify-content: flex-end;
 }
 .eval-meter > div {
-  background: #e6ebdc;
+  background: #f1e8de;
   width: 100%;
   transition: height 0.4s;
 }
@@ -869,39 +869,6 @@ option {
 }
 .engine-status > span:last-child:not(.status-dot) {
   margin-left: auto;
-}
-.engine-lines {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-height: 40px;
-}
-.engine-lines > button {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  text-align: left;
-  padding: 11px 12px;
-  background: var(--input);
-  border-radius: calc(var(--radius) * 0.5);
-  width: 100%;
-}
-.engine-lines b {
-  color: var(--accent);
-  font-size: 0.87rem;
-  font-weight: 600;
-  min-width: 38px;
-}
-.engine-lines > button > span {
-  font-size: 0.79rem;
-  line-height: 1.6;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.engine-lines > button > svg {
-  margin-left: auto;
-  color: var(--muted);
 }
 .toggle-row {
   display: flex;

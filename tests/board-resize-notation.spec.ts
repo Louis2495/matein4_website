@@ -88,7 +88,7 @@ test("boards can be resized in puzzles and play, and only Blindfold text offers 
     )
     .toBeGreaterThan(0);
 });
-test("top lines have individual White/Black move tables, including Black-to-play positions", async ({
+test("top lines shrink with the line count, including Black-to-play positions", async ({
   page,
   isMobile,
 }) => {
@@ -104,21 +104,27 @@ test("top lines have individual White/Black move tables, including Black-to-play
         "fen:rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
       ),
   );
-  const tables = page.locator(".engine-line table");
-  await expect(tables).toHaveCount(3);
-  await expect(
-    tables.first().getByRole("columnheader", { name: "White", exact: true }),
-  ).toBeVisible();
-  await expect(
-    tables.first().locator("tbody tr").first().locator("td").nth(1),
-  ).toHaveText("—");
-  await expect(
-    tables.first().locator("tbody tr").first().locator("td").nth(2),
-  ).toHaveText("e5");
-  if (!isMobile) {
-    const a = (await tables.nth(0).boundingBox())!,
-      b = (await tables.nth(1).boundingBox())!;
-    expect(Math.abs(b.y-a.y)).toBeLessThan(2);
-    expect(b.x).toBeGreaterThan(a.x + a.width);
+  const lines = page.locator(".variation-moves");
+  await expect(lines).toHaveCount(3);
+  await expect(lines.first().locator(".variation-number").first()).toHaveText("1…");
+  await expect(lines.first().getByLabel("Black e5")).toBeVisible();
+  await expect(lines.first().getByLabel("White Nf3")).toBeVisible();
+  const panel = page.locator(".engine-top-lines");
+  const board = page.locator(".analysis-layout .board");
+  const initial = (await board.boundingBox())!;
+  let height = (await panel.boundingBox())!.height;
+  for (const count of [2, 1]) {
+    await page.getByRole("group", { name: "Number of engine lines" })
+      .getByRole("button", { name: String(count), exact: true }).click();
+    await expect(lines).toHaveCount(count);
+    const next = (await panel.boundingBox())!.height;
+    expect(next).toBeLessThan(height);
+    height = next;
+    expect((await board.boundingBox())!.width).toBe(initial.width);
   }
+  // Tapping the line selector can scroll the mobile viewport.
+  const current = (await board.boundingBox())!;
+  const notation = (await page.locator(".analysis-notation").boundingBox())!;
+  if (isMobile) expect(notation.y).toBeGreaterThan(current.y + current.height);
+  else expect(notation.x).toBeGreaterThan(current.x + current.width);
 });

@@ -36,7 +36,7 @@ test("dark Home provides tools, has no clock/camera/slogans, and fits responsive
   await expect(page).toHaveTitle("Play, Analyze & Learn Chess Online | Matein4");
   const logo = page.locator('.brand img:visible, .mobile-wordmark img:visible').first();
   await expect(logo).toBeVisible();
-  await expect(logo).toHaveAttribute("src", /knight\.svg$/);
+  await expect(logo).toHaveAttribute("src", /matein4-logo\.png$/);
   await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await expect(page.getByRole("link", { name: /Daily puzzle/ })).toBeVisible();
   await expect(page.locator(".app")).toHaveCSS(
@@ -115,7 +115,7 @@ test("appearance themes, custom colors, board/pieces/layout persist and presets 
     .getByRole("region", { name: "Appearance" })
     .getByRole("button", { name: "Reset appearance", exact: true })
     .click();
-  await expect(page.locator(".app")).toHaveCSS("--accent", "#e6b783");
+  await expect(page.locator(".app")).toHaveCSS("--accent", "#e3cebc");
 });
 
 test("uploaded backgrounds stay local and can be removed", async ({ page }) => {

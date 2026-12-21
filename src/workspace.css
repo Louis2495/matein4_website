@@ -15,7 +15,7 @@
   font-size: 1.42rem;
 }
 .sidebar .brand { padding: 7px 10px clamp(16px, 3.5vh, 36px); }
-.sidebar .brand img, .topbar .mobile-wordmark img { width: 32px; height: 34px; }
+.sidebar .brand img, .topbar .mobile-wordmark img { width: 54px; height: auto; object-fit: contain; }
 .sidebar nav { gap: 3px; }
 .sidebar nav > button, .sidebar nav > #sidebar-chat { min-height: 35px; }
 .sidebar nav button, .sidebar #sidebar-chat button {
@@ -66,7 +66,7 @@
 @media(max-width:760px) {
   .app .topbar { background: var(--base); }
   .topbar .mobile-wordmark { font-size: 1.12rem; gap: 5px; }
-  .topbar .mobile-wordmark img { width: 24px; height: 26px; }
+  .topbar .mobile-wordmark img { width: 42px; height: auto; }
   .topbar .topbar-right { margin-left:auto; }
 }
 
@@ -191,7 +191,6 @@
 .standard-play-hub.setup-active > .quick-online-play { padding: 0; }
 .workspace .standard-play-hub.setup-active.computer-opponent .game-setup-page { grid-template-rows: auto auto; }
 .standard-play-hub.computer-opponent .standard-game-settings { padding: 0; }
-.standard-play-hub.computer-opponent .play-color-choice .piece { filter: drop-shadow(0 0 1px #eee); }
 .standard-play-hub.computer-opponent .setup-launch .play-feature-copy .new-game-primary {
   font-size: 1.16rem;
   min-height: 58px;
@@ -257,4 +256,132 @@
 @media(max-width: 600px) {
   .sign-in-page { margin: 0 auto; }
   .sign-in-page .account-form { padding: 18px; }
+}
+
+/* Keep the controls light against the dark wood palette. */
+.app .btn, .app .text-link, .app .sidebar nav button, .home-links > button { font-weight: 700; }
+.app .btn { border-radius: calc(var(--radius) * .85); }
+.app .sidebar nav button, .app .sidebar #sidebar-chat button { border-radius: var(--radius); font-size: .98rem; }
+.app .sidebar nav button > svg, .app .sidebar #sidebar-chat button > svg,
+.home-links > button svg { width: 20px; height: 20px; stroke-width: 2; }
+.home-links > button svg:last-child { width: 16px; }
+.home-start h1 { font-weight: 800; letter-spacing: -.035em; }
+.home-links > button { padding-inline: 10px; border-radius: 10px; }
+.home-links > button:hover { background: var(--accent-soft); }
+.home-links > button + button { border-top: 0; }
+.home-actions .btn { font-size: 1.12rem; }
+@media(min-width:761px) {
+  .app { --nav-width: clamp(164px,14vw,196px); }
+  .app .sidebar { width: var(--nav-width); padding-inline: 10px; }
+  .app:not(.focus-mode) .workspace-shell { margin-left: var(--nav-width); }
+  .sidebar .brand { padding-inline: 6px; font-size: 1.3rem; }
+  .sidebar .guest-actions .btn { padding-inline: 6px; }
+}
+@media(min-width:961px) {
+  .chess-home { width: min(96%, 1160px, calc(164dvh - 180px)); margin-block: clamp(12px, 3vh, 40px); }
+}
+@media(min-width:961px) and (max-height:560px) {
+  .chess-home { width: min(96%, 800px); }
+}
+
+/* Side selection uses a visible name as well as a symbol. */
+.standard-game-settings .play-color-choice {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  background: none;
+  padding: 0;
+  border: 0;
+}
+.standard-game-settings .play-color-choice button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 2px;
+  min-height: 76px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  background: var(--input);
+  color: var(--text);
+  font-size: .88rem;
+  font-weight: 700;
+}
+.standard-game-settings .play-color-choice button:is(:hover,[aria-pressed=true]) { border-color: var(--accent); }
+.side-disc { width: 21px; height: 21px; border-radius: 50%; box-shadow: 0 1px 3px #0003; }
+.side-disc.white { background: #fffcf6; border: 1px solid #0003; }
+.side-disc.black { background: #161312; border: 1px solid #aca39e; }
+
+/* Use the available width for the board. Engine variations flow across the rail. */
+@media(min-width:1001px) {
+  .app .workspace:has(.analysis-layout) { padding: 10px 18px; justify-content: flex-start; }
+  .app .workspace .analysis-layout {
+    grid-template-columns: minmax(0,calc(min(var(--board-max),var(--auto-board-limit,100dvh - 124px)) + 29px)) minmax(330px, 1fr);
+    column-gap: 20px;
+  }
+  .analysis-layout > .board-column > .analysis-navigation { margin-top: 12px; }
+}
+.analysis-layout > .side-panels { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.analysis-layout .side-panels > .card { padding: 14px 16px; min-width: 0; }
+.analysis-layout .card-heading { margin: 0 0 8px; padding: 0; border: 0; }
+.analysis-layout .card-heading h2 { font-size: 1.06rem; font-weight: 750; }
+.analysis-layout .analysis-summary-row {
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  align-items: center;
+}
+.analysis-summary-row .analysis-tools-menu { grid-column: 2; grid-row: 1 / 3; flex-wrap: nowrap; padding: 3px; gap: 2px; }
+.analysis-summary-row .analysis-tools-menu > button { width: 34px; height: 36px; padding: 7px; border-radius: 8px; }
+.analysis-summary-row .evaluation-readout { font-size: 1.65rem; line-height: 1.1; }
+.analysis-summary-row .analysis-engine-label { font-size: .76rem; grid-column: 1; }
+.analysis-layout .engine-lines { display: grid; grid-template-columns: minmax(0,1fr); }
+.analysis-layout .engine-line {
+  display: grid;
+  grid-template-columns: 4.65rem minmax(0,1fr);
+  gap: 9px;
+  align-items: start;
+  min-width: 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+  font-size: .88rem;
+}
+.analysis-layout .engine-line:last-child { padding-bottom: 2px; }
+.analysis-layout .engine-line .pv-heading {
+  display: flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  font-size: .83rem;
+  gap: 5px;
+}
+.analysis-layout .pv-heading > span { font-weight: 700; color: var(--muted); font-size: .74rem; }
+.analysis-layout .pv-heading strong { color: var(--accent); padding: 2px 7px; background: var(--accent-soft); border-radius: 7px; white-space: nowrap; }
+.variation-moves { display: flex; flex-wrap: wrap; gap: 2px 12px; line-height: 1.65; font-weight: 650; }
+.variation-moves > span { display: inline-flex; gap: 5px; }
+.variation-number { color: var(--muted); font-weight: 450; }
+.analysis-notation .notation-table { max-height: clamp(130px, 24dvh, 340px); scrollbar-width: thin; }
+.analysis-notation .notation-table > div:first-child { font-size: .8rem; font-weight: 700; }
+.analysis-notation .notation-table button { font-weight: 650; }
+.analysis-notation .notation-table button:hover { background: var(--accent-soft); }
+.analysis-notation .notation-table .muted { margin: 8px 0 0; }
+.analysis-layout .positional-insights .insights { font-size: .9rem; line-height: 1.45; }
+@media(max-width: 370px) {
+  .analysis-layout .side-panels > .card { padding-inline: 10px; }
+  .analysis-summary-row .analysis-tools-menu > button { width: 30px; }
+}
+
+@media(max-width:760px) {
+  .workspace .standard-play-hub.setup-active:has(> .quick-online-play, .standard-game-settings) {
+    margin-block: clamp(12px, 3dvh, 30px);
+  }
+  .standard-game-settings .play-color-choice button { min-height: 66px; padding-block: 7px; gap: 4px; }
+  .app .workspace:has(.analysis-layout,.research-layout) { padding-inline: 8px; }
+  .workspace :is(.analysis-layout,.research-layout) { --board-rail: 17px; }
+  .analysis-layout .board-with-eval, .research-board-with-eval { gap: 6px; }
+  .analysis-layout .board-with-eval > .eval-meter, .research-board-with-eval > .eval-meter { width: 11px; }
+  .research-board-with-eval > .board-frame { width: min(calc(100% - var(--board-rail)),var(--board-max)) !important; }
+  .analysis-layout > .board-column > .analysis-navigation, .research-layout .board-navigation {
+    max-width: calc(100% - var(--board-rail));
+    margin-left: var(--board-rail);
+  }
 }

@@ -86,7 +86,7 @@ export default function Analysis() {
     [name, setName] = useState(source?.title || "Analysis"),
     [sharing, setSharing] = useState(false),
     [saving, setSaving] = useState(false),
-    [notationOpen, setNotationOpen] = useState(false),
+    [notationOpen, setNotationOpen] = useState(true),
     [lineCount, setLineCount] = useState(3),
     [exporting, setExporting] = useState(false);
   const notationRef = useRef<HTMLDivElement>(null);
@@ -105,7 +105,7 @@ export default function Analysis() {
     if (row.top < box.top + 35 || row.bottom > box.bottom)
       list.scrollTop +=
         row.top - box.top - list.clientHeight / 2 + row.height / 2;
-  }, [cursor, notation.length, followNotation, notationOpen]);
+  }, [cursor, notation.length, followNotation, notationOpen, lineCount]);
   const fen = positions[cursor] || initial,
     engine = useEngine(fen, true, lineCount);
   const c = new Chess(fen);
@@ -304,14 +304,7 @@ export default function Analysis() {
                 ))}
               </ChoiceSelect>
             </div>
-            <div
-              className="engine-lines"
-              style={
-                {
-                  "--engine-columns": Math.min(lineCount, 3),
-                } as React.CSSProperties
-              }
-            >
+            <div className="engine-lines">
               {Array.from({ length: lineCount }, (_, i) => {
                 const line = engine.lines[i];
                 return (
@@ -320,30 +313,15 @@ export default function Analysis() {
                       <span>{i + 1}</span>
                       <strong>{scoreLabel(line)}</strong>
                     </div>
-                    <table aria-label={`Engine line ${i + 1}`}>
-                      <thead>
-                        <tr>
-                          <th scope="col">#</th>
-                          <th scope="col">White</th>
-                          <th scope="col">Black</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {line ? (
-                          engineMoveRows(fen, line.moves).map((row) => (
-                            <tr key={row.number}>
-                              <td>{row.number}</td>
-                              <td>{row.white || "—"}</td>
-                              <td>{row.black || "—"}</td>
-                            </tr>
-                          ))
-                        ) : (
-                          <tr>
-                            <td colSpan={3}>…</td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </table>
+                    <div className="variation-moves">
+                      {line ? engineMoveRows(fen, line.moves).map(row => (
+                        <span key={row.number}>
+                          <span className="variation-number">{row.number}{row.white ? "." : "…"}</span>
+                          {row.white && <span aria-label={`White ${row.white}`}>{row.white}</span>}
+                          {row.black && <span aria-label={`Black ${row.black}`}>{row.black}</span>}
+                        </span>
+                      )) : "…"}
+                    </div>
                   </div>
                 );
               })}
@@ -389,19 +367,6 @@ export default function Analysis() {
                 ))}
               </div>
             )}
-          </Card>
-          <Card className="positional-insights">
-            <div className="card-heading">
-              <h2>Positional insights</h2>
-              <IconButton label="Find opening lines for position" onClick={() => navigate("learn", "position:" + fen)}>
-                <Search size={17} />
-              </IconButton>
-            </div>
-            <div className="insights" aria-live="polite">
-              {insights.map((text) => (
-                <p key={text}>{text}</p>
-              ))}
-            </div>
           </Card>
           <Card className="analysis-notation">
             <div className="card-heading">
@@ -495,6 +460,20 @@ export default function Analysis() {
               )}
             </div>
           </Card>
+          <Card className="positional-insights">
+            <div className="card-heading">
+              <h2>Positional insights</h2>
+              <IconButton label="Find opening lines for position" onClick={() => navigate("learn", "position:" + fen)}>
+                <Search size={17} />
+              </IconButton>
+            </div>
+            <div className="insights" aria-live="polite">
+              {insights.map((text) => (
+                <p key={text}>{text}</p>
+              ))}
+            </div>
+          </Card>
+
 
         </div>
       </div>

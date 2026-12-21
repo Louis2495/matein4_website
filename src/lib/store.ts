@@ -5,6 +5,7 @@ export const base = import.meta.env.BASE_URL;
 export const initialFen =
   "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 export const themes: Record<string, string> = {
+  Latte: "#e3cebc",
   Chestnut: "#e6b783",
   Sage: "#b1d6aa",
   "Sea Glass": "#b5eddc",
@@ -21,6 +22,7 @@ export const themes: Record<string, string> = {
   Graphite: "#a5b4c7",
 };
 export const boards: Record<string, [string, string]> = {
+  Mocha: ["#eadccc", "#94735f"],
   Maple: ["#efd8b9", "#a4704e"],
   Classic: ["#e8e3d1", "#7b997f"],
   Walnut: ["#ead7b7", "#6e4730"],
@@ -67,24 +69,24 @@ export const annotationColors = {
   gold: "#ff9c16",
 };
 export const defaults: Appearance = {
-  theme: "Chestnut",
+  theme: "Latte",
   background: "Default",
   backgroundColor: "#141110",
-  accent: "#e6b783",
-  buttonColor: "#dda870",
+  accent: "#e3cebc",
+  buttonColor: "#d6bfae",
   textColor: "#f7eee4",
   mutedColor: "#c5b6aa",
   panelColor: "#241d19",
-  board: "Maple",
-  light: boards.Maple[0],
-  dark: boards.Maple[1],
+  board: "Mocha",
+  light: boards.Mocha[0],
+  dark: boards.Mocha[1],
   pieceStyle: "Illustrated",
   customBackground: "",
   backgroundBlur: 0,
   backgroundDim: 65,
   panelOpacity: 92,
   radius: 12,
-  font: "DM Sans",
+  font: "Nunito",
   fontSize: 16,
   density: "Comfortable",
   coordinates: true,

@@ -9,14 +9,14 @@ import GlobalChat from "./components/GlobalChat";
 import React, { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  Home,
+  House,
   Users,
   Dices,
-  Glasses,
+  Telescope,
   Puzzle,
   Swords,
   BookOpen,
-  FolderOpen,
+  LibraryBig,
   ChartNoAxesCombined,
   Search,
   ChevronRight,
@@ -41,6 +41,7 @@ import "@fontsource/manrope/latin-700.css";
 import { AppContext } from "./lib/context";
 import {
   defaults,
+  boards,
   usePersistent,
   annotationColors,
   base,
@@ -70,14 +71,14 @@ const SignIn = lazy(() => import("./pages/SignIn")),
   Stats = lazy(() => import("./pages/Stats")),
   Community = lazy(() => import("./pages/Community"));
 const mainNav = [
-  { id: "home", label: "Home", icon: Home },
+  { id: "home", label: "Home", icon: House },
   { id: "play", label: "Play", icon: Swords },
   { id: "variants", label: "Variants", icon: Dices },
   { id: "analysis", label: "Analysis", icon: Search },
   { id: "puzzles", label: "Puzzles", icon: Puzzle },
   { id: "learn", label: "Learn", icon: BookOpen },
-  { id: "research", label: "Research", icon: Glasses },
-  { id: "library", label: "Library", icon: FolderOpen },
+  { id: "research", label: "Research", icon: Telescope },
+  { id: "library", label: "Library", icon: LibraryBig },
   { id: "stats", label: "Stats", icon: ChartNoAxesCombined },
   { id: "players", label: "Players", icon: Users },
 ] as const;
@@ -138,6 +139,17 @@ function App() {
   useEffect(() => {
     setAppearance(a => {
       if (a.background !== "Default") return a;
+      if (a.backgroundColor === defaults.backgroundColor && a.panelColor === defaults.panelColor) {
+        const maple = a.board === "Maple" && a.light === boards.Maple[0] && a.dark === boards.Maple[1];
+        if (a.theme !== "Chestnut" || a.accent !== "#e6b783") return a;
+        return {
+          ...a,
+          theme: defaults.theme,
+          accent: defaults.accent,
+          ...(a.buttonColor === "#dda870" ? { buttonColor: defaults.buttonColor } : {}),
+          ...(maple ? { board: defaults.board, light: defaults.light, dark: defaults.dark } : {}),
+        };
+      }
       const sage = a.backgroundColor === "#181c1b" && a.panelColor === "#232927";
       const blue = a.backgroundColor === "#24394b" && a.panelColor === "#36536a";
       if (!sage && !blue) return a;
@@ -184,7 +196,7 @@ function App() {
       return board || changed || font
         ? {
             ...a,
-            ...(board ? { dark: "#7b997f" } : {}),
+            ...(board ? { dark: boards.Classic[1] } : {}),
             ...(font ? { font: defaults.font } : {}),
             ...(changed ? { markColors: marks } : {}),
           }
@@ -602,7 +614,7 @@ function App() {
             onClick={() => navigate("home")}
             aria-label="Matein4 home"
           >
-            <img src={`${base}knight.svg`} alt="" />
+            <img src={`${base}matein4-logo.png`} alt="" />
             <span>Matein4</span>
           </button>
 
@@ -673,7 +685,7 @@ function App() {
             >
               <Menu size={21} />
             </IconButton>
-            <span className="mobile-wordmark"><img src={`${base}knight.svg`} alt="" />Matein4</span>
+            <span className="mobile-wordmark"><img src={`${base}matein4-logo.png`} alt="" />Matein4</span>
             <div className="topbar-right">
               {online && authReady && !session && tab !== "signin" && <button className="text-link" onClick={() => navigate("signin", "signup")}>Join free</button>}
             </div>
