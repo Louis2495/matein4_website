@@ -4,7 +4,7 @@ import {screenName} from "../lib/screenName";
 import { cachedReview, cacheReview } from "../lib/reviewCache";
 import { classifyMove, performanceRating, restoreReviewHistory, reviewHighlights, reviewLabel } from "../lib/gameReview";
 import { MoveBadge, EvaluationGraph, MoveBreakdown } from "../components/ReviewVisuals";
-import { isStudy, libraryKind } from "../lib/library";
+import { isMatein4Game, isStudy, libraryKind } from "../lib/library";
 import { RepertoireTrainer } from "./learn/Repertoire";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
@@ -21,7 +21,6 @@ import {
   Square,
   ChartLine,
   Share2,
-  Save,
   GitBranch,
 } from "lucide-react";
 import { useApp } from "../lib/context";
@@ -386,8 +385,7 @@ function GameViewer({ game }: { game: SavedGame }) {
     [reviewing, setReviewing] = useState(!game.special && game.moves.length > 0 && (game.review?.length !== game.moves.length || game.review.some(r=>r.afterScore===undefined))),
 
     [status, setStatus] = useState(""),
-    [flipped, setFlipped] = useState(game.human === "b"),
-    [title, setTitle] = useState(game.title);
+    [flipped, setFlipped] = useState(game.human === "b");
   function seek(index: number) {
     setPlaying(false);
     setCursor(Math.max(0, Math.min(game.moves.length, index)));
@@ -593,9 +591,12 @@ function GameViewer({ game }: { game: SavedGame }) {
   const selected = rows.find((r) => r.ply === Math.max(0, cursor - 1));
   const sideRows = (side: string) => rows.filter(r => game.positions[r.ply]?.split(" ")[1] === side);
   const winner = game.result === "1-0" ? "w" : game.result === "0-1" ? "b" : null;
+  const computerRating = isMatein4Game(game) && !isStudy(game) && game.botRating
+    ? Math.round(game.botRating) : null;
   const playerMetrics = (["w", "b"] as const).map(side => ({
     side: side === "w" ? "white" : "black",
-    rating: performanceRating(sideRows(side)),
+    computer: side !== game.human && computerRating !== null,
+    rating: side !== game.human && computerRating !== null ? computerRating : performanceRating(sideRows(side)),
     loss: average(side),
     outcome: winner ? (side === winner ? "Win" : "Loss") : game.result === "1/2-1/2" ? "Draw" : undefined,
   }));
@@ -693,49 +694,6 @@ function GameViewer({ game }: { game: SavedGame }) {
               <ChevronsRight size={18} />
             </IconButton>
           </div>
-          <details className="review-game-details"><summary>Game details</summary>
-          <Card>
-            <div className="inline-form">
-              <input
-                aria-label="Game title"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                maxLength={100}
-              />
-              <IconButton
-                label="Save title"
-                onClick={() => {
-                  setLibrary((l) => ({
-                    ...l,
-                    games: l.games.map((g) =>
-                      g.id === game.id ? { ...g, title } : g,
-                    ),
-                  }));
-                  notify("Title saved.");
-                }}
-              >
-                <Save size={16} />
-              </IconButton>
-            </div>
-            <Field label="Folder">
-              <ChoiceSelect
-                value={game.folder}
-                onChange={(e) =>
-                  setLibrary((l) => ({
-                    ...l,
-                    games: l.games.map((g) =>
-                      g.id === game.id ? { ...g, folder: e.target.value } : g,
-                    ),
-                  }))
-                }
-              >
-                {library.folders.map((f) => (
-                  <option key={f}>{f}</option>
-                ))}
-              </ChoiceSelect>
-            </Field>
-          </Card>
-          </details>
         </div>
         <Card className="review-notation-card" aria-label="Moves">
           <table className="review-notation"><thead><tr><th>#</th><th>White</th><th>Black</th></tr></thead>
@@ -751,18 +709,18 @@ function GameViewer({ game }: { game: SavedGame }) {
         <div className="side-panels">
           {standard && <Card className="review-performance" aria-label="Player performance">
             <div className="review-player-metrics">
-              {playerMetrics.map(({ side, rating, loss, outcome }) => (
+              {playerMetrics.map(({ side, rating, loss, outcome, computer }) => (
                 <dl key={side} className={`review-player-metric ${side}`}
                   aria-label={side === "white" ? "White" : "Black"} aria-description={outcome}
                   data-outcome={outcome?.toLowerCase()}>
-                  <dt>Estimated rating</dt>
+                  <dt>{computer ? "Computer rating" : "Estimated rating"}</dt>
                   <dd>{rating ?? "—"}</dd>
                   <dt>Average centipawn loss</dt>
                   <dd>{loss ?? "—"}</dd>
                 </dl>
               ))}
             </div>
-            {playerMetrics.some(({ rating }) => rating === null) && <p className="caption">Needs 8 non-book moves per side.</p>}
+            {playerMetrics.some(({ rating }) => rating === null) && <p className="caption">{computerRating ? "Your estimate needs 8 non-book moves." : "Needs 8 non-book moves per side."}</p>}
           </Card>}
           {highlights && <>
             <Card className="review-graph-card">
@@ -771,7 +729,7 @@ function GameViewer({ game }: { game: SavedGame }) {
             </Card>
             <div className="review-summary">
               <Card className="review-count-card">
-                <h2>Move counts</h2>
+                <h2>Summary</h2>
                 <MoveBreakdown rows={rows} />
               </Card>
               <Card className="review-highlight-card">

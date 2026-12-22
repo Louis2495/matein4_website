@@ -17,6 +17,7 @@ import {
   Trash2,
   Search,
   LocateFixed,
+  ListOrdered,
   Save,
   RotateCcw,
 } from "lucide-react";
@@ -465,7 +466,7 @@ export default function Analysis() {
                 ),
               )}
               {!moves.length && (
-                <p className="muted">Play a move on the board.</p>
+                <p className="muted"><ListOrdered size={22} aria-hidden="true" />Play a move on the board.</p>
               )}
             </div>
           </Card>

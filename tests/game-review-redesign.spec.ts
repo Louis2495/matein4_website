@@ -27,6 +27,7 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  const badge = (await book.boundingBox())!;
  expect(moveText.x - (badge.x + badge.width)).toBeCloseTo(7, 0);
  await expect(page.locator('.evaluation-graph polyline')).toHaveAttribute('points',/\S+ \S+/);
+ await expect(page.getByRole("heading",{name:"Summary",exact:true})).toBeVisible();
  const breakdown = page.getByLabel('Move breakdown', { exact: true });
  await expect(breakdown.locator('dt > span:last-child')).toHaveText(['Book','Best','Great','Good','Inaccuracy','Mistake','Blunder']);
  await expect(breakdown.locator('.move-quality svg')).toHaveCount(7);

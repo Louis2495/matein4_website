@@ -256,7 +256,11 @@
   .chess-home { width: min(96%, 800px); margin-block: 8px; }
 }
 
-/* Keep the game launch controls together, leaving active board layouts alone. */
+/* Center the setup card while letting short windows scroll from its top. */
+.app .workspace:has(.standard-play-hub.setup-active) {
+  display:flex; flex-direction:column; justify-content:safe center;
+}
+.app .workspace:has(.standard-play-hub.setup-active) > div { flex:none; width:100%; }
 .workspace .standard-play-hub.setup-active {
   padding-block: clamp(22px, 6vh, 64px);
   min-height: 0;
@@ -264,7 +268,7 @@
 }
 .workspace .standard-play-hub.setup-active:has(> .quick-online-play, .standard-game-settings) {
   width: min(100%, 500px);
-  margin-block: clamp(12px, 8vh, 90px);
+  margin-block: 12px;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -282,7 +286,7 @@
 .standard-play-hub .play-hub-heading .play-opponent-toggle { order: 0; }
 .standard-play-hub .play-hub-heading .friend-settings-slot { order: 3; }
 .standard-play-hub.setup-active > .quick-online-play .new-game-primary {
-  margin: 0;
+  margin: 12px 0 0;
   min-height: 52px;
   font-size: 1.12rem;
   padding: 12px;
@@ -290,6 +294,7 @@
 .standard-play-hub.setup-active > .quick-online-play { padding: 0; }
 .workspace .standard-play-hub.setup-active.computer-opponent .game-setup-page { grid-template-rows: auto auto; }
 .standard-play-hub.computer-opponent .standard-game-settings { padding: 0; }
+.workspace .standard-play-hub.setup-active.computer-opponent .setup-launch { margin-top: 36px; }
 .standard-play-hub.computer-opponent .setup-launch .play-feature-copy .new-game-primary {
   font-size: 1.16rem;
   min-height: 58px;
@@ -428,8 +433,10 @@
 .analysis-layout .card-heading h2 { font-size: 1.06rem; font-weight: 750; }
 .analysis-layout .analysis-summary-row {
   grid-template-columns: 1fr auto;
-  gap: 2px 8px;
+  gap: 4px 8px;
   align-items: center;
+  padding: 0 2px 14px;
+  border-bottom: 1px solid var(--border);
 }
 .analysis-summary-row .analysis-tools-menu { grid-column: 2; grid-row: 1 / 3; flex-wrap: nowrap; padding: 3px; gap: 2px; }
 .analysis-summary-row .analysis-tools-menu > button { width: 34px; height: 36px; padding: 7px; border-radius: 8px; }
@@ -445,11 +452,11 @@
 .analysis-layout .engine-line + .engine-line { border-left:1px solid var(--border); }
 .analysis-layout .pv-heading {
   display:flex; align-items:center; justify-content:center; gap:6px;
-  margin-bottom:6px; font-size:.82rem;
+  margin-bottom:8px; font-size:.82rem;
 }
 .analysis-layout .pv-heading > span { font-weight:700; color:var(--muted); font-size:.74rem; }
 .analysis-layout .pv-heading strong {
-  color:var(--accent); padding:2px 6px; background:var(--accent-soft); border-radius:7px;
+  color:var(--text); padding:3px 8px; background:var(--accent-soft); border-radius:7px;
 }
 .variation-moves {
   width:100%; table-layout:fixed; border-collapse:collapse; text-align:center;
@@ -458,7 +465,7 @@
 .variation-moves :is(td,th) { padding:4px 0; overflow-wrap:anywhere; }
 .variation-moves th { color:var(--muted); font-size:.9em; font-weight:600; }
 .variation-moves th:first-child { width:2em; }
-.variation-moves tbody tr:nth-child(odd) { background:var(--accent-soft); }
+.variation-moves tbody tr:nth-child(odd) { background:color-mix(in srgb,var(--text) 5%,transparent); }
 @container (max-width:109px) {
   .variation-moves th:first-child { display:none; }
 }
@@ -466,17 +473,14 @@
 .analysis-notation .notation-table > div:first-child { font-size: .8rem; font-weight: 700; }
 .analysis-notation .notation-table button { font-weight: 650; }
 .analysis-notation .notation-table button:hover { background: var(--accent-soft); }
-.analysis-notation .notation-table .muted { margin: 8px 0 0; }
-.analysis-layout .positional-insights .insights { font-size: .9rem; line-height: 1.45; }
+
 @media(max-width: 370px) {
   .analysis-layout .side-panels > .card { padding-inline: 10px; }
   .analysis-summary-row .analysis-tools-menu > button { width: 30px; }
 }
 
 @media(max-width:760px) {
-  .workspace .standard-play-hub.setup-active:has(> .quick-online-play, .standard-game-settings) {
-    margin-block: clamp(12px, 3dvh, 30px);
-  }
+  .workspace .standard-play-hub.setup-active.computer-opponent .setup-launch { margin-top:24px; }
   .app .workspace:has(.analysis-layout,.research-layout) { padding-inline: 8px; }
   .workspace :is(.analysis-layout,.research-layout) { --board-rail: 17px; }
   .analysis-layout .board-with-eval, .research-board-with-eval { gap: 6px; }
@@ -541,24 +545,49 @@
   align-content:start;
   align-items:start;
   container:analysis-panel / inline-size;
+  row-gap:14px;
+  column-gap:12px;
+  width:100%;
+  max-width:43rem;
 }
 .analysis-layout > .side-panels[data-lines] > * { grid-column:1/-1; }
-.analysis-layout .line-controls { display:flex; align-items:center; gap:14px; }
-.analysis-layout .line-controls h2 { font-size:1.06rem; font-weight:750; }
+.analysis-layout .line-controls { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+.analysis-layout .line-controls h2 { margin:0; font-size:1.06rem; font-weight:750; }
 .analysis-layout .line-controls .choice-select { width:108px; flex:none; }
 .analysis-layout .line-controls .choice-select button { flex:1; padding:5px; min-width:0; min-height:30px; }
 .analysis-layout .branch-list button { min-width:0; overflow-wrap:anywhere; }
-.analysis-layout .side-panels[data-lines] > .engine-top-lines { grid-column:1; padding:12px 6px; }
+.analysis-layout .side-panels[data-lines] > .engine-top-lines { grid-column:1; padding:12px 6px; align-self:stretch; }
 .analysis-layout .side-panels[data-lines] > .analysis-notation {
   grid-column:2;
-  padding:12px 8px;
+  padding:12px 10px;
   container:notation / inline-size;
 }
 .analysis-layout .engine-lines { padding-top:0; border:0; }
 .analysis-layout .variation-moves { max-width:10rem; margin:auto; }
-.analysis-layout [data-lines="1"] .engine-top-lines { max-width:12rem; width:100%; }
-.analysis-layout [data-lines="2"] .engine-top-lines { max-width:22rem; width:100%; }
-.analysis-layout [data-lines="3"] .engine-top-lines { max-width:32rem; width:100%; }
+.analysis-layout .side-panels[data-lines] > .analysis-notation:has([aria-expanded="true"]) { align-self:stretch; }
+.analysis-layout .analysis-notation .notation-toggle { padding:0; min-width:0; }
+.analysis-layout .analysis-notation .button-row:has(> .pill:only-child) { display:none; }
+.analysis-layout .analysis-notation .card-heading { margin-bottom:8px; }
+.analysis-layout .analysis-notation .notation-table:has(.muted):not([hidden]) {
+  display:flex; flex-direction:column;
+}
+.analysis-layout .analysis-notation .notation-table .muted svg {
+  display:block; margin:0 auto 8px; opacity:.8;
+}
+.analysis-layout .side-panels .card-heading { min-height:38px; padding-bottom:8px; border-bottom:1px solid var(--border); }
+.analysis-layout .side-panels .card-heading .icon-btn { width:29px; height:29px; padding:4px; }
+.analysis-layout .analysis-notation:has([aria-expanded="false"]) .card-heading { min-height:0; padding:0; border:0; margin:0; }
+.analysis-layout .side-panels .card-heading h2 { font-size:1rem; line-height:1.25; margin:0; }
+.analysis-layout .positional-insights .insights { font-size:.87rem; line-height:1.5; min-height:0; padding-top:0; border:0; }
+.analysis-layout .analysis-notation .notation-table > div:first-child { border:0; margin:0; }
+.analysis-layout .analysis-notation .notation-table .muted {
+  text-wrap:balance; text-align:center; line-height:1.45; margin:12px 0 4px;
+}
+.analysis-layout .variation-moves th { padding:3px 0 6px; }
+.analysis-layout .variation-moves tbody th { padding:4px 0; }
+.analysis-layout .variation-moves tbody tr:first-child { background:var(--accent-soft); }
+.analysis-layout .analysis-summary-row .analysis-engine-label { margin:0; line-height:1.3; }
+.analysis-layout .analysis-summary-row .analysis-tools-menu { gap:4px; }
 @container notation (max-width:230px) {
   .analysis-notation .card-heading .pill { display:none; }
   .analysis-notation .card-heading, .analysis-notation .notation-toggle { gap:4px; }
@@ -566,13 +595,23 @@
   .analysis-notation .notation-table :is(button,span) { font-size:.76rem; padding:3px 0; text-align:center; overflow-wrap:anywhere; }
   .analysis-notation .notation-table .muted { font-size:.8rem; }
 }
+@container analysis-panel (max-width:400px) {
+  .analysis-layout .side-panels .card-heading h2 { font-size:.9rem; }
+  .analysis-layout .positional-insights .card-heading { gap:4px; }
+  .analysis-layout .positional-insights .insights { font-size:.82rem; line-height:1.45; }
+}
 @container analysis-panel (max-width:475px) {
   .analysis-layout .side-panels[data-lines="3"] > .engine-top-lines { grid-column:1/-1; }
-  .analysis-layout .side-panels[data-lines="3"] > .positional-insights { grid-column:1; padding:12px 10px; }
+  .analysis-layout .side-panels[data-lines="3"] > .positional-insights { grid-column:1; padding:12px; }
   .analysis-layout .side-panels[data-lines="3"] > .analysis-notation { order:1; }
 }
 @container analysis-panel (max-width:355px) {
   .analysis-layout .side-panels[data-lines="2"] > .engine-top-lines { grid-column:1/-1; }
   .analysis-layout .side-panels[data-lines="2"] > .positional-insights { grid-column:1; padding:12px 10px; }
   .analysis-layout .side-panels[data-lines="2"] > .analysis-notation { order:1; }
+}
+@container analysis-panel (max-width:340px) {
+  .analysis-layout .side-panels[data-lines]:is([data-lines="2"],[data-lines="3"]) .card-heading { min-height:46px; }
+  .analysis-summary-row .analysis-tools-menu > button { width:28px; padding:4px; }
+  .analysis-layout .analysis-summary-row .analysis-tools-menu { gap:1px; }
 }

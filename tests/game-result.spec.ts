@@ -4,13 +4,15 @@ import { Chess } from 'chess.js';
 test('computer game result can be dismissed outside the message and opened for review', async ({ page }) => {
   const board = new Chess(), initial = board.fen();
   board.move('e4');
-  const game = { id:'finished-local', title:'Finished game', created:Date.now(), initial, variant:'chess', moves:['e2e4'], notation:['e4'], positions:[initial,board.fen()], result:'1-0', human:'w', folder:'Games', kind:'game', origin:'novachess', opponent:'Computer', botRating:1200 };
+  const game = { id:'finished-local', title:'Finished game', created:Date.now(), initial, variant:'chess', moves:['e2e4'], notation:['e4'], positions:[initial,board.fen()], result:'1-0', human:'w', folder:'Games', kind:'game', origin:'novachess', opponent:'Computer', botRating:1023 };
   await page.addInitScript(game => localStorage.setItem('novachess-library-v2', JSON.stringify({activeGame:game,games:[game]})), game);
   await page.goto('/#play/resume');
   const message = page.locator('.game-result-banner');
   await expect(message.locator('img')).toHaveCount(0);
   await message.getByText('Nice win!', {exact:true}).click();
   await expect(message).toBeVisible();
+  await expect(message.locator(".win-confetti")).toHaveCount(1);
+  await expect(message).not.toContainText("made the difference");
   const bounds = (await page.locator('.play-match .board').boundingBox())!;
   await page.mouse.click(bounds.x+8,bounds.y+8);
   await expect(message).toHaveCount(0);
@@ -25,4 +27,34 @@ test('computer game result can be dismissed outside the message and opened for r
   await message.getByRole('button', {name:'Game review',exact:true}).click();
   await expect(page).toHaveURL(/#library\/finished-local/);
   await expect(page.locator('.game-review-layout')).toBeVisible();
+  const computer = page.locator('.review-player-metric.black');
+  await expect(computer.locator('dt').first()).toHaveText('Computer rating');
+  await expect(computer.locator('dd').first()).toHaveText('1023');
+  await expect(page.locator('.review-player-metric.white dt').first()).toHaveText('Estimated rating');
+  await expect(page.getByText('Game details', {exact:true})).toHaveCount(0);
+});
+
+test("a custom 1023 computer game keeps its setting through play and review", async ({ page }) => {
+  await page.goto("/#play");
+  await page.getByRole("button", {name:"Computer", exact:true}).click();
+  const card = page.locator(".standard-play-hub.setup-active");
+  const box = (await card.boundingBox())!;
+  expect(Math.abs(box.y + box.height / 2 - page.viewportSize()!.height / 2)).toBeLessThan(64);
+  const settings = (await card.locator(".play-rating-mode").boundingBox())!;
+  const start = page.getByRole("button", { name:"Start game", exact:true });
+  expect((await start.boundingBox())!.y - settings.y - settings.height).toBeGreaterThan(28);
+  await page.getByLabel("Custom", {exact:true}).check();
+  await page.getByLabel("Rating", {exact:true}).fill("1023");
+  await page.getByRole("group",{name:"Your color"}).getByRole("button",{name:"Black",exact:true}).click();
+  await start.click();
+  await expect(page.locator(".play-match .board-player-label.player-top")).toContainText("(1023)");
+  await expect.poll(() => page.evaluate(() =>
+    JSON.parse(localStorage.getItem("novachess-library-v2") || "{}").activeGame?.moves.length,
+  ),{timeout:15000}).toBe(1);
+  const board = page.locator(".play-match .board");
+  for (const square of ["e7","e5"]) await board.getByRole("button", {name:new RegExp("^"+square+",")}).click();
+  await page.getByRole("button",{name:"Resign",exact:true}).click();
+  await page.getByRole("button",{name:"Game review",exact:true}).click();
+  await expect(page.locator(".review-player-metric.white dd").first()).toHaveText("1023");
+  await expect(page.locator(".review-player-metric.black dt").first()).toHaveText("Estimated rating");
 });

@@ -18,6 +18,7 @@ for (const [human, title, score] of [
     await expect(banner.getByText(title, { exact: true })).toBeVisible({ timeout: 15000 });
     await expect(banner.locator('img')).toHaveCount(0);
     await expect(banner.locator('.result-score b')).toHaveText(score);
+    await expect(banner.locator('.win-confetti')).toHaveCount(human === 'w' ? 1 : 0);
 
     const board = (await page.locator('.play-match .board').boundingBox())!;
     const result = (await banner.boundingBox())!;
