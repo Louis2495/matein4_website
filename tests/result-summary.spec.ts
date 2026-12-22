@@ -21,7 +21,11 @@ test('trivia completion summarizes this round accurately and resets on replay', 
   await expect(page.locator('.result-metrics > div').nth(1)).toContainText('60%');
   await expect(page.locator('.result-metrics > div').nth(2)).toContainText('2');
   await expect(page.locator('.result-review details')).toHaveCount(10);
-  await expect(page.locator('.review-incorrect')).toHaveCount(4);
+  await expect(quiz.locator('.review-correct .review-verdict .lucide-check')).toHaveCount(6);
+  await expect(quiz.locator('.review-incorrect .review-verdict .lucide-x')).toHaveCount(4);
+  await expect(quiz.locator('.result-introduction p, .result-eyebrow')).toHaveCount(0);
+  await expect(quiz).not.toContainText('10 questions answered');
+  await expect(quiz.getByRole('button', {name:'Explore Learn'})).toHaveCount(0);
   await page.locator('.review-incorrect summary').first().click();
   await expect(page.locator('.review-incorrect[open]')).toContainText('Your answer:');
   await page.getByRole('button',{name:'Play again',exact:true}).click();

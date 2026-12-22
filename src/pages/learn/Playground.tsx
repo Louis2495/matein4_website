@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, RotateCcw, Check, Trophy, CheckCircle2 } from "lucide-react";
+import { ArrowRight, RotateCcw, Check, X, CheckCircle2 } from "lucide-react";
 import { base, useData } from "../../lib/store";
 import { useApp } from "../../lib/context";
 import { Button, Card, Loading } from "../../components/UI";
@@ -49,7 +49,7 @@ export default function Playground() {
  return questions ? <Trivia questions={questions}/> : <Loading error={error}/>;
 }
 function Trivia({ questions }: { questions: Question[] }) {
-  const { library, setLibrary, navigate } = useApp();
+  const { library, setLibrary } = useApp();
   const [deck, setDeck] = useState(() => shuffle(questions)),
     [round, setRound] = useState(0),
     [choice, setChoice] = useState<string | null>(null),
@@ -87,15 +87,56 @@ function Trivia({ questions }: { questions: Question[] }) {
     <Card className={done ? "trivia-game quiz-result results-screen" : "trivia-game"}>
       {done ? (
         <>
-          <div className="result-banner"><span><CheckCircle2 size={16}/>Round complete</span><span>10 questions answered</span></div>
-          <div className="result-hero"><div className="result-art"><QuizPicture tile={7} result/></div><div className="result-introduction"><span className="result-eyebrow"><Trophy size={16}/>Your trivia result</span><h2>{score} points</h2><p>{correctCount===10?"You got every question right.":correctCount>=7?"You got most of the questions right.":correctCount>=4?"See which answers you got right and what you missed.":"Review the answers below before trying another round."}</p><div className="result-seal">Best: {library.progress.triviaBest || 0}</div></div></div>
+          <div className="result-banner"><span><CheckCircle2 size={16}/>Round complete</span></div>
+          <div className="result-hero">
+            <div className="result-art"><QuizPicture tile={7} result/></div>
+            <div className="result-introduction">
+              <h2>{score} points</h2>
+              <div className="result-seal">Best: {library.progress.triviaBest || 0}</div>
+            </div>
+          </div>
           <div className="result-metrics"><div><strong>{correctCount}<small> / 10</small></strong><span>Correct answers</span></div><div><strong>{correctCount*10}%</strong><span>Accuracy</span></div><div><strong>{bestStreak}</strong><span>Best streak this round</span></div></div>
-          <section className="result-review"><h3>Review your answers</h3>{review.map((answer,index)=><details key={answer.question.id} className={answer.correct?"review-correct":"review-incorrect"}><summary><span className="review-number">{index+1}</span><span>{answer.question.prompt}{answer.question.clue && <small className="review-clue">{answer.question.clue}</small>}</span><span className="review-verdict">{answer.correct?"Correct":"Review"}</span></summary><div className="review-answer">{!answer.correct&&<p>Your answer: {answer.selected}</p>}<p><b>Correct answer:</b> {answer.question.answers[answer.question.correct]}</p><p>{answer.question.explanation}</p></div></details>)}</section>
-          <div className="result-footer"><div><h3>Ready for another round?</h3></div><div className="result-actions"><Button onClick={() => {
-      const next = shuffle(questions); setDeck(next); setRound(0); setScore(0);
-      setChoice(null); setStreak(0); setBestStreak(0); setReview([]);
-      setAnswers(shuffle(next[0].answers)); setDone(false);
-    }}><RotateCcw size={16}/>Play again</Button><Button className="secondary" onClick={()=>navigate("learn")}>Explore Learn<ArrowRight size={16}/></Button></div></div>
+          <section className="result-review">
+            <h3>Review your answers</h3>
+            {review.map(({ question, correct, selected }, index) => {
+              const Verdict = correct ? Check : X;
+              return (
+                <details key={question.id} className={correct ? "review-correct" : "review-incorrect"}>
+                  <summary>
+                    <span className="review-number">{index + 1}</span>
+                    <span>{question.prompt}{question.clue && <small className="review-clue">{question.clue}</small>}</span>
+                    <span className="review-verdict" role="img" aria-label={correct ? "Correct" : "Incorrect"}>
+                      <Verdict size={21} strokeWidth={3} aria-hidden="true" />
+                    </span>
+                  </summary>
+                  <div className="review-answer">
+                    {!correct && <p>Your answer: {selected}</p>}
+                    <p><b>Correct answer:</b> {question.answers[question.correct]}</p>
+                    <p>{question.explanation}</p>
+                  </div>
+                </details>
+              );
+            })}
+          </section>
+          <div className="result-footer">
+            <div><h3>Ready for another round?</h3></div>
+            <div className="result-actions">
+              <Button onClick={() => {
+                const next = shuffle(questions);
+                setDeck(next);
+                setRound(0);
+                setScore(0);
+                setChoice(null);
+                setStreak(0);
+                setBestStreak(0);
+                setReview([]);
+                setAnswers(shuffle(next[0].answers));
+                setDone(false);
+              }}>
+                <RotateCcw size={16}/>Play again
+              </Button>
+            </div>
+          </div>
         </>
       ) : (
         <>
