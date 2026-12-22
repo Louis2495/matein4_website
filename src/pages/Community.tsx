@@ -3,7 +3,7 @@ import VariantSummary from "../components/VariantSummary";
 import GameBoard from "../components/GameBoard";
 import { clampTeamComputerRating, teamComputerDefaultRating, teamComputerMaxRating, teamComputerMinRating, teamComputerRatingStep } from "../lib/teamComputer";
 import { restoreReviewHistory } from "../lib/gameReview";
-import {GameScore} from "../components/BoardPlayer";
+import {GameScore, TurnClock} from "../components/BoardPlayer";
 import {createPortal} from "react-dom";
 import type { SavedGame } from "../lib/types";
 import type {ReactNode} from "react";
@@ -432,24 +432,14 @@ export default function Community({presetMode = "standard", presetVariant = "che
         : canMove && room.state.speedrun?.startedAt != null);
     const speedrun = room.state.speedrun;
     return <div className={`online-player-strip player-${placement}`} aria-label={`${side === "w" ? "White" : "Black"} player`}>
-      {(gameClock || (speedrun && me?.team === side)) && (
-        <span className={`online-player-clock turn-clock${gameClock ? "" : " speedrun-clock"}${running ? " is-active" : ""}`}
-          role="timer" aria-label={gameClock ? `${side === "w" ? "White" : "Black"} clock` : "Your move time"}>
-          {running && (
-            <svg className="running-clock-icon" width="25" height="25" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="10.5" fill="#fffaec" stroke="currentColor" strokeWidth="1.8" />
-              <path d="M12 5.8V12L16.5 14.8" stroke="#191611" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-              <circle cx="12" cy="12" r="1.5" fill="#191611" />
-            </svg>
-          )}
-          <span className="clock-digits">{gameClock ? duration(remaining(side)).split('.')[0] : speedrun &&
-            duration(speedrun.elapsed[side] + (running && speedrun.startedAt !== null ? Math.max(0,clock-speedrun.startedAt) : 0))}</span>
-        </span>
-      )}
+      {gameClock ? <TurnClock running={running} label={`${side === "w" ? "White" : "Black"} clock`}
+        time={duration(remaining(side)).split('.')[0]} /> :
+        speedrun && me?.team === side && <TurnClock running={running} speedrun label="Your move time"
+          time={duration(speedrun.elapsed[side] + (running && speedrun.startedAt !== null ? Math.max(0,clock-speedrun.startedAt) : 0))} />}
       <div className="online-player-identity">{members.map(member => {
         const profile = profiles.find(p => p.id === member.id);
         return <div key={member.id}><b><GameScore result={position?.result} side={side}/> {username(member.id)}</b><span className="caption">{profile?.rating ?? "—"}</span></div>;
-      })}{side === "b" && room.settings.bot && <div><b title={computerName}>{computerName.replace(/ \(Bot\)$/, "")}</b><span className="caption">{clampTeamComputerRating(room.settings.botRating) === teamComputerMaxRating ? "Max strength" : clampTeamComputerRating(room.settings.botRating)}</span></div>}
+      })}{side === "b" && room.settings.bot && <div><b title={computerName}><GameScore result={position?.result} side={side}/> {computerName.replace(/ \(Bot\)$/, "")}</b><span className="caption">{clampTeamComputerRating(room.settings.botRating) === teamComputerMaxRating ? "Max strength" : clampTeamComputerRating(room.settings.botRating)}</span></div>}
       {!members.length && !(side === "b" && room.settings.bot) && <b>Waiting for opponent</b>}</div>
     </div>;
   }

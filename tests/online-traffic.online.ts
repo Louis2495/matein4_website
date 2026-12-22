@@ -181,7 +181,18 @@ test('moves render before acknowledgement and an older acknowledgement cannot un
  const env=await connected(page);let release:(()=>void)|undefined;
  await page.route('**/functions/v1/chess',async r=>{if(r.request().postDataJSON().move==='g1f3'){const c=new Chess();c.move('e4');c.move('e5');c.move('Nf3');await r.fulfill({json:{...env.room,revision:3,state:{...env.room.state,fen:c.fen(),moves:['e2e4','e7e5','g1f3'],notation:['e4','e5','Nf3']}}});return;}const c=new Chess();c.move('e4');const response={...env.room,revision:1,state:{...env.room.state,fen:c.fen(),moves:['e2e4'],notation:['e4'],positions:[env.room.state.fen,c.fen()]}};await new Promise<void>(resolve=>release=resolve);await r.fulfill({json:response});});
  await page.goto('/#play/online/'+roomId);await expect.poll(()=>env.joins.length).toBe(1);await page.getByRole('button',{name:'e2, white pawn',exact:true}).click();await page.getByRole('button',{name:'e4, empty',exact:true}).click();await expect(page.getByRole('button',{name:'e4, white pawn',exact:true})).toBeVisible();expect(release).toBeTruthy();
- const c=new Chess();c.move('e4');c.move('e5');env.emit('rooms',{...env.room,revision:2,state:{...env.room.state,fen:c.fen(),moves:['e2e4','e7e5'],notation:['e4','e5']}});await expect(page.getByRole('button',{name:'e5, black pawn',exact:true})).toBeVisible();await page.getByRole('button',{name:'g1, white knight',exact:true}).click();await page.getByRole('button',{name:'f3, empty',exact:true}).click();await expect(page.getByRole('button',{name:'f3, white knight',exact:true})).toBeVisible();release!();await page.waitForTimeout(80);await expect(page.getByRole('button',{name:'e5, black pawn',exact:true})).toBeVisible();
+ const knight = page.getByRole('button',{name:'g1, white knight',exact:true});
+ await knight.click();
+ await expect(knight).toHaveAttribute('aria-pressed','true');
+ const c=new Chess();c.move('e4');c.move('e5');
+ env.emit('rooms',{...env.room,revision:2,state:{...env.room.state,fen:c.fen(),moves:['e2e4','e7e5'],notation:['e4','e5']}});
+ await expect(page.getByRole('button',{name:'e5, black pawn',exact:true})).toBeVisible();
+ await expect(knight).toHaveAttribute('aria-pressed','true');
+ await page.getByRole('button',{name:'f3, empty',exact:true}).click();
+ await expect(page.getByRole('button',{name:'f3, white knight',exact:true})).toBeVisible();
+ release!();
+ await page.waitForTimeout(80);
+ await expect(page.getByRole('button',{name:'e5, black pawn',exact:true})).toBeVisible();
 });
 test('a rejected optimistic move reconciles with authoritative state',async({page})=>{
  await connected(page);let release:(()=>void)|undefined;await page.route('**/functions/v1/chess',async r=>{await new Promise<void>(resolve=>release=resolve);await r.fulfill({status:409,json:{error:'Position changed. Try again.'}});});
@@ -1214,3 +1225,14 @@ for (const capture of [false, true]) {
     }
   });
 }
+
+test("both players get a score after a bot wins", async ({page}) => {
+  const {room} = await connected(page);
+  room.members = room.members.slice(0,1);
+  room.settings = {bot:true,botRating:1217};
+  room.state.result = "0-1";
+  room.status = "finished";
+  await page.goto("/#play/online/"+roomId);
+  await expect(page.locator(".player-bottom .score-loss")).toHaveText("0");
+  await expect(page.locator(".player-top .score-win")).toHaveText("1");
+});

@@ -3,7 +3,7 @@ import { localRatingUpdate, ratedGameCount } from "../lib/localRating";
 import VariantSummary from "../components/VariantSummary";
 import GameBoard from "../components/GameBoard";
 import { resolvePlayColor } from "../lib/playColor";
-import {SavedBoardPlayer} from "../components/BoardPlayer";
+import {SavedBoardPlayer, TurnClock} from "../components/BoardPlayer";
 import { useReviewWarmup } from "../lib/useReviewWarmup";
 import { clampSpeedrunRating, duration, speedrunMaxRating, speedrunMinRating, speedrunRatingStep } from "../lib/speedrun";
 import { weakComputerMove } from "../lib/computerStrength";
@@ -14,7 +14,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { FairyStockfish } from "ffish-es6";
 import {
   Check,
-  Timer,
   RotateCcw,
   Flag,
   LogOut,
@@ -611,7 +610,10 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
         }}
       />
     );
-  const moveTime = game?.speedrun && <span className={`turn-clock speedrun-clock${game.result === "*" && valid?.turn === game.human ? " is-active" : ""}`} role="timer" aria-label="Your move time"><Timer size={18}/>{duration(game.speedrun.elapsedMs + (game.result === "*" && game.speedrun.turnStartedAt !== null ? Math.max(0,clockNow-game.speedrun.turnStartedAt) : 0))}</span>;
+  const moveTime = game?.speedrun && <TurnClock speedrun label="Your move time"
+    running={game.result === "*" && valid?.turn === game.human}
+    time={duration(game.speedrun.elapsedMs + (game.result === "*" && game.speedrun.turnStartedAt !== null
+      ? Math.max(0,clockNow-game.speedrun.turnStartedAt) : 0))} />;
   const speedrunEloField = <Field label="Computer Rating"><input type="number" min={speedrunMinRating} max={speedrunMaxRating} step={speedrunRatingStep} value={speedrunRating} onChange={e=>setSpeedrunRating(+e.target.value)} onBlur={()=>setSpeedrunRating(clampSpeedrunRating(speedrunRating || speedrunMinRating))}/></Field>;
   const gameOptions = (
     <div className={`game-options${variantsOnly ? " variant-dialog-options" : ""}`}>

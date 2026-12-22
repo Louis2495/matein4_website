@@ -178,11 +178,11 @@ export function Board({
   useLayoutEffect(() => {
     const previous = previousPosition.current;
     previousPosition.current = { cells, livePly, overlayId };
-    // Only carry a selection across a live reply. The preview FEN can
-    // already show our turn while we're waiting to make a premove.
-    const reply = previous.livePly !== undefined && livePly === previous.livePly + 1 &&
-      previous.overlayId === overlayId && !disabled;
-    setSelected(square => reply && square && cells[square] &&
+    // A reply can arrive while input is locked awaiting our move's acknowledgement.
+    // Same-ply corrections can also update the preview FEN during that handshake.
+    const continuing = previous.livePly !== undefined && previous.overlayId === overlayId &&
+      (livePly === previous.livePly || livePly === previous.livePly + 1);
+    setSelected(square => continuing && square && cells[square] &&
       cells[square] === previous.cells[square] ? square : null);
   }, [fen, livePly, overlayId]);
   useEffect(() => {

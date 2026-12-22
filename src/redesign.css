@@ -4267,7 +4267,7 @@ select.theme-select {
 @media(min-width:1001px){ .home-practice-grid .home-puzzle-content > .daily-board-preview { width:min(100%,360px,calc(var(--home-card-height) - 100px)); } }
 .speedrun-picture { display:grid; place-items:center; width:118px; height:118px; border-radius:24px; color:#ffe181; background:linear-gradient(145deg,#6542af,#284f86); }
 .speedrun-setup { max-width:320px; margin:20px auto; }
-.speedrun-clock { display:inline-flex; align-items:center; gap:6px; font-size:1.1rem; }
+
 .stats-competition-grid { display:grid; grid-template-columns:1fr 1fr; gap:22px; margin-bottom:22px; }
 .stats-competition-grid h2 { display:flex; align-items:center; gap:9px; }
 .competition-total { display:block; font-size:2.3rem; margin-top:18px; font-variant-numeric:tabular-nums; }
@@ -4979,7 +4979,7 @@ html { scrollbar-gutter:stable; }
 
 /* Keep player identities and clocks beside their own edge of the board. */
 .online-match .online-player-strip { width:var(--actual-board-width,100%); max-width:100%; display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:48px; padding:0; box-sizing:border-box; }
-.online-player-clock { order:2; min-inline-size:3.3em; font-size:1.45rem; text-align:center; }
+.online-player-strip .turn-clock { order:2; }
 .online-player-identity { min-width:0; }
 .online-player-identity > div { display:flex; align-items:baseline; flex-wrap:wrap; gap:8px; }
 .online-match-actions { display:flex; flex-direction:row; flex-wrap:wrap; gap:12px; align-self:start; padding-top:0; }
@@ -5660,41 +5660,44 @@ html { scrollbar-gutter:stable; }
 .turn-clock {
   position:relative;
   z-index:1;
-  flex:none;
-  margin-inline-start:auto;
-  padding:1px 8px;
-  border:1px solid transparent;
-  border-radius:7px;
-  color:var(--muted);
-  font-weight:500;
-  font-variant-numeric:tabular-nums;
-  line-height:1.12;
-}
-.turn-clock.is-active {
-  border-color:var(--accent);
-  background:var(--accent-soft);
-  color:var(--text);
-  font-weight:900;
-}
-.online-player-strip .turn-clock {
   display:inline-flex;
   align-items:center;
   justify-content:center;
-  gap:8px;
-  min-inline-size:5.6em;
-  padding:7px 12px;
-  border-radius:9px;
-  background:#302924;
-  border-color:#61544a;
-  color:#e4dcd3;
+  gap:10px;
+  box-sizing:border-box;
+  flex:none;
+  margin-inline-start:auto;
+  min-inline-size:5.9em;
+  min-block-size:44px;
+  padding:5px 14px;
+  border:1px solid #64564b;
+  border-radius:13px;
+  background:linear-gradient(#ffffff09,transparent) #302924;
+  color:#ede4d9;
+  box-shadow:inset 0 1px #ffffff0d,0 2px 4px #130d0824;
+  font-size:clamp(1.32rem,2vw,1.55rem);
+  font-weight:500;
+  font-variant-numeric:tabular-nums lining-nums;
+  line-height:1;
+  letter-spacing:.015em;
 }
-.online-player-strip .running-clock-icon { display:block; flex:none; }
-.online-player-strip .turn-clock.is-active {
-  background:#ffdf87;
+.turn-clock.is-active {
+  background:linear-gradient(165deg,#fff8e17a,transparent 55%,#fbb75452) #ffdf87;
   color:#241c11;
-  border-color:#fff1c6;
-  box-shadow:0 0 0 2px #9d722d,0 0 14px #ffc44d47;
+  border-color:#ffedbc;
+  box-shadow:inset 0 -2px #ae651b38,0 2px 4px #301a0930,0 0 16px #ffbf4540;
+  font-weight:900;
 }
+.running-clock-icon { display:block; flex:none; }
+.turn-clock.speedrun-clock { min-inline-size:6.7em; }
+.board-player-label .turn-clock {
+  font-size:1.1rem;
+  min-block-size:30px;
+  border-radius:9px;
+  padding:3px 9px;
+  gap:6px;
+}
+.board-player-label .running-clock-icon { width:20px; height:20px; }
 .board-player-label:has(> .turn-clock) { padding-inline-end:0; }
 
 .repertoire-editor h1 { margin:0 0 14px; }

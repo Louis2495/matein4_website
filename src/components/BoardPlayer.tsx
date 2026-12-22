@@ -2,6 +2,23 @@ import type {ReactNode} from "react";
 import {useApp} from "../lib/context";
 import {screenName} from "../lib/screenName";
 import type {SavedGame} from "../lib/types";
+export function TurnClock({running, label, time, speedrun = false}: {
+  running: boolean; label: string; time: string; speedrun?: boolean;
+}) {
+  return <span className={`turn-clock${speedrun ? " speedrun-clock" : ""}${running ? " is-active" : ""}`}
+    role="timer" aria-label={label}>
+    {running && <svg className="running-clock-icon" width="26" height="26" viewBox="0 0 28 28" aria-hidden="true">
+      <circle cx="14" cy="14" r="12.5" fill="#fffaec" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M14 4v1.5 M24 14h-1.5 M14 24v-1.5 M4 14h1.5"
+        stroke="#94704a" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M9.5 11L14 14L19 8.5" stroke="#241c11" strokeWidth="2.2"
+        strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <circle cx="14" cy="14" r="1.7" fill="#241c11" />
+    </svg>}
+    <span className="clock-digits">{time}</span>
+  </span>;
+}
+
 export function GameScore({result,side}:{result?:string;side:'w'|'b'}) {
  if(!result || result==='*')return null;
  const score=result==='1/2-1/2'?'½':result===(side==='w'?'1-0':'0-1')?'1':'0';
