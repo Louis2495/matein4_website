@@ -36,6 +36,8 @@ test("Lichess study import saves multiple chapters, their orientation and nested
   }));
   await page.goto("/#learn/repertoire");
   await page.getByRole("button", { name: "Import", exact: true }).click();
+  await expect(page.getByLabel("Study link")).toHaveAttribute("placeholder", "https://lichess.org/study/abc123DE");
+  await expect(page.getByLabel("Study link")).toHaveValue("");
   await page.getByLabel("Study link").fill("https://lichess.org/study/abc123DE/abc123XY");
   await page.getByRole("button", { name: "Import", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Study: Queen pawn" })).toBeVisible();
@@ -259,4 +261,37 @@ test("Train everything covers both colors and skips empty placeholders", async (
   await move(page, "e7", "e5");
   await page.getByRole("button", { name: "Finish training", exact: true }).click();
   await expect(page.getByRole("button", { name: "Train everything", exact: true })).toBeVisible();
+});
+
+test("Done saves the active category rename and reveals it even after filtering", async ({page}) => {
+  await page.addInitScript(() => {
+    const key = "novachess-library-v2";
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
+      repertoireCategories: { names: { French: "Old prep" }, added: ["French", "Empty"] },
+      repertoire: [{ id:"line", category:"French", name:"Exchange", side:"w",
+        initial:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        moves:["e2e4","e7e6"], trained:0, successes:0, due:0 }],
+    }));
+  });
+  await page.goto("/#learn/repertoire");
+  const manage = page.getByRole("button", {name:"Manage",exact:true});
+  const done = page.getByRole("button", {name:"Done",exact:true});
+  const input = page.getByRole("textbox", {name:"Category name"});
+  await page.getByRole("searchbox", {name:"Search repertoire"}).fill("Old prep");
+  await manage.click();
+  await page.getByRole("button", {name:"Rename Old prep"}).click();
+  await input.fill("  Weekend prep  ");
+  await done.click();
+  const renamed = page.getByRole("region", {name:"Weekend prep"});
+  await expect(renamed.getByRole("heading", {name:"Exchange"})).toBeVisible();
+  await manage.click();
+  await page.getByRole("button", {name:"Rename Empty"}).click();
+  await input.fill("  ");
+  await expect(done).toBeDisabled();
+  await input.fill("Next event");
+  await done.click();
+  await expect(page.getByRole("region", {name:"Next event"})).toBeVisible();
+  await page.reload();
+  await expect(renamed.getByRole("heading", {name:"Exchange"})).toBeVisible();
+  await expect(page.getByRole("region", {name:"Next event"})).toBeVisible();
 });

@@ -186,7 +186,7 @@ export function RepertoireImport({ onBack, sharedPgn }: { onBack: () => void; sh
   return <Card className="repertoire-import">
     <h1>Import</h1>
     <p className="caption"><BookOpen size={16} aria-hidden="true" /> Each chapter becomes a repertoire line with its own sidelines.</p>
-    <Field label="Study link"><input type="url" value={url} onChange={e => setUrl(e.target.value)} /></Field>
+    <Field label="Study link"><input type="url" placeholder="https://lichess.org/study/abc123DE" value={url} onChange={e => setUrl(e.target.value)} /></Field>
     <Field label="Upload a PGN file"><input type="file" accept=".pgn" onChange={async event => {
       const file = event.target.files?.[0];
       if (!file) return;

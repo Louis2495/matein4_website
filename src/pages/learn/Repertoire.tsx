@@ -62,6 +62,8 @@ export default function Repertoire() {
   return <RepertoireLines onTrain={setTraining} onTrainAll={setTrainingPlan} onAdd={add} />;
 }
 
+type CategoryEdit = { family: string; draft: string };
+
 function RepertoireLines({ onTrain, onTrainAll, onAdd }: {
   onTrain: (line: Line) => void;
   onTrainAll: (lines: Line[]) => void;
@@ -71,6 +73,7 @@ function RepertoireLines({ onTrain, onTrainAll, onAdd }: {
   const { data: openings } = useData<Opening[]>("openings");
   const categories = library.repertoireCategories;
   const [managing, setManaging] = useState(false);
+  const [edit, setEdit] = useState<CategoryEdit | null>(null);
   const [sharing, setSharing] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const defaultGroups = useMemo(() => {
@@ -99,17 +102,34 @@ function RepertoireLines({ onTrain, onTrainAll, onAdd }: {
     line => openingFamily(line.name),
   ).map(({family, lines}) => [family, lines])), [lessons]);
   const matchesColor = (line: Line) => color === "all" || line.side === color;
+  const matchesSearch = (family: string, name: string, line = "") =>
+    !term || `${name} ${family} ${line}`.toLowerCase().includes(term);
   const visible = groups.map(group => ({
     ...group,
     empty: !group.lines.length,
     lines: group.lines.filter(line =>
-      matchesColor(line) &&
-      (!term || `${categoryName(group.family)} ${group.family} ${line.name}`.toLowerCase().includes(term)))
+      matchesColor(line) && matchesSearch(group.family, categoryName(group.family), line.name))
       .sort((a, b) => a.name.localeCompare(b.name)),
-  })).filter(group => group.lines.length || (
-    group.empty &&
-    (!term || `${categoryName(group.family)} ${group.family}`.toLowerCase().includes(term))
-  ));
+  })).filter(group => group.lines.length ||
+    (group.empty && matchesSearch(group.family, categoryName(group.family))));
+
+  function saveRename() {
+    if (!edit) return;
+    const { family, draft } = edit;
+    const name = draft.trim();
+    if (!name) return;
+    updateCategories(current => ({
+      ...current, names: { ...current.names, [family]: name },
+    }));
+    // Manage lists every category, even ones hidden by the browse filters.
+    const lines = groups.find(group => group.family === family)?.lines ?? [];
+    const matching = lines.filter(matchesColor);
+    if (lines.length && !matching.length) setColor("all");
+    const candidates = matching.length ? matching : lines;
+    if (!matchesSearch(family, name) && !candidates.some(line => matchesSearch(family, name, line.name)))
+      setQuery("");
+    setEdit(null);
+  }
   return (
     <div className="repertoire-page">
       <div className="repertoire-controls">
@@ -120,7 +140,12 @@ function RepertoireLines({ onTrain, onTrainAll, onAdd }: {
             {library.repertoire.some(line => line.moves.length > 0) && <Button className="secondary" onClick={() => setSharing(true)}>
               <Share2 size={16} /> Share
             </Button>}
-            {(groups.length > 0 || managing) && <Button className="secondary" onClick={() => setManaging(!managing)}>
+            {(groups.length > 0 || managing) && <Button className="secondary"
+              disabled={!!edit && !edit.draft.trim()}
+              onClick={() => {
+                if (managing) saveRename();
+                setManaging(!managing);
+              }}>
               {managing ? "Done" : "Manage"}
             </Button>}
             <Button className="secondary" onClick={() => navigate("learn", "repertoire:import")}>
@@ -185,9 +210,9 @@ function RepertoireLines({ onTrain, onTrainAll, onAdd }: {
             ...current,
             order: [...order, ...(current.order ?? []).filter(family => !order.includes(family))],
           }))}
-          onRename={(family, name) => updateCategories(current => ({
-            ...current, names: { ...current.names, [family]: name },
-          }))}
+          edit={edit}
+          setEdit={setEdit}
+          onRename={saveRename}
         />
       ) : <>
       {!groups.length ? (
@@ -269,18 +294,18 @@ function RepertoireLines({ onTrain, onTrainAll, onAdd }: {
   );
 }
 
-function CategoryManager({ families, emptyFamilies, categoryName, onRemove, onReorder, onRename }: {
+function CategoryManager({ families, emptyFamilies, categoryName, onRemove, onReorder, edit, setEdit, onRename }: {
   families: string[];
   emptyFamilies: Set<string>;
   onRemove: (family: string) => void;
   categoryName: (family: string) => string;
   onReorder: (order: string[]) => void;
-  onRename: (family: string, name: string) => void;
+  edit: CategoryEdit | null;
+  setEdit: (edit: CategoryEdit | null) => void;
+  onRename: () => void;
 }) {
   const [dragged, setDragged] = useState<string | null>(null);
   const [target, setTarget] = useState<string | null>(null);
-  const [editing, setEditing] = useState<string | null>(null);
-  const [draft, setDraft] = useState("");
   const [announcement, setAnnouncement] = useState("");
 
   function move(family: string, index: number) {
@@ -320,29 +345,26 @@ function CategoryManager({ families, emptyFamilies, categoryName, onRemove, onRe
               setDragged(family);
             }}
             onDragEnd={clearDrag}><GripVertical size={20} /></span>
-          {editing === family ? (
+          {edit?.family === family ? (
             <form onSubmit={event => {
               event.preventDefault();
-              const name = draft.trim();
-              if (!name) return;
-              onRename(family, name);
-              setEditing(null);
-              setAnnouncement(`Category renamed to ${name}.`);
+              onRename();
+              setAnnouncement(`Category renamed to ${edit.draft.trim()}.`);
             }}>
-              <input aria-label="Category name" value={draft} onChange={event => setDraft(event.target.value)}
+              <input aria-label="Category name" value={edit.draft} onChange={event => setEdit({family, draft: event.target.value})}
                 autoFocus required maxLength={80} onKeyDown={event => {
-                  if (event.key === "Escape") setEditing(null);
+                  if (event.key === "Escape") setEdit(null);
                 }} />
-              <Button type="submit" disabled={!draft.trim()}>Save</Button>
-              <Button type="button" className="secondary" onClick={() => setEditing(null)}>Cancel</Button>
+              <Button type="submit" disabled={!edit.draft.trim()}>Save</Button>
+              <Button type="button" className="secondary" onClick={() => setEdit(null)}>Cancel</Button>
             </form>
           ) : (
             <>
               <span className="repertoire-category-name">{name}</span>
               <div className="button-row">
                 <IconButton label={`Rename ${name}`} onClick={() => {
-                  setDraft(name);
-                  setEditing(family);
+                  if (edit) onRename();
+                  setEdit({family, draft: name});
                 }}><Pencil size={16} /></IconButton>
                 <IconButton label={`Move ${name} up`} disabled={index === 0}
                   onClick={() => move(family, index - 1)}><ArrowUp size={16} /></IconButton>
