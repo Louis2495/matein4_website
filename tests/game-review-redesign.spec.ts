@@ -45,6 +45,27 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  }
  const batch=await page.evaluate(()=>(window as any).__engineWorkers.filter((w:any)=>w.commands.filter((s:string)=>s.startsWith('go ')&&!s.includes('infinite')).length>1));expect(batch).toHaveLength(1);
  await page.locator('.review-notation td button').first().click();await expect(page.locator('.board-move-badge .move-quality')).toHaveAttribute('aria-label','Book');await expect(page.locator('.board-move-badge .quality-book svg')).toBeVisible();
+ const bookColor = await page.locator('.board-move-badge .move-quality').evaluate(el => getComputedStyle(el).backgroundColor);
+ const marked = page.locator('.game-review-layout .board-square.last-move');
+ await expect(marked).toHaveCount(2);
+ expect(await marked.evaluateAll(squares => squares.map(el => getComputedStyle(el, "::after").backgroundColor))).toEqual([bookColor,bookColor]);
+ const card = (await page.locator('.review-notation-card').boundingBox())!;
+ const number = page.locator('.review-notation tbody tr:first-child > :first-child');
+ await expect(number).toHaveCSS('text-align','center');
+ expect((await number.boundingBox())!.x - card.x).toBeLessThanOrEqual(2);
+ const toggle = page.getByRole('switch', { name: 'Engine arrow' });
+ const arrow = page.locator('.game-review-layout .board-marks > g > path');
+ const checkArrow = async (ply: number) => {
+   const move = map[positions[ply]].best;
+   const x = 'abcdefgh'.indexOf(move[2])*12.5 + 6.25;
+   const y = (8-Number(move[3]))*12.5 + 6.25;
+   await expect.poll(async () => (await arrow.getAttribute('d'))?.split(' L ')[0]).toBe(`M ${x} ${y}`);
+ };
+ await expect(toggle).not.toBeChecked();
+ await toggle.click();
+ await checkArrow(1);
+ await page.locator('.review-notation td button').nth(1).click();
+ await checkArrow(2);
  const roundWhiteBadges = await page.locator('.game-review-layout .move-quality').evaluateAll(badges =>
    badges.every(el => {
      const style = getComputedStyle(el);
@@ -56,7 +77,9 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  await expect(line).toHaveCount(1);
  const summaryBox = (await page.locator('.review-count-card').boundingBox())!;
  const lineBox = (await line.boundingBox())!;
- expect(lineBox.x).toBeGreaterThan(summaryBox.x + summaryBox.width);
+ expect(summaryBox.x).toBeGreaterThan(lineBox.x + lineBox.width);
+ expect(lineBox.height).toBeGreaterThanOrEqual(310);
+ await expect(breakdown.locator('.quality-mistake circle')).toHaveCount(2);
  expect(lineBox.width).toBeLessThan(summaryBox.width);
  expect(lineBox.height).toBeCloseTo(summaryBox.height, 0);
  await expect(breakdown.locator('.quality-blunder circle')).toHaveCount(2);
@@ -64,6 +87,9 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  const board=(await page.locator('.game-review-layout .board').boundingBox())!,bar=(await page.locator('.review-board-eval .eval-meter').boundingBox())!;expect(bar.x+bar.width).toBeLessThan(board.x);expect(Math.abs(bar.height-board.height)).toBeLessThan(1);
  const score = page.locator('.review-score');
  await page.locator('.review-notation td button').nth(2).click();
+ await checkArrow(3);
+ await toggle.click();
+ await expect(arrow).toHaveCount(0);
  await expect(score).toHaveText('-0.70');
  await expect(score).toHaveCSS('color', 'rgb(255, 255, 255)');
  await expect(score).toHaveCSS('background-color', 'rgb(25, 22, 20)');

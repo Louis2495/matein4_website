@@ -2,31 +2,33 @@ import { reviewQuality } from "../lib/gameReview";
 
 export const moveLabels = ["Book", "Brilliant", "Best", "Great", "Good", "Inaccuracy", "Mistake", "Blunder"] as const;
 
+function Exclamation({x}: {x: number}) {
+  return <g transform={`translate(${x} 0)`}>
+    <path d="M0 8v12" stroke="currentColor" strokeWidth="7" />
+    <circle cy="32" r="3.6" />
+  </g>;
+}
+
+function Question({x}: {x: number}) {
+  return <g transform={`translate(${x} 0)`}>
+    <path d="M-6.4 13C-6.4 5 6.4 5 6.4 13C6.4 18 0 17 0 21"
+      fill="none" stroke="currentColor" strokeWidth="5.4" />
+    <circle cy="31.5" r="3.2" />
+  </g>;
+}
+
 const symbols = {
-  book: <path d="M3 8Q11 5 18.5 10V34Q11 29 3 32ZM37 8Q29 5 21.5 10V34Q29 29 37 32Z" />,
-  brilliant: <>
-    <path d="M13 7v15M27 7v15" stroke="currentColor" strokeWidth="7.3" />
-    <circle cx="13" cy="31.5" r="3.8" /><circle cx="27" cy="31.5" r="3.8" />
-  </>,
-  best: <path d="M18.4 4Q20 .5 21.6 4L26 13 36 14.6Q40 15.2 37 18.2L30 25 31.7 35Q32.3 38.5 29 36.8L20 32 11 36.8Q7.7 38.5 8.3 35L10 25 3 18.2Q0 15.2 4 14.6L14 13Z" />,
+  book: <path d="M3 8Q11 5 18.5 9V33Q11 29 3 32ZM37 8Q29 5 21.5 9V33Q29 29 37 32Z" />,
+  brilliant: <><Exclamation x={13}/><Exclamation x={27}/></>,
+  best: <path d="M18.5 3Q20 0 21.5 3L26 12.5 36.5 14Q40 14.5 37.5 17L30 24.5 31.8 35Q32.3 38 29.5 36.5L20 31.5 10.5 36.5Q7.7 38 8.2 35L10 24.5 2.5 17Q0 14.5 3.5 14L14 12.5Z" />,
   great: <path d="M19 2H32L23 16H35L11 39 16 23H5Z" />,
   good: <path d="M5 20 15.5 30.5 35 9.5" fill="none" stroke="currentColor" strokeWidth="7" />,
   inaccuracy: <>
-    <path d="M11 13C11 1 30 1 29 13C29 19 20 19 20 24" fill="none" stroke="currentColor" strokeWidth="6.5" />
+    <path d="M11 13C11 2 29 2 29 13C29 18 20 17 20 21" fill="none" stroke="currentColor" strokeWidth="6.5" />
     <circle cx="20" cy="33" r="3.8" />
   </>,
-  mistake: <>
-    <path d="M20 6v16" stroke="currentColor" strokeWidth="8" />
-    <circle cx="20" cy="32" r="4" />
-  </>,
-  blunder: <>
-    {[10, 30].map(x => (
-      <g key={x} transform={`translate(${x} 0)`}>
-        <path d="M-5.5 13C-5.5 3 5.5 3 5.5 13C5.5 18 0 19 0 23" fill="none" stroke="currentColor" strokeWidth="5.6" />
-        <circle cy="31" r="3.3" />
-      </g>
-    ))}
-  </>,
+  mistake: <><Question x={13}/><Exclamation x={32.5}/></>,
+  blunder: <><Question x={10}/><Question x={30}/></>,
 };
 
 export function MoveBadge({ label, decorative = false }: { label: string; decorative?: boolean }) {

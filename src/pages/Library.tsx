@@ -2,7 +2,7 @@ import { resolvePlayColor } from "../lib/playColor";
 import {SavedBoardPlayer} from "../components/BoardPlayer";
 import {screenName} from "../lib/screenName";
 import { cachedReview, cacheReview } from "../lib/reviewCache";
-import { classifyMove, performanceRating, restoreReviewHistory, reviewLabel } from "../lib/gameReview";
+import { classifyMove, performanceRating, restoreReviewHistory, reviewQuality, reviewLabel } from "../lib/gameReview";
 import { MoveBadge } from "../components/ReviewSymbols";
 import { EvaluationGraph, MoveBreakdown } from "../components/ReviewVisuals";
 import { isMatein4Game, isStudy, libraryKind, variationMoves, variationStart } from "../lib/library";
@@ -397,7 +397,8 @@ function GameViewer({ game }: { game: SavedGame }) {
   const { library, setLibrary, navigate, notify } = useApp();
   const moves = useReviewMoves(game);
   const { cursor, active, fen, playing, select } = moves;
-  const [fogEnabled, setFogEnabled] = useState(true),
+  const [showArrow, setShowArrow] = useState(false),
+    [fogEnabled, setFogEnabled] = useState(true),
     [sharing, setSharing] = useState(false),
     [status, setStatus] = useState(""),
     [flipped, setFlipped] = useState(game.human === "b");
@@ -600,6 +601,8 @@ function GameViewer({ game }: { game: SavedGame }) {
   const evaluationLabel = terminal?.label ?? (live || active ? scoreLabel(live) : `${evaluation>=0?"+":""}${(evaluation/100).toFixed(2)}`);
   const lastMove = active?.uci ?? game.moves[cursor-1]?.split(",")[0];
   const selectedMove = lastMove?.slice(2,4);
+  const quality = !active && selected && selectedMove ? reviewQuality(selected.label) : undefined;
+  const suggestion = liveEngine.lines[0]?.moves[0] ?? live?.moves[0];
   return (
     <>
       <PageTitle
@@ -627,7 +630,7 @@ function GameViewer({ game }: { game: SavedGame }) {
             </p>
           )}
           <SavedBoardPlayer game={game} side={flipped?'w':'b'} placement="top"/>
-          <div className={`review-board-eval ${standard ? "has-eval" : ""}`}>
+          <div className={`review-board-eval ${standard ? "has-eval" : ""} ${quality ? "quality-" + quality : ""}`}>
             {standard && <div className="eval-meter" style={{justifyContent:flipped?"flex-start":"flex-end"}} role="img" aria-label={`Evaluation ${evaluationLabel}`}>
               <div style={{height:`${50+Math.tanh(evaluation/450)*46}%`}}/>
               <strong className="review-score" data-end={(evaluation < 0) !== flipped ? "top" : "bottom"}
@@ -641,6 +644,10 @@ function GameViewer({ game }: { game: SavedGame }) {
             }
             disabled={!standard || !!terminal}
             onMove={moves.play}
+            guides={showArrow && suggestion ? [{
+              from: suggestion.slice(0, 2), to: suggestion.slice(2, 4),
+              color: "#38ce87", opacity: .86, weight: 2,
+            }] : []}
             badge={!active && selected && selectedMove ? {square:selectedMove, content:<MoveBadge label={selected.label}/>} : undefined}
             flipped={flipped}
             onFlip={() => setFlipped((v) => !v)}
@@ -708,14 +715,18 @@ function GameViewer({ game }: { game: SavedGame }) {
               <EvaluationGraph rows={rows} total={game.moves.length} cursor={cursor} onSelect={select} />
             </Card>
             <div className="review-summary">
+              <section className="review-lines" aria-label="Analysis">
+                {terminal ? <p>{terminal.label}</p> :
+                  <EngineLines fen={fen} lines={liveEngine.lines} lineCount={1} />}
+                <button className="review-arrow-toggle" role="switch" aria-label="Engine arrow"
+                  aria-checked={showArrow} onClick={() => setShowArrow(value => !value)}>
+                  Arrow <span aria-hidden="true" />
+                </button>
+              </section>
               <Card className="review-count-card">
                 <h2>Summary</h2>
                 <MoveBreakdown white={sideRows("w")} black={sideRows("b")} />
               </Card>
-              <section className="review-lines" aria-label="Analysis">
-                {terminal ? <p>{terminal.label}</p> :
-                  <EngineLines fen={fen} lines={liveEngine.lines} lineCount={1} />}
-              </section>
             </div>
           </>}
           {status && <p role="status" className="review-status">{status}</p>}

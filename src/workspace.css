@@ -571,7 +571,34 @@
 .game-review-layout .board-navigation { padding-block:0; }
 .game-review-layout .board-navigation .icon-btn { height:34px; min-height:0; padding:4px; width:18%; }
 .game-review-layout .side-panels { container:review / inline-size; }
-.review-summary .review-count-card { padding:10px; }
+/* Use the badge palette for both ends of the recorded move. */
+.review-board-eval .board-square.last-move:not(.selected)::after {
+  background:var(--quality, #e9d44b);
+  opacity:.55;
+}
+.game-review-layout .review-notation-card { padding-inline-start:0; }
+.review-notation tr > :first-child:not([colspan]) { width:36px; padding-inline:0; }
+.review-summary .review-count-card { padding:10px; display:flex; flex-direction:column; }
+.review-count-card .review-move-breakdown { flex:1; height:100%; }
+.review-lines { position:relative; min-width:0; }
+.review-lines .engine-line { padding-block:10px 47px; }
+.review-lines .variation-moves { height:100%; }
+.review-lines > p {
+  display:grid; place-items:center; height:100%; margin:0; padding-bottom:42px;
+  border:1px solid var(--border); border-radius:var(--radius); background:var(--panel);
+}
+.review-arrow-toggle {
+  position:absolute; inset:auto 6px 4px; display:flex; align-items:center; justify-content:center;
+  height:38px; gap:8px; border-top:1px solid var(--border); font-size:.8rem; font-weight:700;
+}
+.review-arrow-toggle span {
+  display:flex; align-items:center; width:32px; height:18px; border-radius:10px;
+  background:color-mix(in srgb,var(--text) 32%,var(--panel)); padding:3px;
+}
+.review-arrow-toggle span::after {
+  content:""; width:12px; height:12px; border-radius:50%; background:white;
+}
+.review-arrow-toggle[aria-checked="true"] span { justify-content:flex-end; background:#21855b; }
 .review-lines .engine-lines {
   height:100%; grid-auto-columns:minmax(0,1fr); grid-template-rows:auto 1fr; align-items:stretch;
 }
