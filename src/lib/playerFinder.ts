@@ -38,6 +38,7 @@ export type Findings = {
   unavailable: string[];
   directoryFallback?: boolean;
   bioCoverage?: { profiles: number; checked: number };
+  apiBios?: { chess: number; lichess: number };
 };
 
 // Keep explicitly delimited family names intact, including multi-word surnames.
@@ -166,7 +167,6 @@ export async function findPlayer(
   update: (data: Findings) => void,
   selectedCountries: string[] = [],
   bioEndpoint = "",
-  indexURL = "",
 ) {
   const { full, short } = pairingNames(raw);
   let name = full;
@@ -183,9 +183,18 @@ export async function findPlayer(
     );
     update({ ...data, accounts });
   };
+  const limitedHosts = new Set<string>();
+  const failures = new Map<string, number>();
   async function read<T>(source: string, url: string): Promise<T | undefined> {
     try {
-      if (signal.aborted || data.unavailable.includes(source)) return;
+      const host = new URL(url).hostname;
+      if (
+        signal.aborted ||
+        (failures.get(source) || 0) >= 2 ||
+        limitedHosts.has(host) ||
+        (data.unavailable.includes(source) && source !== "Chess.com" && source !== "Lichess")
+      )
+        return;
       const response = await fetch(url, {
         signal: AbortSignal.any([signal, AbortSignal.timeout(8500)]),
         referrerPolicy: "no-referrer",
@@ -193,6 +202,8 @@ export async function findPlayer(
         cache: "no-store",
       });
       if (response.status === 404 && (source === "Chess.com" || source === "Lichess")) return;
+      if (response.status === 429) limitedHosts.add(host);
+      if (response.status === 401 || response.status === 403) failures.set(source, 2);
       if (response.status === 429 && url.startsWith("https://lichess.org/")) {
         data.unavailable = [
           ...new Set([...data.unavailable, "Lichess", "FIDE search", "Club directory"]),
@@ -205,6 +216,7 @@ export async function findPlayer(
       if (!body || body.error) throw Error();
       return body;
     } catch {
+      failures.set(source, (failures.get(source) || 0) + 1);
       if (!signal.aborted && !data.unavailable.includes(source)) {
         data.unavailable = [...data.unavailable, source];
         publish();
@@ -296,7 +308,7 @@ export async function findPlayer(
         "Chess.com",
         result?.username || handle,
         result?.name,
-        result?.bio || result?.about,
+        [result?.bio, result?.about].filter(Boolean).join(" • "),
         clues,
       );
   }
@@ -306,10 +318,13 @@ export async function findPlayer(
     if (!result) return;
     const profile = result.profile;
     consider("Lichess", result.username, profile?.realName, profile?.bio);
-    if (profile?.realName && knownName(profile.realName))
+    if (
+      (profile?.realName && knownName(profile.realName)) ||
+      (profile?.bio && mentionsName(profile.bio, full, short))
+    )
       add(
         linkedAccounts(
-          profile.links?.split(/\s+/) || [],
+          [profile.links, profile.bio].filter(Boolean).join(" ").split(/\s+/),
           "Linked on Lichess",
           profileUrl("Lichess", result.username),
         ),
@@ -429,42 +444,6 @@ export async function findPlayer(
       }
     }
   }
-  // A rendered self-introduction can identify a handle unrelated to the name.
-  async function indexedProfiles() {
-    if (!indexURL || signal.aborted) return;
-    try {
-      const response = await fetch(indexURL, {
-        signal: AbortSignal.any([signal, AbortSignal.timeout(3500)]),
-        cache: "no-store",
-      });
-      if (!response.ok) return;
-      const { updated, rows } = await response.json();
-      if (!Number.isFinite(updated) || Date.now() - updated > 30 * 86400000 || !Array.isArray(rows))
-        return;
-      let retries = 0;
-      for (const row of rows) {
-        if (!/^[a-z0-9_-]{2,30}$/i.test(row.username)) continue;
-        if (!row.name && !row.introductions?.length && retries++ < 3) {
-          await chess(row.username);
-          continue;
-        }
-        const inBio = row.readBio && row.introductions?.some((intro: string) => knownName(intro));
-        if (inBio || (row.name && knownName(row.name))) {
-          add([
-            {
-              site: "Chess.com",
-              username: row.username,
-              source: profileUrl("Chess.com", row.username),
-              evidence: inBio ? "Name in indexed public bio" : "Matching indexed profile name",
-              possible: true,
-            },
-          ]);
-        }
-      }
-    } catch {
-      // Local builds and offline sessions can still use the live sources.
-    }
-  }
   const sources = ["Chess.com", "Lichess", "Wikidata"];
   async function run() {
     const statuses = await Promise.allSettled([chess(), lichess(), publications()]);
@@ -474,7 +453,7 @@ export async function findPlayer(
     });
     publish();
   }
-  await Promise.all([run(), indexedProfiles()]);
+  await run();
   if (
     !signal.aborted &&
     short !== full &&
@@ -490,17 +469,18 @@ export async function findPlayer(
   // Look up actual usernames from directories. Do not enumerate numeric suffixes.
   const discovered = new Set<string>();
   async function moreLichess() {
-    for (const prefix of bases.slice(0, 2)) {
+    for (const prefix of new Set([short, ...bases.slice(0, 2)])) {
       if (prefix.length < 4 || signal.aborted) continue;
       const names = await read<string[]>(
         "Lichess",
         "https://lichess.org/api/player/autocomplete?names=true&term=" + encodeURIComponent(prefix),
       );
       if (!Array.isArray(names)) continue;
-      for (const id of names) {
-        if (typeof id === "string" && resemblesHandle(id, bases) && discovered.size < 5)
-          discovered.add(id.toLowerCase());
-      }
+      // Search results are candidates, not evidence. An unrelated handle can
+      // still have an exact full name in the public Lichess bio.
+      const ids = names.filter((id) => typeof id === "string" && /^[a-z][a-z0-9_-]{1,29}$/i.test(id));
+      ids.sort((a, b) => Number(resemblesHandle(b, bases)) - Number(resemblesHandle(a, bases)));
+      for (const id of ids.slice(0, 4)) discovered.add(id.toLowerCase());
     }
     for (const id of discovered) await checkLichess(id);
   }
@@ -519,14 +499,21 @@ export async function findPlayer(
       }
       for (const id of result.players) {
         if (directory.size >= 8) break;
-        if (typeof id === "string" && resemblesHandle(id, bases)) directory.add(id.toLowerCase());
+        if (typeof id === "string" && (result.players.length <= 8 || resemblesHandle(id, bases)))
+          directory.add(id.toLowerCase());
       }
     }
     for (const id of [...directory, ...bases]) await chess(id);
   }
-  if (bases.length && !signal.aborted) {
+  if (short.includes(" ") && !signal.aborted) {
     await Promise.all([moreLichess(), moreChess()]);
-    for (const id of discovered) await chess(id);
+    for (const id of discovered) {
+      if (
+        resemblesHandle(id, bases) ||
+        data.accounts.some((a) => a.site === "Lichess" && a.username.toLowerCase() === id)
+      )
+        await chess(id);
+    }
     if (bioEndpoint && !signal.aborted) {
       try {
         const handles = [...chessCache.values()]
@@ -535,7 +522,7 @@ export async function findPlayer(
         const response = await fetch(bioEndpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: short, handles }),
+          body: JSON.stringify({ name: short, full, handles }),
           credentials: "omit",
           referrerPolicy: "no-referrer",
           signal: AbortSignal.any([signal, AbortSignal.timeout(14500)]),
@@ -543,6 +530,7 @@ export async function findPlayer(
         if (!response.ok) throw Error();
         const info: {
           candidates: (ProfileClues & { username: string })[];
+          lookups?: string[];
           searches?: number;
           checked?: number;
           profiles?: number;
@@ -560,6 +548,12 @@ export async function findPlayer(
           publish();
         }
         for (const c of info.candidates.slice(0, 12)) await chess(c.username, c);
+        // Public API names and bios may be available even when the profile
+        // HTML is only a JavaScript shell. Never display an unchecked lead.
+        for (const handle of (info.lookups || []).slice(0, 12)) {
+          if (signal.aborted) return;
+          if (typeof handle === "string") await chess(handle);
+        }
         if (info.unavailable) throw Error();
       } catch {
         data.unavailable = [...data.unavailable, "Chess.com bio search"];
@@ -567,6 +561,11 @@ export async function findPlayer(
       }
     }
   }
+  data.apiBios = {
+    chess: [...chessCache.values()].filter((p) => p?.bio?.trim() || p?.about?.trim()).length,
+    lichess: [...lichessCache.values()].filter((p) => p?.profile?.bio?.trim()).length,
+  };
+  publish();
   async function enrich(account: Account) {
     const handle = account.username;
     const ratings: Ratings = {};

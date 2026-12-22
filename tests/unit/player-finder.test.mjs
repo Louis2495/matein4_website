@@ -223,3 +223,43 @@ test("a name in a member listing is a lead even if the username is unrelated", a
   assert.equal(data.accounts[0].evidence, "Name in Chess.com member listing");
   assert.equal(data.accounts[0].possible, true);
 });
+
+test("a real-name search can find bio-only accounts without a handle hint, country or preset list", async (t) => {
+  const chess = "Knight" + Math.floor(Math.random() * 1000000);
+  const lichess = "Rook" + Math.floor(Math.random() * 1000000);
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url.endsWith("/detective")) {
+      const { name, full, handles } = JSON.parse(options.body);
+      assert.equal(name, "Avery Harper");
+      assert.equal(full, "Avery Jordan Harper");
+      assert.deepEqual(handles, []);
+      return Response.json({
+        candidates: [],
+        lookups: ["NoMatch", chess],
+        profiles: 2,
+        checked: 0,
+        unavailable: false,
+      });
+    }
+    if (url.endsWith("/" + chess.toLowerCase()))
+      return Response.json({ username: chess, about: "Hi! I'm Avery Jordan Harper, a club player." });
+    if (url.endsWith("/nomatch")) return Response.json({ username: "NoMatch", bio: "Avery Harperson" });
+    if (url.includes("/autocomplete?")) return Response.json([lichess]);
+    if (url.includes("/api/user/" + lichess.toLowerCase() + "?"))
+      return Response.json({ username: lichess, profile: { bio: "Team member: Harper, Avery." } });
+    if (url.includes("/fide/")) return Response.json([]);
+    if (url.includes("wikidata")) return Response.json({ search: [] });
+    return new Response(null, { status: 404 });
+  });
+  let result;
+  await findPlayer(
+    "Harper, Avery Jordan",
+    new AbortController().signal,
+    (value) => (result = value),
+    [],
+    "https://example.org/detective",
+  );
+  assert.deepEqual(result.accounts.map((a) => a.username).sort(), [chess, lichess].sort());
+  assert.ok(result.accounts.every((a) => a.possible && a.evidence === "Name mentioned in public bio"));
+  assert.deepEqual(result.apiBios, { chess: 2, lichess: 1 });
+});

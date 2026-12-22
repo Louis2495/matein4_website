@@ -27,8 +27,8 @@ Deno.test("only public directory candidates and bios supply results", async () =
     if (
       body.unavailable ||
       body.candidates.length !== 2 ||
-      body.candidates[0].bioMatch ||
-      !body.candidates[1].bioMatch ||
+      !body.candidates.find((c: { username: string }) => c.username === "chessplayer")?.bioMatch ||
+      body.candidates.find((c: { username: string }) => c.username === "jadams2001")?.bioMatch ||
       visited.includes("/member/blocked") ||
       visited.includes("/member/random")
     )
@@ -144,3 +144,41 @@ Deno.test("only public Person descriptions can supply structured bio matches", a
     globalThis.fetch = saved;
   }
 });
+
+Deno.test(
+  "directory leads survive an empty HTML profile and a full name in a public bio outweighs guesses",
+  async () => {
+    const saved = globalThis.fetch;
+    const handle = "rook" + crypto.randomUUID().slice(0, 8);
+    try {
+      globalThis.fetch = async (input) => {
+        const { pathname, searchParams } = new URL(String(input));
+        if (pathname === "/robots.txt") return new Response("User-agent: *\nAllow: /");
+        let html = "<main></main>";
+        if (pathname === "/members/search" && searchParams.get("keyword") === "Avery Jordan Harper")
+          html = `<main><li><a href="/member/othername">player</a></li><li><a href="/member/${handle}">account</a></li></main>`;
+        if (pathname === "/member/" + handle)
+          html =
+            '<div class="profile-about">My name is <strong>Avery Jordan Harper</strong>. I play blitz.</div>';
+        return new Response(html, { headers: { "content-type": "text/html" } });
+      };
+      const response = await detective(
+        new Request("https://test.example/detective", {
+          method: "POST",
+          headers: { origin: "https://matein4.com" },
+          body: JSON.stringify({ name: "Avery Harper", full: "Avery Jordan Harper", handles: [] }),
+        }),
+      );
+      const data = await response.json();
+      if (
+        data.candidates.length !== 1 ||
+        data.candidates[0].username !== handle ||
+        !data.candidates[0].bioMatch ||
+        data.lookups.join() !== "othername"
+      )
+        throw Error(JSON.stringify(data));
+    } finally {
+      globalThis.fetch = saved;
+    }
+  },
+);

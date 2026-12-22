@@ -200,36 +200,35 @@ test("Detective separates similar handles and bio mentions, then filters countri
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("independent platform columns include a rendered bio match for an unrelated handle", async ({
+test("independent platform columns include a live directory bio match for an unrelated handle", async ({
   page,
   isMobile,
 }) => {
-  await page.route(/^https:\/\/(www.wikidata.org|lichess.org|api.chess.com)\//, (r) =>
-    r.fulfill({ status: 404, json: {} }),
-  );
-  await page.route("**/detective-profiles.json", (r) =>
-    r.fulfill({
-      json: {
-        updated: Date.now(),
-        rows: [
-          { username: "unrelated42", name: "", introductions: ["Avery Harper"], readBio: true },
-          { username: "someone", name: "Another Player", introductions: [], readBio: false },
-        ],
-      },
-    }),
-  );
+  const username = "Rook" + Math.floor(Math.random() * 1000000);
+  await page.route(/^https:\/\/(www.wikidata.org|lichess.org|api.chess.com)\//, (r) => {
+    const path = new URL(r.request().url()).pathname;
+    if (path.endsWith("/CA/players")) return r.fulfill({ json: { players: [username, "SomeoneElse"] } });
+    if (path.endsWith("/" + username.toLowerCase()))
+      return r.fulfill({
+        json: { username, country: "CA", bio: "Club member — Avery Harper — since 2018." },
+      });
+    if (path.endsWith("/someoneelse"))
+      return r.fulfill({ json: { username: "SomeoneElse", country: "CA", bio: "Avery Harperson" } });
+    return r.fulfill({ status: 404, json: {} });
+  });
   await page.goto("/#detective");
   const field = page.getByLabel("Player name", { exact: true });
+  await page.getByLabel("Countries").selectOption("CA");
   await field.fill("Harper, Avery");
   await field.press("Enter");
   const chess = page.getByRole("article", { name: "Likely Chess.com usernames" });
   const lichess = page.getByRole("article", { name: "Likely Lichess usernames" });
-  await expect(chess.getByRole("link", { name: "unrelated42" })).toHaveAttribute(
+  await expect(chess.getByRole("link", { name: username })).toHaveAttribute(
     "href",
-    "https://www.chess.com/member/unrelated42",
+    "https://www.chess.com/member/" + username,
   );
-  await expect(chess).toContainText("Name in indexed public bio");
-  await expect(lichess).toContainText("No matches found");
+  await expect(chess).toContainText("Name mentioned in public bio");
+  await expect(lichess).toContainText("No matches with these filters");
   await expect(page.locator(".finder-account")).toHaveCount(1);
   const a = (await chess.boundingBox())!,
     b = (await lichess.boundingBox())!;
@@ -240,14 +239,5 @@ test("independent platform columns include a rendered bio match for an unrelated
   }
   await field.fill("Avery Harper");
   await field.press("Enter");
-  await expect(chess).toContainText("unrelated42");
-});
-
-test("a JavaScript-rendered introduction supplies evidence independently of the public name", async ({
-  page,
-}) => {
-  const { readProfile } = await import("../scripts/index-detective.mjs");
-  await page.setContent(`<main></main><aside>Avery Harper</aside>
-    <script>setTimeout(()=>document.querySelector("main").innerHTML='<div class="profile-about">Hello, my name is Taylor Morgan.</div>',100)</script>`);
-  expect(await readProfile(page)).toEqual({ name: "", introductions: ["Taylor Morgan"], readBio: true });
+  await expect(chess).toContainText(username);
 });

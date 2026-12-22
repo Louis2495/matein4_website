@@ -41,14 +41,7 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
     setData(undefined);
     setBusy(true);
     try {
-      await findPlayer(
-        input,
-        controller.signal,
-        setData,
-        filters.countries,
-        bioEndpoint,
-        import.meta.env.BASE_URL + "detective-profiles.json",
-      );
+      await findPlayer(input, controller.signal, setData, filters.countries, bioEndpoint);
     } catch {
       if (!controller.signal.aborted)
         setError("A directory returned an unexpected response. Try the search links below.");
@@ -91,7 +84,6 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
   const visible = (a: Account) => matchesFilter(filters, a.country, a.ratings);
   const direct = data?.accounts.filter((a) => !a.possible && visible(a)) || [];
   function evidenceRank(account: Account) {
-    if (account.evidence === "Matching indexed profile name") return 0;
     if (account.evidence.includes("public bio")) return 1;
     if (account.evidence === "Similar username") return 3;
     return 2;
@@ -238,11 +230,12 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
               "No public username match found. A player may use an unrelated handle."
             )}
           </p>
-          {!!data?.bioCoverage?.profiles && (
+          {!busy && data?.apiBios && (
             <small>
-              {data.bioCoverage.checked
-                ? `Read ${data.bioCoverage.checked} live public ${data.bioCoverage.checked === 1 ? "bio" : "bios"} across ${data.bioCoverage.profiles} Chess.com ${data.bioCoverage.profiles === 1 ? "profile" : "profiles"}.`
-                : "No bios were readable on the live Chess.com pages."}
+              {data.bioCoverage?.checked || data.apiBios.chess || data.apiBios.lichess
+                ? `Public bios read · Chess.com pages ${data.bioCoverage?.checked ?? 0} · Chess.com API ${data.apiBios.chess} · Lichess ${data.apiBios.lichess}`
+                : "No readable bios were returned for the profiles checked."}{" "}
+              Only profiles found during this search can be checked.
             </small>
           )}
           {data?.directoryFallback && (

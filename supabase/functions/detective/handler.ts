@@ -70,7 +70,12 @@ export async function detective(req: Request) {
   )
     return new Response(null, { status: 400, headers: cors });
   const bases = usernameBases(body.name);
-  if (!bases.length) return Response.json({ candidates: [], unavailable: true }, { headers: cors });
+  const full =
+    typeof body.full === "string" && /^[\p{L}\p{Mark} .’‘ʻʼ·'\-]{3,150}$/u.test(body.full)
+      ? body.full
+      : body.name;
+  if (!key(body.name).includes(" "))
+    return Response.json({ candidates: [], unavailable: true }, { headers: cors });
   const handles = new Set<string>(
     body.handles
       .slice(0, 4)
@@ -80,14 +85,15 @@ export async function detective(req: Request) {
   const matches = new Set<string>();
   const clues = new Set<string>();
   const directory = new Set<string>();
+  const byName = new Set<string>();
   const named = new Set<string>();
   const related = new Set<string>();
   const words = key(body.name)
     .split(" ")
     .filter((word) => word.length >= 4);
   let profiles = 0;
-  let checked = 0,
-    searches = 0;
+  const biosRead = new Set<string>();
+  let searches = 0;
   const signal = AbortSignal.any([req.signal, AbortSignal.timeout(12000)]);
   const errors = new Set<string>();
   async function lookup(path: string) {
@@ -103,8 +109,8 @@ export async function detective(req: Request) {
     }
   }
   // Give actual name results a chance before filling the budget with guessed handles.
-  for (const q of new Set([body.name, bases[0], bases[1]])) {
-    if (!q || handles.size + named.size >= 9 || signal.aborted) break;
+  for (const q of new Set([body.name, full, bases[0], bases[1]])) {
+    if (!q || signal.aborted) break;
     const doc = await lookup("/members/search?keyword=" + encodeURIComponent(q));
     if (!doc) continue;
     const list =
@@ -122,14 +128,45 @@ export async function detective(req: Request) {
         link.closest("tr,li,article,[class*=member-row],[class*=members-user]") || link.parentElement;
       const listing = row?.textContent || "";
       // Avoid treating a whole results list as the name of one member.
-      if (listing.length < 300 && mentionsName(listing, body.name, body.name)) named.add(user);
+      if (q === body.name || q === full) byName.add(user);
+      const rowLinks = row?.querySelectorAll("a[href*='/member/']") || [];
+      const singleMember = [...rowLinks].every((a) =>
+        a
+          .getAttribute("href")
+          ?.toLowerCase()
+          .split(/[?#]/)[0]
+          .replace(/\/$/, "")
+          .endsWith("/member/" + user),
+      );
+      if (singleMember && listing.length < 300 && mentionsName(listing, full, body.name))
+        named.add(user);
+      if (singleMember && row) {
+        const about = row.querySelector(
+          '[class*="member-bio"],[class*="profile-bio"],[data-cy="member-bio"]',
+        )?.textContent;
+        if (about?.trim()) {
+          biosRead.add(user);
+          if (mentionsName(about, full, body.name)) matches.add(user);
+        }
+      }
       if (words.some((word) => user.includes(word))) related.add(user);
       if (resemblesHandle(user, bases)) handles.add(user);
-      if (q === body.name || resemblesHandle(user, bases)) directory.add(user);
+      if (q === body.name || q === full || resemblesHandle(user, bases)) directory.add(user);
       if (directory.size >= 60) break;
     }
   }
-  const candidates = [...new Set([...named, ...handles, ...related, ...directory])].slice(0, 12);
+  // Interleave exact-name directory hits and username guesses. Otherwise a
+  // popular surname can consume the entire page budget before any bio check.
+  const candidates = [
+    ...new Set([
+      ...matches,
+      ...named,
+      ...Array.from(byName).slice(0, 4),
+      ...handles,
+      ...related,
+      ...directory,
+    ]),
+  ];
   // A directory failure must not prevent direct public profile checks.
   if (!candidates.length) candidates.push(...bases.slice(0, 2));
   for (const username of candidates.slice(0, 9)) {
@@ -137,9 +174,9 @@ export async function detective(req: Request) {
     if (!profile) continue;
     profiles++;
     const display = profile.querySelector(".profile-card-name")?.textContent || "";
-    if (mentionsName(display, body.name, body.name)) named.add(username);
+    if (mentionsName(display, full, body.name)) named.add(username);
     const sections = profile.querySelectorAll(
-      '[itemprop="description"], [class*="profile-description"], [class*="profile-card-bio"], [class*="member-profile-about"], [class*="profile-card-about"], [class*="profile-user-bio"], [data-cy="user-bio"], .profile-bio, .member-bio, .profile-about, .profile-card-about, [class*="profile-bio"], [class*="about-me"], [class*="profile-about"], [class*="member-about"], [data-cy="member-bio"], [data-cy="profile-bio"], [data-cy="profile-about"]',
+      '[itemprop="description"], .profile-about .post-view-content, [class*="member-bio"], [class*="profile-description"], [class*="profile-card-bio"], [class*="member-profile-about"], [class*="profile-card-about"], [class*="profile-user-bio"], [data-cy="user-bio"], .profile-bio, .member-bio, .profile-about, .profile-card-about, [class*="profile-bio"], [class*="about-me"], [class*="profile-about"], [class*="member-about"], [data-cy="member-bio"], [data-cy="profile-bio"], [data-cy="profile-about"]',
     );
     const bios = [...sections].map((section) => section.textContent || "");
     // A profile can also publish a Person entity. Never mistake the site's
@@ -169,7 +206,7 @@ export async function detective(req: Request) {
             .endsWith("/member/" + username)
         )
           continue;
-        if (typeof person.name === "string" && mentionsName(person.name, body.name, body.name))
+        if (typeof person.name === "string" && mentionsName(person.name, full, body.name))
           named.add(username);
         if (
           typeof person.description === "string" &&
@@ -179,11 +216,11 @@ export async function detective(req: Request) {
       }
     }
     const meta = profile.querySelector('meta[name="description"]')?.getAttribute("content") || "";
-    if (mentionsName(meta, body.name, body.name)) named.add(username);
+    if (mentionsName(meta, full, body.name)) named.add(username);
     if (partialClue(username, display, body.name)) clues.add(username);
     if (!bios.some((bio) => bio.trim())) continue;
-    checked++;
-    if (bios.some((bio) => mentionsName(bio, body.name, body.name))) matches.add(username);
+    biosRead.add(username);
+    if (bios.some((bio) => mentionsName(bio, full, body.name))) matches.add(username);
     else if (bios.some((bio) => partialClue(username, bio, body.name))) clues.add(username);
   }
   return Response.json(
@@ -191,11 +228,16 @@ export async function detective(req: Request) {
       searches,
       profiles,
       directorySize: directory.size,
-      checked,
+      lookups: [...byName]
+        .filter((id) => !matches.has(id) && !named.has(id) && !handles.has(id) && !clues.has(id))
+        .slice(0, 12),
+      checked: biosRead.size,
       issues: [...errors],
-      unavailable: !checked && (!profiles || errors.size > 0 || signal.aborted),
+      unavailable: !biosRead.size && (!profiles || errors.size > 0 || signal.aborted),
       candidates: candidates
         .filter((id) => matches.has(id) || clues.has(id) || handles.has(id) || named.has(id))
+        .sort((a, b) => Number(matches.has(b)) - Number(matches.has(a)))
+        .slice(0, 12)
         .map((username) => ({
           username,
           bioMatch: matches.has(username),
