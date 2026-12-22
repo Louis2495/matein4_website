@@ -1,0 +1,29 @@
+name: Verify Detective
+on:
+  workflow_dispatch:
+    inputs:
+      player:
+        description: Pairing sheet name
+        required: true
+      expected:
+        description: Expected public Chess.com handle (checked after search)
+        required: true
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Compare a name-only search with the expected public profile
+        env:
+          PLAYER: ${{ inputs.player }}
+          EXPECTED: ${{ inputs.expected }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+        run: node scripts/verify-detective.mjs
