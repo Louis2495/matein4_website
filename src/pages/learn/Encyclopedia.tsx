@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Search, ArrowUpRight, BookOpen } from "lucide-react";
+import { Search, ArrowUpRight } from "lucide-react";
 import { useData } from "../../lib/store";
 import { useApp } from "../../lib/context";
 import { ChoiceSelect, Card, Button, Loading } from "../../components/UI";
@@ -36,13 +36,12 @@ export default function Encyclopedia() {
   const selected = filtered.find((e) => e.id === id) || filtered[0];
   return (
     <>
-      <div className="encyclopedia-overview"><h2>Your chess reference shelf</h2><p>{data.length.toLocaleString()} articles · {new Set(data.map(e=>e.category)).size} topics</p><div className="encyclopedia-topics">{["All",...new Set(data.map(e=>e.category))].map(c=><button key={c} aria-pressed={category===c} onClick={()=>{setCategory(c);setLimit(100);setId("");setQuery("");}}>{c}<span>{c==="All"?data.length:data.filter(e=>e.category===c).length}</span></button>)}</div></div>
-      <div className="section-toolbar">
+      <div className="encyclopedia-toolbar">
         <div className="search-field">
           <Search size={17} />
           <input
             aria-label="Search encyclopedia"
-            placeholder="Motif, player, event, opening…"
+            placeholder="Search…"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -58,8 +57,8 @@ export default function Encyclopedia() {
             setLimit(100);
           }}
         >
-          <option>All</option>
-          {[...new Set(data.map((e) => e.category))].map((c) => (
+          <option value="All">All topics</option>
+          {[...new Set(data.map((e) => e.category))].sort().map((c) => (
             <option key={c}>{c}</option>
           ))}
         </ChoiceSelect>
@@ -69,14 +68,13 @@ export default function Encyclopedia() {
           {filtered.slice(0, limit).map((e) => (
             <button
               key={e.id}
-              className={e.id === selected?.id ? "active" : ""}
+              aria-current={e.id === selected?.id}
               onClick={() => setId(e.id)}
             >
               <span>
                 {e.title}
-                <small>{e.category}</small>
+                {category === "All" && <small>{e.category}</small>}
               </span>
-
             </button>
           ))}
           {filtered.length > limit && (
@@ -91,35 +89,32 @@ export default function Encyclopedia() {
         </div>
         {selected ? (
           <Card className="encyclopedia-entry">
-            <span className="pill">{selected.category}</span>
-            <BookOpen size={38} />
             <h2>{selected.title}</h2>
             <p>{selected.body}</p>
-            {selected.sections?.map(section=><section className="encyclopedia-article-section" key={section.title}><h3>{section.title}</h3><p>{section.body}</p></section>)}
-            <div className="encyclopedia-related"><h3>Keep exploring</h3>{data.filter(e=>e.category===selected.category && e.id!==selected.id && (selected.category!=="Openings" || e.title.split(":")[0]===selected.title.split(":")[0])).slice(0,4).map(e=><button key={e.id} onClick={()=>{setQuery("");setCategory(e.category);setId(e.id);}}>{e.title}</button>)}</div>
+            {selected.sections?.map(section => (
+              <section className="encyclopedia-article-section" key={section.title}>
+                <h3>{section.title}</h3>
+                <p>{section.body}</p>
+              </section>
+            ))}
             <div className="button-row">
-              {selected.aliases.map((a) => (
-                <span className="pill" key={a}>
-                  {a}
-                </span>
-              ))}
-            </div>
-            {selected.lesson && (
-              <Button
-                onClick={() => navigate("learn", "lessons:" + selected.lesson!)}
+              {selected.lesson && (
+                <Button
+                  onClick={() => navigate("learn", "lessons:" + selected.lesson!)}
+                >
+                  Study opening
+                </Button>
+              )}
+              <a
+                className="external"
+                href={selected.source}
+                target="_blank"
+                rel="noreferrer"
               >
-                Study opening
-              </Button>
-            )}
-            <a
-              className="external"
-              href={selected.source}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Read more
-              <ArrowUpRight size={15} />
-            </a>
+                Read more
+                <ArrowUpRight size={15} />
+              </a>
+            </div>
           </Card>
         ) : (
           <Card>

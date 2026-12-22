@@ -52,10 +52,11 @@ test("position search opens a preparation line at the matching position", async 
   expect(board.history()).toHaveLength(60);
   expect(pgn).toContain("The d5 square and the timing");
 
-  await page.getByRole("button", { name: "Analyze position", exact: true }).click();
-  await expect(page).toHaveURL(/#analysis\/fen/);
-  await expect(page.getByRole("heading", { name: "Positional insights" })).toBeVisible();
-  await expect(page.locator(".positional-insights button")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Analyze position" })).toHaveCount(0);
+  const tabs = page.getByRole("group", { name: "Lesson notes sections" });
+  await expect(tabs.getByRole("button")).toHaveCount(5);
+  expect(await tabs.getByRole("button").evaluateAll(nodes =>
+    new Set(nodes.map(n => n.getBoundingClientRect().top)).size)).toBe(1);
 });
 
 test("endgame demonstrations can be paused and inspected at an annotated checkpoint", async ({ page, isMobile }) => {

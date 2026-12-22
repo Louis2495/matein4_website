@@ -2222,7 +2222,7 @@ h3 {
   font-size: 0.8rem;
   border-radius: 8px;
 }
-.encyclopedia-index > button.active {
+.encyclopedia-index > button[aria-current="true"] {
   background: var(--accent-soft);
 }
 .encyclopedia-index small {
@@ -2235,14 +2235,12 @@ h3 {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 22px;
-  padding: 32px;
-}
-.encyclopedia-entry > svg {
-  color: var(--accent);
+  gap: 16px;
+  padding: clamp(18px, 3vw, 32px);
 }
 .encyclopedia-entry h2 {
-  font-size: 2rem;
+  margin: 0;
+  font-size: 1.65rem;
   letter-spacing: -0.8px;
 }
 .encyclopedia-entry p {
@@ -4487,17 +4485,25 @@ html { scrollbar-gutter:stable; }
 .fun-quiz .quiz-moves { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-block:20px; }
 .fun-quiz .quiz-moves > button { min-height:82px; line-height:1.5; text-align:left; padding:16px; }
 @media(max-width:600px){ .fun-quiz .quiz-moves { grid-template-columns:1fr; } }
-.encyclopedia-overview { margin-bottom:20px; }
-.encyclopedia-overview > p { color:var(--muted); font-size:.88rem; }
-.encyclopedia-topics { display:flex; flex-wrap:wrap; gap:8px; }
-.encyclopedia-topics > button { border:1px solid var(--border); border-radius:12px; padding:9px 12px; background:var(--panel); font-size:.8rem; }
-.encyclopedia-topics > button[aria-pressed="true"] { background:var(--button); color:var(--button-text); }
-.encyclopedia-topics > button > span { margin-left:8px; font-variant-numeric:tabular-nums; opacity:.8; }
-.encyclopedia-entry p { line-height:1.8; white-space:pre-line; }
-.encyclopedia-article-section { margin-block:22px; padding-top:16px; border-top:1px solid var(--border); }
-.encyclopedia-article-section h3 { font-size:1rem; color:var(--accent); }
-.encyclopedia-related { margin-block:20px; padding-block:16px; border-top:1px solid var(--border); }
-.encyclopedia-related > button { display:inline-block; margin:4px 8px 4px 0; padding:8px 10px; border-radius:8px; background:var(--accent-soft); color:var(--text); border:1px solid var(--border); }
+.encyclopedia-toolbar {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) min(40%,260px);
+  gap:clamp(8px,1.5vw,20px);
+  margin-bottom:18px;
+}
+.encyclopedia-toolbar :is(select,input,.search-field) { min-width:0; width:100%; }
+.encyclopedia-toolbar select { text-overflow:ellipsis; }
+.encyclopedia-toolbar svg { flex:none; }
+.encyclopedia-entry p { line-height:1.65; white-space:pre-line; max-width:70ch; }
+.encyclopedia-article-section { width:100%; padding-top:14px; border-top:1px solid var(--border); }
+.encyclopedia-article-section h3 { font-size:1rem; margin:0 0 6px; }
+.encyclopedia-entry .button-row { gap:18px; align-items:center; }
+@media(max-width:500px) {
+  .encyclopedia-toolbar .search-field { padding-inline:8px; gap:5px; }
+  .encyclopedia-toolbar :is(select,input) { font-size:.8rem; }
+  .encyclopedia-toolbar select { padding-inline-start:8px; }
+}
+
 .research-layout .board-navigation { width:var(--actual-board-width,100%); max-width:100%; box-sizing:border-box; }
 @media(min-width:1001px){ .workspace:has(.lesson-workspace) { padding-bottom:20px; } }
 
@@ -6093,14 +6099,13 @@ html { scrollbar-gutter:stable; }
   gap:12px;
   overflow:visible;
 }
-.opening-lesson-panels .lesson-next { display:block; }
-.opening-lesson-panels .lesson-next h3 { margin:4px 0 8px; }
-.opening-lesson-panels .lesson-next > p { display:block; margin:0 0 10px; }
-.opening-lesson-panels .lesson-desk > .segmented {
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-}
-.opening-lesson-panels .lesson-desk > .segmented > button { padding-inline:3px; }
+.opening-lesson-panels .lesson-next { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; justify-content:space-between; }
+.opening-lesson-panels .lesson-next h3 { margin:0; font-size:.95rem; }
+.opening-lesson-panels .lesson-next > p { display:block; width:100%; margin:0; }
+.lesson-workspace .lesson-info-scroll :is(p,li) { font-size:.91rem; line-height:1.6; }
+.lesson-workspace .lesson-info-scroll h3 { color:var(--text); font-size:1rem; }
+.lesson-workspace .lesson-info-scroll :is(p,h3):first-child { margin-top:0; }
+.lesson-workspace .lesson-info-scroll p:last-child { margin-bottom:0; }
 .viewport-lesson .opening-lesson-panels .lesson-info-scroll { min-height:0; max-height:none; overflow:visible; }
 .opening-lesson-panels .lesson-practice-tools {
   display:grid;
@@ -6523,19 +6528,23 @@ html { scrollbar-gutter:stable; }
     --lesson-right-gap:calc(var(--lesson-board-track) * .1);
   }
 }
-.opening-training .lesson-board-area .card-heading h2 { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-right:auto; }
+.lesson-workspace .lesson-board-area .card-heading h2 { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; margin-right:auto; }
 @container (max-width:560px) {
-  .opening-training .lesson-board-area > .card-heading .btn span { display:none; }
+  .lesson-workspace .lesson-board-area > .card-heading .btn span { display:none; }
 }
 .opening-training .opening-lesson-panels { gap:9px; }
 .opening-training .training-side { flex:none; min-height:36px; }
 .opening-training .training-side button { padding-block:4px; }
-.opening-training .lesson-desk { padding:10px; }
-.opening-training .training-tabs { min-height:36px; gap:1px; padding:3px; }
-.opening-training .training-tabs button { flex:1 0 auto; padding:5px 2px; font-size:clamp(.67rem, .9vw, .8rem); }
+.lesson-workspace .lesson-desk { padding:10px; }
+.lesson-workspace .training-tabs { min-height:36px; gap:1px; padding:3px; }
+.lesson-workspace .training-tabs button { flex:1 0 auto; padding:5px 2px; font-size:clamp(.67rem, .9vw, .8rem); }
 .training-pgn { padding:12px; }
 .training-pgn h3 { font-size:.78rem; color:var(--muted); margin:0 0 6px; }
 .training-pgn > div { max-height:clamp(110px,22dvh,260px); overflow:auto; font-family:ui-monospace,monospace; font-size:.83rem; line-height:1.75; scrollbar-width:thin; }
 @media (max-width:1000px) {
   .opening-training .opening-training-engine { order:1; }
+}
+.encyclopedia-entry .external { margin:0; }
+@media (max-width:500px) {
+  .lesson-workspace .lesson-board-area > .card-heading .btn { padding-inline:6px; }
 }

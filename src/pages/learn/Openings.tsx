@@ -122,7 +122,7 @@ function LessonWorkspace({
   selectedId?: string;
   sectionTabs?: ReactNode;
 }) {
-  const { library, setLibrary, notify, appearance, navigate } = useApp();
+  const { library, setLibrary, notify, appearance } = useApp();
   const layout = useLessonViewport();
   const [search, setSearch] = useState(query),
     [familyFilter, setFamilyFilter] = useState(""),
@@ -389,16 +389,16 @@ function LessonWorkspace({
   const lineActions = (
     <>
       <Button
-        className={training ? "secondary" : "text-button"} aria-label="Save to repertoire" title="Save to repertoire"
+        className="secondary" aria-label="Save to repertoire" title="Save to repertoire"
         onClick={() => {
           setName(selected.name);
           setSaving(true);
         }}
       >
         <Save size={15} />
-        <span>{training ? "Save" : "Save to repertoire"}</span>
+        <span>Save</span>
       </Button>
-      <Button className={training ? "secondary" : "text-button"} aria-label="Download line PGN" title="Download line PGN" onClick={() => {
+      <Button className="secondary" aria-label="Download line PGN" title="Download line PGN" onClick={() => {
         const board = new Chess();
         board.setHeader("Event", branch === 0 ? selected.name : `${family}: ${lines[branch].name}`);
         if (branch === 0) board.setHeader("ECO", selected.eco);
@@ -412,7 +412,7 @@ function LessonWorkspace({
         download(`${selected.id}.pgn`, board.pgn(), "application/x-chess-pgn");
       }}>
         <Download size={15} />
-        <span>{training ? "Download" : "Download line PGN"}</span>
+        <span>Download</span>
       </Button>
     </>
   );
@@ -546,14 +546,14 @@ function LessonWorkspace({
                     : `Next: ${expected.san}`
                   : "Line complete"}
               </h3>
-              {(hint || (!practice && info !== "Study")) && <p>{explanation}</p>}
+              {hint && <p>{explanation}</p>}
               {message && (
                 <p className="feedback" role="status">
                   {message}
                 </p>
               )}
             </div>}
-            <div className={training ? "training-tabs segmented-control" : "segmented"} role="group" aria-label="Lesson notes sections">
+            <div className="training-tabs segmented-control" role="group" aria-label="Lesson notes sections">
               {["Study", "Plan", "Structure", "Decisions", "Review"].map(
                 (v) => (
                   <button
@@ -578,9 +578,6 @@ function LessonWorkspace({
                     <h3>{Math.ceil(step / 2)}{currentMove.color === "w" ? "." : "…"} {currentMove.san}</h3>
                     <p>{currentNote}</p>
                   </> : <p>{activeContinuation?.summary ?? "Play the first move to see its explanation."}</p>}
-                  {!training && <Button className="secondary" onClick={() => navigate("analysis", "fen:" + fen)}>
-                    Analyze position
-                  </Button>}
                 </div>
               ) : guide ? (
                 info === "Decisions" && workbook ? (
@@ -719,18 +716,16 @@ function LessonWorkspace({
                   >
                     <option value="w">White</option>
                     <option value="b">Black</option>
-                    <option value="random">Random</option>
                   </ChoiceSelect>
                 </Field>
               )}
-              {lineActions}
             </div>}
           </Card>
         </div>
         <div className="lesson-board-area">
           <div className="card-heading">
             <h2 title={selected.name}>{selected.name}</h2>
-            {training && lineActions}
+            {lineActions}
             <Button className="secondary" aria-haspopup="dialog" onClick={() => setCatalog(true)}>
               <Search size={15} /> Browse openings
             </Button>

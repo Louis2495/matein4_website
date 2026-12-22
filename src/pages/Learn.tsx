@@ -29,7 +29,7 @@ export default function Learn() {
   if (detail)
     return (
       <>
-        {section !== "famous" && section !== "quizzes" && <div className="learn-page-heading">
+        {section !== "famous" && section !== "quizzes" && section !== "encyclopedia" && <div className="learn-page-heading">
           <Button
             className="learn-back"
             aria-label={section === "repertoire" && detail !== "repertoire" ? "Back to repertoire" : "Back to Learn"}

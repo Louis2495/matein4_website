@@ -514,8 +514,21 @@ for (const o of allOpenings) {
     id: "opening-line-" + o.id,
     title: o.name,
     category: "Openings",
-    body: `${o.name} is classified as ${o.eco}. ${family?family.idea:"The move order below defines this named line. Compare the resulting central structure, development, and king safety before choosing a continuation."}`,
-    sections:[{title:"Defining move order",body:board.pgn()},...(family?[{title:"Plans and pawn structure",body:family.structure+" White: "+family.white.join(" ")+" Black: "+family.black.join(" ")},{title:"Watch for",body:family.avoid}]:[])],
+    body: family?.idea || `ECO code ${o.eco}`,
+    sections: [
+      {
+        title: "Defining move order",
+        body: board.history().map((san, index) =>
+          index % 2 ? san : `${index / 2 + 1}. ${san}`
+        ).join(" "),
+      },
+      ...(family ? [
+        { title: "Pawn structure", body: family.structure },
+        { title: "White’s plan", body: family.white.join(" ") },
+        { title: "Black’s plan", body: family.black.join(" ") },
+        { title: "Watch for", body: family.avoid },
+      ] : []),
+    ],
     aliases: [o.eco],
     source:
       "https://en.wikipedia.org/w/index.php?search=" +
