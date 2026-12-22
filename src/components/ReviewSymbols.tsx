@@ -1,6 +1,6 @@
 import { reviewQuality } from "../lib/gameReview";
 
-export const moveLabels = ["Book", "Brilliant", "Best", "Great", "Good", "Inaccuracy", "Mistake", "Blunder"] as const;
+export const moveLabels = ["Book", "Brilliant", "Great", "Best", "Good", "Inaccuracy", "Mistake", "Blunder"] as const;
 
 function Exclamation({x}: {x: number}) {
   return <g transform={`translate(${x} 0)`}>

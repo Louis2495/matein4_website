@@ -4035,7 +4035,7 @@ select.theme-select {
 .quality-brilliant { --quality:#19cdbc; }
 .quality-best { --quality:#31bd68; }
 .quality-great { --quality:#3179df; }
-.quality-good { --quality:#94d568; }
+.quality-good { --quality:#a5df80; }
 .quality-inaccuracy { --quality:#ffda58; }
 .move-quality.quality-inaccuracy svg { filter:drop-shadow(0 1px 1px #a46100ab); }
 .quality-mistake { --quality:#ff802a; }

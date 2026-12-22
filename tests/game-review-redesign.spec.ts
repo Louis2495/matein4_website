@@ -29,13 +29,13 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  await expect(page.locator('.evaluation-graph polyline')).toHaveAttribute('points',/\S+ \S+/);
  await expect(page.getByRole("heading",{name:"Summary",exact:true})).toBeVisible();
  const breakdown = page.getByLabel('Move breakdown', { exact: true });
- await expect(breakdown.locator('tbody th > span:last-child')).toHaveText(['Book','Brilliant','Best','Great','Good','Inaccuracy','Mistake','Blunder']);
+ await expect(breakdown.locator('tbody th > span:last-child')).toHaveText(['Book','Brilliant','Great','Best','Good','Inaccuracy','Mistake','Blunder']);
  await expect(breakdown.locator('.move-quality svg')).toHaveCount(8);
  const symbols = await breakdown.locator('.move-quality').evaluateAll(badges =>
    badges.map(el => getComputedStyle(el).backgroundColor));
  expect(new Set(symbols).size).toBe(8);
  const badgeLabels = await page.locator('.review-notation .move-quality').evaluateAll(badges => badges.map(badge => badge.getAttribute('aria-label')));
- for (const label of ['Book','Brilliant','Best','Great','Good','Inaccuracy','Mistake','Blunder']) {
+ for (const label of ['Book','Brilliant','Great','Best','Good','Inaccuracy','Mistake','Blunder']) {
   await expect(breakdown.locator('tbody tr').filter({ has: page.getByText(label, { exact: true }) }).locator('td'))
     .toHaveText([0,1].map(side => String(badgeLabels.filter((name,i) => i%2 === side && name === label).length)));
  }
