@@ -997,24 +997,25 @@ test("a public wait becomes a clearly marked unrated bot game", async ({page}) =
   await page.goto("/#play/online/"+roomId);
   await expect(page.getByRole("button",{name:"Wait for a person"})).toBeVisible();
   await expect(page.getByText("Unrated · Bot opponent")).toBeVisible({timeout:8000});
-  await expect(page.locator(".player-top")).toContainText("DontFlagMe (Bot)");
+  await expect(page.locator(".player-top .online-player-identity b")).toHaveText("DontFlagMe");
   await expect(page.locator(".player-top")).toContainText("1217");
   expect(claimed).toBe(1);
 });
 
-test("name preview applies only to the administrator viewing a bot game", async ({page}) => {
+test("bot names display without a suffix for players and admins", async ({page}) => {
   const {room} = await connected(page);
   room.members = room.members.slice(0,1);
   room.settings = {bot:true,botRating:1217};
   let admin = true;
   await page.route("**/rpc/is_site_admin", route => route.fulfill({ json: admin }));
-  await page.goto("/?preview=names#play/online/"+roomId);
+  await page.goto("/#play/online/"+roomId);
   const name = page.locator(".player-top .online-player-identity b");
   await expect(name).toHaveText("DontFlagMe");
   await expect(page.getByText("Unrated · Bot opponent")).toBeVisible();
   admin = false;
   await page.reload();
-  await expect(name).toHaveText("DontFlagMe (Bot)");
+  await expect(name).toHaveText("DontFlagMe");
+  await expect(page.getByText("Unrated · Bot opponent")).toBeVisible();
 });
 
 test("admin can disable matchmaking bots across reloads", async ({page}) => {
@@ -1072,7 +1073,7 @@ test("a missed broadcast and temporary claim failures do not disable bot pairing
     return r.fulfill({json:0});
   });
   await page.goto("/#play/online/"+roomId);
-  await expect(page.getByText("DontFlagMe (Bot)",{exact:true})).toBeVisible({timeout:15000});
+  await expect(page.getByText("DontFlagMe",{exact:true})).toBeVisible({timeout:15000});
   expect(optOuts).toBe(0);
 });
 

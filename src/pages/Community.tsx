@@ -35,7 +35,7 @@ import {
   ArrowLeftRight,
   LogOut,
 } from "lucide-react";
-import { online, onlineAction, finishThroneOnPageExit, useOnlineSession, useSiteAdmin, roomBroadcastReady, onlineNow, syncOnlineClock } from "../lib/online";
+import { online, onlineAction, finishThroneOnPageExit, useOnlineSession, roomBroadcastReady, onlineNow, syncOnlineClock } from "../lib/online";
 import { useApp } from "../lib/context";
 import { base } from "../lib/store";
 import { specialLegal, type SpecialState } from "../lib/specialRules";
@@ -60,11 +60,6 @@ type Room = {
   settings: { botAt?:number; bot: boolean; botRating?: number; invitedFriend?: string };
 };
 type Profile = { id: string; username: string;screen_name?:string; rating?:number };
-function AdminNamePreview({ name }: { name: string }) {
-  const { isAdmin } = useSiteAdmin();
-  return <>{isAdmin ? name.replace(/ \(Bot\)$/, "") : name}</>;
-}
-
 export default function Community({presetMode = "standard", presetVariant = "chess", timeControlSeconds = 180, incrementSeconds = 0, children, friendSettingsHost}: {presetMode?: string; presetVariant?: string; timeControlSeconds?:number; incrementSeconds?:number; children?:ReactNode; friendSettingsHost?:HTMLElement|null}) {
   const { session } = useOnlineSession(),
     { tab, detail, navigate, notify, appearance, setLibrary } = useApp();
@@ -454,10 +449,7 @@ export default function Community({presetMode = "standard", presetVariant = "che
       <div className="online-player-identity">{members.map(member => {
         const profile = profiles.find(p => p.id === member.id);
         return <div key={member.id}><b><GameScore result={position?.result} side={side}/> {username(member.id)}</b><span className="caption">{profile?.rating ?? "—"}</span></div>;
-      })}{side === "b" && room.settings.bot && <div><b title={computerName}>
-        {new URLSearchParams(location.search).get("preview") === "names"
-          ? <AdminNamePreview name={computerName} /> : computerName}
-      </b><span className="caption">{clampTeamComputerRating(room.settings.botRating) === teamComputerMaxRating ? "Max strength" : clampTeamComputerRating(room.settings.botRating)}</span></div>}
+      })}{side === "b" && room.settings.bot && <div><b title={computerName}>{computerName.replace(/ \(Bot\)$/, "")}</b><span className="caption">{clampTeamComputerRating(room.settings.botRating) === teamComputerMaxRating ? "Max strength" : clampTeamComputerRating(room.settings.botRating)}</span></div>}
       {!members.length && !(side === "b" && room.settings.bot) && <b>Waiting for opponent</b>}</div>
     </div>;
   }
