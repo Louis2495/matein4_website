@@ -90,3 +90,23 @@ import {duration,throneDuration} from '../../src/lib/speedrun.ts';
 test('Throne time always includes hours and rolls over minutes correctly',()=>{assert.equal(throneDuration(0),'0:00:00');assert.equal(throneDuration(3723000),'1:02:03');assert.equal(throneDuration(90000000),'25:00:00');});
 
 test('Speedrun stats omit zero minutes and keep minutes for longer runs',()=>{assert.equal(duration(9000,true),'9.0');assert.equal(duration(59999,true),'59.9');assert.equal(duration(60000,true),'1:00.0');assert.equal(duration(72300,true),'1:12.3');assert.equal(duration(9000),'0:09.0');});
+
+test("online premoves use empty-board geometry for either color and retain permanent holes", () => {
+  const fen = new Chess().fen();
+  const options = premoveOptions(fen, "b", false, [], "chess", true);
+  for (const move of ["a8a1","c8h3","d8d2","b8d7","e8d7","d7c6","d7e6"])
+    assert.ok(options.includes(move), move);
+  for (const move of ["a8b6","c8c4","d8e6","d7e5","d7d8","b8b6"])
+    assert.ok(!options.includes(move), move);
+  const blocked = premoveOptions(fen, "b", false, ["a6"], "dropping", true);
+  assert.ok(!blocked.includes("a8a1") && !blocked.includes("a7a5"));
+  const pawn = premoveOptions("7k/8/8/8/8/n7/P7/7K b - - 0 1", "w", false, [], "chess", true);
+  assert.ok(pawn.includes("a2a3") && pawn.includes("a2a4"));
+});
+
+test("a prospective pawn capture leaves adjacent pieces alone until en passant is available", () => {
+  const preview = previewPremoves("7k/8/8/3NP3/8/8/8/7K b - - 0 1", ["e5d6"], "w");
+  assert.equal(new Chess(preview).get("d5").type, "n");
+  const ep = previewPremoves("7k/8/8/3pP3/8/8/8/7K w - d6 0 1", ["e5d6"], "w");
+  assert.equal(new Chess(ep).get("d5"), undefined);
+});

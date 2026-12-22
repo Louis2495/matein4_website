@@ -75,6 +75,8 @@ export function previewPremoves(
         continue;
       if (
         piece.toLowerCase() === "k" &&
+        from[1] === (side === "w" ? "1" : "8") &&
+        to[1] === from[1] && fields[2] !== "-" &&
         p[to]?.toLowerCase() === "r" &&
         (p[to] === p[to].toUpperCase() ? "w" : "b") === side
       ) {
@@ -89,14 +91,21 @@ export function previewPremoves(
         destinations?.add(rookTo);
         continue;
       }
-      const captured = p[to] || (piece.toLowerCase() === "p" && from[0] !== to[0] ? p[to[0] + from[1]] : undefined);
-      if (variant === "crazyhouse" && captured && captured !== "*" && captured.toLowerCase() !== "k") pocket += pocketPiece(promoted.has(to)?"p":captured);
+      // A queued diagonal move onto an empty square can be an ordinary
+      // capture next turn. Never remove an unrelated adjacent piece.
+      const adjacent = to[0] + from[1];
+      const enPassant = piece.toLowerCase() === "p" && from[0] !== to[0] &&
+        !p[to] && to === fields[3] && p[adjacent] === (side === "w" ? "p" : "P");
+      const captured = enPassant ? p[adjacent] : p[to];
+      if (variant === "crazyhouse" && captured && captured !== "*" &&
+          captured !== pocketPiece(captured) && captured.toLowerCase() !== "k") {
+        pocket += pocketPiece(promoted.has(to) ? "p" : captured);
+      }
       const wasPromoted=promoted.has(from);
       promoted.delete(from);promoted.delete(to);
       if(wasPromoted || (main[4] && hasPockets))promoted.add(to);
       delete p[from];
-      if (piece.toLowerCase() === "p" && from[0] !== to[0] && !p[to])
-        delete p[to[0] + from[1]];
+      if (enPassant) delete p[adjacent];
       p[to] = main[4]
         ? side === "w"
           ? main[4].toUpperCase()
@@ -124,12 +133,15 @@ export function previewPremoves(
   if (hasPockets) fields[0] = fields[0].replace(/\[[^\]]*\]/, "["+pocket+"]");
   return encode(p, fields, side, promoted);
 }
+// Online opponents can vacate a path or capture a friendly piece before
+// execution. Permanent holes in a variant board still block movement.
 export function premoveOptions(
   fen: string,
   side: PremoveSide,
   chaos = false,
   blocked: string[] = [],
   variant = "chess",
+  ignoreOccupancy = false,
 ) {
   const p = squares(fen),
     out: string[] = [];
@@ -148,7 +160,7 @@ export function premoveOptions(
         if (
           to === from ||
           blocked.includes(to) ||
-          (p[to] &&
+          (!ignoreOccupancy && p[to] &&
             p[to] !== "*" &&
             (p[to] === p[to].toUpperCase() ? "w" : "b") === side &&
             !(
@@ -180,7 +192,7 @@ export function premoveOptions(
           (chaos || y === (side === "w" ? 1 : 6) || (variant === "horde" && side === "w" && y === 0))
         ) {
           const mid = from[0] + (y + dir + 1);
-          possible = !p[mid] && !blocked.includes(mid);
+          possible = (ignoreOccupancy || !p[mid]) && !blocked.includes(mid);
         }
         if (
           kind === "k" &&
@@ -189,7 +201,7 @@ export function premoveOptions(
           fen.split(" ")[2] !== "-"
         )
           possible = true;
-        if (kind === "p" && dx === 0 && p[to]) possible = false;
+        if (!ignoreOccupancy && kind === "p" && dx === 0 && p[to]) possible = false;
         if (!possible) continue;
         if (["b", "r", "q"].includes(kind)) {
           let clear = true;
@@ -201,7 +213,7 @@ export function premoveOptions(
             const sq =
               "abcdefgh"[x + Math.sign(dx) * step] +
               (y + Math.sign(dy) * step + 1);
-            if (p[sq] || blocked.includes(sq)) {
+            if ((!ignoreOccupancy && p[sq]) || blocked.includes(sq)) {
               clear = false;
               break;
             }

@@ -5677,8 +5677,12 @@ html { scrollbar-gutter:stable; }
   font-weight:900;
 }
 .online-player-strip .turn-clock {
-  min-inline-size:4.2em;
-  padding:5px 12px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-inline-size:5.6em;
+  padding:7px 12px;
   border-radius:9px;
   background:#302924;
   border-color:#61544a;

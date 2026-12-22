@@ -265,6 +265,11 @@ test('online clocks align right, identities align left and actions sit in the ri
  await expect(page.locator('.player-top')).toContainText('Opponent');await expect(page.locator('.player-bottom')).toContainText('Player');
  const white=page.locator('.player-top').getByRole('timer',{name:'White clock',exact:true});
  const black=page.locator('.player-bottom').getByRole('timer',{name:'Black clock',exact:true});
+ await expect(white.locator('svg')).toHaveCount(1);
+ await expect(black.locator('svg')).toHaveCount(0);
+ const initialSize = (await white.boundingBox())!;
+ expect(initialSize.width).toBeGreaterThan(110);
+ expect(initialSize.height).toBeGreaterThan(37);
  await expect(white).toHaveCSS('font-weight','900');
  await expect(black).toHaveCSS('font-weight','500');
  const board=(await page.locator('.board').boundingBox())!,top=(await page.locator('.player-top').boundingBox())!,bottom=(await page.locator('.player-bottom').boundingBox())!,actions=(await page.getByRole('complementary',{name:'Game actions'}).boundingBox())!;
@@ -283,6 +288,9 @@ test('online clocks align right, identities align left and actions sit in the ri
  Object.assign(env.room.state,{fen:env.c.fen(),moves:['e2e4'],notation:['e4']});
  env.room.revision++;
  env.emit('rooms',structuredClone(env.room));
+ await expect(black.locator('svg')).toHaveCount(1);
+ await expect(white.locator('svg')).toHaveCount(0);
+ expect((await white.boundingBox())!.width).toBe(initialSize.width);
  await expect(black).toHaveCSS('font-weight','900');
  await expect(white).toHaveCSS('font-weight','500');
  await expect(page.getByRole('button',{name:'Invite friends',exact:true})).toHaveCount(0);
@@ -1074,3 +1082,36 @@ test("online king drop on the rook submits a standard castle", async ({page}) =>
   await expect(page.getByLabel("f1, white rook", {exact:true})).toBeVisible();
   expect(env.room.state.notation.at(-1)).toBe("O-O");
 });
+
+for (const [scenario, fen, move, reply, executes] of [
+  ["pawn recapture on a friendly piece", "7k/8/8/3p4/4P3/3P4/8/7K b - - 0 1", "d3e4", "dxe4", true],
+  ["rook through a moving blocker", "7k/8/8/8/n7/8/8/R6K b - - 0 1", "a1a7", "Nb6", true],
+  ["rook through a remaining blocker", "7k/8/8/8/n7/8/8/R6K b - - 0 1", "a1a7", "Kg8", false],
+  ["pawn capture on a vacant square", "7k/3p4/8/8/4P3/8/8/7K b - - 0 1", "e4d5", "d5", true],
+  ["en passant before the double step", "7k/3p4/8/4P3/8/8/8/7K b - - 0 1", "e5d6", "d5", true],
+  ["pawn capture without a target", "7k/3p4/8/8/4P3/8/8/7K b - - 0 1", "e4d5", "d6", false],
+] as const) {
+  test("online premove checks the new position for " + scenario, async ({page}) => {
+    const env = await connected(page);
+    env.c.load(fen);
+    Object.assign(env.room.state, {fen, initial:fen, positions:[fen]});
+    await page.goto('/#play/online/'+roomId);
+    await expect.poll(() => env.joins.length).toBeGreaterThan(0);
+    const square = (s:string) => page.locator(`.board-square[aria-label^="${s},"]`);
+    const from = square(move.slice(0,2)), to = square(move.slice(2));
+    if (move.startsWith("a1")) await from.dragTo(to);
+    else { await from.click(); await to.click(); }
+    await expect(page.locator('.queued-moves')).toBeVisible();
+    expect(env.actions).toHaveLength(0);
+    const played = env.c.move(reply);
+    Object.assign(env.room.state, {fen:env.c.fen(),positions:[fen,env.c.fen()],moves:[played.lan],notation:[played.san]});
+    env.room.revision++;
+    env.emit('rooms',structuredClone(env.room));
+    await expect(page.locator('.queued-moves')).toHaveCount(0);
+    if (executes) await expect.poll(() => env.actions.map(a => a.move)).toEqual([move]);
+    else {
+      await expect(from).toHaveAttribute("aria-label", /white/);
+      expect(env.actions).toHaveLength(0);
+    }
+  });
+}

@@ -12,6 +12,7 @@ export function usePremoves({
   chaos = false,
   variant = "chess",
   blocked = [],
+  ignoreOccupancy = false,
 }: {
   fen: string;
   side: PremoveSide;
@@ -23,6 +24,7 @@ export function usePremoves({
   chaos?: boolean;
   variant?: string;
   blocked?: string[];
+  ignoreOccupancy?: boolean;
 }) {
   const { appearance, notify } = useApp();
   const [queue, setQueue] = useState<string[]>([]),
@@ -102,7 +104,7 @@ export function usePremoves({
     },
     preview,
     destinations,
-    options: premoveOptions(preview, side, chaos, blocked, variant),
+    options: premoveOptions(preview, side, chaos, blocked, variant, ignoreOccupancy),
     clear: () => {
       setQueue([]);
       setSent(null);

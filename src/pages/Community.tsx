@@ -26,6 +26,7 @@ import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { Chess } from "chess.js";
 import {
   ArrowRight,
+  Clock,
   Users,
   X,
   Flag,
@@ -328,6 +329,7 @@ export default function Community({presetMode = "standard", presetVariant = "che
       act(room?.mode === "vote" ? "vote" : "move", { move }, true),
     chaos: room?.variant === "chaos",
     blocked: room?.state.blocked || [],
+    ignoreOccupancy: true,
   });
   function submitMove(move:string){return act(room?.mode === "vote" ? "vote" : "move",{move},true);}
   function movePiece(from:string,to:string,promotion?:string){
@@ -422,11 +424,19 @@ export default function Community({presetMode = "standard", presetVariant = "che
     if (!room) return null;
     const members = room.members.filter(m => m.team === side &&
       (room.variant !== "bughouse" || (m.board || 0) === (me?.board || 0)));
+    const running = room.status === "playing" && room.state.result === "*" &&
+      (gameClock ? gameClock.startedAt !== null && clockSide === side && remaining(side) > 0
+        : canMove && room.state.speedrun?.startedAt != null);
+    const speedrun = room.state.speedrun;
     return <div className={`online-player-strip player-${placement}`} aria-label={`${side === "w" ? "White" : "Black"} player`}>
-      {gameClock && <span className={`online-player-clock turn-clock${room.status === "playing" && room.state.result === "*" && clockSide === side ? " is-active" : ""}`} role="timer" aria-label={`${side === "w" ? "White" : "Black"} clock`}>{duration(remaining(side)).split('.')[0]}</span>}
-      {room.state.speedrun && me?.team === side && <span className={`online-player-clock turn-clock speedrun-clock${canMove ? " is-active" : ""}`} role="timer" aria-label="Your move time">
-        {duration(room.state.speedrun.elapsed[side]+(canMove && room.state.speedrun.startedAt!==null?Math.max(0,clock-room.state.speedrun.startedAt):0))}
-      </span>}
+      {(gameClock || (speedrun && me?.team === side)) && (
+        <span className={`online-player-clock turn-clock${gameClock ? "" : " speedrun-clock"}${running ? " is-active" : ""}`}
+          role="timer" aria-label={gameClock ? `${side === "w" ? "White" : "Black"} clock` : "Your move time"}>
+          {running && <Clock size={19} strokeWidth={2.5} aria-hidden="true" />}
+          {gameClock ? duration(remaining(side)).split('.')[0] : speedrun &&
+            duration(speedrun.elapsed[side] + (running && speedrun.startedAt !== null ? Math.max(0,clock-speedrun.startedAt) : 0))}
+        </span>
+      )}
       <div className="online-player-identity">{members.map(member => {
         const profile = profiles.find(p => p.id === member.id);
         return <div key={member.id}><b><GameScore result={position?.result} side={side}/> {username(member.id)}</b><span className="caption">{profile?.rating ?? "—"}</span></div>;
