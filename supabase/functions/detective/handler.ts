@@ -1,7 +1,9 @@
+import { publicRatings } from "../../../src/lib/detectiveRatings.ts";
 import { profileSearch } from "./profileSearch.ts";
 import { DOMParser } from "npm:linkedom@0.18.12";
 import parseRobots from "npm:robots-parser@3.0.1";
 import {
+  isHandleQuery,
   key,
   partialClue,
   mentionsName,
@@ -22,6 +24,34 @@ const headers = { "User-Agent": agent + "/1.0 (+https://matein4.com/)" };
 let robots: ReturnType<typeof robotsParser> | undefined,
   expires = 0,
   nextRequest = 0;
+
+const pausedUntil = new Map<string, number>();
+async function ratingResponse(site: string, username: string, cors: HeadersInit) {
+  if (
+    (site !== "Chess.com" && site !== "Lichess") ||
+    typeof username !== "string" ||
+    !/^[a-z0-9_-]{2,30}$/i.test(username)
+  )
+    return new Response(null, { status: 400, headers: cors });
+  if ((pausedUntil.get(site) ?? 0) > Date.now())
+    return new Response(null, { status: 429, headers: cors });
+  const id = username.toLowerCase();
+  const url =
+    site === "Chess.com"
+      ? "https://api.chess.com/pub/player/" + id + "/stats"
+      : "https://lichess.org/api/user/" + id + "?trophies=false&ratingHistory=false";
+  try {
+    const res = await fetch(url, { headers, redirect: "error", signal: AbortSignal.timeout(4000) });
+    if (res.status === 429) pausedUntil.set(site, Date.now() + 60000);
+    if (res.ok) {
+      const ratings = publicRatings(site, await res.json());
+      if (ratings) return Response.json({ ratings }, { headers: cors });
+    }
+  } catch {
+    /* An unavailable source must not be reported as unrated. */
+  }
+  return new Response(null, { status: 502, headers: cors });
+}
 
 async function page(path: string, signal: AbortSignal) {
   if (Date.now() >= expires || !robots) {
@@ -64,18 +94,20 @@ export async function detective(req: Request) {
   if (req.method !== "POST" || Number(req.headers.get("content-length")) > 1024)
     return new Response(null, { status: 400, headers: cors });
   const body = await req.json().catch(() => null);
+  if (body?.action === "ratings") return ratingResponse(body.site, body.username, cors);
   if (
     typeof body?.name !== "string" ||
-    !/^[\p{L}\p{Mark} .’‘ʻʼ·'\-]{3,150}$/u.test(body.name) ||
+    (!isHandleQuery(body.name) && !/^[\p{L}\p{Mark} .’‘ʻʼ·'\-]{3,150}$/u.test(body.name)) ||
     !Array.isArray(body.handles)
   )
     return new Response(null, { status: 400, headers: cors });
   const bases = usernameBases(body.name);
+  const literal = isHandleQuery(body.name);
   const full =
-    typeof body.full === "string" && /^[\p{L}\p{Mark} .’‘ʻʼ·'\-]{3,150}$/u.test(body.full)
+    !literal && typeof body.full === "string" && /^[\p{L}\p{Mark} .’‘ʻʼ·'\-]{3,150}$/u.test(body.full)
       ? body.full
       : body.name;
-  if (!key(body.name).includes(" "))
+  if (!literal && !key(body.name).includes(" "))
     return Response.json({ candidates: [], unavailable: true }, { headers: cors });
   const handles = new Set<string>(
     body.handles
@@ -140,7 +172,12 @@ export async function detective(req: Request) {
           .replace(/\/$/, "")
           .endsWith("/member/" + user),
       );
-      if (singleMember && listing.length < 300 && mentionsName(listing, full, body.name))
+      if (
+        user !== body.name.toLowerCase() &&
+        singleMember &&
+        listing.length < 300 &&
+        mentionsName(listing, full, body.name)
+      )
         named.add(user);
       if (singleMember && row) {
         const about = row.querySelector(
@@ -223,7 +260,7 @@ export async function detective(req: Request) {
       }
     }
     const meta = profile.querySelector('meta[name="description"]')?.getAttribute("content") || "";
-    if (mentionsName(meta, full, body.name)) named.add(username);
+    if (!literal && mentionsName(meta, full, body.name)) named.add(username);
     if (partialClue(username, display, body.name)) clues.add(username);
     if (!bios.some((bio) => bio.trim())) continue;
     biosRead.add(username);

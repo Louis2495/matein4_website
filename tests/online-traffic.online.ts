@@ -86,7 +86,7 @@ test('online Duck requires both a piece move and duck placement',async({page})=>
  await board.getByRole('button',{name:'d5, empty',exact:true}).click();await expect.poll(()=>env.room.state.moves.length).toBe(1);expect(env.actions[0].move).toMatch(/^e2e4,.*d5$/);
  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('novachess-library-v2')||'{}').lastPlayedVariant)).toMatchObject({id:'duck',online:true});
  await page.goto('/#home');
- await page.getByRole('button',{name:/^Duck Move a piece/}).click();
+ await page.locator('.home-links').getByRole('button',{name:'Duck',exact:true}).click();
  await expect(page.getByRole('group',{name:'Online variants'}).getByRole('button',{name:'Duck',exact:true})).toHaveAttribute('aria-pressed','true');
 });
 test('online Crazyhouse exposes captured pocket pieces and validates drops',async({page})=>{
@@ -165,7 +165,7 @@ test('new OAuth users finish their country and uploaded picture after sign-in', 
     await route.fulfill({json:{id:uid,username:'player_new',screen_name:'',bio:'',country:'JP',avatar:''}});
   });
   await page.goto('/');
-  await expect(page.getByRole('heading',{name:'Set up your profile',level:2})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Set up your profile',level:1})).toBeVisible();
   await page.getByLabel('Country of origin',{exact:true}).selectOption('JP');
   await page.getByLabel('Upload a profile picture',{exact:true}).setInputFiles('public/avatars/knight.webp');
   await expect(page.getByRole('img',{name:'Selected profile picture'})).toBeVisible();

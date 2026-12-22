@@ -12,6 +12,7 @@ on:
       - 'supabase/**'
       - 'scripts/check-detective.mjs'
       - 'src/lib/detectiveNames.ts'
+      - 'src/lib/detectiveRatings.ts'
       - 'src/lib/onlineVariants.ts'
       - 'src/lib/variantCatalog.ts'
       - 'src/lib/specialRules.ts'

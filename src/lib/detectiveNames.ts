@@ -1,3 +1,9 @@
+// Preserve punctuation for account lookups. A handle can itself be the
+// search term in somebody else's bio, even when it contains no digits.
+export function isHandleQuery(value: string) {
+  return /^(?=[a-z0-9_-]*[a-z])[a-z0-9_-]{2,30}$/i.test(value);
+}
+
 export function key(value: string) {
   return value
     .normalize("NFKD")
@@ -7,6 +13,7 @@ export function key(value: string) {
     .trim();
 }
 export function usernameBases(name: string) {
+  if (isHandleQuery(name)) return [];
   const [first, ...rest] = key(name).split(" ");
   const family = rest.join("");
   if (!first || !family || !/^[a-z]+$/.test(first + family)) return [];
@@ -36,6 +43,13 @@ export function resemblesHandle(handle: string, bases: string[]) {
   );
 }
 export function mentionsName(text: string, full: string, short: string) {
+  if (isHandleQuery(full)) {
+    const tokens = text
+      .normalize("NFKC")
+      .toLowerCase()
+      .match(/[\p{L}\p{N}_-]+/gu);
+    return tokens?.includes(full.toLowerCase()) ?? false;
+  }
   const bio = " " + key(text) + " ";
   return [full, short].some((name) => {
     const [first, ...family] = key(name).split(" ");
@@ -50,6 +64,7 @@ export function mentionsName(text: string, full: string, short: string) {
 
 // Require two complementary signals. A first name alone is too common.
 export function partialClue(handle: string, text: string, short: string) {
+  if (isHandleQuery(short)) return false;
   const [first, ...rest] = key(short).split(" ");
   const family = rest.join(" ");
   if (first.length < 3 || family.length < 3) return false;

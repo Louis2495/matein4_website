@@ -12,7 +12,9 @@ test('Play offers standard computer or online games and Variants has separate ga
  await expect(page.getByRole('button',{name:'Start',exact:true})).toBeVisible();
  await expect(page.getByLabel('Room name',{exact:true})).toHaveCount(0);
  await page.goto('/#variants');
- const onlineList=page.getByRole('group',{name:'Online variants',exact:true});await expect(onlineList.getByRole('button')).toHaveCount(21);await expect(onlineList.getByRole('button').nth(0)).toHaveText('Throne');await expect(onlineList.getByRole('button').nth(1)).toHaveText('Vote Chess');await expect(onlineList.getByRole('button').nth(2)).toHaveText('Team Chess');
+ const onlineList=page.getByRole('group',{name:'Online variants',exact:true});await expect(onlineList.getByRole('button')).toHaveCount(21);const labels=await onlineList.getByRole('button').allTextContents();
+ expect(labels).toEqual([...labels].sort((a,b)=>a.localeCompare(b,'en')));
+ expect(labels).toEqual(expect.arrayContaining(['Throne','Vote Chess','Team Chess']));
  await page.getByRole('button',{name:'Computer',exact:true}).click();
  await expect(page.locator('.variant-gallery>button')).toHaveCount(18);
  await expect(page.locator('.variant-gallery').getByRole('button',{name:'Standard',exact:true})).toHaveCount(0);

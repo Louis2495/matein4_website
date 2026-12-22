@@ -1,9 +1,18 @@
-import { partialClue, key, mentionsName, resemblesHandle, usernameBases } from "./detectiveNames.ts";
+import { publicRatings } from "./detectiveRatings.ts";
+import {
+  isHandleQuery,
+  partialClue,
+  key,
+  mentionsName,
+  resemblesHandle,
+  usernameBases,
+} from "./detectiveNames.ts";
 import type { Ratings } from "./detectiveFilters";
 export type Platform = "Chess.com" | "Lichess";
 export type Account = {
   country?: string;
   ratings?: Ratings;
+  ratingsUnavailable?: boolean;
   possible?: boolean;
   site: Platform;
   username: string;
@@ -44,6 +53,8 @@ export type Findings = {
 
 // Keep explicitly delimited family names intact, including multi-word surnames.
 export function pairingNames(raw: string) {
+  const literal = raw.normalize("NFKC").trim().replace(/^@/, "");
+  if (isHandleQuery(literal)) return { full: literal, short: literal };
   const clean = raw
     .normalize("NFKC")
     .replace(/[，、،]/g, ",")
@@ -170,6 +181,7 @@ export async function findPlayer(
   bioEndpoint = "",
 ) {
   const { full, short } = pairingNames(raw);
+  const handleQuery = isHandleQuery(full);
   let name = full;
   const data: Findings = { records: [], publications: [], accounts: [], clubs: {}, unavailable: [] };
   const publish = () => {
@@ -229,7 +241,7 @@ export async function findPlayer(
     for (const account of accounts) {
       const k = account.site + account.username.toLowerCase();
       if (!all.has(k) || !account.possible || all.get(k)?.evidence === "Similar username")
-        all.set(k, account);
+        all.set(k, { ...all.get(k), ...account });
     }
     data.accounts = [...all.values()];
     publish();
@@ -271,7 +283,10 @@ export async function findPlayer(
     }
     return lichessCache.get(id);
   }
-  const knownName = (candidate: string) => [full, short].some((n) => sameName(candidate, n));
+  const knownName = (candidate: string) =>
+    handleQuery
+      ? candidate.trim().toLowerCase() === full.toLowerCase()
+      : [full, short].some((n) => sameName(candidate, n));
   type ProfileClues = {
     excerpt?: boolean;
     bioMatch?: boolean;
@@ -286,12 +301,14 @@ export async function findPlayer(
     clues: ProfileClues = {},
   ) {
     let evidence: string;
-    if (display && knownName(display)) evidence = "Matching public name";
+    if (handleQuery && username.toLowerCase() === full.toLowerCase()) evidence = "Exact username";
+    else if (display && knownName(display)) evidence = "Matching public name";
     else if (clues.bioMatch || (bio && mentionsName(bio, full, short)))
-      evidence = "Name mentioned in public bio";
+      evidence = handleQuery ? "Username mentioned in public bio" : "Name mentioned in public bio";
     else if (display && mentionsName(display, full, short)) evidence = "Name in public profile";
     else if (clues.directoryMatch) evidence = "Name in Chess.com member listing";
     else if (clues.excerpt) evidence = "Name in search excerpt · Mwmbl";
+    else if (handleQuery) return;
     else if (clues.partial || partialClue(username, [display, bio].filter(Boolean).join(" "), short))
       evidence = "Name clues in username and profile";
     else if ((!display || !display.trim().includes(" ")) && resemblesHandle(username, bases))
@@ -320,14 +337,16 @@ export async function findPlayer(
       );
   }
   async function checkLichess(handle: string, excerpt = false) {
-    if (!/^[a-z][a-z0-9_-]{1,29}$/i.test(handle)) return;
+    if (!/^[a-z0-9][a-z0-9_-]{1,29}$/i.test(handle)) return;
     const result = await lichessProfile(handle);
     if (!result) return;
     const profile = result.profile;
     consider("Lichess", result.username, profile?.realName, profile?.bio, { excerpt });
     if (
-      (profile?.realName && knownName(profile.realName)) ||
-      (profile?.bio && mentionsName(profile.bio, full, short))
+      profile &&
+      ((handleQuery && result.username.toLowerCase() === full.toLowerCase()) ||
+        (profile.realName && knownName(profile.realName)) ||
+        (profile.bio && mentionsName(profile.bio, full, short)))
     )
       add(
         linkedAccounts(
@@ -453,13 +472,16 @@ export async function findPlayer(
   }
   const sources = ["Chess.com", "Lichess", "Wikidata"];
   async function run() {
-    const statuses = await Promise.allSettled([chess(), lichess(), publications()]);
+    const statuses = await Promise.allSettled(
+      handleQuery ? [chess(full), checkLichess(full)] : [chess(), lichess(), publications()],
+    );
     statuses.forEach((status, index) => {
       if (status.status === "rejected" && !data.unavailable.includes(sources[index]))
         data.unavailable = [...data.unavailable, sources[index]];
     });
     publish();
   }
+  const details = new Map<string, Account>();
   await run();
   if (
     !signal.aborted &&
@@ -473,11 +495,12 @@ export async function findPlayer(
     publish();
     await run();
   }
+  await enrichFound();
   // Look up actual usernames from directories. Do not enumerate numeric suffixes.
   const discovered = new Set<string>();
   async function moreLichess() {
     for (const prefix of new Set([short, ...bases.slice(0, 2)])) {
-      if (prefix.length < 4 || signal.aborted) continue;
+      if ((!handleQuery && prefix.length < 4) || signal.aborted) continue;
       const names = await read<string[]>(
         "Lichess",
         "https://lichess.org/api/player/autocomplete?names=true&term=" + encodeURIComponent(prefix),
@@ -512,8 +535,8 @@ export async function findPlayer(
     }
     for (const id of [...directory, ...bases]) await chess(id);
   }
-  if (short.includes(" ") && !signal.aborted) {
-    await Promise.all([moreLichess(), moreChess()]);
+  if ((handleQuery || short.includes(" ")) && !signal.aborted) {
+    await Promise.all([moreLichess(), ...(handleQuery ? [] : [moreChess()])]);
     for (const id of discovered) {
       if (
         resemblesHandle(id, bases) ||
@@ -521,6 +544,7 @@ export async function findPlayer(
       )
         await chess(id);
     }
+    await enrichFound();
     if (bioEndpoint && !signal.aborted) {
       try {
         const handles = [...chessCache.values()]
@@ -565,6 +589,7 @@ export async function findPlayer(
             for (const c of (info.lichess || []).slice(0, 6)) await checkLichess(c.username, c.excerpt);
           })(),
         ]);
+        await enrichFound();
         // Public API names and bios may be available even when the profile
         // HTML is only a JavaScript shell. Never display an unchecked lead.
         for (const handle of (info.lookups || []).slice(0, 12)) {
@@ -585,50 +610,82 @@ export async function findPlayer(
   publish();
   async function enrich(account: Account) {
     const handle = account.username;
-    const ratings: Ratings = {};
-    let country: string | undefined;
-    if (account.site === "Chess.com") {
+    let ratings: Ratings | undefined;
+    let country = account.country;
+    const site = account.site;
+    const host = site === "Chess.com" ? "api.chess.com" : "lichess.org";
+    if (site === "Chess.com") {
       const p = await chessProfile(handle);
-      country = p?.country?.split("/").pop();
-      const stats = await read<Record<string, { last?: { rating?: number } }>>(
-        "Chess.com ratings",
-        "https://api.chess.com/pub/player/" + encodeURIComponent(handle.toLowerCase()) + "/stats",
-      );
-      for (const speed of ["rapid", "blitz", "bullet", "daily"] as const) {
-        const rating = stats?.["chess_" + speed]?.last?.rating;
-        if (typeof rating === "number") ratings[speed] = rating;
+      country = p?.country?.split("/").pop() || country;
+      // A single missing stats page must never disable ratings for other players.
+      if (!signal.aborted && !limitedHosts.has(host)) {
+        try {
+          const res = await fetch(
+            "https://api.chess.com/pub/player/" + encodeURIComponent(handle.toLowerCase()) + "/stats",
+            {
+              signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+              credentials: "omit",
+              referrerPolicy: "no-referrer",
+            },
+          );
+          if (res.status === 429) limitedHosts.add(host);
+          if (res.ok) ratings = publicRatings(site, await res.json());
+        } catch {
+          /* Try the server below. */
+        }
       }
     } else {
       const p = await lichessProfile(handle);
-      country = p?.profile?.flag;
-      for (const speed of ["classical", "rapid", "blitz", "bullet"] as const) {
-        const perf = p?.perfs?.[speed];
-        if (perf?.games && typeof perf.rating === "number")
-          ratings[speed === "classical" ? "standard" : speed] = perf.rating;
+      country = p?.profile?.flag || country;
+      ratings = publicRatings(site, p);
+    }
+    if (!ratings && bioEndpoint && !limitedHosts.has(host) && !signal.aborted) {
+      try {
+        const response = await fetch(bioEndpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "ratings", site, username: handle }),
+          signal: AbortSignal.any([signal, AbortSignal.timeout(5500)]),
+          credentials: "omit",
+          referrerPolicy: "no-referrer",
+        });
+        if (response.ok) ratings = (await response.json()).ratings;
+      } catch {
+        /* Keep the public profile even if both sources failed. */
       }
     }
-    return { ...account, ratings, country };
+    return { ...account, ratings: ratings ?? {}, ratingsUnavailable: !ratings, country };
   }
-  const allAccounts = [...data.accounts, ...data.publications.flatMap((p) => p.accounts)];
-  await Promise.all(
-    (["Chess.com", "Lichess"] as const).map(async (site) => {
-      const done = new Map<string, Account>();
-      for (const account of allAccounts.filter((a) => a.site === site)) {
-        if (signal.aborted) return;
-        const id = account.username.toLowerCase();
-        const detail = done.get(id) ?? (await enrich(account));
-        done.set(id, detail);
-        const withRatings = (a: Account) =>
-          a === account ? { ...a, country: detail.country, ratings: detail.ratings } : a;
-        data.accounts = data.accounts.map(withRatings);
-        data.publications = data.publications.map((p) => ({
-          ...p,
-          accounts: p.accounts.map(withRatings),
-        }));
-        publish();
-      }
-    }),
-  );
+  async function enrichFound() {
+    const allAccounts = [...data.accounts, ...data.publications.flatMap((p) => p.accounts)];
+    await Promise.all(
+      (["Chess.com", "Lichess"] as const).map(async (site) => {
+        for (const account of allAccounts.filter((a) => a.site === site)) {
+          if (signal.aborted) return;
+          if (account.ratings) continue;
+          const id = site + account.username.toLowerCase();
+          const detail = details.get(id) ?? (await enrich(account));
+          details.set(id, detail);
+          const withRatings = (a: Account) =>
+            a === account
+              ? {
+                  ...a,
+                  country: detail.country,
+                  ratings: detail.ratings,
+                  ratingsUnavailable: detail.ratingsUnavailable,
+                }
+              : a;
+          data.accounts = data.accounts.map(withRatings);
+          data.publications = data.publications.map((p) => ({
+            ...p,
+            accounts: p.accounts.map(withRatings),
+          }));
+          publish();
+        }
+      }),
+    );
+  }
+  await enrichFound();
   if (data.unavailable.includes("Club directory")) return;
   for (const school of [...new Set(data.publications.flatMap((p) => p.university))].slice(0, 3)) {
     if (signal.aborted) return;

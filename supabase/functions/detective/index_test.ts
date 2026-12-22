@@ -231,3 +231,80 @@ Deno.test(
     }
   },
 );
+
+Deno.test("single-token handle discovery reads a different account's public bio", async () => {
+  const saved = globalThis.fetch;
+  const query = "r_" + crypto.randomUUID().slice(0, 6) + "-1";
+  const other = "k" + crypto.randomUUID().slice(0, 8);
+  const seen = new Set<string>();
+  try {
+    globalThis.fetch = async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === "api.mwmbl.org") {
+        seen.add(url.searchParams.get("q") || "");
+        return Response.json({
+          results: [{ url: "https://www.chess.com/member/" + other, content: "" }],
+        });
+      }
+      if (url.pathname === "/robots.txt") return new Response("User-agent: *\nAllow: /");
+      if (url.pathname === "/members/search") seen.add(url.searchParams.get("keyword") || "");
+      const html =
+        url.pathname === "/member/" + other
+          ? `<section class="member-bio">My alt: @${query.toUpperCase()}!</section>`
+          : "<main></main>";
+      return new Response(html, { headers: { "Content-Type": "text/html" } });
+    };
+    const response = await detective(
+      new Request("https://test.example/detective", {
+        method: "POST",
+        headers: { origin: "https://matein4.com" },
+        body: JSON.stringify({ name: query, handles: [] }),
+      }),
+    );
+    const result = await response.json();
+    if (
+      !seen.has(query) ||
+      !seen.has(query + " chess.com") ||
+      !seen.has(query + " lichess.org") ||
+      result.checked !== 1 ||
+      result.candidates[0]?.username !== other ||
+      !result.candidates[0]?.bioMatch
+    )
+      throw Error(JSON.stringify(result));
+  } finally {
+    globalThis.fetch = saved;
+  }
+});
+
+Deno.test("ratings fallback validates handles and returns only played ratings", async () => {
+  const saved = globalThis.fetch;
+  const request = (username: string) =>
+    detective(
+      new Request("https://test.example/detective", {
+        method: "POST",
+        headers: { origin: "https://matein4.com" },
+        body: JSON.stringify({ action: "ratings", site: "Lichess", username }),
+      }),
+    );
+  try {
+    globalThis.fetch = async (input) => {
+      if (new URL(String(input)).pathname !== "/api/user/rook_42") throw Error("Unexpected account");
+      return Response.json({
+        profile: { bio: "private to this response" },
+        perfs: {
+          bullet: { games: 0, rating: 1500 },
+          blitz: { rating: 1790 },
+          rapid: { games: 2, rating: 1770 },
+        },
+      });
+    };
+    if ((await request("../bad")).status !== 400) throw Error("Invalid username accepted");
+    const response = await request("Rook_42");
+    if (
+      JSON.stringify(await response.json()) !== JSON.stringify({ ratings: { blitz: 1790, rapid: 1770 } })
+    )
+      throw Error("Incorrect ratings");
+  } finally {
+    globalThis.fetch = saved;
+  }
+});

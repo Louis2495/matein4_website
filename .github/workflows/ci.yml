@@ -5,9 +5,16 @@ on:
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [build, online, 1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -16,20 +23,22 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - name: Install browser dependencies
-        id: browser
-        run: npx playwright install --with-deps chromium
+        if: matrix.suite == 'build'
       - name: Unit tests
+        if: matrix.suite == 'build'
         run: npm run test:unit
+      - name: Install browser dependencies
+        if: matrix.suite != 'build'
+        run: npx playwright install --with-deps chromium
       - name: Browser tests
-        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
-        run: npx playwright test
+        if: matrix.suite != 'build' && matrix.suite != 'online'
+        run: npx playwright test --shard=${{ matrix.suite }}/6
       - name: Online browser tests
-        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        if: matrix.suite == 'online'
         run: npm run test:online
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: browser-results
+          name: browser-results-${{ matrix.suite }}
           path: test-results/
           retention-days: 7

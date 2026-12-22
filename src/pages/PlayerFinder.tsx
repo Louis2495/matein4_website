@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Clock3, Zap, ArrowUpRight, Search, X, LoaderCircle, GraduationCap } from "lucide-react";
+import { isHandleQuery } from "../lib/detectiveNames";
 import { Button } from "../components/UI";
 import { findPlayer, pairingNames, profileUrl, type Account, type Findings } from "../lib/playerFinder";
 import { countries, countryCode, matchesFilter, type Filters } from "../lib/detectiveFilters";
@@ -13,7 +14,6 @@ function Bullet() {
   );
 }
 const ratingIcons = { bullet: Bullet, blitz: Zap, rapid: Clock3 };
-const hiddenClues = new Set(["Name clues in username and profile", "Similar username"]);
 
 function Link({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -39,8 +39,11 @@ export default function PlayerFinder() {
   useEffect(() => () => current.current?.abort(), []);
   async function submit() {
     const player = pairingNames(input).full;
-    if (!/^[\p{L}\p{Mark} .’‘ʻʼ·'\-]+$/u.test(player) || (player.match(/\p{L}/gu)?.length || 0) < 2) {
-      setError("Enter a player name, such as Taylor A. Morgan or Morgan, Taylor A.");
+    if (
+      !isHandleQuery(player) &&
+      (!/^[\p{L}\p{Mark} .’‘ʻʼ·'\-]+$/u.test(player) || (player.match(/\p{L}/gu)?.length || 0) < 2)
+    ) {
+      setError("Enter a player name or username.");
       return;
     }
     current.current?.abort();
@@ -65,13 +68,6 @@ export default function PlayerFinder() {
         <div>
           {account.country && <small>{countryName(account.country)}</small>}
           <Link href={profileUrl(account.site, account.username)}>{account.username}</Link>
-          {account.source === profileUrl(account.site, account.username) ? (
-            !hiddenClues.has(account.evidence) && <small>{account.evidence}</small>
-          ) : (
-            <small>
-              <Link href={account.source}>{account.evidence}</Link>
-            </small>
-          )}
         </div>
         <dl className="finder-ratings" aria-label={account.username + " ratings"}>
           {(["bullet", "blitz", "rapid"] as const).map((speed) => {
@@ -83,7 +79,14 @@ export default function PlayerFinder() {
                   <Icon size={16} aria-hidden="true" />
                   <span className="sr-only">{label}</span>
                 </dt>
-                <dd>{account.ratings?.[speed] ?? (busy && !account.ratings ? "…" : "—")}</dd>
+                <dd>
+                  {account.ratings?.[speed] ??
+                    (busy && !account.ratings
+                      ? "…"
+                      : account.ratingsUnavailable
+                        ? "Unavailable"
+                        : "Unrated")}
+                </dd>
               </div>
             );
           })}
@@ -100,6 +103,7 @@ export default function PlayerFinder() {
   const direct = data?.accounts.filter((a) => !a.possible && visible(a)) || [];
   function evidenceRank(account: Account) {
     if (account.evidence.includes("public bio")) return 1;
+    if (account.evidence === "Exact username") return 4;
     if (account.evidence === "Similar username") return 3;
     return 2;
   }
@@ -138,7 +142,7 @@ export default function PlayerFinder() {
           id="finder-name"
           autoComplete="off"
           maxLength={150}
-          placeholder="Last, First or First Last"
+          placeholder="Last, First · First Last · @username"
           value={input}
           onChange={(e) => {
             setInput(e.target.value);
@@ -236,7 +240,7 @@ export default function PlayerFinder() {
                 <LoaderCircle className="spin" size={16} /> Checking public records…
               </>
             ) : count ? (
-              "Possible matches. Check the source and federation before using a username."
+              count + (count === 1 ? " result" : " results")
             ) : filtering ? (
               "No usernames match these filters. Profiles missing the selected country or rating are hidden."
             ) : data?.unavailable.length ? (
@@ -250,7 +254,8 @@ export default function PlayerFinder() {
               {data.bioCoverage?.checked || data.apiBios.chess || data.apiBios.lichess
                 ? `Public bios read · Chess.com pages ${data.bioCoverage?.checked ?? 0} · Chess.com API ${data.apiBios.chess} · Lichess ${data.apiBios.lichess}`
                 : "No readable bios were returned for the profiles checked."}{" "}
-              Only profiles found during this search can be checked.
+              Only public profiles returned by the directories and web index can be checked. Recent bio
+              edits may be missing.
               {data.webSearches === 0 && " The public web index was unavailable."}
             </small>
           )}

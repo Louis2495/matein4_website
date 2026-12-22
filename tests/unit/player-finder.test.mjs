@@ -263,3 +263,88 @@ test("a real-name search can find bio-only accounts without a handle hint, count
   assert.ok(result.accounts.every((a) => a.possible && a.evidence === "Name mentioned in public bio"));
   assert.deepEqual(result.apiBios, { chess: 2, lichess: 1 });
 });
+
+test("single handles preserve separators and require complete tokens in bios", () => {
+  for (const handle of ["Rook", "Rook_42", "blitz-queen", "8x8"]) {
+    assert.deepEqual(pairingNames(" @" + handle + " "), { full: handle, short: handle });
+    assert.ok(mentionsName("Also @" + handle.toUpperCase() + ".", handle, handle));
+    assert.ok(mentionsName("https://lichess.org/@/" + handle, handle, handle));
+    for (const near of ["x" + handle, handle + "0", handle + "_alt", handle + "-2"]) {
+      assert.equal(mentionsName(near, handle, handle), false);
+    }
+  }
+  assert.equal(mentionsName("rook-42", "Rook_42", "Rook_42"), false);
+});
+
+test("a handle query can find two previously unknown accounts by bio without crediting a name guess", async (t) => {
+  const term = "h_" + crypto.randomUUID().slice(0, 7);
+  const chess = "z" + crypto.randomUUID().slice(0, 8);
+  const lichess = "y" + crypto.randomUUID().slice(0, 8);
+  let sent;
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url.endsWith("/detective")) {
+      if (JSON.parse(options.body).action === "ratings") return Response.json({ ratings: {} });
+      sent = JSON.parse(options.body);
+      return Response.json({
+        candidates: [{ username: chess, bioMatch: true }],
+        lichess: [{ username: lichess, excerpt: false }],
+      });
+    }
+    if (url.includes("/api/user/" + lichess + "?"))
+      return Response.json({
+        username: lichess,
+        profile: { bio: "My other handle: @" + term.toUpperCase() },
+      });
+    if (url.includes("/autocomplete?")) return Response.json([]);
+    if (url.endsWith("/" + term)) return Response.json({ username: term });
+    return new Response(null, { status: 404 });
+  });
+  let result;
+  await findPlayer(
+    "@" + term,
+    new AbortController().signal,
+    (v) => (result = v),
+    [],
+    "https://example.org/detective",
+  );
+  assert.deepEqual(sent, { name: term, full: term, handles: [] });
+  assert.deepEqual(
+    result.accounts
+      .filter((a) => a.evidence === "Username mentioned in public bio")
+      .map((a) => a.username)
+      .sort(),
+    [chess, lichess].sort(),
+  );
+  assert.equal(result.accounts.find((a) => a.username === term).evidence, "Exact username");
+});
+
+test("one failed stats request uses the fallback and later profiles still get ratings", async (t) => {
+  let calls = 0,
+    result;
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url.endsWith("/detective")) {
+      const req = JSON.parse(options.body);
+      if (req.action === "ratings") return Response.json({ ratings: { bullet: 1551 } });
+      return Response.json({
+        candidates: ["firstuser", "seconduser"].map((username) => ({ username, bioMatch: true })),
+      });
+    }
+    if (url.endsWith("/stats")) {
+      if (++calls === 1) return new Response(null, { status: 503 });
+      return Response.json({ chess_blitz: { last: { rating: "1642" } } });
+    }
+    return new Response(null, { status: 404 });
+  });
+  await findPlayer(
+    "hidden_handle",
+    new AbortController().signal,
+    (v) => (result = v),
+    [],
+    "https://example.org/detective",
+  );
+  assert.equal(calls, 2);
+  assert.deepEqual(
+    result.accounts.map((a) => a.ratings),
+    [{ bullet: 1551 }, { blitz: 1642 }],
+  );
+});

@@ -143,7 +143,7 @@ test("opening workbooks and trap defenses are interactive", async ({
     page.getByRole("status").filter({ hasText: /Correct/ }),
   ).toBeVisible();
 });
-test("puzzles show a clean rating, readable themes and a Hint button that matches the sidebar", async ({
+test("puzzles show a clean rating, readable themes and a Hint button that matches the active panel theme", async ({
   page,
 }) => {
   await page.goto("/#puzzles");
@@ -160,9 +160,15 @@ test("puzzles show a clean rating, readable themes and a Hint button that matche
   const options = await page.getByRole('option').allTextContents();
   await page.locator('.puzzle-theme-picker summary').click();
   expect(options.every((t) => !/[a-z][A-Z]/.test(t))).toBeTruthy();
-  await expect(
-    page.getByRole("button", { name: "Hint", exact: true }),
-  ).toHaveCSS("background-color", "rgb(54, 83, 106)");
+  const panel = await page.locator(".app").evaluate(el => {
+    const sample = document.createElement("span");
+    sample.style.backgroundColor = "var(--panel-solid)";
+    el.append(sample);
+    const color = getComputedStyle(sample).backgroundColor;
+    sample.remove();
+    return color;
+  });
+  await expect(page.getByRole("button", { name: "Hint", exact: true })).toHaveCSS("background-color", panel);
 });
 test("consecutive premoves preview a piece through three moves and execute in order", async ({
   page,

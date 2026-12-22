@@ -114,7 +114,7 @@ test("Detective is between Research and Library and links directly to profiles w
   expect(rows[1].y).toBeLessThan(rows[2].y);
   await expect(
     page.locator(".finder-account").filter({ hasText: "ChessAvery" }).locator("dd"),
-  ).toHaveText(["—", "—", "—"]);
+  ).toHaveText(["Unavailable", "Unavailable", "Unavailable"]);
   await expect(page.getByText("ChessAvery", { exact: true })).toBeVisible();
   await expect(page.getByText("Clear results")).toHaveCount(0);
   await expect(page.locator('.finder-results a[href*="google."]')).toHaveCount(0);
@@ -201,7 +201,7 @@ test("Detective separates similar handles and bio mentions, then filters countri
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.getByText("Similar username", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Name clues in username and profile", { exact: true })).toHaveCount(0);
-  await expect(page.getByText("Name mentioned in public bio")).toBeVisible();
+  await expect(page.getByText(/mentioned in public bio|Matching public name/)).toHaveCount(0);
   await expect(page.getByRole("link", { name: "JAdams2001" })).toHaveAttribute(
     "href",
     "https://www.chess.com/member/JAdams2001",
@@ -252,7 +252,7 @@ test("independent platform columns include a live directory bio match for an unr
     "href",
     "https://www.chess.com/member/" + username,
   );
-  await expect(chess).toContainText("Name mentioned in public bio");
+  await expect(chess).not.toContainText("Name mentioned in public bio");
   await expect(lichess).toContainText("No matches with these filters");
   await expect(page.locator(".finder-account")).toHaveCount(1);
   const a = (await chess.boundingBox())!,
@@ -265,4 +265,25 @@ test("independent platform columns include a live directory bio match for an unr
   await field.fill("Avery Harper");
   await field.press("Enter");
   await expect(chess).toContainText(username);
+});
+
+test("a single username reaches profile discovery without losing underscores, hyphens or digits", async ({
+  page,
+}) => {
+  const query = "team_" + Math.floor(Math.random() * 100000) + "-b";
+  const unrelated = "p" + Math.floor(Math.random() * 1000000);
+  await page.route(/^https:\/\/(www.wikidata.org|lichess.org|api.chess.com)\//, (r) => {
+    const url = new URL(r.request().url());
+    if (url.pathname.endsWith("/autocomplete") && url.searchParams.get("term") === query)
+      return r.fulfill({ json: [unrelated] });
+    if (url.pathname.endsWith("/user/" + unrelated))
+      return r.fulfill({ json: { username: unrelated, profile: { bio: "Also @" + query } } });
+    return r.fulfill({ status: 404, json: {} });
+  });
+  await page.goto("/#detective");
+  const field = page.getByLabel("Player name", { exact: true });
+  await field.fill("@" + query);
+  await field.press("Enter");
+  await expect(page.getByRole("link", { name: unrelated, exact: true })).toBeVisible();
+  await expect(page.getByText("Username mentioned in public bio", { exact: true })).toHaveCount(0);
 });

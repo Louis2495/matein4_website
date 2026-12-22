@@ -3,11 +3,11 @@ on:
   workflow_dispatch:
     inputs:
       player:
-        description: Pairing sheet name
+        description: Name or username
         required: true
       expected:
         description: Expected public Chess.com handle (checked after search)
-        required: true
+        required: false
 permissions:
   contents: read
 jobs:
@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Compare a name-only search with the expected public profile
+      - name: Measure public bio coverage
         env:
           PLAYER: ${{ inputs.player }}
           EXPECTED: ${{ inputs.expected }}
