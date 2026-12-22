@@ -11,6 +11,7 @@ on:
     paths:
       - 'supabase/**'
       - 'scripts/check-detective.mjs'
+      - 'src/lib/federations.ts'
       - 'src/lib/detectiveNames.ts'
       - 'src/lib/detectiveRatings.ts'
       - 'src/lib/onlineVariants.ts'
@@ -53,6 +54,10 @@ jobs:
         run: |
           supabase link --project-ref "$SUPABASE_PROJECT_REF"
           supabase db push --linked --yes
+      - name: Deploy public federation records
+        run: supabase functions deploy federation-records --project-ref "$SUPABASE_PROJECT_REF" --use-docker --no-verify-jwt --yes
+      - name: Verify federation profiles
+        run: node scripts/check-federations.mjs
       - name: Deploy game validation
         run: supabase functions deploy chess --project-ref "$SUPABASE_PROJECT_REF" --use-docker --no-verify-jwt --yes
       - name: Deploy public chess profile lookup

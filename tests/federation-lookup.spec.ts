@@ -59,3 +59,15 @@ test("an unconnected lookup explains the missing setup instead of a misleading U
     ),
   ).toBeVisible();
 });
+
+test("temporary USCF network failures leave manual entry and retry available", async ({ page }) => {
+  const url = "https://example-project.supabase.co/functions/v1/federation-records";
+  await page.route("**/federation-lookup.json", r => r.fulfill({ json: { url } }));
+  await page.route(url, r => r.abort());
+  await page.goto("/#profile");
+  await page.getByLabel("USCF profile", { exact:true }).fill("12641216");
+  await page.getByRole("button", { name:"Load USCF profile" }).click();
+  await expect(page.getByText(/US Chess could not be reached/)).toBeVisible();
+  await expect(page.getByLabel("USCF regular rating")).toBeEditable();
+  await expect(page.getByRole("button", { name:"Load USCF profile" })).toBeEnabled();
+});

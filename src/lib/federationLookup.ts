@@ -53,7 +53,15 @@ export async function loadFederationProfile(
   if (!id) throw Error("Enter a profile URL or member ID.");
   // US Chess does not permit the cross-origin HTML request from GitHub Pages.
   // Go straight to the public read-only function instead of a doomed browser fetch.
-  if (kind === "uscf") return serverLookup(kind, id);
+  if (kind === "uscf") {
+    try {
+      return await serverLookup(kind, id);
+    } catch (error) {
+      if (error instanceof TypeError || error instanceof SyntaxError || error instanceof DOMException)
+        throw Error("US Chess could not be reached. Try again or enter your ratings manually.");
+      throw error;
+    }
+  }
   try {
     const response = await fetch(`https://lichess.org/api/fide/player/${id}`, {
       signal: AbortSignal.timeout(12000),
