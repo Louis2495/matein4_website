@@ -971,7 +971,7 @@ test("a public wait becomes a clearly marked unrated bot game", async ({page}) =
   await page.goto("/#play/online/"+roomId);
   await expect(page.getByRole("button",{name:"Wait for a person"})).toBeVisible();
   await expect(page.getByText("Unrated · Bot opponent")).toBeVisible({timeout:8000});
-  await expect(page.locator(".player-top")).toContainText("Matein4 Bot");
+  await expect(page.locator(".player-top")).toContainText("DontFlagMe (Bot)");
   await expect(page.locator(".player-top")).toContainText("1217");
   expect(claimed).toBe(1);
 });
@@ -1031,7 +1031,7 @@ test("a missed broadcast and temporary claim failures do not disable bot pairing
     return r.fulfill({json:0});
   });
   await page.goto("/#play/online/"+roomId);
-  await expect(page.getByText("Matein4 Bot",{exact:true})).toBeVisible({timeout:15000});
+  await expect(page.getByText("DontFlagMe (Bot)",{exact:true})).toBeVisible({timeout:15000});
   expect(optOuts).toBe(0);
 });
 

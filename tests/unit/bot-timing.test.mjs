@@ -26,3 +26,17 @@ test("the server retries a transient failure and honors the remaining queue time
   assert.ok(waits[0] <= 3000 && waits[0] > 0);
   assert.deepEqual(waits.slice(1),[500,210]);
 });
+
+import { queueBotName } from "../../src/lib/queueBots.ts";
+test("all 18 matchmaking names stay distinct across randomized rating offsets", () => {
+  const roster = Array.from({length:18}, (_,i) => queueBotName(400 + 100*i + 19));
+  assert.equal(new Set(roster).size, 18);
+  assert.equal(roster[0], "Goodknight (Bot)");
+  assert.equal(roster[10], "NotABot (Bot)");
+  assert.equal(roster[17], "enxo (Bot)");
+  roster.forEach((name,i) => {
+    assert.equal(queueBotName(400 + 100*i - 19), name);
+    assert.match(name, / \(Bot\)$/);
+  });
+  assert.equal(queueBotName(), "Matein4 Bot");
+});

@@ -1,3 +1,4 @@
+import { queueBotName } from "../lib/queueBots";
 import VariantSummary from "../components/VariantSummary";
 import GameBoard from "../components/GameBoard";
 import { clampTeamComputerRating, teamComputerDefaultRating, teamComputerMaxRating, teamComputerMinRating, teamComputerRatingStep } from "../lib/teamComputer";
@@ -302,7 +303,7 @@ export default function Community({presetMode = "standard", presetVariant = "che
       document.removeEventListener("visibilitychange",refresh);
     };
   },[waitingHost,roomId,botAt,load]);
-  const computerName = room?.mode === "standard" ? "Matein4 Bot" : "Computer";
+  const computerName = room?.mode === "standard" ? queueBotName(room.settings.botRating) : "Computer";
   const me = room?.members.find((m) => m.id === uid),
     position = room?.variant === "bughouse" && me?.board === 1 ? room.state.partner : room?.state,
     turn = position?.fen.split(" ")[1],
@@ -443,7 +444,7 @@ export default function Community({presetMode = "standard", presetVariant = "che
       <div className="online-player-identity">{members.map(member => {
         const profile = profiles.find(p => p.id === member.id);
         return <div key={member.id}><b><GameScore result={position?.result} side={side}/> {username(member.id)}</b><span className="caption">{profile?.rating ?? "—"}</span></div>;
-      })}{side === "b" && room.settings.bot && <div><b>{computerName}</b><span className="caption">{clampTeamComputerRating(room.settings.botRating) === teamComputerMaxRating ? "Max strength" : clampTeamComputerRating(room.settings.botRating)}</span></div>}
+      })}{side === "b" && room.settings.bot && <div><b title={computerName}>{computerName}</b><span className="caption">{clampTeamComputerRating(room.settings.botRating) === teamComputerMaxRating ? "Max strength" : clampTeamComputerRating(room.settings.botRating)}</span></div>}
       {!members.length && !(side === "b" && room.settings.bot) && <b>Waiting for opponent</b>}</div>
     </div>;
   }
