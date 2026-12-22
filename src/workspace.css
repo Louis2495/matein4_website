@@ -908,8 +908,7 @@
 .board-column > .board-navigation,
 .master-playback,
 .lesson-playback-panel,
-.repertoire-navigation,
-.puzzle-review-bar {
+.repertoire-navigation {
   position:relative;
   top:-.2cm;
 }

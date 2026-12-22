@@ -46,7 +46,7 @@ test('practice moves during an unfinished rewind leave the live puzzle ungraded'
   await play('d7','d5');
   await expect(page.locator('.puzzle-mistake')).toContainText('Why d5 didn’t work');
   expect(await progress()).toEqual(before);
-  await page.getByRole('slider', {name:'Puzzle replay position'}).press('End');
+  await page.getByRole('button', {name:'Last puzzle position'}).click();
   await expect(page.locator('.puzzle-mistake')).toHaveCount(0);
   await expect(square('f3')).toHaveAttribute('aria-label','f3, white knight');
   await play('b8','c6');

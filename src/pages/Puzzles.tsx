@@ -7,7 +7,7 @@ import PuzzleChat from "../components/PuzzleChat";
 import PremoveQueue from "../components/PremoveQueue";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
-import { Lightbulb, ArrowRight, RotateCcw, Calendar, ChevronLeft, ChevronRight } from "lucide-react";
+import { Lightbulb, ArrowRight, RotateCcw, Calendar, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { useApp } from "../lib/context";
 import { useData, today, hintColor } from "../lib/store";
 import type { PuzzleData } from "../lib/types";
@@ -15,12 +15,36 @@ import GuessEval from "./GuessEval";
 import { dailyPuzzle } from "./Home";
 import { Board, type BoardMark } from "../components/Board";
 import {
+  IconButton,
   PageTitle,
   Card,
   Button,
   Loading,
 } from "../components/UI";
-export default function Puzzles() {
+type PuzzleProgress = {
+  puzzle: PuzzleData;
+  theme: string;
+  cursor: number;
+  fen: string;
+  message: string;
+  done: boolean;
+  hint: string;
+  hintArrow: BoardMark | null;
+  wrong: boolean;
+  played: string[];
+  mistake: PuzzleMistakePosition | null;
+  reviewIndex: number | null;
+  reviewMistake: PuzzleMistakePosition | null;
+  graded: boolean;
+};
+export type PuzzleSession = {
+  lastMode?: string;
+  adaptive?: PuzzleProgress;
+  daily?: PuzzleProgress & { date: string };
+};
+type PuzzleProps = { session: PuzzleSession };
+
+export default function Puzzles({ session }: PuzzleProps) {
   const { detail: puzzleView, navigate: changePuzzleView } = useApp();
   if (puzzleView === "eval")
     return (
@@ -36,17 +60,21 @@ export default function Puzzles() {
         <GuessEval />
       </>
     );
-  return <ClassicPuzzles />;
+  return <ClassicPuzzles session={session} />;
 }
-function ClassicPuzzles() {
+function ClassicPuzzles({ session }: PuzzleProps) {
   const { data, error } = useData<PuzzleData[]>("puzzles");
   if (!data) return <Loading error={error} />;
-  return <PuzzleTrainer puzzles={data} />;
+  return <PuzzleTrainer puzzles={data} session={session} />;
 }
-function PuzzleTrainer({ puzzles }: { puzzles: PuzzleData[] }) {
+function PuzzleTrainer({ puzzles, session }: PuzzleProps & { puzzles: PuzzleData[] }) {
   const { library, setLibrary, detail, navigate, appearance } = useApp();
   const daily = detail === "daily";
-  const [theme, setTheme] = useState("All themes");
+  const [date] = useState(today);
+  const [saved] = useState(() => daily
+    ? session.daily?.date === date ? session.daily : undefined
+    : session.adaptive);
+  const [theme, setTheme] = useState(saved?.theme ?? "All themes");
   const pool = useMemo(
     () =>
       theme === "All themes"
@@ -56,7 +84,7 @@ function PuzzleTrainer({ puzzles }: { puzzles: PuzzleData[] }) {
   );
   function choose(exclude?: string, candidates = pool) {
     if (daily) {
-      const saved = library.progress.daily[today()];
+      const saved = library.progress.daily[date];
       return puzzles.find((p) => p.id === saved?.id) || dailyPuzzle(puzzles);
     }
     const unseen = candidates.filter(
@@ -72,22 +100,23 @@ function PuzzleTrainer({ puzzles }: { puzzles: PuzzleData[] }) {
     const comparable = choices.filter(p => distance(p) <= nearest + 100);
     return comparable[Math.floor(Math.random() * comparable.length)];
   }
-  const [puzzle, setPuzzle] = useState(() => choose()),
-    [cursor, setCursor] = useState(1),
+  const [puzzle, setPuzzle] = useState(() => saved?.puzzle ?? choose()),
+    [cursor, setCursor] = useState(saved?.cursor ?? 1),
     [fen, setFen] = useState(() => {
+      if (saved) return saved.fen;
       const c = new Chess(puzzle.fen);
       c.move(puzzle.moves[0]);
       return c.fen();
     }),
-    [message, setMessage] = useState(""),
-    [done, setDone] = useState(false),
-    [hint, setHint] = useState(""),
-    [hintArrow,setHintArrow] = useState<BoardMark|null>(null),
-    [wrong, setWrong] = useState(false),
-    [played, setPlayed] = useState<string[]>([]);
-  const [mistake,setMistake]=useState<PuzzleMistakePosition|null>(null);
-  const [reviewIndex,setReviewIndex]=useState<number|null>(null);
-  const [reviewMistake, setReviewMistake] = useState<PuzzleMistakePosition | null>(null);
+    [message, setMessage] = useState(saved?.message ?? ""),
+    [done, setDone] = useState(saved?.done ?? false),
+    [hint, setHint] = useState(saved?.hint ?? ""),
+    [hintArrow,setHintArrow] = useState<BoardMark|null>(saved?.hintArrow ?? null),
+    [wrong, setWrong] = useState(saved?.wrong ?? false),
+    [played, setPlayed] = useState<string[]>(saved?.played ?? []);
+  const [mistake,setMistake]=useState<PuzzleMistakePosition|null>(saved?.mistake ?? null);
+  const [reviewIndex,setReviewIndex]=useState<number|null>(saved?.reviewIndex ?? null);
+  const [reviewMistake, setReviewMistake] = useState<PuzzleMistakePosition | null>(saved?.reviewMistake ?? null);
   const reviewing=reviewIndex!==null;
   const history=useMemo(()=>{const board=new Chess(puzzle.fen);board.move(puzzle.moves[0]);const positions=[board.fen()];for(const move of played){board.move(move);positions.push(board.fen());}return positions;},[puzzle,played]);
   const layoutRef = useRef<HTMLDivElement>(null),
@@ -111,7 +140,14 @@ function PuzzleTrainer({ puzzles }: { puzzles: PuzzleData[] }) {
       window.removeEventListener("resize", measure);
     };
   }, [fen]);
-  const graded = useRef(daily && !!library.progress.daily[today()]);
+  const graded = useRef(saved?.graded ?? (daily && !!library.progress.daily[date]));
+  // Keep progress across in-app navigation without leaving board shortcuts or timers running.
+  useLayoutEffect(() => {
+    const progress = { puzzle, theme, cursor, fen, message, done, hint, hintArrow, wrong,
+      played, mistake, reviewIndex, reviewMistake, graded: graded.current };
+    if (daily) session.daily = { ...progress, date };
+    else session.adaptive = progress;
+  });
   const learner = useMemo(() => {
     const c = new Chess(puzzle.fen);
     c.move(puzzle.moves[0]);
@@ -126,7 +162,7 @@ function PuzzleTrainer({ puzzles }: { puzzles: PuzzleData[] }) {
     if (graded.current) return;
     graded.current = true;
     setLibrary((l) => {
-      if (daily && l.progress.daily[today()]) return l;
+      if (daily && l.progress.daily[date]) return l;
       const p = l.progress;
       const expected = 1 / (1 + 10 ** ((puzzle.sourceRating - p.rating) / 400));
       const k = p.attempts < 10 ? 400 : p.attempts < 25 ? 120 : 40;
@@ -145,7 +181,7 @@ function PuzzleTrainer({ puzzles }: { puzzles: PuzzleData[] }) {
           daily: daily
             ? {
                 ...p.daily,
-                [today()]: { id: puzzle.id, correct, completed: correct },
+                [date]: { id: puzzle.id, correct, completed: correct },
               }
             : p.daily,
         },
@@ -164,8 +200,8 @@ function PuzzleTrainer({ puzzles }: { puzzles: PuzzleData[] }) {
           ...l.progress,
           daily: {
             ...l.progress.daily,
-            [today()]: {
-              ...(l.progress.daily[today()] || {
+            [date]: {
+              ...(l.progress.daily[date] || {
                 id: puzzle.id,
                 correct: !assisted,
               }),
@@ -189,7 +225,7 @@ function PuzzleTrainer({ puzzles }: { puzzles: PuzzleData[] }) {
     setPlayed([]);
     setReviewIndex(null);
     setReviewMistake(null);
-    graded.current = daily && !!library.progress.daily[today()];
+    graded.current = daily && !!library.progress.daily[date];
   }
   function attempt(from: string, to: string, promotion?: string) {
     if (reviewing ? !canTryReviewMove : done || c.turn() !== learner) return;
@@ -255,6 +291,9 @@ function PuzzleTrainer({ puzzles }: { puzzles: PuzzleData[] }) {
     setReviewIndex(next===played.length?null:next);
     setReviewMistake(null);
   }
+  const position = reviewIndex ?? played.length;
+  useControl("first", () => seekReview(0));
+  useControl("last", () => seekReview(played.length));
   useControl('previous',()=>seekReview((reviewIndex ?? played.length)-1));
   useControl('next',()=>seekReview((reviewIndex ?? played.length)+1));
   const themes = useMemo(
@@ -350,6 +389,21 @@ function PuzzleTrainer({ puzzles }: { puzzles: PuzzleData[] }) {
             />
           </div>
           </div>
+          <div className="board-navigation analysis-navigation puzzle-navigation" role="group" aria-label="Puzzle move navigation">
+            <IconButton label="First puzzle position" disabled={!position} onClick={() => seekReview(0)}>
+              <ChevronsLeft size={18} />
+            </IconButton>
+            <IconButton label="Previous puzzle move" disabled={!position} onClick={() => seekReview(position - 1)}>
+              <ChevronLeft size={20} />
+            </IconButton>
+            <span>{position} / {played.length}</span>
+            <IconButton label="Next puzzle move" disabled={!reviewing} onClick={() => seekReview(position + 1)}>
+              <ChevronRight size={20} />
+            </IconButton>
+            <IconButton label="Last puzzle position" disabled={!reviewing} onClick={() => seekReview(played.length)}>
+              <ChevronsRight size={18} />
+            </IconButton>
+          </div>
           <PremoveQueue
             moves={premove.queue}
             undo={() => premove.setQueue((q) => q.slice(0, -1))}
@@ -382,16 +436,8 @@ function PuzzleTrainer({ puzzles }: { puzzles: PuzzleData[] }) {
             </Card>
           )}
           {displayedMistake && <PuzzleMistake position={displayedMistake} />}
-          <Card className="puzzle-replay-card">
-            <div className="puzzle-replay-heading">
-              <h2>Replay</h2>
-            </div>
-            <div className="puzzle-review-bar" role="group" aria-label="Puzzle move navigation">
-              <Button className="secondary" aria-label="Previous puzzle move" disabled={(reviewIndex ?? played.length) === 0} onClick={() => seekReview((reviewIndex ?? played.length) - 1)}><ChevronLeft size={19} /></Button>
-              <input aria-label="Puzzle replay position" type="range" min={0} max={played.length} value={reviewIndex ?? played.length} disabled={!played.length} onChange={e => seekReview(Number(e.target.value))} />
-              <Button className="secondary" aria-label="Next puzzle move" disabled={!reviewing} onClick={() => seekReview((reviewIndex ?? played.length) + 1)}><ChevronRight size={19} /></Button>
-            </div>
-            {!daily && played.length > 0 && (
+          {!daily && played.length > 0 && (
+            <Card>
               <div className="puzzle-moves" role="group" aria-label="Played moves">
                 <h3>Moves</h3>
                 <div className="move-chips">
@@ -402,9 +448,9 @@ function PuzzleTrainer({ puzzles }: { puzzles: PuzzleData[] }) {
                   ))}
                 </div>
               </div>
-            )}
-          </Card>
-          {daily ? <PuzzleChat key={`${today()}/${puzzle.id}`} puzzleKey={`${today()}/${puzzle.id}`} /> : actions("puzzle-actions-desktop")}
+            </Card>
+          )}
+          {daily ? <PuzzleChat key={`${date}/${puzzle.id}`} puzzleKey={`${date}/${puzzle.id}`} /> : actions("puzzle-actions-desktop")}
           {!daily && <nav className="puzzle-modes" aria-label="Puzzle modes">{modes}</nav>}
         </aside>
       </div>

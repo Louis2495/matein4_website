@@ -1,3 +1,4 @@
+import type { PuzzleSession } from "./pages/Puzzles";
 import { mainNav, useNavigation } from "./lib/navigation";
 import { useSitePageTracking } from "./lib/siteAnalytics";
 import { useGameLibrary } from "./lib/gameLibrary";
@@ -101,6 +102,7 @@ function route() {
 }
 function App() {
   const navigation = useNavigation();
+  const puzzleSession = useRef<PuzzleSession>({});
   const visibleNav = mainNav.filter(({ id }) => navigation.visible(id));
   const {session,ready:authReady}=useOnlineSession(),recovery=useRecoveryState();
   const appRoot = useRef<HTMLDivElement>(null);
@@ -196,9 +198,11 @@ function App() {
     });
   }, []);
   useEffect(() => {
+    if (locationState.tab === "puzzles" && locationState.detail !== "eval")
+      puzzleSession.current.lastMode = locationState.detail;
     if (locationState.tab === "detective") setFinderVisited(true);
     if (locationState.tab === "research") setResearchVisited(true);
-  }, [locationState.tab]);
+  }, [locationState.tab, locationState.detail]);
   function toggleFocus() {
     if (focusMode) {
       setFocusMode(false);
@@ -547,7 +551,7 @@ function App() {
     ) : tab === "variants" ? (
       <Play key="variants" variants />
     ) : tab === "puzzles" ? (
-      <Puzzles />
+      <Puzzles session={puzzleSession.current} />
     ) : tab === "learn" ? (
       <Learn />
     ) : tab === "research" || tab === "detective" ? null : tab === "signin" ? <SignIn/> : tab === "profile" ? (
@@ -619,7 +623,7 @@ function App() {
                 data-nav={id}
                 className={tab === id ? "active" : ""}
                 aria-current={tab === id ? "page" : undefined}
-                onClick={() => navigate(id)}
+                onClick={() => navigate(id, id === "puzzles" ? puzzleSession.current.lastMode : undefined)}
               >
                 <Icon size={19} />
                 <span>{label}</span>
