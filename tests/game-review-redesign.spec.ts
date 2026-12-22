@@ -18,7 +18,7 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  await expect(page.getByRole('region', { name: 'Moves' }).getByRole('heading')).toHaveCount(0);
  await expect(page.locator('.review-notation th').first()).toHaveCSS('position', 'static');
  const row = page.locator('.review-notation tbody tr').first();
- await expect(row.locator('td').nth(1)).toHaveCSS('padding-inline-start', '2px');
+ await expect(row.locator('td').nth(1)).toHaveCSS('padding-inline-start', '8px');
  await expect(row.locator('td').nth(2)).toHaveCSS('padding-inline-start', '8px');
  const firstMove = page.locator('.review-notation td button').first();
  const book = firstMove.locator('.quality-book');

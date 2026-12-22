@@ -901,5 +901,16 @@
 }
 .analysis-notation .notation-table > div > :nth-child(2) { margin-inline-start:6px; }
 .analysis-notation .notation-table > div:first-child { z-index:1; }
-.review-notation th:nth-child(2) { padding-inline-start:5px; }
+.review-notation th:nth-child(2) { padding-inline-start:11px; }
+.review-notation td:nth-child(2):not([colspan]) { padding-inline-start:8px; }
 .online-notation tr > :first-child:not([colspan]) { font-size:.72rem; }
+
+/* Move each playback bar as a unit without changing the board's sizing budget. */
+.board-column > .board-navigation,
+.master-playback,
+.lesson-playback-panel,
+.repertoire-navigation,
+.puzzle-review-bar {
+  position:relative;
+  top:-.2cm;
+}

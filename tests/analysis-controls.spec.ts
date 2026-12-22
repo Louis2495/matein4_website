@@ -23,7 +23,7 @@ test("analysis starts with open notation and three adjustable engine lines, name
   expect(Math.abs(board.width - bar.width)).toBeLessThan(1);
   expect(Math.abs(board.x - bar.x)).toBeLessThan(1);
   const desktop = page.viewportSize()!.width > 1000;
-  expect(bar.y - board.y - board.height).toBeCloseTo((desktop ? 34 : 40) - 0.2 * 96 / 2.54, 0);
+  expect(bar.y - board.y - board.height).toBeCloseTo((desktop ? 34 : 40) - 0.4 * 96 / 2.54, 0);
   const notation = (await page.locator(".analysis-notation").boundingBox())!;
   if (desktop) {
     const tools = (await page.locator(".analysis-tools-menu").boundingBox())!;
