@@ -1,5 +1,7 @@
 import { Chess } from "chess.js";
-export function engineMoveRows(fen: string, moves: string[], limit = 12) {
+export const visiblePlies = 12;
+
+export function engineMoveRows(fen: string, moves: string[], limit = visiblePlies) {
   const board = new Chess(fen),
     rows: { number: number; white?: string; black?: string }[] = [];
   for (const uci of moves.slice(0, limit)) {

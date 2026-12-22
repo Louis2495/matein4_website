@@ -145,7 +145,10 @@ test("vertical top lines share space with notation, including Black-to-play posi
     const notation = (await page.locator(".analysis-notation").boundingBox())!;
     expect(notation.width).toBeLessThanOrEqual(160);
     expect(notation.x + notation.width).toBeCloseTo(side.x + side.width, 0);
-    expect((await lines.first().boundingBox())!.width).toBeLessThanOrEqual(160);
+    const table = (await lines.first().boundingBox())!;
+    const box = (await page.locator(".engine-line").first().boundingBox())!;
+    expect(table.width).toBeLessThanOrEqual(160);
+    expect(box.width - table.width).toBeLessThanOrEqual(10);
     if (!isMobile) {
       const insights = (await page.locator(".positional-insights").boundingBox())!;
       expect(notation.x).toBeGreaterThan(compact.x + compact.width);
@@ -163,4 +166,46 @@ test("vertical top lines share space with notation, including Black-to-play posi
   const notation = (await page.locator(".analysis-notation").boundingBox())!;
   if (isMobile) expect(notation.y).toBeGreaterThan(current.y + current.height);
   else expect(notation.x).toBeGreaterThan(current.x + current.width);
+});
+
+test("Analysis keeps complete variations through partial search updates", async ({ page }) => {
+  const original = "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1 f8e7 f1e1 b7b5";
+  const replacement = "d2d4 d7d5 c2c4 e7e6 b1c3 g8f6 c1g5 f8e7 e2e3 e8g8 g1f3 b8d7";
+  await page.route("**/engine/stockfish-19-lite-single.js", route => route.fulfill({
+    contentType: "application/javascript",
+    body: `
+      const channel = new BroadcastChannel("test-pv");
+      onmessage = ({data}) => {
+        if (data === "uci") postMessage("uciok");
+        if (data === "isready") postMessage("readyok");
+        if (data.startsWith("go ")) {
+          channel.onmessage = ({data}) => {
+            postMessage(data);
+            postMessage("info depth 17 multipv 2 score cp 12 pv g1f3 g8f6 c2c4");
+          };
+          postMessage("info depth 15 multipv 1 score cp 35 pv ${original}");
+        }
+      };
+    `,
+  }));
+  await page.goto("/#analysis");
+  const send = (message: string) => page.evaluate(data => {
+    const channel = new BroadcastChannel("test-pv");
+    channel.postMessage(data);
+    channel.close();
+  }, message);
+  const first = page.locator(".engine-line").first();
+  const cells = first.locator("td");
+  await expect(cells).toHaveCount(12);
+  await send("info depth 17 multipv 1 score cp 88 pv d2d4");
+  await expect(page.locator(".engine-line").nth(1)).toContainText("Nf3");
+  await expect(cells).toHaveCount(12);
+  await expect(cells.first()).toHaveText("e4");
+  await expect(first.locator("strong")).toHaveText("+0.35");
+  await send("info depth 18 multipv 1 score cp 49 pv " + replacement);
+  await expect(cells.first()).toHaveText("d4");
+  await expect(cells.last()).toHaveText("Nbd7");
+  await expect(first.locator("strong")).toHaveText("+0.49");
+  await send("info depth 19 multipv 1 score mate -2 pv f2f3 e7e5 g2g4 d8h4");
+  await expect(cells.last()).toHaveText("Qh4#");
 });

@@ -1,4 +1,4 @@
-import { engineMoveRows } from "../lib/engineNotation";
+import { engineMoveRows, visiblePlies } from "../lib/engineNotation";
 import { positionInsights } from "../lib/positionInsights";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Chess } from "chess.js";
@@ -114,7 +114,7 @@ export default function Analysis() {
     return () => observer.disconnect();
   }, [cursor, notation.length, followNotation, notationOpen, lineCount]);
   const fen = positions[cursor] || initial,
-    engine = useEngine(fen, true, lineCount);
+    engine = useEngine(fen, true, lineCount, visiblePlies);
   const c = new Chess(fen);
   useEffect(() => {
     setLibrary((l) => ({
@@ -311,7 +311,7 @@ export default function Analysis() {
             </ChoiceSelect>
           </div>
           <Card className="engine-top-lines">
-            <div className="engine-lines" style={{ gridTemplateColumns: `repeat(${lineCount}, minmax(0, 1fr))` }}>
+            <div className="engine-lines" style={{ gridTemplateColumns: `repeat(${lineCount}, minmax(0, max-content))` }}>
               {Array.from({ length: lineCount }, (_, i) => {
                 const line = engine.lines[i];
                 return (

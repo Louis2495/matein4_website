@@ -27,7 +27,7 @@ export function search(
     multiPV?: number;
     elo?: number;
     signal?: AbortSignal;
-    onInfo?: (line: EngineLine) => void;
+    onInfo?: (line: EngineLine, bound: boolean) => void;
   } = {},
 ): Promise<{ best: string; lines: EngineLine[] }> {
   return new Promise((resolve, reject) => {
@@ -99,19 +99,35 @@ export function search(
           moves: text.split(" pv ")[1].trim().split(/\s+/),
         };
         lines[rank - 1] = line;
-        onInfo?.(line);
+        onInfo?.(line, /\b(?:lowerbound|upperbound)\b/.test(text));
       } else if (text.startsWith("bestmove"))
         finish(undefined, text.split(" ")[1] || "");
     };
     worker.postMessage("uci");
   });
 }
-export function useEngine(fen: string, enabled: boolean, multiPV = 1) {
+// A shorter variation can be complete when the game actually ends.
+function endsGame(fen: string, moves: string[]) {
+  const board = new Chess(fen);
+  try {
+    for (const move of moves) board.move(move);
+    return board.isGameOver();
+  } catch {
+    return false;
+  }
+}
+
+export function useEngine(fen: string, enabled: boolean, multiPV = 1, visiblePlies = 0) {
   const [lines, setLines] = useState<EngineLine[]>([]),
     [status, setStatus] = useState("Idle"),
     [error, setError] = useState("");
+  const position = useRef("");
   useEffect(() => {
-    setLines([]);
+    // Changing the number of lines restarts Stockfish at depth one.
+    if (visiblePlies && enabled && position.current === fen)
+      setLines(prev => prev.slice(0, multiPV));
+    else setLines([]);
+    position.current = enabled ? fen : "";
     setError("");
     if (!enabled) {
       setStatus("Idle");
@@ -123,13 +139,19 @@ export function useEngine(fen: string, enabled: boolean, multiPV = 1) {
       infinite: true,
       multiPV,
       signal: c.signal,
-      onInfo: (line) => {
-        if (!c.signal.aborted)
-          setLines((prev) => {
-            const next = [...prev];
-            next[line.rank - 1] = line;
-            return next;
-          });
+      onInfo: (line, bound) => {
+        if (c.signal.aborted || (visiblePlies && bound)) return;
+        setLines((prev) => {
+          const index = line.rank - 1;
+          if (visiblePlies) {
+            // Wait for an opening sequence, then never truncate a displayed line.
+            const required = Math.min(visiblePlies, Math.max(3, prev[index]?.moves.length ?? 0));
+            if (line.moves.length < required && !endsGame(fen, line.moves)) return prev;
+          }
+          const next = [...prev];
+          next[index] = line;
+          return next;
+        });
       },
     })
       .then(() => {
@@ -142,7 +164,7 @@ export function useEngine(fen: string, enabled: boolean, multiPV = 1) {
         }
       });
     return () => c.abort();
-  }, [fen, enabled, multiPV]);
+  }, [fen, enabled, multiPV, visiblePlies]);
   return { lines, status, error };
 }
 // Keep the last settled score while a new position's shallow search warms up.
