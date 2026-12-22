@@ -116,6 +116,7 @@ test("vertical top lines share space with notation, including Black-to-play posi
   await expect(lines.first().getByRole("columnheader", { name: "Black" })).toBeVisible();
   await expect(lines.first().locator("tbody tr").first().locator("td")).toHaveText(["—", "e5"]);
   await expect(lines.first().locator("tbody tr").nth(1).locator("td")).toHaveText(["Nf3", "Nc6"]);
+  await expect(page.locator(".pv-heading > span")).toHaveText(["e5","e5","e5"]);
   const boxes = await page.locator(".analysis-layout .engine-line").evaluateAll(elements =>
     elements.map(el => el.getBoundingClientRect().toJSON())
   );
@@ -236,10 +237,12 @@ test("Analysis keeps complete variations through partial search updates", async 
   await expect(page.locator(".engine-line").nth(1)).toContainText("Nf3");
   await expect(cells).toHaveCount(12);
   await expect(cells.first()).toHaveText("e4");
+  await expect(first.locator(".pv-heading > span")).toHaveText("e4");
   await expect(first.locator("strong")).toHaveText("+0.35");
   await send("info depth 18 multipv 1 score cp 49 pv " + replacement);
   await expect(cells.first()).toHaveText("d4");
   await expect(cells.last()).toHaveText("Nbd7");
+  await expect(first.locator(".pv-heading > span")).toHaveText("d4");
   await expect(first.locator("strong")).toHaveText("+0.49");
   await send("info depth 19 multipv 1 score mate -2 pv f2f3 e7e5 g2g4 d8h4");
   await expect(cells.last()).toHaveText("Qh4#");

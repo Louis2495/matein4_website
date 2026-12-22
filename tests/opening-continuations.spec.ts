@@ -54,9 +54,8 @@ test("position search opens a preparation line at the matching position", async 
 
   await page.getByRole("button", { name: "Analyze position", exact: true }).click();
   await expect(page).toHaveURL(/#analysis\/fen/);
-  await page.getByRole("button", { name: "Find opening lines for position" }).click();
-  await expect(page.getByRole("dialog", { name: "Browse openings" })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Find by position" })).toHaveValue(/^rnbqkbnr\/pp1ppppp/);
+  await expect(page.getByRole("heading", { name: "Positional insights" })).toBeVisible();
+  await expect(page.locator(".positional-insights button")).toHaveCount(0);
 });
 
 test("endgame demonstrations can be paused and inspected at an annotated checkpoint", async ({ page, isMobile }) => {

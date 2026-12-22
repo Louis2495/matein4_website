@@ -15,6 +15,7 @@ async function connected(page:Page,signedIn=true){
   if(url.pathname.endsWith('/settings'))data={external:{google:true,github:false,email:true}};
   else if(url.pathname.endsWith('/user'))data={id:uid,email:'player@example.test'};
   else if(url.pathname.includes('/rpc/is_chat_moderator'))data=false;
+  else if(url.pathname.endsWith('/rpc/navigation_visibility'))data={detective:false};
   else if(url.pathname.includes('/rpc/'))data=0;
   else if(url.pathname.endsWith('/functions/v1/chess')){const body=route.request().postDataJSON();actions.push(body);if(body.action==='move' && room.variant!=='chess'){room.state=applyOnline(await native(),room.variant,room.state,body.move);room.revision++;}else if(body.action==='move'){const move=c.move(body.move);room.state={...room.state,fen:c.fen(),moves:[...room.state.moves,body.move],notation:[...room.state.notation,move.san],positions:[...room.state.positions,c.fen()]};room.revision++;}data=room;}
   else if(url.pathname.endsWith('/profiles')){const ids=url.searchParams.get('id')||'';const people=[{id:uid,username:'Player',avatar:'',bio:'',country:'US'},{id:peer,username:'Opponent',avatar:'',country:'CA'}].filter(p=>!ids||ids.includes(p.id));data=route.request().headers().accept?.includes('vnd.pgrst.object')?people[0]:people;}
@@ -887,4 +888,32 @@ test("online arrows rebuild compact history and follow new moves without submitt
     moves:[...env.room.state.moves,"b8c6"],notation:[...env.room.state.notation,"Nc6"]}});
   await expect(page.getByRole("button",{name:"c6, black knight",exact:true})).toBeVisible();
   expect(env.actions.filter(a=>a.action==="move")).toEqual([]);
+});
+
+test("Admin can show Detective, hide every main tab and still reopen settings", async ({page}) => {
+  await connected(page);
+  const tabs: Record<string,boolean> = {detective:false};
+  await page.route("**/rpc/is_site_admin", route => route.fulfill({json:true}));
+  await page.route("**/rpc/navigation_visibility", route => route.fulfill({json:tabs}));
+  await page.route("**/rpc/set_navigation_tab", route => {
+    const {p_tab,p_enabled} = route.request().postDataJSON();
+    tabs[p_tab] = p_enabled;
+    return route.fulfill({json:tabs});
+  });
+  await page.goto("/#profile/admin");
+  const controls = page.getByRole("region",{name:"Navigation tabs"});
+  const detective = controls.getByRole("checkbox",{name:"Detective"});
+  const nav = page.getByRole("navigation",{name:"Main navigation"});
+  await expect(nav.locator("[data-nav]")).toHaveCount(10);
+  await expect(detective).not.toBeChecked();
+  await detective.click();
+  await expect(nav.locator('[data-nav="research"] + [data-nav="detective"] + [data-nav="library"]')).toHaveCount(1);
+  await page.reload();
+  await expect(detective).toBeChecked();
+  for (const toggle of await controls.getByRole("checkbox").all()) await toggle.click();
+  await expect(nav.locator("[data-nav]")).toHaveCount(0);
+  await page.getByRole("button",{name:"Open profile"}).click();
+  await page.getByRole("button",{name:"Admin",exact:true}).click();
+  await detective.click();
+  await expect(nav.locator("[data-nav]")).toHaveText(["Detective"]);
 });

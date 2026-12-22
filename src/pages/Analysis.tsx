@@ -14,7 +14,6 @@ import {
   Image,
   GitBranch,
   Trash2,
-  Search,
   LocateFixed,
   ListOrdered,
   Save,
@@ -44,7 +43,7 @@ type Line = {
   positions: string[];
 };
 export default function Analysis() {
-  const { appearance, library, setLibrary, notify, detail, navigate } = useApp();
+  const { appearance, library, setLibrary, notify, detail } = useApp();
   const source = detail.startsWith("game:")
     ? library.games.find((g) => g.id === detail.slice(5)) ||
       (library.activeGame?.id === detail.slice(5) ? library.activeGame : null)
@@ -322,10 +321,11 @@ export default function Analysis() {
             <div className="engine-lines">
               {Array.from({ length: lineCount }, (_, i) => {
                 const line = engine.lines[i];
+                const rows = line ? engineMoveRows(fen, line.moves) : [];
                 return (
                   <div className="engine-line" key={i} tabIndex={0} role="region" aria-label={`Engine line ${i + 1}`}>
                     <div className="pv-heading">
-                      <span>{i + 1}</span>
+                      <span>{rows[0]?.white ?? rows[0]?.black ?? "…"}</span>
                       <strong>{scoreLabel(line)}</strong>
                     </div>
                     <table className="variation-moves" aria-label={`Engine line ${i + 1} moves`}>
@@ -337,7 +337,7 @@ export default function Analysis() {
                         </tr>
                       </thead>
                       <tbody>
-                        {line ? engineMoveRows(fen, line.moves).map(row => (
+                        {rows.length ? rows.map(row => (
                           <tr key={row.number}>
                             <th scope="row">{row.number}</th>
                             <td>{row.white || "—"}</td>
@@ -486,9 +486,6 @@ export default function Analysis() {
           <Card className="positional-insights">
             <div className="card-heading">
               <h2>Positional insights</h2>
-              <IconButton label="Find opening lines for position" onClick={() => navigate("learn", "position:" + fen)}>
-                <Search size={17} />
-              </IconButton>
             </div>
             <div className="insights" role="region" aria-label="Positional insights" tabIndex={0} aria-live="polite">
               {insights.map((text) => (

@@ -188,6 +188,7 @@ before(async () => {
   await pg.exec(readFileSync("supabase/migrations/202611180020_reserved_usernames.sql", "utf8"));
 
   await pg.exec(readFileSync("supabase/migrations/202611180021_global_chat_setting.sql", "utf8"));
+  await pg.exec(readFileSync("supabase/migrations/202611180029_navigation.sql", "utf8"));
   await pg.exec(readFileSync("supabase/migrations/202611180022_site_analytics.sql", "utf8"));
   await pg.exec(readFileSync("supabase/migrations/202611180023_site_analytics_filters.sql", "utf8"));
   await pg.exec(readFileSync("supabase/migrations/202611180024_default_analytics_exclusions.sql", "utf8"));
@@ -1021,6 +1022,28 @@ test("standard chess can be left before the player's first move without a result
   const resigned=await command(users[0],game,"resign");
   assert.equal(resigned.status,200,JSON.stringify(resigned.data));
   assert.equal(resigned.data.state.result,"0-1");
+});
+
+test("only admins change navigation and Detective starts hidden", async () => {
+  const actor = id => pg.query("select set_config('request.jwt.claim.sub', $1, false)", [id]);
+  const change = async (tab, on) => (await pg.query("select public.set_navigation_tab($1,$2) as tabs", [tab,on])).rows[0].tabs;
+  const {tabs} = (await pg.query("select public.navigation_visibility() as tabs")).rows[0];
+  assert.deepEqual(Object.keys(tabs).filter(key => !tabs[key]), ["detective"]);
+  try {
+    await actor(users[1]);
+    await assert.rejects(change("detective",true), /Administrator access required/);
+    await actor(users[0]);
+    await assert.rejects(change("missing",true), /Unknown navigation tab/);
+    assert.equal((await change("detective",true)).detective,true);
+    const next = await change("research",false);
+    assert.equal(next.detective,true);
+    assert.equal(next.research,false);
+  } finally {
+    await actor(users[0]);
+    await change("research",true);
+    await change("detective",false);
+    await actor("");
+  }
 });
 
 test("only site administrators can disable global chat and disabled chat rejects new messages", async () => {

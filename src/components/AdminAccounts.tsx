@@ -1,3 +1,5 @@
+import { useApp } from "../lib/context";
+import { mainNav } from "../lib/navigation";
 import { setGlobalChatEnabled, useGlobalChatSetting } from "../lib/globalChatSetting";
 import {screenName,isGeneratedUsername} from "../lib/screenName";
 import {useEffect,useState} from 'react';
@@ -18,6 +20,18 @@ function GrantAdmin(){
  <h3>Add an administrator</h3><label className="field"><input aria-label="Administrator email" placeholder="Email of an existing account" type="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} autoComplete="off"/></label><Button disabled={busy}>{busy?'Granting…':'Grant admin access'}</Button>
  {message && <p role="status">{message}</p>}{error && <p role="alert" className="auth-error">{error}</p>}
  </form>;
+}
+function NavigationControls() {
+  const { navigation } = useApp();
+  return <section className="admin-grant" aria-label="Navigation tabs">
+    <h3>Navigation tabs</h3>
+    <p className="caption">Choose which tabs everyone sees. Hidden pages still open through direct links.</p>
+    <fieldset className="admin-nav-switches" disabled={navigation.disabled}>
+      {mainNav.map(({id, label}) => <Toggle key={id} label={label}
+        checked={navigation.visible(id)} onChange={enabled => navigation.change(id, enabled)} />)}
+    </fieldset>
+    {navigation.error && <p role="alert" className="auth-error">{navigation.error}</p>}
+  </section>;
 }
 function GlobalChatControl() {
   const enabled = useGlobalChatSetting();
@@ -128,6 +142,7 @@ function AccountList(){
     onClick={()=>setAnalyticsOpen(value=>!value)}>{analyticsOpen ? "Hide website analytics" : "Website analytics"}</Button>}
   </div>
   {owner && analyticsOpen && <SiteAnalytics />}
+  <NavigationControls/>
   <div className="admin-tools">
     {owner && <GrantAdmin/>}
     <ReservedUsernames/>

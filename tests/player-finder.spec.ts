@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
 
-test("Detective is between Research and Library and links directly to profiles with three ratings", async ({
+test("Detective is hidden by default and links directly to profiles with three ratings", async ({
   page,
   isMobile,
 }) => {
@@ -70,9 +70,11 @@ test("Detective is between Research and Library and links directly to profiles w
   if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
   const nav = page.getByRole("navigation", { name: "Main navigation" });
   await expect(
-    nav.locator('[data-nav="research"] + [data-nav="detective"] + [data-nav="library"]'),
+    nav.locator('[data-nav="research"] + [data-nav="library"]'),
   ).toHaveCount(1);
-  await nav.getByRole("button", { name: "Detective" }).click();
+  await expect(nav.locator('[data-nav="detective"]')).toHaveCount(0);
+  if (isMobile) await page.keyboard.press("Escape");
+  await page.goto("/#detective");
   await expect(page).toHaveURL(/#detective$/);
   await page.getByLabel("Player name", { exact: true }).fill("FM Harper, Avery (1810)");
   await page.getByRole("button", { name: "Search", exact: true }).click();

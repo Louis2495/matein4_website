@@ -1,3 +1,4 @@
+import { mainNav, useNavigation } from "./lib/navigation";
 import { useSitePageTracking } from "./lib/siteAnalytics";
 import { useGameLibrary } from "./lib/gameLibrary";
 import {online} from "./lib/online";
@@ -9,17 +10,7 @@ import GlobalChat from "./components/GlobalChat";
 import React, { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  House,
-  Users,
-  Dices,
-  Telescope,
-  UserRoundSearch,
-  Puzzle,
-  Swords,
   BookOpen,
-  LibraryBig,
-  ChartNoAxesCombined,
-  Search,
   ChevronRight,
   X,
   ShieldCheck,
@@ -72,19 +63,6 @@ const SignIn = lazy(() => import("./pages/SignIn")),
   LibraryPage = lazy(() => import("./pages/Library")),
   Stats = lazy(() => import("./pages/Stats")),
   Community = lazy(() => import("./pages/Community"));
-const mainNav = [
-  { id: "home", label: "Home", icon: House },
-  { id: "play", label: "Play", icon: Swords },
-  { id: "variants", label: "Variants", icon: Dices },
-  { id: "analysis", label: "Analysis", icon: Search },
-  { id: "puzzles", label: "Puzzles", icon: Puzzle },
-  { id: "learn", label: "Learn", icon: BookOpen },
-  { id: "research", label: "Research", icon: Telescope },
-  { id: "detective", label: "Detective", icon: UserRoundSearch },
-  { id: "library", label: "Library", icon: LibraryBig },
-  { id: "stats", label: "Stats", icon: ChartNoAxesCombined },
-  { id: "players", label: "Players", icon: Users },
-] as const;
 const validTabs = new Set<string>([
   "profile",
   "signin",
@@ -122,6 +100,8 @@ function route() {
   };
 }
 function App() {
+  const navigation = useNavigation();
+  const visibleNav = mainNav.filter(({ id }) => navigation.visible(id));
   const {session,ready:authReady}=useOnlineSession(),recovery=useRecoveryState();
   const appRoot = useRef<HTMLDivElement>(null);
   const [appearance, setAppearance] = usePersistent<AppearanceType>(
@@ -584,6 +564,7 @@ function App() {
   return (
     <AppContext.Provider
       value={{
+        navigation,
         appearance,
         setAppearance,
         library,
@@ -632,7 +613,7 @@ function App() {
           </button>
 
           <nav aria-label="Main navigation">
-            {mainNav.map(({ id, label, icon: Icon }) => (
+            {visibleNav.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
                 data-nav={id}
@@ -747,7 +728,7 @@ function App() {
               onChange={(e) => setQuery(e.target.value)}
             />
             <div className="command-results">
-              {mainNav
+              {visibleNav
                 .filter((n) =>
                   n.label.toLowerCase().includes(query.toLowerCase()),
                 )

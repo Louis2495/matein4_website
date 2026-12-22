@@ -15,6 +15,7 @@ test("Research keeps the board still when Black wins a pawn and the move is undo
   await page.goto("/#research");
   const board = page.locator(".research-layout .board");
   await expect(board).toBeVisible();
+  await expect(page.locator(".research-layout .board-navigation")).toHaveCSS("height","32px");
   if (!isMobile) {
     const form = (await page.locator(".research-form").boundingBox())!;
     expect(form.width).toBeLessThanOrEqual(320);
