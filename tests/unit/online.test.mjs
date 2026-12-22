@@ -200,6 +200,7 @@ before(async () => {
   ]) await pg.exec(readFileSync(`supabase/migrations/${file}`, "utf8"));
 
   await pg.exec(readFileSync("supabase/migrations/202611180030_queue_bots.sql", "utf8"));
+  await pg.exec(readFileSync("supabase/migrations/202611180031_admin_analytics.sql", "utf8"));
   let source = readFileSync("supabase/functions/chess/index.ts", "utf8");
   source = source
     .replace('"./queue-timer.ts"',JSON.stringify(pathToFileURL(resolve("supabase/functions/chess/queue-timer.ts")).href))
@@ -837,7 +838,10 @@ test('only the pinned owner can grant admin access to confirmed active accounts 
  assert.equal((await pg.query('select is_site_owner() as owner')).rows[0].owner,false);
  assert.ok((await pg.query("select admin_accounts() as result")).rows[0].result.users.length>0);
  await assert.rejects(()=>pg.query("select grant_site_admin('other@example.test')"),/Only the site owner/);
- await assert.rejects(()=>pg.query('select owner_site_analytics(7)'),/Only the site owner/);
+ const {snapshot} = (await pg.query('select owner_site_analytics(7) as snapshot')).rows[0];
+ assert.equal(snapshot.days.length,7);
+ assert.ok(!('filters' in snapshot));
+ await assert.rejects(()=>pg.query('select set_owner_analytics_filter(false)'),/Only the site owner/);
  await assert.rejects(()=>pg.query(`insert into site_owners values('${users[2]}')`),/permission denied|row-level security/);
  await assert.rejects(()=>pg.query(`insert into site_admins values('${users[1]}')`),/permission denied|row-level security/);
  }finally{await pg.exec('reset role');}
@@ -1121,7 +1125,7 @@ test("only site administrators can disable global chat and disabled chat rejects
   }
 });
 
-test('site analytics count anonymous traffic and return aggregates only to the owner', async () => {
+test('site analytics count anonymous traffic and return aggregates only to administrators', async () => {
   const session = '33b31fa1-c848-417f-9864-a2896ecb8432';
   await pg.exec("set role anon;set request.jwt.claim.sub='';");
   try {
@@ -1134,7 +1138,7 @@ test('site analytics count anonymous traffic and return aggregates only to the o
   }
   await pg.exec(`set role authenticated;set request.jwt.claim.sub='${users[1]}';`);
   try {
-    await assert.rejects(() => pg.query('select owner_site_analytics(7)'), /Only the site owner/);
+    await assert.rejects(() => pg.query('select owner_site_analytics(7)'), /Administrator access required/);
   } finally {
     await pg.exec("reset role");
   }
@@ -1147,7 +1151,9 @@ test('site analytics count anonymous traffic and return aggregates only to the o
     assert.equal(snapshot.days.length, 7);
     assert.equal(snapshot.days.at(-1).views, 101);
     assert.ok(snapshot.accounts >= 2);
-    assert.deepEqual(snapshot.pages, [{ page: 'home', views: 100 }, { page: 'puzzles', views: 1 }]);
+    assert.deepEqual(snapshot.pages, [{ page: 'home', views: 100, sessions:1, solo:0 }, { page: 'puzzles', views: 1, sessions:1, solo:0 }]);
+    assert.equal(snapshot.pageDays.length,2);
+    assert.equal(snapshot.pageDays[0].views,100);
     assert.ok(!JSON.stringify(snapshot).includes(session));
   } finally {
     await pg.exec("reset role");

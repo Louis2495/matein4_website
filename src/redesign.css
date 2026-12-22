@@ -6400,7 +6400,7 @@ html { scrollbar-gutter:stable; }
   .workspace .master-archive { padding-top:36px; }
 }
 
-.admin-grant[aria-label="Global chat settings"] fieldset { min-width:0; border:0; padding:0; margin:0; }
+
 .standard-play-hub.computer-opponent .game-setup-page { width:100%; max-width:1040px; }
 .standard-play-hub.computer-opponent .setup-launch .play-feature-copy { width:min(100%,840px); }
 .standard-game-settings .game-options { border-top:0; padding-block:0; }
@@ -6411,24 +6411,13 @@ html { scrollbar-gutter:stable; }
   border-color:transparent;
 }
 
-.admin-analytics-toggle { margin-bottom:12px; }
+
 .site-analytics { display:grid; gap:18px; margin-bottom:18px; }
 .site-analytics-heading,.site-analytics-controls,.site-analytics-dates {
   display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;
 }
 .site-analytics-heading h2,.site-analytics .field,.site-analytics p,.site-analytics h3 { margin:0; }
 .site-analytics-controls { align-items:end; }
-.site-analytics-totals { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; margin:0; }
-.site-analytics-totals > div,.site-analytics-panels > section {
-  min-width:0; padding:12px; border:1px solid var(--border); border-radius:10px;
-}
-.site-analytics-totals dt,.site-analytics-dates { color:var(--muted); font-size:.82rem; }
-.site-analytics-totals dd { margin:4px 0 0; font-size:1.45rem; font-weight:800; }
-.site-analytics-panels { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:12px; }
-.site-analytics-bars { display:flex; gap:2px; height:128px; margin-top:10px; border-bottom:1px solid var(--border); }
-.site-analytics-bars > div { flex:1; min-width:0; display:flex; align-items:end; }
-.site-analytics-bars span { display:block; width:100%; background:var(--accent); border-radius:3px 3px 0 0; }
-.site-analytics-dates { margin-bottom:12px; }
 .site-analytics summary { cursor:pointer; }
 .site-analytics ol { margin:8px 0 0; padding:0; list-style:none; }
 .site-analytics li { display:flex; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px solid var(--border); }

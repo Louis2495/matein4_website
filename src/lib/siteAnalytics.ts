@@ -11,7 +11,7 @@ export function useSitePageTracking(page: string, detail: string, authReady: boo
     const location = JSON.stringify([page, detail, authReady]);
     if (previousLocation === location) return;
     previousLocation = location;
-    if (page === "profile" && detail === "admin") return;
+    if (page === "profile" && (detail === "admin" || detail === "analytics")) return;
 
     if (!sessionId) {
       try {

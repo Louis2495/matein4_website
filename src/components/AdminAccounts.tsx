@@ -4,7 +4,6 @@ import { setGlobalChatEnabled, useGlobalChatSetting } from "../lib/globalChatSet
 import {screenName,isGeneratedUsername} from "../lib/screenName";
 import {useEffect,useState} from 'react';
 import {online,useSiteAdmin,requestPasswordReset} from '../lib/online';
-import SiteAnalytics from "./SiteAnalytics";
 import {Button,Card,Field,Toggle} from './UI';
 type Account={id:string;username:string|null;screen_name?:string|null;email:string|null;created_at:string|null;last_sign_in_at:string|null;email_confirmed_at:string|null;provider:string};
 const date=(value:string|null)=>value?new Date(value).toLocaleDateString(): '—';
@@ -25,11 +24,12 @@ function NavigationControls() {
   const { navigation } = useApp();
   return <section className="admin-grant" aria-label="Navigation tabs">
     <h3>Navigation tabs</h3>
-    <p className="caption">Choose which tabs everyone sees. Hidden pages still open through direct links.</p>
-    <fieldset className="admin-nav-switches" disabled={navigation.disabled}>
-      {mainNav.map(({id, label}) => <Toggle key={id} label={label}
-        checked={navigation.visible(id)} onChange={enabled => navigation.change(id, enabled)} />)}
-    </fieldset>
+    <p className="caption">Hidden tabs still open by direct link. Switching off global chat disables it for everyone.</p>
+    <div className="admin-nav-switches">
+      {mainNav.map(({id, label}) => <fieldset key={id} disabled={navigation.disabled}><Toggle label={label}
+        checked={navigation.visible(id)} onChange={enabled => navigation.change(id, enabled)} /></fieldset>)}
+      <GlobalChatControl/>
+    </div>
     {navigation.error && <p role="alert" className="auth-error">{navigation.error}</p>}
   </section>;
 }
@@ -44,6 +44,7 @@ function QueueBotControl() {
     });
   }, []);
   return <section className="admin-grant" aria-label="Matchmaking">
+    <h3>Matchmaking</h3>
     <fieldset disabled={saving || enabled === null}>
       <Toggle label="Online matchmaking bots" checked={enabled === true} onChange={async value => {
         setSaving(true);
@@ -62,7 +63,7 @@ function GlobalChatControl() {
   const enabled = useGlobalChatSetting();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  return <section className="admin-grant" aria-label="Global chat settings">
+  return <>
     <fieldset disabled={saving || enabled === null}>
       <Toggle label="Global chat" checked={enabled ?? false} onChange={async value => {
         setSaving(true);
@@ -77,7 +78,7 @@ function GlobalChatControl() {
       }} />
     </fieldset>
     {error && <p role="alert" className="auth-error">{error}</p>}
-  </section>;
+  </>;
 }
 function ReservedUsernames() {
   const [names, setNames] = useState<string[]>([]);
@@ -123,7 +124,7 @@ function ReservedUsernames() {
   </section>;
 }
 function AccountList(){
- const [owner,setOwner]=useState(false),[analyticsOpen,setAnalyticsOpen]=useState(false);
+ const [owner,setOwner]=useState(false);
  useEffect(()=>{
   let active=true;
   void online!.rpc('is_site_owner').then(({data})=>{if(active)setOwner(data===true);});
@@ -161,15 +162,9 @@ function AccountList(){
   return()=>{active=false;window.clearInterval(timer);};
  },[accountIds]);
  return <>
-  <div className="admin-quick-settings">
-  <GlobalChatControl/>
-  <QueueBotControl/>
-  {owner && <Button className="secondary admin-analytics-toggle" aria-expanded={analyticsOpen}
-    onClick={()=>setAnalyticsOpen(value=>!value)}>{analyticsOpen ? "Hide website analytics" : "Website analytics"}</Button>}
-  </div>
-  {owner && analyticsOpen && <SiteAnalytics />}
   <NavigationControls/>
   <div className="admin-tools">
+    <QueueBotControl/>
     {owner && <GrantAdmin/>}
     <ReservedUsernames/>
   </div>

@@ -2,15 +2,8 @@ import { useEffect, useState } from "react";
 import { online } from "../lib/online";
 import { Button, Card, Field, Toggle } from "./UI";
 
-type Day = { day: string; views: number; sessions: number; signups: number; ratedGames: number };
-type Snapshot = {
-  views: number;
-  sessions: number;
-  accounts: number;
-  filters?: { enabled: boolean; emails: string[] };
-  days: Day[];
-  pages: { page: string; views: number }[];
-};
+import { pageName, trafficInsights, type Snapshot } from "../lib/trafficInsights";
+import { ChartColumn, Lightbulb, RefreshCw } from "lucide-react";
 
 const number = new Intl.NumberFormat();
 const date = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
@@ -20,6 +13,8 @@ const metrics = { views: "Page views", sessions: "Browser sessions", signups: "N
 export default function SiteAnalytics() {
   const [period, setPeriod] = useState(30);
   const [metric, setMetric] = useState<keyof typeof metrics>("views");
+  const [selected, setSelected] = useState("");
+  const [hover, setHover] = useState("");
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
@@ -48,6 +43,8 @@ export default function SiteAnalytics() {
     let active = true;
     setError("");
     setSnapshot(undefined);
+    setSelected("");
+    setHover("");
     void online.rpc("owner_site_analytics", { p_days: period }).then(({ data, error }) => {
       if (!active) return;
       if (error || !Array.isArray(data?.days)) setError(error?.message || "Analytics are unavailable.");
@@ -59,17 +56,97 @@ export default function SiteAnalytics() {
   }, [period, revision]);
 
   const peak = Math.max(1, ...(snapshot?.days.map(day => day[metric]) ?? []));
+  const day = snapshot?.days.find(d => d.day === selected);
+  const pages = day && snapshot?.pageDays ? snapshot.pageDays.filter(p => p.day === day.day) : snapshot?.pages ?? [];
+  const pageMetric = metric === "sessions" && pages.every(p => p.sessions !== undefined) ? "sessions" : "views";
+  const ranked = [...pages].sort((a,b) => b[pageMetric]! - a[pageMetric]!);
+  const wide = (snapshot?.days.length ?? 0) > 30;
+  const shown = snapshot?.days.find(d => d.day === hover) ?? day;
+  const keys = Object.keys(metrics) as (keyof typeof metrics)[];
   return <Card className="site-analytics" aria-label="Website analytics">
     <div className="site-analytics-heading">
-      <h2>Website analytics</h2>
+      <div><h2>Website analytics</h2><p className="caption">Daily activity in UTC · Today is still in progress</p></div>
       <div className="site-analytics-controls">
         <Field label="Date range"><select value={period} onChange={event => setPeriod(Number(event.target.value))}>
           {[7, 30, 90].map(days => <option key={days} value={days}>Last {days} days</option>)}
         </select></Field>
-        <Button className="secondary" onClick={() => setRevision(value => value + 1)}>Refresh</Button>
+        <Button className="secondary" onClick={() => setRevision(value => value + 1)}><RefreshCw size={15}/> Refresh</Button>
       </div>
     </div>
     {error ? <p role="alert">{error}</p> : !snapshot ? <p role="status">Loading analytics…</p> : <>
+      <div className="site-analytics-totals" role="group" aria-label="Chart metric">
+        {keys.map(key => <button key={key} aria-pressed={metric === key} onClick={() => setMetric(key)}>
+          <span>{metrics[key]}</span>
+          <strong>{number.format(key === "views" || key === "sessions" ? snapshot[key] :
+            snapshot.days.reduce((sum,d) => sum + d[key],0))}</strong>
+        </button>)}
+        <div><span>Total accounts</span><strong>{number.format(snapshot.accounts)}</strong></div>
+      </div>
+      <div className="site-analytics-panels">
+        <section aria-label="Daily activity">
+          <div className="traffic-heading">
+            <h3><ChartColumn size={18}/> {metrics[metric]}</h3>
+            <span className="caption">Peak {number.format(Math.max(0,...snapshot.days.map(d => d[metric])))}</span>
+          </div>
+          {wide && <div className="traffic-readout">
+            {shown ? <span role="tooltip">{dateLabel(shown.day)} · {number.format(shown[metric])}</span>
+              : "Scroll through the chart to explore all 90 days."}
+          </div>}
+          <div className={wide ? "traffic-scroll wide" : "traffic-scroll"}>
+            <div style={{minWidth:wide ? snapshot.days.length * 14 : 0}}>
+            <div className="site-analytics-bars">
+              {snapshot.days.map((d,i) => {
+                const label = dateLabel(d.day);
+                const percent = d[metric] / peak * 100;
+                return <button key={d.day} type="button" aria-pressed={selected === d.day}
+                  aria-label={`${label} · ${number.format(d[metric])} ${metrics[metric].toLowerCase()}`}
+                  onMouseEnter={() => setHover(d.day)} onMouseLeave={() => setHover("")}
+                  onFocus={() => setHover(d.day)} onBlur={() => setHover("")}
+                  onClick={() => setSelected(selected === d.day ? "" : d.day)}>
+                  <span className="traffic-fill" style={{height:`${percent}%`}}/>
+                  {!wide && shown === d && <span role="tooltip" className={i < snapshot.days.length * 0.24 ? "first" : i >= snapshot.days.length * 0.76 ? "last" : ""}
+                    style={{bottom:`calc(${percent}% + 6px)`}}>{label} · {number.format(d[metric])}</span>}
+                </button>;
+              })}
+            </div>
+            {!!snapshot.days.length && <div className="site-analytics-dates">
+              <span>{dateLabel(snapshot.days[0].day)}</span>
+              {wide && snapshot.days.filter((_,index) => index > 0 && index % 10 === 0).map(d =>
+                <span key={d.day}>{dateLabel(d.day)}</span>)}
+              <span>{dateLabel(snapshot.days.at(-1)!.day)}</span>
+            </div>}
+            </div>
+          </div>
+          {day ? <div className="traffic-detail">
+            <div className="traffic-heading"><strong>{dateLabel(day.day)}</strong>
+              <button onClick={() => {setSelected("");setHover("");}}>Show full period</button></div>
+            <div>{keys.map(key => <span key={key}>{metrics[key]} <b>{number.format(day[key])}</b></span>)}</div>
+          </div> : <p className="caption">Select a bar to explore that day’s activity and top pages.</p>}
+          <details><summary>Daily figures</summary><div className="admin-account-table">
+            <table><thead><tr><th>Date (UTC)</th><th>Views</th><th>Sessions</th><th>New accounts</th><th>Rated games</th></tr></thead>
+              <tbody>{[...snapshot.days].reverse().map(day => <tr key={day.day}><th scope="row">{day.day}</th>
+                <td>{number.format(day.views)}</td><td>{number.format(day.sessions)}</td>
+                <td>{number.format(day.signups)}</td><td>{number.format(day.ratedGames)}</td>
+              </tr>)}</tbody>
+            </table>
+          </div></details>
+        </section>
+        <section aria-label="Top pages">
+          <div className="traffic-heading"><h3>Top pages</h3>
+            <span className="caption">{day && snapshot.pageDays ? dateLabel(day.day) : "Full period"} · {pageMetric}</span>
+          </div>
+          {ranked.length ? <ol>{ranked.map(p => <li key={p.page}>
+            <span>{pageName(p.page)}</span><strong>{number.format(p[pageMetric]!)}</strong>
+            <i style={{width:`${100 * p[pageMetric]! / Math.max(1,ranked[0][pageMetric]!)}%`}}/>
+          </li>)}</ol> : <p className="caption">No traffic recorded in this period.</p>}
+        </section>
+      </div>
+      <section className="traffic-ideas" aria-label="Traffic insights">
+        <h3><Lightbulb size={18}/> Traffic insights</h3>
+        <div>{trafficInsights(snapshot).map(note => <article key={note.title}>
+          <strong>{note.title}</strong><p>{note.text}</p>
+        </article>)}</div>
+      </section>
       {snapshot.filters && <section className="site-analytics-filters" aria-label="Analytics exclusions">
         <fieldset disabled={savingFilter}>
           <Toggle label="Exclude my account and added accounts" checked={snapshot.filters.enabled}
@@ -92,44 +169,6 @@ export default function SiteAnalytics() {
         <p className="caption">This filter hides selected accounts, their rated games, and browser sessions linked to them. Unlinked guest traffic stays in the totals.</p>
         {filterError && <p role="alert">{filterError}</p>}
       </section>}
-      <dl className="site-analytics-totals">
-        {([
-          ["Page views", snapshot.views],
-          ["Browser sessions", snapshot.sessions],
-          ["New accounts", snapshot.days.reduce((sum, day) => sum + day.signups, 0)],
-          ["Rated games", snapshot.days.reduce((sum, day) => sum + day.ratedGames, 0)],
-          ["Total accounts", snapshot.accounts],
-        ] as const).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{number.format(value)}</dd></div>)}
-      </dl>
-      <div className="site-analytics-panels">
-        <section aria-label="Daily activity">
-          <Field label="Daily activity"><select value={metric} onChange={event => setMetric(event.target.value as keyof typeof metrics)}>
-            {Object.entries(metrics).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select></Field>
-          <div className="site-analytics-bars" aria-hidden="true">
-            {snapshot.days.map(day => <div key={day.day} title={`${dateLabel(day.day)} · ${number.format(day[metric])}`}>
-              <span style={{ height: `${day[metric] / peak * 100}%` }} />
-            </div>)}
-          </div>
-          {!!snapshot.days.length && <div className="site-analytics-dates">
-            <span>{dateLabel(snapshot.days[0].day)}</span><span>{dateLabel(snapshot.days.at(-1)!.day)}</span>
-          </div>}
-          <details><summary>Daily figures</summary><div className="admin-account-table">
-            <table><thead><tr><th>Date (UTC)</th><th>Views</th><th>Sessions</th><th>New accounts</th><th>Rated games</th></tr></thead>
-              <tbody>{[...snapshot.days].reverse().map(day => <tr key={day.day}><th scope="row">{day.day}</th>
-                <td>{number.format(day.views)}</td><td>{number.format(day.sessions)}</td>
-                <td>{number.format(day.signups)}</td><td>{number.format(day.ratedGames)}</td>
-              </tr>)}</tbody>
-            </table>
-          </div></details>
-        </section>
-        <section aria-label="Top pages">
-          <h3>Top pages</h3>
-          {snapshot.pages.length ? <ol>{snapshot.pages.map(({ page, views }) =>
-            <li key={page}><span>{page === "signin" ? "Sign in" : page}</span><strong>{number.format(views)}</strong></li>)}</ol>
-            : <p className="caption">No traffic recorded in this period.</p>}
-        </section>
-      </div>
       <p className="caption">Traffic is recorded from the start of collection. Browser sessions include guests and can count the same person more than once. Rated games include server-recorded rated results.</p>
     </>}
   </Card>;

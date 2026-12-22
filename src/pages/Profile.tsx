@@ -1,5 +1,6 @@
 import CommunityReports from "../components/CommunityReports";
 import { screenName, isGeneratedUsername } from "../lib/screenName";
+import SiteAnalytics from "../components/SiteAnalytics";
 import AdminAccounts from "../components/AdminAccounts";
 import Appearance from "../components/Appearance";
 import { FederationProfiles } from "../components/FederationProfiles";
@@ -10,6 +11,7 @@ import {
   Keyboard,
   Palette,
   Shield,
+  ChartColumn,
   RotateCcw,
   Save,
   Upload,
@@ -30,7 +32,7 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
     [bio, setBio] = useState(library.profile.bio || ""),
     [country, setCountry] = useState(library.profile.country);
   const { session } = useOnlineSession(),
-    { isAdmin } = useSiteAdmin();
+    { isAdmin, ready, userId } = useSiteAdmin();
   useEffect(() => {
     if (!online || !session) return;
     online
@@ -66,14 +68,16 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
     ["controls", "Controls", Keyboard],
     ["customize", "Customize", Palette],
     ["admin", "Admin", Shield],
+    ["analytics", "Analytics", ChartColumn],
   ] as const;
+  const restricted = detail === "admin" || detail === "analytics";
   const current = sections.some(([id]) => id === detail) ? detail : "";
   return (
-    <div className={current === "admin" ? "profile-settings admin-view" : "profile-settings"}>
+    <div className={restricted ? "profile-settings admin-view" : "profile-settings"}>
       {!embedded && <PageTitle title="Profile" />}
       <header className="settings-heading">
-        <h2>{current === "admin" ? "Administration" : "Settings"}</h2>
-        {current !== "admin" && (
+        <h2>{restricted && isAdmin ? "Administration" : "Settings"}</h2>
+        {!restricted && (
           <Button className="secondary" onClick={() => setResetOpen(true)}>
             <RotateCcw size={15} /> Reset settings
           </Button>
@@ -82,7 +86,7 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
       <div className="profile-segments" role="group" aria-label="Profile sections">
         {sections.map(
           ([id, label, Icon]) =>
-            (id !== "admin" || isAdmin) && (
+            ((id !== "admin" && id !== "analytics") || isAdmin) && (
               <button key={label} aria-pressed={current === id} onClick={() => navigate("profile", id)}>
                 <Icon size={17} aria-hidden="true" />
                 {label}
@@ -115,8 +119,12 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
           </div>
         </Modal>
       )}
-      {detail === "admin" ? (
-        <div className="profile-admin-layout">
+      {restricted && !isAdmin ? (
+        <Card><p role="status">{ready ? "Administrator access required." : "Checking access…"}</p></Card>
+      ) : detail === "analytics" ? (
+        <SiteAnalytics key={userId} />
+      ) : detail === "admin" ? (
+        <div key={userId} className="profile-admin-layout">
           <AdminAccounts />
           {isAdmin && <CommunityReports />}
         </div>

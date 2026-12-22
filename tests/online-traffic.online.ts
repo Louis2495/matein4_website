@@ -723,7 +723,7 @@ test("Admin Controls hides and restores the global chat tab", async ({ page }) =
     return route.fulfill({ json: enabled });
   });
   await page.goto("/#profile/admin");
-  const toggle = page.getByRole("checkbox", { name: "Global chat", exact: true });
+  const toggle = page.getByRole("region", { name:"Navigation tabs" }).getByRole("checkbox", { name: "Global chat", exact: true });
   const tab = page.getByRole("button", { name: "Open global chat" });
   await expect(toggle).toBeChecked();
   await expect(tab).toBeVisible();
@@ -756,9 +756,9 @@ test('guests see a sign-in action in online Play and can still start computer ga
   await expect(page.locator('.account-form')).toBeVisible();
 });
 
-test('website analytics uses page categories and opens only for the site owner', async ({ page }) => {
+test('administrators can explore analytics while only owners can access filter emails', async ({ page }) => {
   await connected(page);
-  let owner = true;
+  let owner = true, admin = true;
   const visits: Array<{ p_session: string; p_page: string }> = [];
   const periods: number[] = [];
   const filters = { enabled: true, emails: [] as string[] };
@@ -768,28 +768,40 @@ test('website analytics uses page categories and opens only for the site owner',
     if (p_email) filters.emails.push(p_email);
     return route.fulfill({ json: null });
   });
-  await page.route('**/rpc/is_site_admin', route => route.fulfill({ json: true }));
+  await page.route('**/rpc/is_site_admin', route => route.fulfill({ json: admin }));
   await page.route('**/rpc/is_site_owner', route => route.fulfill({ json: owner }));
   await page.route('**/rpc/record_site_page', route => {
     visits.push(route.request().postDataJSON());
     return route.fulfill({ json: null });
   });
   await page.route('**/rpc/owner_site_analytics', route => {
-    periods.push(route.request().postDataJSON().p_days);
+    const period = route.request().postDataJSON().p_days;
+    periods.push(period);
     return route.fulfill({ json: {
-      views: filters.enabled ? 31 : 42, sessions: 12, accounts: 19, filters,
-      days: [{ day: '2026-11-24', views: 42, sessions: 12, signups: 2, ratedGames: 6 }],
-      pages: [{ page: 'home', views: 42 }],
+      views: filters.enabled ? 31 : 42, sessions: 12, accounts: 19, filters: owner ? filters : undefined,
+      days: Array.from({length:period===90?90:7},(_,i) => ({day:new Date(Date.UTC(2026,10,18+i)).toISOString().slice(0,10),views:i===3?17:i===0?0: i===6?6:2,sessions:2,signups:i===3?2:0,ratedGames:1})),
+      pageDays: [{day:'2026-11-21',page:'play',views:17,sessions:2}],
+      pages: [{page:'play',views:17, sessions:7, solo:3},{page:'home', views:14, sessions:6,solo:1}],
     } });
   });
 
   await page.goto('/');
   await expect.poll(() => visits.map(visit => visit.p_page)).toEqual(['home']);
   await page.goto('/#profile/admin');
-  await page.getByRole('button', { name: 'Website analytics', exact: true }).click();
+  await page.getByRole('button', { name: 'Analytics', exact: true }).click();
   const dashboard = page.getByRole('region', { name: 'Website analytics', exact: true });
   await expect(dashboard.getByRole('heading', { name: 'Top pages' })).toBeVisible();
   await expect(dashboard.locator('.site-analytics-totals').getByText('31', { exact: true })).toBeVisible();
+  const peak = dashboard.getByRole('button',{name:/Nov 21 .*17 page views/});
+  await peak.hover();
+  await expect(dashboard.getByRole('tooltip')).toHaveText('Nov 21 · 17');
+  await peak.click();
+  await expect(dashboard.getByRole('region',{name:'Top pages'}).getByText('Home')).toHaveCount(0);
+  await dashboard.getByRole('button',{name:'Show full period'}).click();
+  await dashboard.getByRole('button',{name:/New accounts/}).click();
+  await dashboard.getByRole('button',{name:/Nov 18 .*0 new accounts/}).focus();
+  await expect(dashboard.getByRole('tooltip')).toHaveText('Nov 18 · 0');
+  await expect(dashboard.getByText('Promote Play')).toBeVisible();
   await dashboard.getByLabel('Date range').selectOption('7');
   expect(periods[0]).toBe(30);
   await expect.poll(() => periods.at(-1)).toBe(7);
@@ -804,8 +816,22 @@ test('website analytics uses page categories and opens only for the site owner',
   await expect(dashboard.locator('.site-analytics-totals').getByText('42', { exact: true })).toBeVisible();
   owner = false;
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Accounts', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Website analytics', exact: true })).toHaveCount(0);
+  await expect(dashboard.getByRole('heading',{name:'Top pages'})).toBeVisible();
+  await expect(dashboard.getByLabel('Email to exclude')).toHaveCount(0);
+  await page.setViewportSize({width:390,height:844});
+  await dashboard.getByLabel('Date range').selectOption('90');
+  await expect(dashboard.locator('.site-analytics-bars button')).toHaveCount(90);
+  await dashboard.locator('.site-analytics-bars button').last().click();
+  await expect(dashboard.getByRole('tooltip')).toContainText('· 2');
+  await expect(dashboard.getByRole('button',{name:'Show full period'})).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  const requests = periods.length;
+  admin = false;
+  await page.reload();
+  await expect(page.getByText('Administrator access required.')).toBeVisible();
+  await expect(page.getByRole('button',{name:/^(Admin|Analytics)$/})).toHaveCount(0);
+  await expect(dashboard).toHaveCount(0);
+  expect(periods).toHaveLength(requests);
 });
 
 test('account deletion requires confirmation, handles a failed request, and clears the signed-in session', async ({page}) => {
@@ -924,7 +950,7 @@ test("Admin can show Detective, hide every main tab and still reopen settings", 
   await expect(nav.locator('[data-nav="research"] + [data-nav="detective"] + [data-nav="library"]')).toHaveCount(1);
   await page.reload();
   await expect(detective).toBeChecked();
-  for (const toggle of await controls.getByRole("checkbox").all()) await toggle.click();
+  for (const toggle of await controls.getByRole("checkbox",{name:/^(?!Global chat$)/}).all()) await toggle.click();
   await expect(nav.locator("[data-nav]")).toHaveCount(0);
   await page.getByRole("button",{name:"Open profile"}).click();
   await page.getByRole("button",{name:"Admin",exact:true}).click();
@@ -943,7 +969,7 @@ test('Profile tabs stay mounted and aligned while switching sections as an admin
   for (const width of [1600, 390]) {
     await page.setViewportSize({width,height:900});
     const bounds = await bar.boundingBox();
-    for (const name of ['Controls','Customize','Admin','Account']) {
+    for (const name of ['Controls','Customize','Admin','Analytics','Account']) {
       const tab = bar.getByRole('button',{name,exact:true});
       await tab.click();
       await expect(tab).toHaveAttribute('aria-pressed','true');
