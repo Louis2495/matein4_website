@@ -74,6 +74,8 @@ test("trivia has a real question, separated clue and a spaced next action", asyn
   await expect(page.locator(".trivia-question h2")).toHaveText(/\?$/);
   await expect(page.locator(".trivia-options>button")).toHaveCount(4);
   await page.locator(".trivia-options>button").first().click();
+  await expect(page.locator(".trivia-explanation")).toBeVisible();
+  await expect(page.locator(".trivia-game a")).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Next", exact: true }),
   ).toBeVisible();
