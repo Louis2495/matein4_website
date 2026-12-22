@@ -451,6 +451,7 @@
   background:var(--panel); border:1px solid var(--border); border-radius:var(--radius);
   font-variant-numeric:tabular-nums;
 }
+.analysis-layout .insights:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .analysis-layout .engine-line:focus-visible { outline-offset:-3px; }
 .analysis-layout .pv-heading {
   display:flex; align-items:center; justify-content:center; gap:6px;

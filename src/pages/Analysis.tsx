@@ -483,7 +483,7 @@ export default function Analysis() {
                 <Search size={17} />
               </IconButton>
             </div>
-            <div className="insights" aria-live="polite">
+            <div className="insights" role="region" aria-label="Positional insights" tabIndex={0} aria-live="polite">
               {insights.map((text) => (
                 <p key={text}>{text}</p>
               ))}
