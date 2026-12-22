@@ -206,7 +206,7 @@ export default function Analysis() {
     notify("Study saved to your library.");
   }
   const insights = positionInsights(fen, engine.lines[0]);
-  const settledEvaluation = useSettledEvaluation(fen, engine.lines[0]);
+  const settledEvaluation = useSettledEvaluation(fen, engine.liveLine);
   const white = settledEvaluation?.score || 0;
   return (
     <>
@@ -287,7 +287,7 @@ export default function Analysis() {
             title={`${c.turn() === "w" ? "White" : "Black"} turn`}
           />
         </div>
-            <p className="analysis-engine-label">Stockfish 19 Lite · Depth {engine.lines[0]?.depth ?? 0}</p>
+            <p className="analysis-engine-label">Stockfish 19 Lite · Depth {engine.liveLine?.depth ?? 0}</p>
         <div className="analysis-tools-menu" role="group" aria-label="Analysis actions">
           <button aria-label="Save study" title="Save study" onClick={() => setSaving(true)}><Save size={18} /></button>
           <button aria-label="Edit position" title="Set up position" onClick={() => setEditing(true)}><SlidersHorizontal size={18} /></button>

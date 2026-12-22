@@ -141,9 +141,9 @@
   min-width:0;
   --outcome:var(--muted);
 }
-.recent-game-entry.result-win { --outcome:#e4c383; }
-.recent-game-entry.result-loss { --outcome:#dfa29b; }
-.recent-game-entry.result-draw { --outcome:#b0bed0; }
+.recent-game-entry.result-win .recent-result { --outcome:#70e49b; }
+.recent-game-entry.result-loss .recent-result { --outcome:#ff8484; }
+.recent-game-entry.result-draw .recent-result { --outcome:#c4c4c4; }
 .recent-game-entry + .recent-game-entry { border-top:1px solid var(--border); }
 .recent-game-entry:is(:hover,:focus-within) { background:var(--accent-soft); }
 .recent-game-row {

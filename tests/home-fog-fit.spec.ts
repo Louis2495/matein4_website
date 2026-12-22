@@ -17,6 +17,10 @@ test("recent game scrubber previews positions and colors results without home ac
   expect(card.x + card.width - bar.x - bar.width).toBeLessThanOrEqual(2);
   await slider.focus(); await slider.press("End");
   await expect(page.locator(".recent-game-preview").getByRole("button", { name: "e4, white pawn", exact: true })).toBeVisible();
+  const popup = (await page.locator(".recent-game-preview").boundingBox())!;
+  const currentBar = (await slider.boundingBox())!;
+  expect(popup.width).toBeGreaterThan(260);
+  expect(popup.y + popup.height <= currentBar.y || popup.y >= currentBar.y + currentBar.height).toBe(true);
   await slider.press("Home");
   await expect(page.locator(".recent-game-preview").getByRole("button", { name: "e2, white pawn", exact: true })).toBeVisible();
 });

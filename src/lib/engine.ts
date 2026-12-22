@@ -121,12 +121,16 @@ export function useEngine(fen: string, enabled: boolean, multiPV = 1, visiblePli
   const [lines, setLines] = useState<EngineLine[]>([]),
     [status, setStatus] = useState("Idle"),
     [error, setError] = useState("");
+  const [liveLine, setLiveLine] = useState<EngineLine>();
   const position = useRef("");
   useEffect(() => {
     // Changing the number of lines restarts Stockfish at depth one.
     if (visiblePlies && enabled && position.current === fen)
       setLines(prev => prev.slice(0, multiPV));
-    else setLines([]);
+    else {
+      setLines([]);
+      setLiveLine(undefined);
+    }
     position.current = enabled ? fen : "";
     setError("");
     if (!enabled) {
@@ -141,6 +145,8 @@ export function useEngine(fen: string, enabled: boolean, multiPV = 1, visiblePli
       signal: c.signal,
       onInfo: (line, bound) => {
         if (c.signal.aborted || (visiblePlies && bound)) return;
+        // Depth and evaluation can advance while the move table waits.
+        if (visiblePlies && line.rank === 1) setLiveLine(line);
         setLines((prev) => {
           const index = line.rank - 1;
           if (visiblePlies) {
@@ -165,7 +171,7 @@ export function useEngine(fen: string, enabled: boolean, multiPV = 1, visiblePli
       });
     return () => c.abort();
   }, [fen, enabled, multiPV, visiblePlies]);
-  return { lines, status, error };
+  return { lines, liveLine, status, error };
 }
 // Keep the last settled score while a new position's shallow search warms up.
 export function useSettledEvaluation(fen: string, line?: EngineLine) {

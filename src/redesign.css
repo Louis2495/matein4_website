@@ -4040,7 +4040,7 @@ select.theme-select {
 /* Fog conceals the board itself, including coordinates and move traces. */
 .board-square.fogged { background: #11161d !important; color: transparent; }
 .board-square.fogged::after { display: none; }
-.recent-game-preview { position: absolute; z-index: 30; bottom: 16px; right: 0; width: min(260px, 70vw); padding: 8px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 35px #0007; pointer-events: none; }
+.recent-game-preview { position: absolute; z-index: 30; bottom: 16px; right: 0; width: min(460px, 100vw - 32px); padding: 8px; background: var(--panel-solid); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 35px #0007; pointer-events: none; }
 .recent-game-preview .board-resize-handle { display: none; }
 @media (min-width: 900px) and (max-height: 850px) {
   .page-title { margin-bottom: 12px; }
@@ -4927,7 +4927,7 @@ html { scrollbar-gutter:stable; }
  .workspace .puzzle-layout { grid-template-columns:minmax(0,var(--puzzle-board-width,var(--board-max))) minmax(0,var(--puzzle-panel-width,180px)); column-gap:var(--puzzle-panel-gap,24px); padding-right:var(--puzzle-end-padding,0px); box-sizing:border-box; }
  .workspace .puzzle-layout > .side-panels { width:100%; }
  .puzzle-layout .puzzle-actions-right > .puzzle-next-button { padding-inline:12px; }
- .workspace .research-layout { column-gap:24px; }
+ .workspace .research-layout { --research-extra-gap:clamp(0px,100vw - 1200px,48px); column-gap:calc(24px + var(--research-extra-gap)); }
  .research-layout > .research-panels { padding-top:var(--research-board-inset,22px); }
 }
 @media(max-width:600px) {
@@ -5548,6 +5548,7 @@ html { scrollbar-gutter:stable; }
  .manual-boards .workspace .research-layout.research-loaded { grid-template-columns:minmax(0,1fr) minmax(220px,280px) minmax(220px,280px); column-gap:20px; }
  /* Changing the number of continuations must not recenter the board vertically. */
  .workspace:has(> [data-research-view]:not([hidden]) .research-loaded) { justify-content:flex-start; }
+ .research-loaded > .board-column { box-sizing:border-box; padding-right:var(--research-extra-gap); }
  .research-loaded > .research-panels { display:contents; }
  .research-loaded .research-results { grid-column:2; grid-row:1; min-width:0; margin-top:var(--research-board-inset,22px); }
  .research-loaded .research-form { grid-column:3; grid-row:1; min-width:0; margin-top:var(--research-board-inset,22px); }

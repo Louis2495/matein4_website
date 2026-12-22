@@ -3,7 +3,7 @@ test('loaded research gives the board the left column and resizes without shrink
  await page.addInitScript(()=>localStorage.setItem('novachess-library-v2',JSON.stringify({profile:{name:'Tester'},games:[{id:'research-test',title:'Standard',kind:'game',variant:'chess',origin:'novachess',initial:'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',moves:['e2e4','e7e5'],notation:['e4','e5'],human:'w',result:'1-0',folder:'Games',created:Date.now()}]})));
  await page.goto('/#research');await page.getByRole('button',{name:'Matein4',exact:true}).click();await page.getByRole('button',{name:'Load games',exact:true}).click();await expect(page.locator('.research-layout')).toHaveClass(/research-loaded/);
  const board=page.locator('.research-layout .board'),handle=page.getByRole('slider',{name:'Resize board',exact:true});
- if(!isMobile){const b=(await board.boundingBox())!,moves=(await page.locator('.research-results').boundingBox())!,settings=(await page.locator('.research-form').boundingBox())!;expect(moves.x).toBeGreaterThan(b.x+b.width);expect(settings.x).toBeGreaterThan(moves.x+moves.width);expect(Math.abs(moves.y-settings.y)).toBeLessThan(1);}
+ if(!isMobile){const b=(await board.boundingBox())!,moves=(await page.locator('.research-results').boundingBox())!,settings=(await page.locator('.research-form').boundingBox())!;expect(moves.x - b.x - b.width).toBeGreaterThanOrEqual(67);expect(settings.x).toBeGreaterThan(moves.x+moves.width);expect(Math.abs(moves.y-settings.y)).toBeLessThan(1);}
  await handle.focus();await handle.press('ArrowLeft');await handle.press('ArrowLeft');
  const before=(await board.boundingBox())!.width,h=(await handle.boundingBox())!;
  await page.mouse.move(h.x+h.width/2,h.y+h.height/2);await page.mouse.down();await page.mouse.move(h.x+h.width/2-15,h.y+h.height/2+15,{steps:5});await page.mouse.up();
@@ -18,6 +18,8 @@ test("Research keeps the board still when Black wins a pawn and the move is undo
   if (!isMobile) {
     const form = (await page.locator(".research-form").boundingBox())!;
     expect(form.width).toBeLessThanOrEqual(320);
+    const surface = (await board.boundingBox())!;
+    expect(form.x - surface.x - surface.width).toBeGreaterThanOrEqual(71);
   }
   for (const square of ["e2", "e4", "d7", "d5", "g1", "f3", "d5"]) {
     await board.locator(`[aria-label^="${square},"]`).click();

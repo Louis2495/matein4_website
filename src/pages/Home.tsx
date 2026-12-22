@@ -194,8 +194,16 @@ function RecentGamePreview({game,anchor,fen,flipped}:{game:SavedGame;anchor:HTML
  useLayoutEffect(()=>{
   const popup=ref.current;if(!anchor||!popup)return;
   const place=()=>{
-   const a=anchor.getBoundingClientRect(),p=popup.getBoundingClientRect();
-   setPosition({left:Math.max(8,Math.min(innerWidth-p.width-8,a.right-p.width)),top:Math.max(8,Math.min(innerHeight-p.height-8,a.top-p.height-12))});
+   const bar = anchor.getBoundingClientRect();
+   const above = bar.top, below = innerHeight - bar.bottom;
+   // The board is square. Reserve the remaining height for player labels and material.
+   const extra = popup.offsetHeight - popup.offsetWidth;
+   popup.style.maxWidth = Math.max(0, Math.max(above, below) - extra - 20) + "px";
+   const { width, height } = popup.getBoundingClientRect();
+   setPosition({
+     left: Math.max(8, Math.min(document.documentElement.clientWidth - width - 8, bar.right - width)),
+     top: above >= below ? bar.top - height - 12 : bar.bottom + 12,
+   });
   };
   const observer=new ResizeObserver(place);observer.observe(popup);place();
   window.addEventListener('scroll',place,true);window.addEventListener('resize',place);
