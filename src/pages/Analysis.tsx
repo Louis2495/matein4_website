@@ -5,7 +5,6 @@ import { Chess } from "chess.js";
 import {
   ChevronLeft,
   ChevronRight,
-  ChevronDown,
   ChevronsLeft,
   ChevronsRight,
   SlidersHorizontal,
@@ -208,6 +207,7 @@ export default function Analysis() {
   const insights = positionInsights(fen, engine.lines[0]);
   const settledEvaluation = useSettledEvaluation(fen, engine.liveLine);
   const white = settledEvaluation?.score || 0;
+  const evaluationLabel = scoreLabel(settledEvaluation);
   return (
     <>
       <div className="chess-layout analysis-layout">
@@ -215,10 +215,18 @@ export default function Analysis() {
           <div className="board-with-eval">
             <div
               className="eval-meter"
+              style={{ justifyContent: flipped ? "flex-start" : "flex-end" }}
               role="img"
-              aria-label={`Evaluation ${scoreLabel(settledEvaluation)}`}
+              aria-label={`Evaluation ${evaluationLabel}`}
             >
               <div style={{ height: `${50 + Math.tanh(white / 450) * 46}%` }} />
+              <strong
+                className="analysis-score"
+                data-end={(white < 0) !== flipped ? "top" : "bottom"}
+                data-side={white < 0 ? "black" : "white"}
+              >
+                {evaluationLabel}
+              </strong>
             </div>
 
             <Board moveNavigation
@@ -276,9 +284,9 @@ export default function Analysis() {
         <div className="analysis-position-meta">
           <span
             className="evaluation-readout"
-            aria-label={`Evaluation ${scoreLabel(settledEvaluation)}`}
+            aria-label={`Evaluation ${evaluationLabel}`}
           >
-            {scoreLabel(settledEvaluation)}
+            {evaluationLabel}
           </span>
           <span
             className={`analysis-turn-dot ${c.turn() === "w" ? "white-turn" : "black-turn"}`}
@@ -311,7 +319,7 @@ export default function Analysis() {
             </ChoiceSelect>
           </div>
           <Card className="engine-top-lines">
-            <div className="engine-lines" style={{ gridTemplateColumns: `repeat(${lineCount}, minmax(0, max-content))` }}>
+            <div className="engine-lines">
               {Array.from({ length: lineCount }, (_, i) => {
                 const line = engine.lines[i];
                 return (
@@ -393,7 +401,6 @@ export default function Analysis() {
                 onClick={() => setNotationOpen((v) => !v)}
               >
                 <h2>Notation</h2>
-                <ChevronDown size={17} />
               </button>
               <div className="button-row">
                 <span className="pill">

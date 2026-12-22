@@ -14,5 +14,13 @@ test('resize affordance reveals on hover and Start game has no arrow',async({pag
 test('evaluation waits for deeper estimates and its bar exactly matches the board with material above or below',async({page})=>{
  await page.route('**/engine/stockfish-19-lite-single.js',r=>r.fulfill({contentType:'application/javascript',body:`onmessage=({data})=>{if(data==='uci')postMessage('uciok');if(data==='isready')postMessage('readyok');if(data.startsWith('go ')){postMessage('info depth 3 score cp 900 pv h1g1');setTimeout(()=>postMessage('info depth 14 score cp 125 pv h1g1'),650);}};`}));
  await page.goto('/#analysis/'+encodeURIComponent('fen:7k/8/8/8/8/8/P7/7K w - - 0 1'));const readout=page.locator('.evaluation-readout');await expect(readout).not.toContainText('9.00');await expect(readout).toContainText('1.25');
- for(let i=0;i<2;i++){const board=(await page.locator('.analysis-layout .board').boundingBox())!,bar=(await page.locator('.analysis-layout .eval-meter').boundingBox())!;expect(Math.abs(board.y-bar.y)).toBeLessThan(1);expect(Math.abs(board.y+board.height-bar.y-bar.height)).toBeLessThan(1);await page.locator('body').click({position:{x:2,y:2}});await page.keyboard.press('f');}
+ const label = page.locator(".analysis-layout .eval-meter .analysis-score");
+ await expect(label).toHaveText("+1.25");
+ for(let i=0;i<2;i++){
+   await expect(label).toHaveAttribute("data-end", i ? "top" : "bottom");
+   const bounds = (await label.boundingBox())!;
+   const board=(await page.locator('.analysis-layout .board').boundingBox())!,bar=(await page.locator('.analysis-layout .eval-meter').boundingBox())!;expect(bounds.x).toBeGreaterThanOrEqual(bar.x);
+   expect(bounds.x + bounds.width).toBeLessThanOrEqual(bar.x + bar.width);
+   expect(Math.abs(i ? bounds.y - bar.y : bounds.y + bounds.height - bar.y - bar.height)).toBeLessThan(2);
+   expect(Math.abs(board.y-bar.y)).toBeLessThan(1);expect(Math.abs(board.y+board.height-bar.y-bar.height)).toBeLessThan(1);await page.locator('body').click({position:{x:2,y:2}});await page.keyboard.press('f');}
 });

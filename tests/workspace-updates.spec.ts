@@ -65,7 +65,7 @@ test("analysis explains positions, has a separate large evaluation and a compact
   await expect(page.locator(".positional-insights")).not.toContainText(
     /Material:|legal moves available|Material is balanced/,
   );
-  await expect(page.locator(".eval-meter>span")).toHaveCount(0);
+  await expect(page.locator(".eval-meter .analysis-score")).toBeVisible();
   expect(
     await page
       .locator(".evaluation-readout")

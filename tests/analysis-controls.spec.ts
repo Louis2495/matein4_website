@@ -11,6 +11,7 @@ test("analysis starts with open notation and three adjustable engine lines, name
   await expect(
     page.getByRole("button", { name: "Notation", exact: true }),
   ).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator(".notation-toggle svg")).toHaveCount(0);
   await expect(page.getByLabel("Game notation", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Study name", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Number of engine lines" }).getByRole("button", {name:"3", exact:true})).toHaveAttribute("aria-pressed", "true");

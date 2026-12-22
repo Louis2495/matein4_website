@@ -120,7 +120,11 @@ test("vertical top lines share space with notation, including Black-to-play posi
     elements.map(el => el.getBoundingClientRect().toJSON())
   );
   expect(boxes).toHaveLength(3);
+  const track = (await page.locator(".engine-lines").boundingBox())!;
+  expect(boxes[0].left).toBeCloseTo(track.x, 0);
+  expect(boxes[2].right).toBeCloseTo(track.x + track.width, 0);
   for (let i = 1; i < boxes.length; i++) {
+    expect(boxes[i].width).toBeCloseTo(boxes[0].width, 0);
     expect(boxes[i].left - boxes[i - 1].right).toBeGreaterThanOrEqual(6);
   }
   const first = (await lines.first().boundingBox())!;
@@ -168,7 +172,14 @@ test("vertical top lines share space with notation, including Black-to-play posi
   const current = (await board.boundingBox())!;
   const notation = (await page.locator(".analysis-notation").boundingBox())!;
   if (isMobile) expect(notation.y).toBeGreaterThan(current.y + current.height);
-  else expect(notation.x).toBeGreaterThan(current.x + current.width);
+  else {
+    expect(notation.x).toBeGreaterThan(current.x + current.width);
+    await page.setViewportSize({ width: 1920, height: 900 });
+    const insights = (await page.locator(".positional-insights").boundingBox())!;
+    const last = (await page.locator(".engine-line").last().boundingBox())!;
+    expect(insights.width).toBeLessThanOrEqual(408);
+    expect(last.x + last.width).toBeCloseTo(insights.x + insights.width, 0);
+  }
 });
 
 test("Analysis keeps complete variations through partial search updates", async ({ page }) => {

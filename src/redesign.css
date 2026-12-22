@@ -3850,9 +3850,6 @@ select.theme-select {
   flex: 1;
   text-align: left;
 }
-.notation-toggle[aria-expanded="true"] > svg {
-  transform: rotate(180deg);
-}
 .analysis-notation .notation-table[hidden] {
   display: none;
 }
