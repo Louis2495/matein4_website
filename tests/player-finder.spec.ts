@@ -242,3 +242,12 @@ test("independent platform columns include a rendered bio match for an unrelated
   await field.press("Enter");
   await expect(chess).toContainText("unrelated42");
 });
+
+test("a JavaScript-rendered introduction supplies evidence independently of the public name", async ({
+  page,
+}) => {
+  const { readProfile } = await import("../scripts/index-detective.mjs");
+  await page.setContent(`<main></main><aside>Avery Harper</aside>
+    <script>setTimeout(()=>document.querySelector("main").innerHTML='<div class="profile-about">Hello, my name is Taylor Morgan.</div>',100)</script>`);
+  expect(await readProfile(page)).toEqual({ name: "", introductions: ["Taylor Morgan"], readBio: true });
+});

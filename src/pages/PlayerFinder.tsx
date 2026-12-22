@@ -90,14 +90,16 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
     ) || [];
   const visible = (a: Account) => matchesFilter(filters, a.country, a.ratings);
   const direct = data?.accounts.filter((a) => !a.possible && visible(a)) || [];
+  function evidenceRank(account: Account) {
+    if (account.evidence === "Matching indexed profile name") return 0;
+    if (account.evidence.includes("public bio")) return 1;
+    if (account.evidence === "Similar username") return 3;
+    return 2;
+  }
   const possible =
     data?.accounts
       .filter((a) => a.possible && visible(a))
-      .sort(
-        (a, b) =>
-          Number(b.evidence === "Name mentioned in public bio") -
-          Number(a.evidence === "Name mentioned in public bio"),
-      ) || [];
+      .sort((a, b) => evidenceRank(a) - evidenceRank(b)) || [];
   const publications = (data?.publications || []).flatMap((p) => {
     const fide = p.fide && records.some((r) => String(r.id) === p.fide);
     const accounts = p.accounts.filter(
