@@ -9,6 +9,7 @@ export type Tab =
   | "variants"
   | "community"
   | "research"
+  | "player-finder"
   | "signin"
   | "profile"
   | "controls"

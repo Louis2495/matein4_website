@@ -1,3 +1,4 @@
+import type { Account } from "./lib/playerFinder";
 import { useSitePageTracking } from "./lib/siteAnalytics";
 import { useGameLibrary } from "./lib/gameLibrary";
 import {online} from "./lib/online";
@@ -13,6 +14,7 @@ import {
   Users,
   Dices,
   Telescope,
+  UserRoundSearch,
   Puzzle,
   Swords,
   BookOpen,
@@ -64,6 +66,7 @@ const SignIn = lazy(() => import("./pages/SignIn")),
   Analysis = lazy(() => import("./pages/Analysis")),
   Play = lazy(() => import("./pages/PlayHub")),
   Puzzles = lazy(() => import("./pages/Puzzles")),
+  PlayerFinder = lazy(() => import("./pages/PlayerFinder")),
   Research = lazy(() => import("./pages/Research")),
   ProfilePage = lazy(() => import("./pages/Profile")),
   Learn = lazy(() => import("./pages/Learn")),
@@ -78,6 +81,7 @@ const mainNav = [
   { id: "puzzles", label: "Puzzles", icon: Puzzle },
   { id: "learn", label: "Learn", icon: BookOpen },
   { id: "research", label: "Research", icon: Telescope },
+  { id: "player-finder", label: "Player Finder", icon: UserRoundSearch },
   { id: "library", label: "Library", icon: LibraryBig },
   { id: "stats", label: "Stats", icon: ChartNoAxesCombined },
   { id: "players", label: "Players", icon: Users },
@@ -127,6 +131,8 @@ function App() {
     [library, setLibrary] = useGameLibrary(),
     [locationState, setLocation] = useState(route),
     [showAppearance, setShowAppearance] = useState(false),
+    [finderVisited, setFinderVisited] = useState(false),
+    [selection, setSelection] = useState<Account>(),
     [researchVisited, setResearchVisited] = useState(
       () => route().tab === "research",
     ),
@@ -211,6 +217,7 @@ function App() {
     });
   }, []);
   useEffect(() => {
+    if (locationState.tab === "player-finder") setFinderVisited(true);
     if (locationState.tab === "research") setResearchVisited(true);
   }, [locationState.tab]);
   function toggleFocus() {
@@ -564,7 +571,7 @@ function App() {
       <Puzzles />
     ) : tab === "learn" ? (
       <Learn />
-    ) : tab === "research" ? null : tab === "signin" ? <SignIn/> : tab === "profile" ? (
+    ) : tab === "research" || tab === "player-finder" ? null : tab === "signin" ? <SignIn/> : tab === "profile" ? (
       <ProfilePage />
     ) : tab === "library" ? (
       <LibraryPage />
@@ -703,10 +710,20 @@ function App() {
                 <div key={`${tab}:${detail}`}>{page}</div>
               </Suspense>
             </div>
+            {(finderVisited || tab === "player-finder") && (
+              <div key="finder-view" hidden={tab !== "player-finder"}>
+                <Suspense fallback={<Loading />}>
+                  <PlayerFinder open={account => {
+                    setSelection({ ...account });
+                    navigate("research");
+                  }} />
+                </Suspense>
+              </div>
+            )}
             {(researchVisited || tab === "research") && (
               <div key="research-view" data-research-view hidden={tab !== "research"}>
                 <Suspense fallback={<Loading />}>
-                  <Research />
+                  <Research selection={selection} />
                 </Suspense>
               </div>
             )}
@@ -776,8 +793,10 @@ function App() {
                 can be excluded from totals. Traffic records are kept for up to 90 days.
               </p>
               <p>
-                Public-game research contacts only the Chess.com or Lichess
-                account you request. A shared position link contains its
+                Game explorer requests games from the selected provider.
+                Player finder sends searches to Lichess, Chess.com and Wikimedia
+                to check public chess records. Search links open external sites.
+                A shared position link contains its
                 position; game files contain the moves and player information
                 you export.
               </p>

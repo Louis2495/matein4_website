@@ -19,7 +19,9 @@ import { initialFen, download } from "../../lib/store";
 import { useEngine, useSettledEvaluation, scoreLabel } from "../../lib/engine";
 import { Board } from "../../components/Board";
 import { Card, Button, IconButton } from "../../components/UI";
-export default function Research() {
+import type { Account } from "../../lib/playerFinder";
+
+export default function Research({ selection }: { selection?: Account }) {
   const { appearance, library, tab } = useApp();
   const [site, setSite] = useState("Chess.com"),
     [username, setUsername] = useState(""),
@@ -32,6 +34,18 @@ export default function Research() {
     [error, setError] = useState("");
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => {
+    if (!selection) return;
+    controller.current?.abort();
+    controller.current = null;
+    setBusy(false);
+    setGames([]);
+    setStatus("");
+    setPath([]);
+    setSite(selection.site);
+    setUsername(selection.username);
+    setError("");
+  }, [selection]);
   const c=useMemo(()=>{const board=new Chess();path.forEach(move=>board.move(move));return board;},[path]);
   const engine = useEngine(c.fen(), tab === "research" && !busy);
   const evaluation = useSettledEvaluation(c.fen(), engine.lines[0]);
@@ -191,11 +205,13 @@ export default function Research() {
         }
         buffer+=decoder.decode();if(buffer.trim())await add([buffer]);
       }
+      if (controller.current !== ctrl) return;
       setGames(loaded);
       setIdentity(`${site} · ${name}`);
       setPath([]);
       setStatus(`${loaded.length} games loaded`);
     } catch (e) {
+      if (controller.current !== ctrl) return;
       ctrl.abort();
       setError(
         (e as Error).name === "AbortError"
@@ -204,8 +220,10 @@ export default function Research() {
       );
     } finally {
       parser?.close();
-      setBusy(false);
-      controller.current = null;
+      if (controller.current === ctrl) {
+        setBusy(false);
+        controller.current = null;
+      }
     }
   }
   return (

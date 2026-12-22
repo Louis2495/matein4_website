@@ -1,0 +1,117 @@
+.player-finder {
+  max-width: 740px;
+  margin: clamp(12px, 5vh, 70px) auto 72px;
+  overflow-wrap: anywhere;
+}
+.player-finder h1 {
+  font-size: clamp(1.65rem, 3vw, 2.1rem);
+  letter-spacing: -0.035em;
+}
+.player-finder p,
+.player-finder small {
+  color: var(--muted);
+  line-height: 1.55;
+}
+.player-finder p {
+  margin: 8px 0;
+}
+.player-finder small {
+  display: block;
+  font-size: 0.83rem;
+}
+.player-finder form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 10px;
+  margin: 24px 0 10px;
+}
+.player-finder label {
+  grid-column: 1/-1;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.player-finder input {
+  min-width: 0;
+  min-height: 48px;
+}
+.player-finder form button {
+  padding-inline: 24px;
+}
+.finder-results {
+  margin-top: 30px;
+  border-top: 1px solid var(--border);
+  padding-top: 24px;
+}
+.finder-results h3 {
+  font-size: 1.3rem;
+}
+.finder-results h4 {
+  font-size: 1rem;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.finder-results article {
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  padding: 20px;
+  margin: 16px 0;
+  background: var(--panel);
+}
+.finder-results a {
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+}
+.finder-results a:hover {
+  text-decoration: underline;
+}
+.finder-results a svg {
+  flex: none;
+}
+.finder-links,
+.finder-account,
+.finder-record {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  margin-top: 12px;
+}
+.finder-links {
+  font-size: 0.9rem;
+}
+.finder-account,
+.finder-record,
+.finder-school {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  margin-top: 14px;
+  justify-content: space-between;
+}
+.finder-record > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  text-transform: capitalize;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.finder-record b {
+  display: block;
+  color: var(--text);
+  font-size: 1rem;
+}
+@media (max-width: 520px) {
+  .player-finder form {
+    grid-template-columns: 1fr;
+  }
+  .player-finder form button {
+    min-height: 44px;
+  }
+  .finder-results article {
+    padding: 15px;
+  }
+}
