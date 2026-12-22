@@ -135,7 +135,9 @@ test("both name orders use the same full search and shorter fallback", async ({ 
     await field.fill(text);
     await field.press("Enter");
     await expect(page.getByText("Also searched for Ana de la Cruz")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Ana M. Sofia de la Cruz", exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Ana M. Sofia de la Cruz", exact: true }),
+    ).toBeVisible();
     await expect(page.getByRole("button", { name: "Cancel search" })).toHaveCount(0);
   }
   expect(terms).toEqual([
@@ -160,11 +162,15 @@ test("Detective separates similar handles and bio mentions, then filters countri
   await page.route("https://api.chess.com/**", (r) => {
     const path = new URL(r.request().url()).pathname;
     if (path.endsWith("/jadams2001"))
-      return r.fulfill({ json: { username: "JAdams2001", country: "https://api.chess.com/pub/country/CA" } });
+      return r.fulfill({
+        json: { username: "JAdams2001", country: "https://api.chess.com/pub/country/CA" },
+      });
     if (path.endsWith("/johnadams"))
       return r.fulfill({ json: { username: "JohnAdams", country: "US", bio: "Hi, I am John Adams." } });
     if (path.endsWith("/stats"))
-      return r.fulfill({ json: { chess_rapid: { last: { rating: path.includes("2001") ? 1750 : 2100 } } } });
+      return r.fulfill({
+        json: { chess_rapid: { last: { rating: path.includes("2001") ? 1750 : 2100 } } },
+      });
     return r.fulfill({ status: 404, json: {} });
   });
   await page.goto("/#player-finder");
@@ -192,4 +198,47 @@ test("Detective separates similar handles and bio mentions, then filters countri
   await page.getByRole("button", { name: "Reset filters" }).click();
   await expect(page.locator(".finder-account")).toHaveCount(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("independent platform columns include a rendered bio match for an unrelated handle", async ({
+  page,
+  isMobile,
+}) => {
+  await page.route(/^https:\/\/(www.wikidata.org|lichess.org|api.chess.com)\//, (r) =>
+    r.fulfill({ status: 404, json: {} }),
+  );
+  await page.route("**/detective-profiles.json", (r) =>
+    r.fulfill({
+      json: {
+        updated: Date.now(),
+        rows: [
+          { username: "unrelated42", name: "", introductions: ["Avery Harper"], readBio: true },
+          { username: "someone", name: "Another Player", introductions: [], readBio: false },
+        ],
+      },
+    }),
+  );
+  await page.goto("/#detective");
+  const field = page.getByLabel("Player name", { exact: true });
+  await field.fill("Harper, Avery");
+  await field.press("Enter");
+  const chess = page.getByRole("article", { name: "Likely Chess.com usernames" });
+  const lichess = page.getByRole("article", { name: "Likely Lichess usernames" });
+  await expect(chess.getByRole("link", { name: "unrelated42" })).toHaveAttribute(
+    "href",
+    "https://www.chess.com/member/unrelated42",
+  );
+  await expect(chess).toContainText("Name in indexed public bio");
+  await expect(lichess).toContainText("No matches found");
+  await expect(page.locator(".finder-account")).toHaveCount(1);
+  const a = (await chess.boundingBox())!,
+    b = (await lichess.boundingBox())!;
+  if (isMobile) expect(b.y).toBeGreaterThan(a.y);
+  else {
+    expect(b.y).toEqual(a.y);
+    expect(b.x).toBeGreaterThan(a.x);
+  }
+  await field.fill("Avery Harper");
+  await field.press("Enter");
+  await expect(chess).toContainText("unrelated42");
 });

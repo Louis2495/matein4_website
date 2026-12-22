@@ -166,6 +166,7 @@ export async function findPlayer(
   update: (data: Findings) => void,
   selectedCountries: string[] = [],
   bioEndpoint = "",
+  indexURL = "",
 ) {
   const { full, short } = pairingNames(raw);
   let name = full;
@@ -428,6 +429,42 @@ export async function findPlayer(
       }
     }
   }
+  // A rendered self-introduction can identify a handle unrelated to the name.
+  async function indexedProfiles() {
+    if (!indexURL || signal.aborted) return;
+    try {
+      const response = await fetch(indexURL, {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(3500)]),
+        cache: "no-store",
+      });
+      if (!response.ok) return;
+      const { updated, rows } = await response.json();
+      if (!Number.isFinite(updated) || Date.now() - updated > 30 * 86400000 || !Array.isArray(rows))
+        return;
+      let retries = 0;
+      for (const row of rows) {
+        if (!/^[a-z0-9_-]{2,30}$/i.test(row.username)) continue;
+        if (!row.name && !row.introductions?.length && retries++ < 3) {
+          await chess(row.username);
+          continue;
+        }
+        const inBio = row.readBio && row.introductions?.some((intro: string) => knownName(intro));
+        if (inBio || (row.name && knownName(row.name))) {
+          add([
+            {
+              site: "Chess.com",
+              username: row.username,
+              source: profileUrl("Chess.com", row.username),
+              evidence: inBio ? "Name in indexed public bio" : "Matching indexed profile name",
+              possible: true,
+            },
+          ]);
+        }
+      }
+    } catch {
+      // Local builds and offline sessions can still use the live sources.
+    }
+  }
   const sources = ["Chess.com", "Lichess", "Wikidata"];
   async function run() {
     const statuses = await Promise.allSettled([chess(), lichess(), publications()]);
@@ -437,7 +474,7 @@ export async function findPlayer(
     });
     publish();
   }
-  await run();
+  await Promise.all([run(), indexedProfiles()]);
   if (
     !signal.aborted &&
     short !== full &&

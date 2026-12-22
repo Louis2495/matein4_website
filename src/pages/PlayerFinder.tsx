@@ -41,7 +41,14 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
     setData(undefined);
     setBusy(true);
     try {
-      await findPlayer(input, controller.signal, setData, filters.countries, bioEndpoint);
+      await findPlayer(
+        input,
+        controller.signal,
+        setData,
+        filters.countries,
+        bioEndpoint,
+        import.meta.env.BASE_URL + "detective-profiles.json",
+      );
     } catch {
       if (!controller.signal.aborted)
         setError("A directory returned an unexpected response. Try the search links below.");
@@ -53,9 +60,7 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
     return items.map((account) => (
       <div className="finder-account" key={account.site + account.username}>
         <div>
-          <small>
-            {[account.site, account.country && countryName(account.country)].filter(Boolean).join(" · ")}
-          </small>
+          {account.country && <small>{countryName(account.country)}</small>}
           <Link href={profileUrl(account.site, account.username)}>{account.username}</Link>
           {account.source === profileUrl(account.site, account.username) ? (
             <small>{account.evidence}</small>
@@ -100,8 +105,14 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
     );
     return !filtering || fide || accounts.length ? [{ ...p, accounts }] : [];
   });
-  const count =
-    direct.length + possible.length + publications.reduce((n, p) => n + p.accounts.length, 0);
+  const matches = [...direct, ...publications.flatMap((p) => p.accounts), ...possible];
+  const unique = matches.filter(
+    (item, i) =>
+      matches.findIndex(
+        (a) => a.site === item.site && a.username.toLowerCase() === item.username.toLowerCase(),
+      ) === i,
+  );
+  const count = unique.length;
   const encoded = encodeURIComponent(name);
   return (
     <section className="player-finder" aria-labelledby="finder-title">
@@ -228,8 +239,8 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
           {!!data?.bioCoverage?.profiles && (
             <small>
               {data.bioCoverage.checked
-                ? `Read ${data.bioCoverage.checked} public ${data.bioCoverage.checked === 1 ? "bio" : "bios"} across ${data.bioCoverage.profiles} Chess.com ${data.bioCoverage.profiles === 1 ? "profile" : "profiles"}.`
-                : "Chess.com returned profiles without readable bios. Only names and usernames could be checked."}
+                ? `Read ${data.bioCoverage.checked} live public ${data.bioCoverage.checked === 1 ? "bio" : "bios"} across ${data.bioCoverage.profiles} Chess.com ${data.bioCoverage.profiles === 1 ? "profile" : "profiles"}.`
+                : "No bios were readable on the live Chess.com pages."}
             </small>
           )}
           {data?.directoryFallback && (
@@ -241,12 +252,31 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
           {!!data?.unavailable.length && (
             <p>Unavailable for this search — {data.unavailable.join(", ")}.</p>
           )}
-          {!!direct.length && (
-            <article>
-              <h4>Public profile matches</h4>
-              {accounts(direct)}
-            </article>
-          )}
+          <div className="finder-platforms">
+            {(["Chess.com", "Lichess"] as const).map((site) => {
+              const players = unique.filter((account) => account.site === site);
+              const heading = "Likely " + site + " usernames";
+              return (
+                <article key={site} aria-label={heading}>
+                  <h4>
+                    {heading}
+                    <span>{players.length}</span>
+                  </h4>
+                  {players.length ? (
+                    accounts(players)
+                  ) : (
+                    <small>
+                      {busy
+                        ? "Searching…"
+                        : filtering
+                          ? "No matches with these filters."
+                          : "No matches found."}
+                    </small>
+                  )}
+                </article>
+              );
+            })}
+          </div>
           {publications.map((p) => (
             <article key={p.source}>
               <h4>{p.name}</h4>
@@ -262,7 +292,6 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
                 ))}
                 {p.linkedin && <Link href={p.linkedin}>LinkedIn</Link>}
               </div>
-              {accounts(p.accounts)}
               {p.university.map((school) => (
                 <div className="finder-school" key={school}>
                   <h4>
@@ -289,16 +318,6 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
               ))}
             </article>
           ))}
-          {!!possible.length && (
-            <article>
-              <h4>Possible matches</h4>
-              <p>
-                These accounts have a similar handle or mention the name. Check the profile before
-                relying on a match.
-              </p>
-              {accounts(possible)}
-            </article>
-          )}
           {!!records.length && (
             <article>
               <h4>FIDE records</h4>

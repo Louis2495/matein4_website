@@ -1,5 +1,5 @@
 .player-finder {
-  max-width: 740px;
+  max-width: 920px;
   margin: clamp(12px, 5vh, 70px) auto 72px;
   overflow-wrap: anywhere;
 }
@@ -167,5 +167,50 @@
   }
   .player-finder form > button {
     grid-row: 4;
+  }
+}
+.finder-platforms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 18px 0;
+}
+.finder-platforms article {
+  margin: 0;
+}
+.finder-platforms h4 {
+  justify-content: space-between;
+  margin: 0;
+}
+.finder-platforms h4 span {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.85rem;
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+.finder-platforms article > small {
+  margin-top: 14px;
+}
+.finder-platforms .finder-account {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 10px;
+}
+.finder-platforms .finder-account > div {
+  min-width: 0;
+  max-width: 100%;
+}
+.finder-platforms .finder-account a {
+  max-width: 100%;
+}
+.finder-platforms .finder-account .btn {
+  font-size: 0.8rem;
+  padding: 9px 12px;
+}
+@media (max-width: 700px) {
+  .finder-platforms {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
 }
