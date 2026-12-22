@@ -300,24 +300,21 @@ function PuzzleTrainer({ puzzles }: { puzzles: PuzzleData[] }) {
             </Button>}
           </div>
   );
+  const modes = (
+    <>
+      <Button className="secondary" onClick={() => navigate("puzzles", daily ? "" : "daily")}>
+        <Calendar size={16} />
+        {daily ? "Adaptive practice" : "Daily puzzle"}
+      </Button>
+      <Button className="secondary" onClick={() => navigate("puzzles", "eval")}>
+        Guess the eval
+      </Button>
+    </>
+  );
   return (
     <>
-      <PageTitle
-        title={daily ? "Daily puzzle" : "Puzzles"}
-      >
-        <Button
-          className="secondary"
-          onClick={() => navigate("puzzles", daily ? "" : "daily")}
-        >
-          <Calendar size={16} />
-          {daily ? "Adaptive practice" : "Daily puzzle"}
-        </Button>
-        <Button
-          className="secondary"
-          onClick={() => navigate("puzzles", "eval")}
-        >
-          Guess the eval
-        </Button>
+      <PageTitle title={daily ? "Daily puzzle" : "Puzzles"}>
+        {daily ? modes : undefined}
       </PageTitle>
       <div
         className={`chess-layout puzzle-layout ${daily ? "daily-puzzle-layout" : ""}`}
@@ -408,6 +405,7 @@ function PuzzleTrainer({ puzzles }: { puzzles: PuzzleData[] }) {
             )}
           </Card>
           {daily ? <PuzzleChat key={`${today()}/${puzzle.id}`} puzzleKey={`${today()}/${puzzle.id}`} /> : actions("puzzle-actions-desktop")}
+          {!daily && <nav className="puzzle-modes" aria-label="Puzzle modes">{modes}</nav>}
         </aside>
       </div>
     </>

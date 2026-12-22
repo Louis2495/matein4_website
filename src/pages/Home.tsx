@@ -5,7 +5,7 @@ import { variantList } from "../lib/variants";
 import { duration } from "../lib/speedrun";
 import DailyMeme from "../components/DailyMeme";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, ChevronRight, Dices, RotateCcw, Swords } from "lucide-react";
+import { ArrowRight, ChevronRight, Dices, RotateCcw } from "lucide-react";
 import { online, useOnlineSession } from "../lib/online";
 import { useApp } from "../lib/context";
 import { useData, today, emptyLibrary } from "../lib/store";
@@ -66,17 +66,29 @@ export default function HomePage() {
   return (
     <div className="chess-home">
       <div className="home-intro">
-        <section className="home-start" aria-label="New game">
-          <h1>{welcome}</h1>
-          <div className="home-actions">
-            <Button onClick={() => navigate("play")}><Swords size={20}/> New game</Button>
-            {resumable && (
-              <Button className="secondary" onClick={() => navigate(library.activeGame?.variant !== "chess" || library.activeGame?.speedrun ? "variants" : "play", "resume")}>
-                <RotateCcw size={17}/> Resume saved game
-              </Button>
+        <div className="home-choices">
+          <section className="home-start" aria-label="New game">
+            <h1>{welcome}</h1>
+            <div className="home-actions">
+              <Button onClick={() => navigate("play")}>New game</Button>
+              {resumable && (
+                <Button className="secondary" onClick={() => navigate(library.activeGame?.variant !== "chess" || library.activeGame?.speedrun ? "variants" : "play", "resume")}>
+                  <RotateCcw size={17}/> Resume saved game
+                </Button>
+              )}
+            </div>
+          </section>
+          <div className="home-links">
+            {lastPlayed && recentVariant && (
+              <button onClick={() => navigate("variants", `choose/${lastPlayed.online ? "online/" : ""}${lastPlayed.id}`)}>
+                <Dices/>{recentVariant}<ChevronRight/>
+              </button>
+            )}
+            {online && ready && !session && (
+              <p><button className="text-link" onClick={() => navigate("signin", "signup")}>Create a free account</button> to play with friends.</p>
             )}
           </div>
-        </section>
+        </div>
         <section
           className={`daily-position${daily ? " is-completed" : ""}`}
           aria-labelledby="daily-title"
@@ -92,23 +104,12 @@ export default function HomePage() {
         >
           <div className="home-line">
             <h2 id="daily-title">Daily puzzle</h2>
-            {fen && <span className="move-side"><i className={fen.split(" ")[1]} />{fen.split(" ")[1] === "b" ? "Black" : "White"} to move</span>}
           </div>
           <div className="daily-board-preview" inert>
             {fen && <Board fen={fen} flipped={fen.split(" ")[1] === "b"} disabled compact />}
           </div>
-          <span className="solve-link">{daily ? "View solved puzzle" : "Solve puzzle"} <ArrowRight size={16}/></span>
+          {!daily && <span className="solve-link">Solve puzzle <ArrowRight size={16}/></span>}
         </section>
-        <div className="home-links">
-          {lastPlayed && recentVariant && (
-            <button onClick={() => navigate("variants", `choose/${lastPlayed.online ? "online/" : ""}${lastPlayed.id}`)}>
-              <Dices/>{recentVariant}<ChevronRight/>
-            </button>
-          )}
-          {online && ready && !session && (
-            <p><button className="text-link" onClick={() => navigate("signin", "signup")}>Create a free account</button> to play with friends.</p>
-          )}
-        </div>
       </div>
       {recent.length > 0 && (
         <section className="game-history home-recent" aria-labelledby="recent-games-title">

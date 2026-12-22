@@ -12,11 +12,25 @@ test('memes preserve their proportions and hovering the puzzle underlines its ac
  await expect(content).toHaveCSS('background-color','rgba(0, 0, 0, 0)');const c=(await card.boundingBox())!,b=(await card.locator('.board').boundingBox())!;expect(b.y+b.height).toBeLessThanOrEqual(c.y+c.height);await card.click();await expect(page).toHaveURL(/puzzles/);
 });
 
-test('Home omits empty history and decorative pictures', async ({page}) => {
+test('Home centers the first view and omits empty history and decorative pictures', async ({page}) => {
   await page.goto('/');
   await expect(page.locator('.daily-position .board')).toBeVisible();
   await expect(page.locator('.home-recent, .daily-meme, .home-start img, .home-links img')).toHaveCount(0);
-  await page.getByRole('button', { name: 'New game', exact: true }).click();
+  const launch = page.getByRole('button', { name: 'New game', exact: true });
+  await expect(launch.locator('svg')).toHaveCount(0);
+  await expect(page.locator('.daily-position')).not.toContainText(/(White|Black) to move/);
+  await page.evaluate(() => document.fonts.ready);
+  const top = (await page.locator('.topbar').boundingBox())?.height ?? 0;
+  const intro = (await page.locator('.home-intro').boundingBox())!;
+  const center = (top + page.viewportSize()!.height) / 2;
+  expect(intro.y + intro.height / 2).toBeCloseTo(center, 0);
+  if (!top) {
+    for (const selector of ['.daily-position', '.home-choices']) {
+      const box = (await page.locator(selector).boundingBox())!;
+      expect(box.y + box.height / 2).toBeCloseTo(center, 0);
+    }
+  }
+  await launch.click();
   await expect(page).toHaveURL(/#play$/);
 });
 
@@ -39,7 +53,7 @@ test('desktop Home prioritizes the board and history over the meme',async({page}
 
 test('Home completion shows the solved state and recent games show stacked players and individual scores',async({page})=>{
  await page.addInitScript(()=>{const initial='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',d=new Date(),date=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;localStorage.setItem('novachess-library-v2',JSON.stringify({profile:{name:'My name'},progress:{daily:{[date]:{id:'test',completed:true,correct:true}}},games:['1-0','0-1','1/2-1/2'].map((result,i)=>({id:String(i),title:'Standard',initial,positions:[initial],moves:['e2e4','e7e5'],notation:['e4','e5'],result,human:'b',variant:'chess',folder:'Games',kind:'game',created:Date.UTC(2026,10,18,18,25),opponent:'Opponent name',humanRating:1234,opponentRating:1567}))}));});
- await page.goto('/');await expect(page.locator('.completion-label')).toHaveCount(0);await expect(page.locator('.daily-position')).toContainText('View solved puzzle');
+ await page.goto('/');await expect(page.locator('.completion-label')).toHaveCount(0);await expect(page.locator('.daily-position')).toHaveClass(/is-completed/);await expect(page.locator('.daily-position')).not.toContainText('View solved puzzle');
  const entries=page.locator('.recent-game-entry');await expect(entries).toHaveCount(3);await expect(entries.locator('.recent-variant-picture')).toHaveCount(0);
  for(const entry of await entries.all()){const players=entry.locator('.recent-player');await expect(players.first()).toContainText('Opponent name (1567)');await expect(players.last()).toContainText('My name (1234)');expect((await players.first().boundingBox())!.y).toBeLessThan((await players.last().boundingBox())!.y);const date=entry.locator('time span').first(),time=entry.locator('time span').last();await expect(date).toContainText('2026');await expect(time).toHaveText(/\d.*:\d\d/);}
  await expect(entries.locator('.recent-result')).toHaveText(['Loss','Win','Draw']);
