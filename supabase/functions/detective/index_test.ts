@@ -7,7 +7,8 @@ Deno.test("only public directory candidates and bios supply results", async () =
       const url = new URL(String(input));
       visited.push(url.pathname);
       if (url.origin !== "https://www.chess.com") throw Error("unexpected host");
-      if (url.pathname === "/robots.txt") return new Response("User-agent: *\nDisallow: /member/blocked");
+      if (url.pathname === "/robots.txt")
+        return new Response("User-agent: *\nDisallow: /member/blocked");
       const html =
         url.pathname === "/members/search"
           ? '<main><a href="/member/JAdams2001">JAdams2001</a><a href="/member/chessplayer">Chessplayer</a><a href="/member/blocked">blocked</a><a href="https://example.org/member/unrelated">External</a></main>'
@@ -32,6 +33,33 @@ Deno.test("only public directory candidates and bios supply results", async () =
       visited.includes("/member/random")
     )
       throw Error(JSON.stringify({ body, visited }));
+  } finally {
+    globalThis.fetch = saved;
+  }
+});
+
+Deno.test("a failed directory request still checks known profiles independently", async () => {
+  const saved = globalThis.fetch;
+  try {
+    globalThis.fetch = async (input) => {
+      const { pathname } = new URL(String(input));
+      if (pathname === "/robots.txt") return new Response("User-agent: *\nAllow: /");
+      if (pathname === "/members/search") return new Response(null, { status: 503 });
+      const bio = pathname === "/member/jadams1" ? "John M. Adams" : "Hello, I'm John";
+      return new Response(`<div class="member-about-content">${bio}</div>`, {
+        headers: { "content-type": "text/html" },
+      });
+    };
+    const result = await detective(
+      new Request("https://test.example/detective", {
+        method: "POST",
+        headers: { origin: "https://matein4.com" },
+        body: JSON.stringify({ name: "John Adams", handles: ["JAdams1", "JAdams2"] }),
+      }),
+    );
+    const data = await result.json();
+    if (!data.candidates[0].bioMatch || !data.candidates[1].partial || data.checked !== 2)
+      throw Error(JSON.stringify(data));
   } finally {
     globalThis.fetch = saved;
   }

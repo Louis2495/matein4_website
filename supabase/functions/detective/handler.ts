@@ -1,6 +1,11 @@
 import { DOMParser } from "npm:linkedom@0.18.12";
 import parseRobots from "npm:robots-parser@3.0.1";
-import { mentionsName, resemblesHandle, usernameBases } from "../../../src/lib/detectiveNames.ts";
+import {
+  partialClue,
+  mentionsName,
+  resemblesHandle,
+  usernameBases,
+} from "../../../src/lib/detectiveNames.ts";
 
 const robotsParser = parseRobots as unknown as (
   url: string,
@@ -20,20 +25,22 @@ async function page(path: string, signal: AbortSignal) {
   if (Date.now() >= expires || !robots) {
     const url = base + "/robots.txt";
     const response = await fetch(url, { headers, redirect: "error", signal });
-    if (!response.ok) throw Error("Policy unavailable");
+    if (!response.ok) throw Error("robots " + response.status);
     robots = robotsParser(url, await response.text());
     expires = Date.now() + 3600000;
   }
   if (!robots.isAllowed(base + path, agent)) return null;
   const delay = nextRequest - Date.now();
   if (delay > 2000) throw Error("Busy");
-  nextRequest = Math.max(nextRequest, Date.now()) + Math.max(600, (robots.getCrawlDelay(agent) || 0) * 1000);
+  nextRequest =
+    Math.max(nextRequest, Date.now()) + Math.max(600, (robots.getCrawlDelay(agent) || 0) * 1000);
   if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
   signal.throwIfAborted();
   const res = await fetch(base + path, { headers, redirect: "error", signal });
   if (res.status === 429) nextRequest = Date.now() + 60000;
   if (res.status === 404) return null;
-  if (!res.ok || !res.headers.get("content-type")?.includes("text/html")) throw Error("Unavailable");
+  if (!res.ok || !res.headers.get("content-type")?.includes("text/html"))
+    throw Error("page " + res.status);
   const html = await res.text();
   if (html.length > 2000000) throw Error("Too large");
   return new DOMParser().parseFromString(html, "text/html");
@@ -70,44 +77,71 @@ export async function detective(req: Request) {
       .map((id: string) => id.toLowerCase()),
   );
   const matches = new Set<string>();
+  const clues = new Set<string>();
+  const directory = new Set<string>();
   let checked = 0,
-    unavailable = false;
+    searches = 0;
   const signal = AbortSignal.any([req.signal, AbortSignal.timeout(12000)]);
-  try {
-    for (const q of [bases[0], body.name]) {
-      const doc = await page("/members/search?keyword=" + encodeURIComponent(q), signal);
-      if (!doc) continue;
-      for (const link of doc.querySelectorAll("a[href]")) {
-        const user = link
-          .getAttribute("href")
-          ?.match(/^(?:https:\/\/(?:www\.)?chess\.com)?\/member\/([a-z0-9_-]{3,29})\/?$/i)?.[1]
-          ?.toLowerCase();
-        if (!user) continue;
-        if (resemblesHandle(user, bases)) handles.add(user);
-        else if (q === body.name && handles.size < 6 && link.closest("main, .members-list, .members-search"))
-          handles.add(user);
-        if (handles.size >= 8) break;
-      }
+  const errors = new Set<string>();
+  async function lookup(path: string) {
+    if (signal.aborted || errors.has("page 429")) return null;
+    try {
+      const result = await page(path, AbortSignal.any([signal, AbortSignal.timeout(3500)]));
+      if (!result) errors.add("restricted or missing");
+      return result;
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "";
+      errors.add(/^(robots|page) [0-9]{3}$/.test(reason) ? reason : "request failed");
+      return null;
     }
-    for (const username of [...handles].slice(0, 6)) {
-      const profile = await page("/member/" + username, signal);
-      if (!profile) continue;
-      const bio = profile.querySelector(
-        '[itemprop="description"], .profile-bio, .member-bio, .profile-about, .profile-card-about, [class*="profile-bio"], [class*="about-me"], [data-cy="member-bio"]',
-      );
-      if (!bio) continue;
-      checked++;
-      if (mentionsName(bio.textContent || "", body.name, body.name)) matches.add(username);
+  }
+  // Give actual name results a chance before filling the budget with guessed handles.
+  for (const q of new Set([body.name, bases[0], bases[1]])) {
+    if (!q || directory.size >= 12) break;
+    const doc = await lookup("/members/search?keyword=" + encodeURIComponent(q));
+    if (!doc) continue;
+    const list = doc.querySelector(".members-list, .members-search, [class*=members-list], main");
+    if (!list) continue;
+    searches++;
+    for (const link of list.querySelectorAll("a[href]")) {
+      const user = link
+        .getAttribute("href")
+        ?.match(/^(?:https:\/\/(?:www\.)?chess\.com)?\/member\/([a-z0-9_-]{2,30})\/?(?:[?#].*)?$/i)?.[1]
+        ?.toLowerCase();
+      if (!user) continue;
+      if (resemblesHandle(user, bases)) handles.add(user);
+      if (q === body.name || resemblesHandle(user, bases)) directory.add(user);
+      if (directory.size >= 12) break;
     }
-  } catch {
-    unavailable = true;
+  }
+  const candidates = [...new Set([...Array.from(directory).slice(0, 4), ...handles, ...directory])];
+  // A directory failure must not prevent direct public profile checks.
+  if (!candidates.length) candidates.push(...bases.slice(0, 2));
+  for (const username of candidates.slice(0, 9)) {
+    const profile = await lookup("/member/" + username);
+    if (!profile) continue;
+    const sections = profile.querySelectorAll(
+      '[itemprop="description"], .profile-bio, .member-bio, .profile-about, .profile-card-about, [class*="profile-bio"], [class*="about-me"], [class*="profile-about"], [class*="member-about"], [data-cy="member-bio"], [data-cy="profile-bio"], [data-cy="profile-about"]',
+    );
+    const bio = [...sections].map((section) => section.textContent || "").join(" ");
+    if (!bio.trim()) continue;
+    checked++;
+    if (mentionsName(bio, body.name, body.name)) matches.add(username);
+    else if (partialClue(username, bio, body.name)) clues.add(username);
   }
   return Response.json(
     {
-      unavailable: unavailable || !checked,
-      candidates: [...handles]
-        .filter((id) => matches.has(id) || resemblesHandle(id, bases))
-        .map((username) => ({ username, bioMatch: matches.has(username) })),
+      searches,
+      checked,
+      issues: [...errors],
+      unavailable: !checked && (!searches || candidates.length > 0),
+      candidates: candidates
+        .filter((id) => matches.has(id) || clues.has(id) || handles.has(id))
+        .map((username) => ({
+          username,
+          bioMatch: matches.has(username),
+          partial: clues.has(username),
+        })),
     },
     { headers: cors },
   );

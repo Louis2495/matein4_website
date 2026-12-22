@@ -56,6 +56,8 @@ jobs:
         run: supabase functions deploy detective --project-ref "$SUPABASE_PROJECT_REF" --use-docker --no-verify-jwt --yes
       - name: Verify deployed services
         run: node scripts/check-online-backend.mjs
+      - name: Check public profile search coverage
+        run: node scripts/check-detective.mjs
       - name: Deployment summary
         run: echo 'Backend deployed. Configure Auth URLs and a signup provider, then test with two separate accounts.' >> "$GITHUB_STEP_SUMMARY"
   website:

@@ -173,3 +173,32 @@ test("Chess.com directory and candidate bio matches are marked possible", async 
   assert.equal(data.accounts[0].ratings.rapid, 1777);
   assert.ok(data.accounts.every((a) => a.possible));
 });
+
+test("Last, First retains public bio evidence when a country list and profile API fail", async (t) => {
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url.endsWith("/detective")) {
+      assert.equal(JSON.parse(options.body).name, "John Adams");
+      return Response.json({ searches: 1, candidates: [{ username: "42Knight", bioMatch: true }] });
+    }
+    if (url.endsWith("/CA/players")) return Response.json({ players: ["JAdams2001"] });
+    if (url.endsWith("/jadams2001")) return Response.json({ username: "JAdams2001", name: "John" });
+    return new Response(null, { status: 404 });
+  });
+  let data;
+  await findPlayer(
+    "Adams, John",
+    new AbortController().signal,
+    (v) => (data = v),
+    ["US", "CA"],
+    "https://example.org/detective",
+  );
+  assert.ok(data.directoryFallback);
+  assert.equal(
+    data.accounts.find((a) => a.username === "42Knight").evidence,
+    "Name mentioned in public bio",
+  );
+  assert.equal(
+    data.accounts.find((a) => a.username === "JAdams2001").evidence,
+    "Name clues in username and profile",
+  );
+});

@@ -1,4 +1,4 @@
-import { key, mentionsName, resemblesHandle, usernameBases } from "./detectiveNames.ts";
+import { partialClue, key, mentionsName, resemblesHandle, usernameBases } from "./detectiveNames.ts";
 import type { Ratings } from "./detectiveFilters";
 export type Platform = "Chess.com" | "Lichess";
 export type Account = {
@@ -36,6 +36,7 @@ export type Findings = {
   accounts: Account[];
   clubs: Record<string, Club[]>;
   unavailable: string[];
+  directoryFallback?: boolean;
 };
 
 // Keep explicitly delimited family names intact, including multi-word surnames.
@@ -62,7 +63,10 @@ export function pairingNames(raw: string) {
         .trim()
         .replace(/^(?:W?[GIFC]M|NM)\.?\s+/, "")
         .replace(/(?:^|\s+)(Jr\.?|Sr\.?|II|III|IV|V)$/i, (match, value) => {
-          if (value.toUpperCase() === "V" && (!match.startsWith(" ") || part.trim().split(" ").length < 3))
+          if (
+            value.toUpperCase() === "V" &&
+            (!match.startsWith(" ") || part.trim().split(" ").length < 3)
+          )
             return match;
           suffix = value;
           return "";
@@ -111,7 +115,9 @@ export function linkedAccounts(links: string[], evidence: string, source: string
   const found: Account[] = [];
   for (const link of links) {
     const match =
-      /^https?:\/\/(?:www\.)?(chess\.com\/member|lichess\.org\/@)\/([\w-]{2,50})\/?(?:[?#].*)?$/i.exec(link);
+      /^https?:\/\/(?:www\.)?(chess\.com\/member|lichess\.org\/@)\/([\w-]{2,50})\/?(?:[?#].*)?$/i.exec(
+        link,
+      );
     if (!match) continue;
     const site = match[1].toLowerCase().startsWith("chess") ? "Chess.com" : "Lichess";
     found.push({ site, username: match[2], evidence, source });
@@ -169,7 +175,9 @@ export async function findPlayer(
     const published = data.publications.flatMap((p) => p.accounts);
     const accounts = data.accounts.filter(
       (a) =>
-        !published.some((p) => p.site === a.site && p.username.toLowerCase() === a.username.toLowerCase()),
+        !published.some(
+          (p) => p.site === a.site && p.username.toLowerCase() === a.username.toLowerCase(),
+        ),
     );
     update({ ...data, accounts });
   };
@@ -184,7 +192,9 @@ export async function findPlayer(
       });
       if (response.status === 404 && (source === "Chess.com" || source === "Lichess")) return;
       if (response.status === 429 && url.startsWith("https://lichess.org/")) {
-        data.unavailable = [...new Set([...data.unavailable, "Lichess", "FIDE search", "Club directory"])];
+        data.unavailable = [
+          ...new Set([...data.unavailable, "Lichess", "FIDE search", "Club directory"]),
+        ];
         publish();
         return;
       }
@@ -210,7 +220,13 @@ export async function findPlayer(
     publish();
   }
   const bases = usernameBases(short);
-  type ChessProfile = { username: string; name?: string; country?: string; bio?: string; about?: string };
+  type ChessProfile = {
+    username: string;
+    name?: string;
+    country?: string;
+    bio?: string;
+    about?: string;
+  };
   type LichessProfile = {
     username: string;
     profile?: { realName?: string; links?: string; flag?: string; bio?: string };
@@ -241,15 +257,24 @@ export async function findPlayer(
     return lichessCache.get(id);
   }
   const knownName = (candidate: string) => [full, short].some((n) => sameName(candidate, n));
-  function consider(site: Platform, username: string, display?: string, bio?: string, bioMatch = false) {
+  function consider(
+    site: Platform,
+    username: string,
+    display?: string,
+    bio?: string,
+    bioMatch = false,
+    partial = false,
+  ) {
     const evidence =
       display && knownName(display)
         ? "Matching public name"
         : bioMatch || (bio && mentionsName(bio, full, short))
           ? "Name mentioned in public bio"
-          : !display && resemblesHandle(username, bases)
-            ? "Similar username"
-            : "";
+          : partial || partialClue(username, [display, bio].filter(Boolean).join(" "), short)
+            ? "Name clues in username and profile"
+            : (!display || !display.trim().includes(" ")) && resemblesHandle(username, bases)
+              ? "Similar username"
+              : "";
     if (!evidence) return;
     add([
       {
@@ -261,10 +286,18 @@ export async function findPlayer(
       },
     ]);
   }
-  async function chess(handle = key(name).replaceAll(" ", ""), bioMatch = false) {
-    if (!/^[a-z][a-z0-9_-]{2,29}$/i.test(handle)) return;
+  async function chess(handle = key(name).replaceAll(" ", ""), bioMatch = false, partial = false) {
+    if (!/^[a-z0-9_-]{2,30}$/i.test(handle)) return;
     const result = await chessProfile(handle);
-    if (result) consider("Chess.com", result.username, result.name, result.bio || result.about, bioMatch);
+    if (result || bioMatch || partial)
+      consider(
+        "Chess.com",
+        result?.username || handle,
+        result?.name,
+        result?.bio || result?.about,
+        bioMatch,
+        partial,
+      );
   }
   async function checkLichess(handle: string) {
     if (!/^[a-z][a-z0-9_-]{1,29}$/i.test(handle)) return;
@@ -435,14 +468,18 @@ export async function findPlayer(
     for (const id of discovered) await checkLichess(id);
   }
   const directory = new Set<string>();
+  const failedCountries: string[] = [];
   async function moreChess() {
     for (const country of selectedCountries) {
       if (signal.aborted || !/^[A-Z]{2}$/.test(country)) continue;
       const result = await read<{ players: string[] }>(
-        "Chess.com directory",
+        "Chess.com directory (" + country + ")",
         "https://api.chess.com/pub/country/" + country + "/players",
       );
-      if (!Array.isArray(result?.players)) continue;
+      if (!Array.isArray(result?.players)) {
+        failedCountries.push(country);
+        continue;
+      }
       for (const id of result.players) {
         if (directory.size >= 8) break;
         if (typeof id === "string" && resemblesHandle(id, bases)) directory.add(id.toLowerCase());
@@ -455,7 +492,9 @@ export async function findPlayer(
     for (const id of discovered) await chess(id);
     if (bioEndpoint && !signal.aborted) {
       try {
-        const handles = [...chessCache.values()].flatMap((p) => (p ? [p.username] : [])).slice(0, 4);
+        const handles = [...chessCache.values()]
+          .flatMap((p) => (p && resemblesHandle(p.username, bases) ? [p.username] : []))
+          .slice(0, 4);
         const response = await fetch(bioEndpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -465,9 +504,20 @@ export async function findPlayer(
           signal: AbortSignal.any([signal, AbortSignal.timeout(14500)]),
         });
         if (!response.ok) throw Error();
-        const info: { candidates: { username: string; bioMatch: boolean }[]; unavailable: boolean } =
-          await response.json();
-        for (const c of info.candidates.slice(0, 8)) await chess(c.username, c.bioMatch === true);
+        const info: {
+          candidates: { username: string; bioMatch: boolean; partial?: boolean }[];
+          searches?: number;
+          unavailable: boolean;
+        } = await response.json();
+        if (info.searches && failedCountries.length) {
+          data.unavailable = data.unavailable.filter(
+            (s) => !failedCountries.some((code) => s === "Chess.com directory (" + code + ")"),
+          );
+          data.directoryFallback = true;
+          publish();
+        }
+        for (const c of info.candidates.slice(0, 12))
+          await chess(c.username, c.bioMatch === true, c.partial === true);
         if (info.unavailable) throw Error();
       } catch {
         data.unavailable = [...data.unavailable, "Chess.com bio search"];
@@ -514,7 +564,10 @@ export async function findPlayer(
         const withRatings = (a: Account) =>
           a === account ? { ...a, country: detail.country, ratings: detail.ratings } : a;
         data.accounts = data.accounts.map(withRatings);
-        data.publications = data.publications.map((p) => ({ ...p, accounts: p.accounts.map(withRatings) }));
+        data.publications = data.publications.map((p) => ({
+          ...p,
+          accounts: p.accounts.map(withRatings),
+        }));
         publish();
       }
     }),

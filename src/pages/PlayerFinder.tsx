@@ -85,7 +85,14 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
     ) || [];
   const visible = (a: Account) => matchesFilter(filters, a.country, a.ratings);
   const direct = data?.accounts.filter((a) => !a.possible && visible(a)) || [];
-  const possible = data?.accounts.filter((a) => a.possible && visible(a)) || [];
+  const possible =
+    data?.accounts
+      .filter((a) => a.possible && visible(a))
+      .sort(
+        (a, b) =>
+          Number(b.evidence === "Name mentioned in public bio") -
+          Number(a.evidence === "Name mentioned in public bio"),
+      ) || [];
   const publications = (data?.publications || []).flatMap((p) => {
     const fide = p.fide && records.some((r) => String(r.id) === p.fide);
     const accounts = p.accounts.filter(
@@ -93,7 +100,8 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
     );
     return !filtering || fide || accounts.length ? [{ ...p, accounts }] : [];
   });
-  const count = direct.length + possible.length + publications.reduce((n, p) => n + p.accounts.length, 0);
+  const count =
+    direct.length + possible.length + publications.reduce((n, p) => n + p.accounts.length, 0);
   const encoded = encodeURIComponent(name);
   return (
     <section className="player-finder" aria-labelledby="finder-title">
@@ -217,7 +225,15 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
               "No public username match found. A player may use an unrelated handle."
             )}
           </p>
-          {!!data?.unavailable.length && <p>Unavailable for this search — {data.unavailable.join(", ")}.</p>}
+          {data?.directoryFallback && (
+            <p>
+              Chess.com’s country list was unavailable. We searched members by name and filtered by
+              profile country.
+            </p>
+          )}
+          {!!data?.unavailable.length && (
+            <p>Unavailable for this search — {data.unavailable.join(", ")}.</p>
+          )}
           {!!direct.length && (
             <article>
               <h4>Public profile matches</h4>
@@ -229,7 +245,9 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
               <h4>{p.name}</h4>
               <div className="finder-links">
                 <Link href={p.source}>Wikidata</Link>
-                {p.fide && <Link href={"https://ratings.fide.com/profile/" + p.fide}>FIDE {p.fide}</Link>}
+                {p.fide && (
+                  <Link href={"https://ratings.fide.com/profile/" + p.fide}>FIDE {p.fide}</Link>
+                )}
                 {p.records.map((r) => (
                   <Link key={r.url} href={r.url}>
                     {r.label}
@@ -254,7 +272,9 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
                     <Link href={"https://lichess.org/team/search?text=" + encodeURIComponent(school)}>
                       Lichess teams
                     </Link>
-                    <Link href={"https://www.chess.com/clubs/search?keyword=" + encodeURIComponent(school)}>
+                    <Link
+                      href={"https://www.chess.com/clubs/search?keyword=" + encodeURIComponent(school)}
+                    >
                       Chess.com clubs
                     </Link>
                   </div>
@@ -266,8 +286,8 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
             <article>
               <h4>Possible matches</h4>
               <p>
-                These accounts have a similar handle or mention the name. Check the profile before relying on
-                a match.
+                These accounts have a similar handle or mention the name. Check the profile before
+                relying on a match.
               </p>
               {accounts(possible)}
             </article>
