@@ -5421,7 +5421,7 @@ html { scrollbar-gutter:stable; }
 /* Center the board in the viewport while keeping the action rail beside it. */
 @media(min-width:1001px) {
  .workspace .chess-layout:is(.play-match,.online-match:has(.board-frame:not(.compact-frame))) {
-  --match-rail:220px;
+  --match-rail:clamp(188px,calc(50vw - 532px),220px);
   --match-gap:clamp(20px,calc(25vw - 245px),3cm);
   --match-board-width:min(var(--play-board-size),var(--auto-board-limit,calc(100dvh - 150px)),
    calc(2 * (var(--match-center,50%) - var(--match-left-room,var(--match-gap)))),
@@ -5430,7 +5430,7 @@ html { scrollbar-gutter:stable; }
    minmax(0,var(--match-board-width)) var(--match-rail);
   gap:var(--match-gap);
  }
- .workspace .online-match.chess-layout:has(.board-frame:not(.compact-frame)) { --match-rail:240px; }
+ .workspace .online-match.chess-layout:has(.board-frame:not(.compact-frame)) { --match-rail:clamp(208px,calc(50vw - 512px),240px); }
  :is(.play-match,.online-match:has(.board-frame:not(.compact-frame))) > .board-column { grid-column:2; grid-row:1; }
  :is(.play-match,.online-match:has(.board-frame:not(.compact-frame))) > .side-panels {
   grid-column:3; grid-row:1; min-width:0; padding-top:var(--board-layout-top,58px);

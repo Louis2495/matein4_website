@@ -22,6 +22,8 @@ test("games maximize the board, omit typing/pause/game settings, show player nam
     .boundingBox())!;
   if (!isMobile) {
     expect(board.width).toBeGreaterThan(750);
+    const sidebar = (await page.locator(".match-sidebar").boundingBox())!;
+    expect(Math.abs(sidebar.x - board.x - board.width - 113)).toBeLessThan(2);
     expect(
       (await page.locator(".match-sidebar").boundingBox())!.width,
     ).toBeLessThanOrEqual(220);
