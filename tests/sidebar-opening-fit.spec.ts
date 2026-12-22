@@ -69,6 +69,7 @@ test('Variants centers its setup and fits all cards without page scrolling',asyn
  async function check(galleryName:string,launchName:string){
   const gallery=page.getByRole('group',{name:galleryName,exact:true});
   const launch=page.getByRole('button',{name:launchName,exact:true});
+  if(isMobile) await gallery.getByRole('button').last().scrollIntoViewIfNeeded();
   await expect(gallery.getByRole('button').last()).toBeInViewport({ratio:1});
   const names=await gallery.getByRole('button').allTextContents();
   expect(names).toEqual([...names].sort((a,b)=>a.localeCompare(b,'en')));

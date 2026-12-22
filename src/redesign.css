@@ -5302,26 +5302,8 @@ html { scrollbar-gutter:stable; }
 .variants-hub.setup-active .speedrun-setup > .field { margin:4px 0; }
 .variants-hub.setup-active .game-settings-card > .options-toggle { padding:6px 0; }
 .variants-hub.setup-active .resume-game-button { margin-top:4px; padding:4px 8px; }
-@media(max-width:760px) {
-  .workspace:has(.variants-hub.setup-active) .variants-hub.setup-active {
-    --variant-section-gap:clamp(9px,2.4dvh,20px);
-    --variant-mobile-controls:20px;
-  }
-  .variants-hub.setup-active .variant-gallery { --variant-gallery-gap:clamp(7px,1.7dvh,15px); }
-  .workspace-shell:has(.variants-hub.setup-active) > .workspace {
-    --variants-top-inset:clamp(14px,6dvh,48px);
-    padding-bottom:max(14px,env(safe-area-inset-bottom));
-  }
-  .variants-hub.setup-active :is(.variant-gallery,.computer-variant-gallery) {
-    --variant-gallery-rows:6;
-    --variant-fit-rows:6;
-    width:min(100%,960px);
-    grid-template-columns:repeat(4,minmax(0,1fr));
-  }
-  .variants-hub.setup-active .computer-variant-gallery { --variant-gallery-rows:5; }
-}
 @media(max-width:1000px) {
-  .workspace:has(.variants-hub.setup-active) .variants-hub.setup-active { --variant-setup-space:calc(174px + 3 * var(--variant-section-gap) + var(--variant-message-gap) + var(--team-top-offset) + var(--variant-mobile-controls,0px)); }
+  .workspace:has(.variants-hub.setup-active) .variants-hub.setup-active { --variant-setup-space:calc(174px + 3 * var(--variant-section-gap) + var(--variant-message-gap) + var(--team-top-offset)); }
   .variants-hub.setup-active > .play-hub-heading {
     position:static; order:-3; align-self:flex-end;
   }
@@ -5329,12 +5311,45 @@ html { scrollbar-gutter:stable; }
   .variants-hub.setup-active > .quick-online-play,
   .variants-hub.setup-active .setup-launch { width:min(75%,440px); }
 }
+/* Keep the controls in reach and let the artwork set the row height on phones. */
+@media(max-width:760px), (max-height:480px) {
+  .workspace-shell:has(.variants-hub.setup-active) > .workspace {
+    --variants-top-inset:clamp(12px,2dvh,20px);
+    padding-bottom:max(12px,env(safe-area-inset-bottom));
+  }
+  .workspace:has(.variants-hub.setup-active) .variants-hub.setup-active {
+    --variant-section-gap:clamp(8px,1.6dvh,14px);
+  }
+  .variants-hub.setup-active .variant-gallery {
+    --art-size:clamp(92px,27vw,116px);
+    width:100%; max-height:none; margin:0;
+    overflow-y:auto; overscroll-behavior-y:contain;
+    grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));
+    grid-auto-rows:max-content;
+    gap:10px; padding:2px;
+  }
+  .variants-hub.setup-active .online-variant-gallery {
+    margin-block-start:auto;
+    max-height:calc(100cqh - var(--variant-setup-space) - 20px);
+  }
+  .variants-hub.setup-active .variant-gallery button {
+    container-type:inline-size;
+    padding:10px 6px 6px; gap:6px; border-radius:14px;
+    font-size:clamp(.875rem,3.9vw,1rem); font-weight:700;
+    line-height:1.2; overflow-wrap:normal; text-wrap:balance;
+  }
+  .variants-hub.setup-active .variant-gallery button > span:last-child {
+    display:grid; align-items:center; min-height:2.4em;
+  }
+  .variants-hub.setup-active .variant-gallery :is(.variant-picture,.multiplayer-picture,.speedrun-picture) {
+    width:min(100%,var(--art-size));
+  }
+}
 @media(max-height:480px) {
-  .variants-hub.setup-active :is(.variant-gallery,.computer-variant-gallery) {
-    --variant-gallery-rows:3;
-    --variant-fit-rows:3;
-    width:min(100%,960px);
-    grid-template-columns:repeat(7,minmax(0,1fr));
+  .variants-hub.setup-active .variant-gallery {
+    --art-size:88px;
+    min-height:160px;
+    overscroll-behavior-y:auto;
   }
 }
 

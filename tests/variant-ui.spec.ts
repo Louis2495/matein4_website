@@ -160,3 +160,33 @@ test("right click cancels premoves before highlighting and the next right click 
     )
     .toEqual(["e2e4", "e7e5"]);
 });
+
+test("Phone galleries keep the artwork and full names readable while browsing", async ({page, isMobile}) => {
+  test.skip(!isMobile);
+  await page.goto("/#variants");
+  for (const [width, height] of [[320,568], [390,844], [430,932], [844,390]]) {
+    await page.setViewportSize({width,height});
+    for (const opponent of ["Online", "Computer"]) {
+      await page.getByRole("group",{name:"Opponent",exact:true}).getByRole("button",{name:opponent}).click();
+      const gallery = page.locator(".variant-gallery");
+      const cards = gallery.locator("> button");
+      await expect(cards).toHaveCount(opponent === "Online" ? 21 : 18);
+      const issues = await cards.evaluateAll(buttons => buttons.filter(button => {
+        const art = button.firstElementChild!.getBoundingClientRect();
+        const label = button.lastElementChild!;
+        const box = button.getBoundingClientRect();
+        const text = label.getBoundingClientRect();
+        return Math.min(art.width,art.height) < 88 || text.left < box.left ||
+          text.right > box.right || text.bottom > box.bottom || text.top < art.bottom ||
+          label.scrollWidth > label.clientWidth + 1;
+      }).map(button => button.textContent));
+      expect(issues).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await cards.last().scrollIntoViewIfNeeded();
+      await cards.last().click();
+      await expect(cards.last()).toHaveAttribute("aria-pressed","true");
+      await expect(cards.last()).toBeInViewport({ratio:0.99});
+      if (height > width) await expect(page.locator(".variants-hub .new-game-primary").first()).toBeInViewport();
+    }
+  }
+});

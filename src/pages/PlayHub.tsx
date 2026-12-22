@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useApp } from "../lib/context";
 import { online as backend } from "../lib/online";
 import Play from "./Play";
@@ -28,6 +28,8 @@ export default function PlayHub({ variants = false }: { variants?: boolean }) {
     [mode, setMode] = useState(selectedVariant ?? "throne"),
     [playing, setPlaying] = useState(false),[timeControl,setTimeControl]=useState("180:0");
   const [friendSettingsHost,setFriendSettingsHost]=useState<HTMLDivElement|null>(null);
+  // Community remounts on selection. Keep the chosen card in view.
+  const galleryScroll = useRef(0);
   const online = opponent === "online";
   if (detail.startsWith("online/")) return <Community />;
   const speedrunMatch = /^speedrun\/(\d+)$/.exec(detail);
@@ -52,10 +54,12 @@ export default function PlayHub({ variants = false }: { variants?: boolean }) {
       timeControlSeconds={+timeControl.split(":")[0]} incrementSeconds={+timeControl.split(":")[1]}
       presetMode={variants && teamModes.includes(mode) ? mode : "standard"}
       presetVariant={variants && !teamModes.includes(mode) ? mode : "chess"}>
-    {variants && online && <div className="variant-gallery online-variant-gallery" role="group" aria-label="Online variants">
+    {variants && online && <div className="variant-gallery online-variant-gallery" role="group" aria-label="Online variants"
+      ref={node => { if (node) node.scrollTop = galleryScroll.current; }}
+      onScroll={event => { galleryScroll.current = event.currentTarget.scrollTop; }}>
       {onlineVariants.map(([id, label]) => <button key={id} aria-pressed={mode === id} onClick={() => setMode(id)}>
         {teamModes.includes(id) ? <MultiplayerPicture mode={id} /> : id === "speedrun" ? <img className="speedrun-picture" src={`${base}variants/speedrun.webp`} alt=""/> : <VariantIcon id={id} size={118} />}
-        {label}
+        <span>{label}</span>
       </button>)}
     </div>}
     </Community>

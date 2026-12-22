@@ -319,6 +319,7 @@ test('Variants centers friend and launch controls with the opponent toggle on th
     expect(await gallery.boundingBox()).toEqual(after);
     expect(await page.evaluate(()=>document.documentElement.scrollHeight-window.innerHeight)).toBeLessThanOrEqual(1);
     expect(Math.abs(launch.x + launch.width / 2 - area.x - area.width / 2)).toBeLessThan(2);
+    if(width<=760) await gallery.getByRole("button").last().scrollIntoViewIfNeeded();
     await expect(gallery.getByRole("button").last()).toBeInViewport({ratio:1});
     expect(launch.y + launch.height).toBeLessThan(after.y);
     await gallery.getByRole('button', { name: 'Throne', exact: true }).click();
