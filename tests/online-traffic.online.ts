@@ -1026,3 +1026,51 @@ test("a missed broadcast and temporary claim failures do not disable bot pairing
   await expect(page.getByText("Matein4 Bot",{exact:true})).toBeVisible({timeout:15000});
   expect(optOuts).toBe(0);
 });
+
+test('running clock stands out and neither clock covers material after flipping', async ({page}) => {
+  const env = await connected(page);
+  env.c.move("e4");
+  env.c.move("d5");
+  env.c.move("exd5");
+  Object.assign(env.room.state, {
+    fen: env.c.fen(), moves: ["e2e4", "d7d5", "e4d5"], notation: ["e4", "d5", "exd5"],
+    clock: {remaining: {w:180000,b:180000},startedAt:Date.now()},
+  });
+  await page.goto('/#play/online/'+roomId);
+  const active = page.getByRole("timer", {name:"Black clock"});
+  await expect(active).toHaveCSS("background-color", "rgb(255, 223, 135)");
+  await expect(page.getByRole("timer", {name:"White clock"})).toHaveCSS("background-color", "rgb(48, 41, 36)");
+  const board = page.locator(".online-match .board");
+  const panel = page.locator(".online-match > .side-panels");
+  await expect.poll(async () => {
+    const b = (await board.boundingBox())!;
+    return Math.abs((await panel.boundingBox())!.x - b.x - b.width - 113);
+  }).toBeLessThan(2);
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({width, height: width === 390 ? 844 : 1000});
+    for (const top of [false,true]) {
+      const badge = page.locator(top ? ".material-top" : ".material-imbalance");
+      await expect(badge).toHaveText("+1");
+      const count = (await badge.boundingBox())!;
+      const timer = (await page.getByRole("timer", {name:"White clock"}).boundingBox())!;
+      expect(top ? count.y - timer.y - timer.height : timer.y - count.y - count.height).toBeGreaterThan(1);
+      await page.keyboard.press("f");
+    }
+  }
+});
+
+test("online king drop on the rook submits a standard castle", async ({page}) => {
+  const env = await connected(page);
+  for (const san of ["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5"]) {
+    const move = env.c.move(san);
+    env.room.state.moves.push(move.from + move.to);
+    env.room.state.notation.push(move.san);
+    env.room.state.positions.push(env.c.fen());
+  }
+  env.room.state.fen = env.c.fen();
+  await page.goto('/#play/online/'+roomId);
+  await page.getByLabel("e1, white king", {exact:true}).dragTo(page.getByLabel("h1, white rook", {exact:true}));
+  await expect.poll(() => env.actions.some(a => a.move === "e1g1")).toBe(true);
+  await expect(page.getByLabel("f1, white rook", {exact:true})).toBeVisible();
+  expect(env.room.state.notation.at(-1)).toBe("O-O");
+});

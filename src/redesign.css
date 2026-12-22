@@ -5422,7 +5422,7 @@ html { scrollbar-gutter:stable; }
 @media(min-width:1001px) {
  .workspace .chess-layout:is(.play-match,.online-match:has(.board-frame:not(.compact-frame))) {
   --match-rail:220px;
-  --match-gap:20px;
+  --match-gap:clamp(20px,calc(25vw - 245px),3cm);
   --match-board-width:min(var(--play-board-size),var(--auto-board-limit,calc(100dvh - 150px)),
    calc(2 * (var(--match-center,50%) - var(--match-left-room,var(--match-gap)))),
    calc(2 * (100% - var(--match-center,50%) - var(--match-rail) - var(--match-gap))));
@@ -5484,8 +5484,14 @@ html { scrollbar-gutter:stable; }
 .recent-game-preview > .board-frame { padding-block:22px; }
 .recent-game-preview > .board-frame > .material-top { top:0; }
 .recent-game-preview > .board-frame > .material-imbalance { bottom:0; }
-.online-player-strip.player-top:has(+ .board-frame) :is(.online-player-identity,.turn-clock) { align-self:flex-end; transform:translateY(17px); }
-.board-frame + .online-player-strip.player-bottom :is(.online-player-identity,.turn-clock) { align-self:flex-start; transform:translateY(-17px); }
+/* Timed rows stay outside the board frame's 22px material gutters. */
+.online-player-strip:has(.turn-clock) .online-player-identity b {
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.online-player-strip.player-top:not(:has(.turn-clock)) .online-player-identity { align-self:flex-end; transform:translateY(17px); }
+.online-player-strip.player-bottom:not(:has(.turn-clock)) .online-player-identity { align-self:flex-start; transform:translateY(-17px); }
 .board-player-score { margin-left:0; margin-right:3px; }
 .online-player-strip.player-top .online-player-identity { order:0; margin-left:0; text-align:left; }
 .online-player-strip.player-top .online-player-identity > div { justify-content:flex-start; }
@@ -5650,7 +5656,7 @@ html { scrollbar-gutter:stable; }
 }
 
 
-/* Use a steady outline to mark the active clock without moving either player row. */
+/* A solid light clock makes the moving side visible away from the board center. */
 .turn-clock {
   position:relative;
   z-index:1;
@@ -5669,6 +5675,20 @@ html { scrollbar-gutter:stable; }
   background:var(--accent-soft);
   color:var(--text);
   font-weight:900;
+}
+.online-player-strip .turn-clock {
+  min-inline-size:4.2em;
+  padding:5px 12px;
+  border-radius:9px;
+  background:#302924;
+  border-color:#61544a;
+  color:#e4dcd3;
+}
+.online-player-strip .turn-clock.is-active {
+  background:#ffdf87;
+  color:#241c11;
+  border-color:#fff1c6;
+  box-shadow:0 0 0 2px #9d722d,0 0 14px #ffc44d47;
 }
 .board-player-label:has(> .turn-clock) { padding-inline-end:0; }
 

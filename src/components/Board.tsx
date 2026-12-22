@@ -273,15 +273,33 @@ export function Board({
       row = Math.max(0, Math.min(7, Math.floor((y - box.top) / size)));
     return files[col] + ranks[row];
   }
+  // Keep the physical drop square for hit testing. Dispatch only the castle
+  // notation offered by this position (king destination or rook square).
+  function moveTarget(from: string, square: string) {
+    const rank = from[1];
+    if ((from === "e1" || from === "e8") && square[1] === rank &&
+        cells[from] === (rank === "1" ? "K" : "k") && "acgh".includes(square[0])) {
+      const short = square[0] === "g" || square[0] === "h";
+      const rook = (short ? "h" : "a") + rank;
+      const king = (short ? "g" : "c") + rank;
+      if (cells[rook] === (rank === "1" ? "R" : "r")) {
+        if (moves!.some(m => m.startsWith(from + king))) return king;
+        if (moves!.some(m => m.startsWith(from + rook))) return rook;
+      }
+    }
+    return moves!.some(m => m.startsWith(from + square)) ? square : null;
+  }
   function dropSquare(from: string, x: number, y: number) {
     const box = boardRef.current!.getBoundingClientRect(), size = box.width / 8;
     if (x < box.left || x > box.right || y < box.top || y > box.bottom) return null;
     const direct = squareAt(x, y);
-    if (!direct || (direct !== from && !moves!.some(m => m.startsWith(from + direct)))) return null;
+    if (!direct) return null;
+    const target = moveTarget(from, direct);
+    if (!target) return null;
     const cx = box.left + (files.indexOf(direct[0]) + .5) * size;
     const cy = box.top + (ranks.indexOf(direct[1]) + .5) * size;
     const overlap = Math.max(0,size-Math.abs(x-cx)) * Math.max(0,size-Math.abs(y-cy));
-    return overlap >= size*size*.5 - .01 ? direct : null;
+    return overlap >= size*size*.5 - .01 ? target : null;
   }
 
   function choose(from: string, to: string) {
@@ -325,12 +343,9 @@ export function Board({
       return;
     }
     if (disabled || !onMove) return;
-    if (
-      selected &&
-      square !== selected &&
-      moves!.some((m) => m.startsWith(selected + square))
-    ) {
-      choose(selected, square);
+    const target = selected && square !== selected && moveTarget(selected, square);
+    if (selected && target) {
+      choose(selected, target);
       return;
     }
     const canSelect = hidden || moves!.some((m) => m.startsWith(square));
