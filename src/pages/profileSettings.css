@@ -21,7 +21,7 @@
 .settings-heading {
   justify-content: space-between;
   margin-bottom: 16px;
-  min-height: 44px;
+  min-height: 46px;
 }
 .settings-heading h2 {
   font-size: 1.45rem;
@@ -536,4 +536,7 @@
   .settings-actions { margin-left:auto; gap:6px; }
   .settings-actions .btn { padding:8px; }
   .settings-heading .btn.settings-save { min-width:86px; }
+}
+@container settings (max-width: 310px) {
+  .settings-heading { flex-direction:column; align-items:flex-start; min-height:86px; }
 }
