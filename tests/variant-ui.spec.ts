@@ -186,7 +186,9 @@ test("Phone galleries keep the artwork and full names readable while browsing", 
       await cards.last().click();
       await expect(cards.last()).toHaveAttribute("aria-pressed","true");
       await expect(cards.last()).toBeInViewport({ratio:0.99});
-      if (height > width) await expect(page.locator(".variants-hub .new-game-primary").first()).toBeInViewport();
+      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+      await expect(page.locator(".variants-hub .new-game-primary").first()).not.toBeInViewport();
+      expect(await gallery.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
     }
   }
 });

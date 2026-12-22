@@ -6,9 +6,40 @@ for(const route of ['puzzles','puzzles/daily']){
    const board=page.locator('.puzzle-layout .board');await expect(board).toBeVisible();
    const offset=()=>board.evaluate(el=>{const r=el.getBoundingClientRect();const body=document.body.getBoundingClientRect(),center=innerWidth<=1000?body.x+body.width/2:document.documentElement.clientWidth/2;return Math.max(Math.abs(r.x+r.width/2-center),Math.abs(r.y+r.height/2-innerHeight/2));});
    await expect.poll(offset).toBeLessThan(2);
-   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollHeight-window.innerHeight)).toBeLessThanOrEqual(1);
+   if(width>1000) await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollHeight-window.innerHeight)).toBeLessThanOrEqual(1);
+   else {
+    const top = (await board.boundingBox())!.y;
+    if(route==='puzzles'){
+     const rating = (await page.locator('.puzzle-rating-card').boundingBox())!;
+     expect(rating.y+rating.height).toBeLessThan(top);
+    }
+    await page.evaluate(()=>window.scrollTo(0,150));
+    await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(0);
+    expect((await board.boundingBox())!.y).toBeLessThan(top);
+    await page.evaluate(()=>window.scrollTo(0,0));
+   }
    const resize=page.getByRole('slider',{name:'Resize board',exact:true});await resize.focus();await resize.press('ArrowLeft');await resize.press('ArrowLeft');
    await expect.poll(offset).toBeLessThan(2);await page.reload();await expect.poll(offset).toBeLessThan(2);
   }
  });
 }
+
+test('resize arrow clears both the board and top material count', async ({page})=>{
+  const puzzle = {id:'material',fen:'4r1k1/1p2r3/p1p5/3p1p2/PP1P1q1p/2Q1P1pP/5PP1/4R1K1 w - - 0 39',moves:['e3f4','e7e1','c3e1','e8e1'],sourceRating:1200,themes:[]};
+  await page.route('**/data/puzzles.json', route => route.fulfill({json:[puzzle]}));
+  await page.goto('/#puzzles');
+  const handle = page.getByRole('slider',{name:'Resize board'});
+  const material = page.locator('.puzzle-board .material-top');
+  await expect(material).toBeVisible();
+  for(const key of ['ArrowLeft','ArrowRight']){
+    await handle.press(key);
+    await expect(async()=>{
+      const arrow = (await handle.boundingBox())!;
+      const score = (await material.boundingBox())!;
+      const board = (await page.locator('.puzzle-board .board').boundingBox())!;
+      expect(arrow.y+arrow.height).toBeLessThan(board.y);
+      expect(arrow.x).toBeGreaterThan(score.x+score.width);
+      expect((await handle.locator('svg').boundingBox())!.width).toBeLessThan(16);
+    }).toPass({timeout:3000});
+  }
+});

@@ -310,22 +310,28 @@ test('Variants centers friend and launch controls with the opponent toggle on th
     await expect(team).toBeVisible();
     const after = (await gallery.boundingBox())!;
     const launch = (await team.boundingBox())!;
-    expect(Math.abs(after.y-cards.y)).toBeLessThan(1);
+    if(width>760) expect(Math.abs(after.y-cards.y)).toBeLessThan(1);
     expect(Math.abs(after.height-cards.height)).toBeLessThan(1);
     const teamSettings = (await hub.locator('.quick-online-play > .field').boundingBox())!;
     const teamToggle = (await opponent.boundingBox())!;
     if(width>1000)expect(Math.abs(teamSettings.y-teamToggle.y)).toBeLessThan(1);
     expect(teamToggle.y).toBeLessThan(toggle.y);
     await hub.locator('.quick-online-play > .field').getByRole('button',{name:'Computer',exact:true}).click();
-    expect(await gallery.boundingBox()).toEqual(after);
-    expect(await page.evaluate(()=>document.documentElement.scrollHeight-window.innerHeight)).toBeLessThanOrEqual(1);
+    if(width>760) {
+      expect(await gallery.boundingBox()).toEqual(after);
+      expect(await page.evaluate(()=>document.documentElement.scrollHeight-window.innerHeight)).toBeLessThanOrEqual(1);
+    } else {
+      await expect(team).toBeInViewport();
+      expect(await gallery.evaluate(el => el.scrollHeight-el.clientHeight)).toBeLessThanOrEqual(1);
+    }
     expect(Math.abs(launch.x + launch.width / 2 - area.x - area.width / 2)).toBeLessThan(2);
     if(width<=760) await gallery.getByRole("button").last().scrollIntoViewIfNeeded();
     await expect(gallery.getByRole("button").last()).toBeInViewport({ratio:1});
     expect(launch.y + launch.height).toBeLessThan(after.y);
     await gallery.getByRole('button', { name: 'Throne', exact: true }).click();
     await expect(friend).toHaveCount(0);
-    expect(Math.abs((await gallery.boundingBox())!.y-cards.y)).toBeLessThan(1);
+    if(width>760) expect(Math.abs((await gallery.boundingBox())!.y-cards.y)).toBeLessThan(1);
+    else await expect(opponent).not.toBeInViewport();
 
     await gallery.getByRole('button', { name: 'Atomic', exact: true }).click();
   }
@@ -855,15 +861,17 @@ test('chat report and block actions hide a sender and update the Account block l
  await expect(page.getByText('No blocked players.',{exact:true})).toBeVisible();
 });
 
-test('guests can go straight from Home to registration on desktop and mobile', async ({page}) => {
+test('guests can register from Home on desktop and log in on mobile', async ({page}) => {
   await connected(page, false);
   for (const width of [1280, 390]) {
     await page.setViewportSize({width, height: 820});
     await page.goto('/');
-    const action = width === 390
-      ? page.getByRole('button', {name:'Join free'})
-      : page.locator('.sidebar').getByRole('button', {name:'Create account'});
-    await action.click();
+    await expect(page.locator('.home-intro')).not.toContainText('Create a free account to play with friends.');
+    if(width===390){
+      await page.getByRole('button',{name:'Log In',exact:true}).click();
+      await expect(page.getByRole('heading',{name:'Sign in',level:1})).toBeVisible();
+      await page.getByRole('button',{name:'Create an account',exact:true}).click();
+    } else await page.locator('.sidebar').getByRole('button',{name:'Create account'}).click();
     await expect(page.getByRole('heading', {name:'Create account',level:1})).toBeVisible();
     await expect(page.getByLabel('Screen name')).toBeVisible();
     await page.getByRole('button',{name:'Already have an account?'}).click();

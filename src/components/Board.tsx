@@ -462,11 +462,6 @@ export function Board({
           const bounds = layout.getBoundingClientRect();
           layout.style.setProperty("--board-layout-top", `${puzzleLayout ? inset : rect.top - bounds.top}px`);
           if (layout.matches(".analysis-layout")) layout.style.setProperty("--analysis-board-height", `${rect.height}px`);
-          if (layout.matches(".puzzle-layout")) {
-            const bottomSpace = window.innerWidth <= 1000 ? 8 : 20;
-            const height = Math.max(0, window.innerHeight - bounds.top - window.scrollY - bottomSpace);
-            layout.style.setProperty("--puzzle-available-height", `${Math.floor(height)}px`);
-          }
           if (reviewNavigation) {
             const bottom = reviewNavigation.getBoundingClientRect().bottom;
             layout.style.setProperty("--review-moves-height", `${bottom - rect.top}px`);

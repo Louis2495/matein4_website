@@ -6,7 +6,6 @@ import { duration } from "../lib/speedrun";
 import DailyMeme from "../components/DailyMeme";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ChevronRight, Dices, RotateCcw } from "lucide-react";
-import { online, useOnlineSession } from "../lib/online";
 import { useApp } from "../lib/context";
 import { useData, today, emptyLibrary } from "../lib/store";
 import type { PuzzleData, SavedGame } from "../lib/types";
@@ -41,7 +40,6 @@ export default function HomePage() {
     c.move(puzzle.moves[0]);
     fen = c.fen();
   }
-  const { session, ready } = useOnlineSession();
   const daily = !!library.progress.daily?.[today()]?.completed;
   const resumable = library.activeGame?.result === "*";
   const name = screenName(library.profile, "");
@@ -84,9 +82,6 @@ export default function HomePage() {
                 <Dices/>{recentVariant}<ChevronRight/>
               </button>
             )}
-            {online && ready && !session && (
-              <p><button className="text-link" onClick={() => navigate("signin", "signup")}>Create a free account</button> to play with friends.</p>
-            )}
           </div>
         </div>
         <section
@@ -108,7 +103,6 @@ export default function HomePage() {
           <div className="daily-board-preview" inert>
             {fen && <Board fen={fen} flipped={fen.split(" ")[1] === "b"} disabled compact />}
           </div>
-          {!daily && <span className="solve-link">Solve puzzle <ArrowRight size={16}/></span>}
         </section>
       </div>
       {recent.length > 0 && (

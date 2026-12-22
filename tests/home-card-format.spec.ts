@@ -1,14 +1,13 @@
 import {test,expect} from '@playwright/test';
 import {readFileSync} from 'node:fs';
 const memes=JSON.parse(readFileSync('public/memes/candidates.json','utf8'));
-test('memes preserve their proportions and hovering the puzzle underlines its action',async({page})=>{
+test('memes preserve their proportions and the puzzle preview opens without a separate action',async({page})=>{
  await page.addInitScript(() => localStorage.setItem('novachess-appearance-v2', JSON.stringify({showMemes:true})));
  for(const meme of [memes.reduce((a:any,b:any)=>a.width/a.height<b.width/b.height?a:b),memes.reduce((a:any,b:any)=>a.width/a.height>b.width/b.height?a:b)]){
   await page.route('**/memes/candidates.json',r=>r.fulfill({json:[meme]}));await page.goto('/');const image=page.locator('.daily-meme-image');await image.evaluate((e:HTMLImageElement)=>e.decode());await expect(image).toHaveCSS('object-fit','contain');await expect(page.locator('.daily-meme')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');await page.unroute('**/memes/candidates.json');
  }
  const card=page.locator('.daily-position'),content=page.locator('.daily-board-preview');
- await card.hover();
- await expect(card.locator('.solve-link')).toHaveCSS('text-decoration-line','underline');
+ await expect(card).not.toContainText('Solve puzzle');
  await expect(content).toHaveCSS('background-color','rgba(0, 0, 0, 0)');const c=(await card.boundingBox())!,b=(await card.locator('.board').boundingBox())!;expect(b.y+b.height).toBeLessThanOrEqual(c.y+c.height);await card.click();await expect(page).toHaveURL(/puzzles/);
 });
 

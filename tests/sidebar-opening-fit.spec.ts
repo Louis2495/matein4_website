@@ -61,7 +61,7 @@ test('time control labels use compact chess notation and main boards stay inside
   expect(rect.x).toBeGreaterThanOrEqual(0);expect(rect.x+rect.width).toBeLessThanOrEqual(viewport.width);expect(rect.y+rect.height).toBeLessThanOrEqual(viewport.height);
  }
 });
-test('Variants centers its setup and fits all cards without page scrolling',async({page,isMobile})=>{
+test('Variants centers its setup and scrolls with the page on phones',async({page,isMobile})=>{
  await page.setViewportSize(isMobile ? {width:390,height:664} : {width:1280,height:720});
  await page.goto('/#variants');
  const workspace=page.locator('#workspace');
@@ -82,8 +82,10 @@ test('Variants centers its setup and fits all cards without page scrolling',asyn
   expect(toggleBox.x).toBeGreaterThan(center);
   expect(action.y+action.height).toBeLessThan(cards.y);
   if(page.viewportSize()!.width>1000)expect(Math.abs(action.y-toggleBox.y)).toBeLessThan(1);
-  expect(await page.evaluate(()=>document.documentElement.scrollHeight-window.innerHeight)).toBeLessThanOrEqual(1);
-  if(isMobile) expect(cards.y+cards.height).toBeLessThan(page.viewportSize()!.height);
+  if(isMobile) {
+   expect(await page.evaluate(()=>window.scrollY)).toBeGreaterThan(0);
+   await expect(launch).not.toBeInViewport();
+  } else expect(await page.evaluate(()=>document.documentElement.scrollHeight-window.innerHeight)).toBeLessThanOrEqual(1);
  }
  await expect(page.getByRole('group',{name:'Online variants',exact:true}).getByRole('button')).toHaveCount(21);
  await check('Online variants','Join queue');
@@ -94,16 +96,20 @@ test('Variants centers its setup and fits all cards without page scrolling',asyn
  expect(Math.abs(onlineCard.width-computerCard.width)).toBeLessThan(1);
  expect(Math.abs(onlineCard.height-computerCard.height)).toBeLessThan(1);
  const gallery = page.locator('.computer-variant-gallery');
- const initialPosition = await gallery.boundingBox();
+ const position = () => gallery.evaluate(el => ({top:el.offsetTop,height:el.offsetHeight,width:el.offsetWidth}));
+ const initialPosition = await position();
  const otherVariant = gallery.getByRole('button').nth(1);
  await otherVariant.click();
- expect(await gallery.boundingBox()).toEqual(initialPosition);
+ expect(await position()).toEqual(initialPosition);
  await gallery.getByRole('button',{name:'Speedrun',exact:true}).click();
- expect(await gallery.boundingBox()).toEqual(initialPosition);
+ expect(await position()).toEqual(initialPosition);
+ if(isMobile) await page.getByRole('spinbutton',{name:'Computer Rating'}).scrollIntoViewIfNeeded();
  await expect(page.getByRole('spinbutton',{name:'Computer Rating'})).toBeInViewport({ratio:1});
  await check('Choose variant','Start game');
  const options = page.getByRole('button',{name:'Game options',exact:true});
  async function checkOptions(){
+  if(isMobile) await options.scrollIntoViewIfNeeded();
+  const scrollBefore = await page.evaluate(()=>window.scrollY);
   const cardsBefore = await gallery.boundingBox();
   await expect(options).toBeInViewport({ratio:1});
   await options.click();
@@ -112,7 +118,7 @@ test('Variants centers its setup and fits all cards without page scrolling',asyn
   await expect(dialog.getByRole('spinbutton',{name:'Computer Rating'})).toBeInViewport({ratio:1});
   await expect(dialog.getByRole('button',{name:'Start game',exact:true})).toBeInViewport({ratio:1});
   expect(await gallery.boundingBox()).toEqual(cardsBefore);
-  expect(await page.evaluate(()=>window.scrollY)).toBe(0);
+  expect(await page.evaluate(()=>window.scrollY)).toBe(scrollBefore);
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(options).toBeFocused();

@@ -681,7 +681,7 @@ function App() {
             </IconButton>
             <span className="mobile-wordmark"><img src={`${base}matein4-logo.png`} alt="" />Matein4</span>
             <div className="topbar-right">
-              {online && authReady && !session && tab !== "signin" && <button className="text-link" onClick={() => navigate("signin", "signup")}>Join free</button>}
+              {online && authReady && !session && tab !== "signin" && <button className="text-link" onClick={() => navigate("signin")}>Log In</button>}
             </div>
           </header>
           <main id="workspace" tabIndex={-1} className="workspace">
