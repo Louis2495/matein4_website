@@ -71,3 +71,29 @@ test("temporary USCF network failures leave manual entry and retry available", a
   await expect(page.getByLabel("USCF regular rating")).toBeEditable();
   await expect(page.getByRole("button", { name:"Load USCF profile" })).toBeEnabled();
 });
+
+for (const fallback of [false, true]) {
+  test(`FIDE profile URL loads all ratings via ${fallback ? "server fallback" : "direct lookup"}`, async ({ page }) => {
+    const url = "https://example-project.supabase.co/functions/v1/federation-records";
+    const profile = { id: "1503014", name: "Test Player", standard: 2800, rapid: 2700, blitz: 2600 };
+    await page.route("**/federation-lookup.json", r => r.fulfill({ json: { url } }));
+    await page.route("https://lichess.org/api/fide/player/1503014", r =>
+      fallback ? r.abort() : r.fulfill({ json: { ...profile, id: Number(profile.id) } }),
+    );
+    let usedServer = false;
+    await page.route(url, r => {
+      usedServer = true;
+      expect(r.request().postDataJSON()).toEqual({ kind: "fide", id: profile.id });
+      return r.fulfill({ json: { ...profile, source: "fide", updatedAt: Date.now() } });
+    });
+    await page.goto("/#profile");
+    await page.getByLabel("FIDE profile", { exact: true }).fill("https://ratings.fide.com/profile/1503014");
+    await page.getByRole("button", { name: "Load FIDE profile" }).click();
+    await expect(page.getByLabel("FIDE player name")).toHaveValue(profile.name);
+    expect(usedServer).toBe(fallback);
+    await page.reload();
+    for (const key of ["standard", "rapid", "blitz"] as const) {
+      await expect(page.getByLabel(`FIDE ${key} rating`)).toHaveValue(String(profile[key]));
+    }
+  });
+}

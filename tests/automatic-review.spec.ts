@@ -1,16 +1,18 @@
 import {test,expect} from '@playwright/test';
 import {Chess} from 'chess.js';
-for (const [human, title, score] of [
-  ['w', 'Nice win!', '1 – 0'],
-  ['b', 'Tough loss', '1 – 0'],
+for (const [human, title, score, outcome] of [
+  ['w', 'You Won', '1 – 0', '1-0'],
+  ['b', 'White Wins', '1 – 0', '1-0'],
+  ['w', 'Black Wins', '0 – 1', '0-1'],
+  ['b', 'Draw', '½ – ½', '1/2-1/2'],
 ] as const) {
   test(`result banner is centered and shows "${title}"`, async ({ page }) => {
     const initial = new Chess().fen();
     await page.addInitScript(game => localStorage.setItem(
-      'novachess-library-v2', JSON.stringify({ activeGame: game }),
+      'novachess-library-v2', JSON.stringify({ activeGame: game, profile: {name:"Sam"} }),
     ), {
       id: 'finished', title: 'Standard', created: Date.now(), initial,
-      positions: [initial], moves: [], notation: [], result: '1-0',
+      positions: [initial], moves: [], notation: [], result: outcome,
       human, variant: 'chess', folder: 'Games', origin: 'novachess',
     });
     await page.goto('/#play/resume');
@@ -18,12 +20,19 @@ for (const [human, title, score] of [
     await expect(banner.getByText(title, { exact: true })).toBeVisible({ timeout: 15000 });
     await expect(banner.locator('img')).toHaveCount(0);
     await expect(banner.locator('.result-score b')).toHaveText(score);
-    await expect(banner.locator('.win-confetti')).toHaveCount(human === 'w' ? 1 : 0);
+    await expect(banner.locator('.win-confetti')).toHaveCount(title === 'You Won' ? 1 : 0);
+    await expect(banner.locator('.result-score span')).toHaveText(human === 'w' ? ['Sam','Computer'] : ['Computer','Sam']);
+    await expect(banner.locator('p')).toHaveCount(0);
 
     const board = (await page.locator('.play-match .board').boundingBox())!;
     const result = (await banner.boundingBox())!;
     expect(Math.abs(board.x + board.width / 2 - result.x - result.width / 2)).toBeLessThan(2);
     expect(Math.abs(board.y + board.height / 2 - result.y - result.height / 2)).toBeLessThan(2);
+    const next = banner.getByRole('button',{name:'New game'});
+    expect((await next.boundingBox())!.y).toBeGreaterThan((await banner.getByRole('button',{name:'Game review'}).boundingBox())!.y);
+    await next.click();
+    await expect(page).toHaveURL(/#play$/);
+    await expect(banner).toHaveCount(0);
   });
 }
 test('review starts automatically and shows an open book for opening moves',async({page})=>{

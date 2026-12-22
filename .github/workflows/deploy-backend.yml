@@ -57,6 +57,8 @@ jobs:
       - name: Deploy public federation records
         run: supabase functions deploy federation-records --project-ref "$SUPABASE_PROJECT_REF" --use-docker --no-verify-jwt --yes
       - name: Verify federation profiles
+        env:
+          VITE_FEDERATION_LOOKUP_URL: ${{ vars.VITE_FEDERATION_LOOKUP_URL }}
         run: node scripts/check-federations.mjs
       - name: Deploy game validation
         run: supabase functions deploy chess --project-ref "$SUPABASE_PROJECT_REF" --use-docker --no-verify-jwt --yes

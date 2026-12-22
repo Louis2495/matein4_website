@@ -1,3 +1,4 @@
+import { screenName } from "../lib/screenName";
 import { localRatingUpdate, ratedGameCount } from "../lib/localRating";
 import VariantSummary from "../components/VariantSummary";
 import GameBoard from "../components/GameBoard";
@@ -16,6 +17,7 @@ import {
   Timer,
   RotateCcw,
   Flag,
+  LogOut,
   Handshake,
   ChevronRight,
   ArrowRight,
@@ -579,6 +581,11 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
     setConfirm(false);
     setPremoves([]);
   }
+  function newGame() {
+    setPlaying(false);
+    setOptions(false);
+    if (detail === "resume" || speedrunElo !== undefined) navigate(variantsOnly || speedrunElo !== undefined ? "variants" : "play");
+  }
   function leave() {
     setLibrary(l => l.activeGame?.id === game?.id ? {...l, activeGame:null} : l);
     if (detail === "resume" || speedrunElo !== undefined) navigate(variantsOnly || speedrunElo !== undefined ? "variants" : "play");
@@ -809,7 +816,10 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
               <GameBoard history={game} variant={game.variant} fogSide={game.variant === "cvfog" ? game.human : undefined}
                 fen={duck?.fen || premove.preview}
                 overlayId={game.id + game.result}
-                overlay={<GameResult result={game.result} human={game.human} onReview={() => navigate("library", game.id)}/>}
+                overlay={<GameResult result={game.result} human={game.human}
+                  whiteName={game.whiteName || (game.human === "w" ? screenName(library.profile,"You") : game.opponent || "Computer")}
+                  blackName={game.blackName || (game.human === "b" ? screenName(library.profile,"You") : game.opponent || "Computer")}
+                  onReview={() => navigate("library", game.id)} onNewGame={newGame}/>}
               materialFen={valid.fen}
                 onCancelPremoves={premove.cancelOnRightClick}
                 premoveDestinations={premove.destinations}
@@ -1045,12 +1055,12 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
                   Take back
                 </Button>
                 <Button
-                  className="resign-button"
+                  className={hasMoved ? "resign-button" : "leave-button"}
                   onClick={() =>
                     !hasMoved ? leave() : appearance.confirmResign ? setConfirm(true) : resign()
                   }
                 >
-                  <Flag size={15} />
+                  {hasMoved ? <Flag size={16}/> : <LogOut size={16}/>}
                   {hasMoved ? "Resign" : "Leave"}
                 </Button>
               </div>
@@ -1062,10 +1072,7 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
                 </Button>
                 <Button
                   className="secondary"
-                  onClick={() => {
-                    setPlaying(false);
-                    setOptions(false);
-                  }}
+                  onClick={newGame}
                 >
                   New game
                 </Button>

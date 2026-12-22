@@ -1,21 +1,19 @@
 import { Button } from "./UI";
 
-export default function GameResult({ result, human, onReview }: {
+export default function GameResult({ result, human, whiteName, blackName, onReview, onNewGame }: {
   result: string;
   human?: "w" | "b" | null;
-  onReview?: () => void;
+  whiteName: string;
+  blackName: string;
+  onReview: () => void;
+  onNewGame: () => void;
 }) {
   if (result === "*") return null;
 
   const draw = result === "1/2-1/2";
   const winner = result === "1-0" ? "w" : "b";
   const won = !draw && human === winner;
-  const title = draw ? "It’s a draw!" : human ? (human === winner ? "Nice win!" : "Tough loss")
-    : winner === "w" ? "White wins" : "Black wins";
-  const message = draw ? "Half a point each. Well played!"
-    : !human ? "Good game, both of you!"
-    : won ? "Well played! Enjoy that one."
-    : "Take a breath. You’ve got another game in you.";
+  const title = draw ? "Draw" : won ? "You Won" : winner === "w" ? "White Wins" : "Black Wins";
   const score = draw ? "½ – ½" : winner === "w" ? "1 – 0" : "0 – 1";
 
   return (
@@ -26,13 +24,13 @@ export default function GameResult({ result, human, onReview }: {
         ))}
       </span>}
       <strong>{title}</strong>
-      <p className="result-message">{message}</p>
       <div className="result-score">
-        <span>White</span>
+        <span title={whiteName}>{whiteName}</span>
         <b>{score}</b>
-        <span>Black</span>
+        <span title={blackName}>{blackName}</span>
       </div>
-      {onReview && <Button onClick={onReview}>Game review</Button>}
+      <Button onClick={onReview}>Game review</Button>
+      <Button className="secondary" onClick={onNewGame}>New game</Button>
     </div>
   );
 }

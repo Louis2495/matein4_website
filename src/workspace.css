@@ -901,6 +901,8 @@
 }
 .analysis-notation .notation-table > div > :nth-child(2) { margin-inline-start:6px; }
 .analysis-notation .notation-table > div:first-child { z-index:1; }
+.match-notation .notation-row > :nth-child(2) { padding-inline-start:6px; }
+.online-notation tr > :nth-child(2) { padding-inline-start:16px; }
 .review-notation th:nth-child(2) { padding-inline-start:11px; }
 .review-notation td:nth-child(2):not([colspan]) { padding-inline-start:8px; }
 .online-notation tr > :first-child:not([colspan]) { font-size:.72rem; }
@@ -928,4 +930,48 @@
     gap:8px;
     margin-bottom:10px;
   }
+}
+
+/* Keep the most-used game actions legible in narrow sidebars. */
+.app :is(.online-match-actions,.match-sidebar .game-actions) {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:7px;
+  width:100%;
+}
+.app .online-match-actions:not(:has(.decline-button)) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.app .btn:is(.draw-button,.takeback-button,.resign-button,.leave-button,.decline-button) {
+  --action-ink:var(--text);
+  --action-tint:var(--accent);
+  min-width:0;
+  min-height:52px;
+  padding:9px 5px;
+  gap:6px;
+  font-size:.82rem;
+  font-weight:700;
+  line-height:1.2;
+  border-radius:10px;
+  border:1px solid color-mix(in srgb,var(--action-tint) 34%,var(--border));
+  color:var(--action-ink);
+  background:color-mix(in srgb,var(--action-tint) 16%,var(--panel-solid));
+  transition:background-color .15s,border-color .15s;
+}
+.app .btn:is(.resign-button,.decline-button) {
+  --action-tint:#cd685a;
+  --action-ink:color-mix(in srgb,#e67568 46%,var(--text));
+}
+.app .btn:is(.draw-button,.takeback-button,.resign-button,.leave-button,.decline-button):enabled:hover {
+  background:color-mix(in srgb,var(--action-tint) 31%,var(--panel-solid));
+  border-color:var(--action-tint);
+}
+.app :is(.match-sidebar,.online-match-actions) .btn:is(.draw-button,.takeback-button,.resign-button,.leave-button,.decline-button) svg {
+  width:18px; height:18px; flex:none;
+  color:color-mix(in srgb,var(--action-tint) 55%,var(--action-ink));
+}
+.app .match-sidebar .game-actions > .btn,
+.app .online-match-actions:has(.decline-button) > .btn {
+  flex-direction:column; white-space:normal; font-size:.76rem;
+}
+.app .match-sidebar .button-row > :is(.draw-button,.takeback-button,.resign-button,.leave-button) {
+  flex:1 1 66px; flex-direction:column; font-size:.76rem;
 }

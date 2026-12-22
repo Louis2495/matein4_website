@@ -202,6 +202,7 @@ before(async () => {
   await pg.exec(readFileSync("supabase/migrations/202611180030_queue_bots.sql", "utf8"));
   let source = readFileSync("supabase/functions/chess/index.ts", "utf8");
   source = source
+    .replace('"./queue-timer.ts"',JSON.stringify(pathToFileURL(resolve("supabase/functions/chess/queue-timer.ts")).href))
     .replace('"./team-engine.ts"',JSON.stringify(pathToFileURL(resolve("supabase/functions/chess/team-engine.ts")).href))
     .replace('"./engine.ts"',JSON.stringify(pathToFileURL(resolve("supabase/functions/chess/engine.ts")).href))
     .replace('"../../../src/lib/teamComputer.ts"',JSON.stringify(pathToFileURL(resolve("src/lib/teamComputer.ts")).href))

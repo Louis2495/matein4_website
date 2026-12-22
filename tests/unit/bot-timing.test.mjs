@@ -13,3 +13,16 @@ test("bot time budget responds to complexity, clock pressure and increment", () 
   assert.ok(delay({increment:2000}) > tactical);
   assert.ok(delay({remaining:2500}) <= 300);
 });
+
+import { runQueueTimer } from "../../supabase/functions/chess/queue-timer.ts";
+test("the server retries a transient failure and honors the remaining queue time", async () => {
+  const waits = [];
+  let calls = 0;
+  await runQueueTimer(Date.now()+3000, async () => {
+    if (++calls === 1) throw Error("offline");
+    return calls === 2 ? 210 : 0;
+  }, async ms => {waits.push(ms);});
+  assert.equal(calls,3);
+  assert.ok(waits[0] <= 3000 && waits[0] > 0);
+  assert.deepEqual(waits.slice(1),[500,210]);
+});

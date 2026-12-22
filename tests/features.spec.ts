@@ -419,7 +419,7 @@ for (const variant of ["dropping", "chaos", "random"])
       expect(ply).toBe(2);
     }
     await page.getByRole("button", { name: "Resign", exact: true }).click();
-    await expect(page.getByText("Tough loss", { exact: true })).toBeVisible();
+    await expect(page.getByText("Black Wins", { exact: true })).toBeVisible();
     await expect
       .poll(() =>
         page.evaluate(() =>
@@ -430,7 +430,7 @@ for (const variant of ["dropping", "chaos", "random"])
       )
       .toEqual([]);
     if (variant === "dropping") {
-      await page.getByRole("button", { name: "New game", exact: true }).click();
+      await page.locator(".game-result-banner").getByRole("button", { name: "New game", exact: true }).click();
       await page.getByRole("button",{name:"Computer",exact:true}).click();
       await page
         .getByRole("button", { name: "Game options", exact: true })

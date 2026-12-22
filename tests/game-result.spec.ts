@@ -9,7 +9,7 @@ test('computer game result can be dismissed outside the message and opened for r
   await page.goto('/#play/resume');
   const message = page.locator('.game-result-banner');
   await expect(message.locator('img')).toHaveCount(0);
-  await message.getByText('Nice win!', {exact:true}).click();
+  await message.getByText('You Won', {exact:true}).click();
   await expect(message).toBeVisible();
   await expect(message.locator(".win-confetti")).toHaveCount(1);
   await expect(message).not.toContainText("made the difference");

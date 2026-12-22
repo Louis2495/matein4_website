@@ -472,14 +472,6 @@ option {
   background: #39d5f5;
   color: #09212a;
 }
-.btn.draw-button {
-  background: #8061c0;
-  color: #fff;
-}
-.btn.takeback-button {
-  background: #e5bd4b;
-  color: #221e0b;
-}
 .icon-btn {
   display: inline-grid;
   place-items: center;

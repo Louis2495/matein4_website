@@ -239,47 +239,65 @@ export default function Community({presetMode = "standard", presetVariant = "che
     }
   }
   const [humanOnly,setHumanOnly] = useState("");
-  const botAt = room?.status === "waiting" && room.host === uid && room.mode === "standard" &&
-    room.variant === "chess" && !room.settings.invitedFriend && humanOnly !== room.id
-    ? room.settings.botAt : undefined;
+  const [queueIssue,setQueueIssue] = useState("");
+  const waitingHost = !!roomId && room?.id === roomId && room.host === uid && room.status === "waiting" &&
+    room.mode === "standard" && room.variant === "chess" && !room.settings.invitedFriend;
+  const botAt = waitingHost && humanOnly !== roomId ? room.settings.botAt : undefined;
+  async function waitForPerson() {
+    if (!online || !roomId) return;
+    setHumanOnly(roomId);
+    const {error} = await online.rpc("wait_for_human",{p_room:roomId});
+    if (routeRef.current !== roomId) return;
+    if (error) {
+      setHumanOnly("");
+      setError("Could not save your choice. Please try again.");
+    }
+    await load();
+  }
   useEffect(() => {
     const client = online;
-    if (!client || !roomId || !botAt) return;
-    let disposed = false, retries = 0;
+    if (!client || !waitingHost) return;
+    let disposed = false, failures = 0;
     let timer: number;
-    async function claim() {
-      if (disposed || pending.current) return;
-      const {data,error} = await client!.rpc("claim_queue_bot",{p_room:roomId});
+    setQueueIssue("");
+    function schedule(ms: number) {
+      if (!disposed) timer = window.setTimeout(check,ms);
+    }
+    async function check() {
       if (disposed) return;
-      if (error) {
-        if (++retries < 3) timer = window.setTimeout(claim, 1000);
-        else setHumanOnly(roomId);
-      } else if (typeof data === "number" && data > 0) {
-        timer = window.setTimeout(claim, data);
+      if (pending.current) return schedule(250);
+      if (!botAt) {
+        if (document.visibilityState !== "hidden") {
+          await client!.rpc("wait_for_human",{p_room:roomId});
+          await load();
+        }
+        return schedule(20000);
+      }
+      const {data,error} = await client!.rpc("claim_queue_bot",{p_room:roomId})
+        .abortSignal(AbortSignal.timeout(3000));
+      if (disposed) return;
+      if (!error && typeof data === "number" && data > 0) return schedule(Math.min(data,5000));
+      // Recover a server pairing even if the broadcast or RPC response was lost.
+      await load();
+      if (disposed) return;
+      if (error || typeof data !== "number") {
+        if (++failures >= 2) setQueueIssue("Reconnecting to matchmaking…");
+        schedule(Math.min(5000, failures*750));
+      } else if (data === -1) {
+        setHumanOnly(roomId);
       } else {
-        if (data !== 0) setHumanOnly(roomId);
-        await load();
+        schedule(1200);
       }
     }
-    timer = window.setTimeout(claim, Math.max(0,Math.min(5000,botAt-onlineNow())));
-    return () => { disposed = true; window.clearTimeout(timer); };
-  },[roomId,botAt,load]);
-  const waitingForPerson = !!roomId && room?.id === roomId && room.host === uid && room.status === "waiting" &&
-    room.mode === "standard" && room.variant === "chess" && !room.settings.invitedFriend && !botAt;
-  useEffect(() => {
-    const client = online;
-    if (!waitingForPerson || !client) return;
-    const renew = async () => {
-      if (document.visibilityState !== "hidden") await client.rpc("wait_for_human",{p_room:roomId});
-    };
-    void renew();
-    const timer = window.setInterval(renew,20000);
-    document.addEventListener("visibilitychange",renew);
+    const refresh = () => { if (document.visibilityState !== "hidden") void load(); };
+    schedule(botAt ? Math.max(0,Math.min(5000,botAt-onlineNow())) : 20000);
+    document.addEventListener("visibilitychange",refresh);
     return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange",renew);
+      disposed = true;
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange",refresh);
     };
-  },[waitingForPerson,roomId]);
+  },[waitingHost,roomId,botAt,load]);
   const computerName = room?.mode === "standard" ? "Matein4 Bot" : "Computer";
   const me = room?.members.find((m) => m.id === uid),
     position = room?.variant === "bughouse" && me?.board === 1 ? room.state.partner : room?.state,
@@ -350,6 +368,12 @@ export default function Community({presetMode = "standard", presetVariant = "che
     const key=room.id+':'+room.revision;if((timeoutRequested.current.key===key && Date.now()-timeoutRequested.current.at<2000) || pending.current)return;timeoutRequested.current={key,at:Date.now()};
     void act('claim_timeout');
   },[clock,room?.revision,gameClock?.startedAt]);
+  function sideName(side: "w" | "b") {
+    if (side === "b" && room?.settings.bot) return computerName;
+    return room?.members.filter(member => member.team === side &&
+      (room.variant !== "bughouse" || (member.board || 0) === (me?.board || 0)))
+      .map(member => username(member.id)).join(", ") || "Player";
+  }
   function recordedGame(previous = false) {
     if (!room) return;
     const state = previous && last ? last.position || roundHistory.current.get(last.id) : position;
@@ -516,7 +540,16 @@ export default function Community({presetMode = "standard", presetVariant = "che
                   hidden={room.variant === "blind"}
                   visible={room.variant === "cvfog" ? fog(position!.fen,me?.team || "w") : undefined}
                   highlights={[]}
-                  overlay={showLast && last ? <div className="throne-round-result"><GameResult result={last.result} human={uid===last.white?"w":"b"} onReview={() => reviewGame(true)}/><p>{last.resignedBy?`${last.resignedBy===uid?"You":username(last.resignedBy)} ${last.reason==="left"?"left the game":"resigned"}.`:last.reason==="draw"?"Draw":"Checkmate"}</p><Button onClick={dismissResult}>Continue</Button></div> : <GameResult result={room.variant === "bughouse" && me?.board === 1 && ["1-0","0-1"].includes(room.state.result) ? (room.state.result === "1-0" ? "0-1" : "1-0") : room.state.result} human={me?.team} onReview={() => reviewGame()}/>}
+                  overlay={showLast && last ? <div className="throne-round-result">
+                    <GameResult result={last.result} human={uid===last.white?"w":"b"}
+                      whiteName={username(last.white)} blackName={username(last.black)}
+                      onReview={() => reviewGame(true)} onNewGame={() => navigate("variants")}/>
+                    {last.resignedBy && <p>{last.resignedBy===uid?"You":username(last.resignedBy)} {last.reason==="left"?"left the game":"resigned"}.</p>}
+                    <Button onClick={dismissResult}>Continue</Button>
+                  </div> : <GameResult
+                    result={room.variant === "bughouse" && me?.board === 1 && ["1-0","0-1"].includes(room.state.result) ? (room.state.result === "1-0" ? "0-1" : "1-0") : room.state.result}
+                    human={me?.team} whiteName={sideName("w")} blackName={sideName("b")}
+                    onReview={() => reviewGame()} onNewGame={() => navigate(room.mode === "standard" && room.variant === "chess" ? "play" : "variants")}/>}
                   overlayId={showLast && last ? last.id : room.id + room.state.result}
                   onDismissOverlay={showLast ? dismissResult : undefined}
                   materialFen={position?.fen}
@@ -617,14 +650,14 @@ export default function Community({presetMode = "standard", presetVariant = "che
                       {room.state.drawOffer === me.team ? "Draw offered" : room.state.drawOffer ? "Accept draw" : "Offer draw"}
                     </Button>
                   )}
-                  {me?.team && room.state.drawOffer && room.state.drawOffer !== me.team && <Button className="secondary" disabled={busy} onClick={() => void act("decline_draw")}>Decline draw</Button>}
+                  {me?.team && room.state.drawOffer && room.state.drawOffer !== me.team && <Button className="decline-button" disabled={busy} onClick={() => void act("decline_draw")}><X size={16}/> Decline draw</Button>}
                   {me?.team && room.mode !== "vote" && (
                     <Button
-                      className="resign-button"
+                      className={canLeave ? "leave-button" : "resign-button"}
                       disabled={busy || room.state.result !== "*"}
                       onClick={() => void act(canLeave ? "leave" : "resign")}
                     >
-                      <Flag size={16} />
+                      {canLeave ? <LogOut size={16}/> : <Flag size={16}/>}
                       {canLeave ? "Leave" : "Resign"}
                     </Button>
                   )}
@@ -639,8 +672,9 @@ export default function Community({presetMode = "standard", presetVariant = "che
                         ? "Game finished"
                         : room.mode === "vote" ? "Voting open" : "Playing"}
                   </h2>
+                  {waitingHost && queueIssue && <p role="status">{queueIssue}</p>}
                   {botAt && <p className="caption">An unrated bot may join after 2–5 seconds.{" "}
-                    <button className="text-link" onClick={() => setHumanOnly(room.id)}>Wait for a person</button>
+                    <button className="text-link" onClick={waitForPerson}>Wait for a person</button>
                   </p>}
                   {room.mode === "standard" && room.settings.bot && <p className="caption">Unrated · Bot opponent</p>}
                   {room.mode !== "standard" && <div className="team-rosters">

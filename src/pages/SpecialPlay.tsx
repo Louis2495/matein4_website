@@ -6,6 +6,7 @@ import PremoveQueue from "../components/PremoveQueue";
 import { useEffect, useState } from "react";
 import {
   Flag,
+  LogOut,
   Handshake,
   RotateCcw,
   Snowflake,
@@ -148,7 +149,10 @@ export default function SpecialPlay({
           <GameBoard history={state} variant={variant}
             fen={premove.preview}
             overlayId={saved.id + state.result}
-            overlay={<GameResult result={state.result} human={side} onReview={() => navigate("library", saved.id)}/>}
+            overlay={<GameResult result={state.result} human={side}
+              whiteName={side === "w" ? screenName(library.profile,"You") : "Computer"}
+              blackName={side === "b" ? screenName(library.profile,"You") : "Computer"}
+              onReview={() => navigate("library", saved.id)} onNewGame={onBack}/>}
             materialFen={state.fen}
             onCancelPremoves={premove.cancelOnRightClick}
             premoveDestinations={premove.destinations}
@@ -214,7 +218,7 @@ export default function SpecialPlay({
               </>
             )}
             <Button
-              className="resign-button"
+              className={hasMoved ? "resign-button" : "leave-button"}
               disabled={state.result !== "*"}
               onClick={() => {
                 if (!hasMoved) {
@@ -225,7 +229,7 @@ export default function SpecialPlay({
                 setSaved(s => ({ ...s, state: { ...s.state, result: side === "w" ? "0-1" : "1-0" } }));
               }}
             >
-              <Flag size={16} />
+              {hasMoved ? <Flag size={16}/> : <LogOut size={16}/>}
               {hasMoved ? "Resign" : "Leave"}
             </Button>
             <Button

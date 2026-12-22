@@ -1,4 +1,5 @@
 declare const EdgeRuntime: {waitUntil(task:Promise<unknown>):void};
+import { runQueueTimer } from "./queue-timer.ts";
 import { teamComputerMove } from "./team-engine.ts";
 import {onlineEngine} from "./engine.ts";
 import {freshOnline,applyOnline,onlineVariantIds,specialVariants} from "../../../src/lib/onlineVariants.ts";
@@ -175,6 +176,19 @@ Deno.serve(async (req) => {
         .select()
         .single();
       if (error) throw error;
+      if (timed && data.settings.botAt && typeof EdgeRuntime !== "undefined") {
+        // Preserve the player's authorization for the same host-only RPC used by Play.
+        const player = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
+          auth:{persistSession:false,autoRefreshToken:false},
+          global:{headers:{Authorization:`Bearer ${token}`}},
+        });
+        EdgeRuntime.waitUntil(runQueueTimer(data.settings.botAt, async () => {
+          const result = await player.rpc("claim_queue_bot",{p_room:data.id})
+            .abortSignal(AbortSignal.timeout(3000));
+          if (result.error || typeof result.data !== "number") throw Error("Claim unavailable");
+          return result.data;
+        }));
+      }
       return json(data);
     }
     const {data:r,error}=await db.rpc("room_for_action",{p_room:body.room,p_actor:uid});
