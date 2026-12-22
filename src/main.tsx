@@ -687,7 +687,7 @@ function App() {
           <main id="workspace" tabIndex={-1} className="workspace">
             <div key="page-view">
               <Suspense fallback={<Loading />}>
-                <div key={`${tab}:${detail}`}>{page}</div>
+                <div key={tab === "profile" ? tab : `${tab}:${detail}`}>{page}</div>
               </Suspense>
             </div>
             {(finderVisited || tab === "detective") && (

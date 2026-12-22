@@ -922,3 +922,24 @@ test("Admin can show Detective, hide every main tab and still reopen settings", 
   await detective.click();
   await expect(nav.locator("[data-nav]")).toHaveText(["Detective"]);
 });
+
+test('Profile tabs stay mounted and aligned while switching sections as an admin', async ({page}) => {
+  await connected(page);
+  await page.route('**/rest/v1/rpc/is_site_admin', route => route.fulfill({json:true}));
+  await page.goto('/#profile');
+  const bar = page.getByRole('group', {name:'Profile sections'});
+  await expect(bar.getByRole('button',{name:'Admin'})).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const original = await bar.elementHandle();
+  for (const width of [1600, 390]) {
+    await page.setViewportSize({width,height:900});
+    const bounds = await bar.boundingBox();
+    for (const name of ['Controls','Customize','Admin','Account']) {
+      const tab = bar.getByRole('button',{name,exact:true});
+      await tab.click();
+      await expect(tab).toHaveAttribute('aria-pressed','true');
+      expect(await original.evaluate(el=>el.isConnected)).toBe(true);
+      expect(await bar.boundingBox()).toEqual(bounds);
+    }
+  }
+});

@@ -7,6 +7,10 @@
 .profile-settings.admin-view {
   width: min(100%, 1300px);
 }
+.profile-settings :is(.settings-heading, .profile-segments) {
+  max-width: 1020px;
+  margin-inline: auto;
+}
 .settings-heading,
 .profile-settings .profile-segments,
 .profile-settings .profile-segments button {
@@ -17,7 +21,7 @@
 .settings-heading {
   justify-content: space-between;
   margin-bottom: 16px;
-  min-height: 40px;
+  min-height: 44px;
 }
 .settings-heading h2 {
   font-size: 1.45rem;
