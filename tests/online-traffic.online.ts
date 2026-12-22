@@ -803,6 +803,17 @@ test('administrators can explore analytics while only owners can access filter e
   const dashboard = page.getByRole('region', { name: 'Website analytics', exact: true });
   await expect(dashboard.getByRole('heading', { name: 'Top pages' })).toBeVisible();
   await expect(dashboard.locator('.site-analytics-totals').getByText('31', { exact: true })).toBeVisible();
+  async function checkAlignment() {
+    const tabs = await page.locator('.profile-segments').boundingBox();
+    const totals = await dashboard.locator('.site-analytics-totals').boundingBox();
+    expect(totals!.x).toBeCloseTo(tabs!.x, 0);
+    expect(totals!.width).toBeCloseTo(tabs!.width, 0);
+    const range = await dashboard.getByLabel('Date range').boundingBox();
+    const refresh = await dashboard.getByRole('button', { name: 'Refresh' }).boundingBox();
+    expect(refresh!.y).toBeCloseTo(range!.y, 0);
+    expect(refresh!.height).toBeCloseTo(range!.height, 0);
+  }
+  await checkAlignment();
   const az = dashboard.getByRole('checkbox', { name: /Include Arizona traffic/ });
   await az.uncheck();
   await expect(dashboard.locator('.site-analytics-totals').getByText('25', { exact:true })).toBeVisible();
@@ -837,6 +848,7 @@ test('administrators can explore analytics while only owners can access filter e
   await page.setViewportSize({width:390,height:844});
   await dashboard.getByLabel('Date range').selectOption('90');
   await expect(dashboard.locator('.site-analytics-bars button')).toHaveCount(90);
+  await checkAlignment();
   await dashboard.locator('.site-analytics-bars button').last().click();
   await expect(dashboard.getByRole('tooltip')).toContainText('· 2');
   await expect(dashboard.getByRole('button',{name:'Show full period'})).toBeVisible();

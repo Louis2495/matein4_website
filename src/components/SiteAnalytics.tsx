@@ -3,11 +3,12 @@ import { online } from "../lib/online";
 import { Button, Card, Field, Toggle } from "./UI";
 
 import { pageName, trafficInsights, type Snapshot } from "../lib/trafficInsights";
-import { ChartColumn, Lightbulb, RefreshCw } from "lucide-react";
+import { ChartColumn, Eye, Lightbulb, Monitor, RefreshCw, SlidersHorizontal, Swords, UserPlus, Users } from "lucide-react";
 
 const number = new Intl.NumberFormat();
 const date = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
 const dateLabel = (value: string) => date.format(new Date(value));
+const icons = { views: Eye, sessions: Monitor, signups: UserPlus, ratedGames: Swords };
 const metrics = { views: "Page views", sessions: "Browser sessions", signups: "New accounts", ratedGames: "Rated games" };
 
 export default function SiteAnalytics() {
@@ -68,25 +69,26 @@ export default function SiteAnalytics() {
     <div className="site-analytics-heading">
       <div><h2>Website analytics</h2><p className="caption">Daily activity in UTC · Today is still in progress</p></div>
       <div className="site-analytics-controls">
-        <Field label="Date range"><select value={period} onChange={event => setPeriod(Number(event.target.value))}>
+        <select aria-label="Date range" value={period} onChange={event => setPeriod(Number(event.target.value))}>
           {[7, 30, 90].map(days => <option key={days} value={days}>Last {days} days</option>)}
-        </select></Field>
+        </select>
         <Button className="secondary" onClick={() => setRevision(value => value + 1)}><RefreshCw size={15}/> Refresh</Button>
       </div>
     </div>
-    <Toggle label="Include Arizona traffic" checked={includeArizona} onChange={setIncludeArizona}
-      description="Estimated from the device’s Phoenix time zone. Earlier views without this data stay included." />
     {error ? <p role="alert">{error}</p> : !snapshot ? <p role="status">Loading analytics…</p> : <>
       <div className="site-analytics-totals" role="group" aria-label="Chart metric">
-        {keys.map(key => <button key={key} aria-pressed={metric === key} onClick={() => setMetric(key)}>
-          <span>{metrics[key]}</span>
-          <strong>{number.format(key === "views" || key === "sessions" ? snapshot[key] :
-            snapshot.days.reduce((sum,d) => sum + d[key],0))}</strong>
-        </button>)}
-        <div><span>Total accounts</span><strong>{number.format(snapshot.accounts)}</strong></div>
+        {keys.map(key => {
+          const Icon = icons[key];
+          return <button key={key} data-metric={key} aria-pressed={metric === key} onClick={() => setMetric(key)}>
+            <span><Icon size={17}/> {metrics[key]}</span>
+            <strong>{number.format(key === "views" || key === "sessions" ? snapshot[key] :
+              snapshot.days.reduce((sum,d) => sum + d[key],0))}</strong>
+          </button>;
+        })}
+        <div data-metric="accounts"><span><Users size={17}/> Total accounts</span><strong>{number.format(snapshot.accounts)}</strong></div>
       </div>
       <div className="site-analytics-panels">
-        <section aria-label="Daily activity">
+        <section aria-label="Daily activity" data-metric={metric}>
           <div className="traffic-heading">
             <h3><ChartColumn size={18}/> {metrics[metric]}</h3>
             <span className="caption">Peak {number.format(Math.max(0,...snapshot.days.map(d => d[metric])))}</span>
@@ -134,7 +136,7 @@ export default function SiteAnalytics() {
             </table>
           </div></details>
         </section>
-        <section aria-label="Top pages">
+        <section aria-label="Top pages" data-metric={pageMetric}>
           <div className="traffic-heading"><h3>Top pages</h3>
             <span className="caption">{day && snapshot.pageDays ? dateLabel(day.day) : "Full period"} · {pageMetric}</span>
           </div>
@@ -150,7 +152,13 @@ export default function SiteAnalytics() {
           <strong>{note.title}</strong><p>{note.text}</p>
         </article>)}</div>
       </section>
-      {snapshot.filters && <section className="site-analytics-filters" aria-label="Analytics exclusions">
+      <p className="caption">Traffic is recorded from the start of collection. Browser sessions include guests and can count the same person more than once. Rated games include server-recorded rated results.</p>
+    </>}
+    <section className="site-analytics-filters" aria-label="Analytics exclusions">
+      <h3><SlidersHorizontal size={17}/> Traffic filters</h3>
+      <Toggle label="Include Arizona traffic" checked={includeArizona} onChange={setIncludeArizona}
+        description="Estimated from the device’s Phoenix time zone. Earlier views without this data stay included." />
+      {snapshot?.filters && <>
         <fieldset disabled={savingFilter}>
           <Toggle label="Exclude my account and added accounts" checked={snapshot.filters.enabled}
             onChange={enabled => void saveFilter({ p_enabled: enabled })} />
@@ -171,8 +179,7 @@ export default function SiteAnalytics() {
         </fieldset>
         <p className="caption">This filter hides selected accounts, their rated games, and browser sessions linked to them. Unlinked guest traffic stays in the totals.</p>
         {filterError && <p role="alert">{filterError}</p>}
-      </section>}
-      <p className="caption">Traffic is recorded from the start of collection. Browser sessions include guests and can count the same person more than once. Rated games include server-recorded rated results.</p>
-    </>}
+      </>}
+    </section>
   </Card>;
 }

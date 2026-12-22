@@ -6422,17 +6422,6 @@ html { scrollbar-gutter:stable; }
 }
 
 
-.site-analytics { display:grid; gap:18px; margin-bottom:18px; }
-.site-analytics-heading,.site-analytics-controls,.site-analytics-dates {
-  display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;
-}
-.site-analytics-heading h2,.site-analytics .field,.site-analytics p,.site-analytics h3 { margin:0; }
-.site-analytics-controls { align-items:end; }
-.site-analytics summary { cursor:pointer; }
-.site-analytics ol { margin:8px 0 0; padding:0; list-style:none; }
-.site-analytics li { display:flex; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px solid var(--border); }
-.site-analytics li span { text-transform:capitalize; }
-@media(max-width:700px) { .site-analytics-panels { grid-template-columns:1fr; } }
 
 @media(max-width:760px) {
   .sidebar {
@@ -6459,12 +6448,6 @@ html { scrollbar-gutter:stable; }
   .appearance-controls .theme-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 
-.site-analytics-filters { padding:14px; border:1px solid var(--border); border-radius:10px; }
-.site-analytics-filters fieldset { border:0; padding:0; margin:0 0 8px; min-width:0; }
-.site-analytics-add-email { display:flex; align-items:end; gap:8px; flex-wrap:wrap; margin-top:10px; }
-.site-analytics-add-email .field { flex:1 1 190px; max-width:360px; }
-.site-analytics-filters ul { padding:0; margin:8px 0; list-style:none; }
-.site-analytics-filters li span { text-transform:none; overflow-wrap:anywhere; }
 
 .standard-play-hub.computer-opponent > .play-hub-heading { margin-bottom:clamp(18px,4vh,42px); }
 .standard-game-settings { width:min(100%,340px); margin-top:0; padding-inline:0; align-self:start; }
