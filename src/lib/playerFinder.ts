@@ -572,8 +572,7 @@ export async function findPlayer(
     let country: string | undefined;
     if (account.site === "Chess.com") {
       const p = await chessProfile(handle);
-      if (!p) return account;
-      country = p.country?.split("/").pop();
+      country = p?.country?.split("/").pop();
       const stats = await read<Record<string, { last?: { rating?: number } }>>(
         "Chess.com ratings",
         "https://api.chess.com/pub/player/" + encodeURIComponent(handle.toLowerCase()) + "/stats",

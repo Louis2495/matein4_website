@@ -1,4 +1,3 @@
-import type { Account } from "./lib/playerFinder";
 import { useSitePageTracking } from "./lib/siteAnalytics";
 import { useGameLibrary } from "./lib/gameLibrary";
 import {online} from "./lib/online";
@@ -133,7 +132,6 @@ function App() {
     [locationState, setLocation] = useState(route),
     [showAppearance, setShowAppearance] = useState(false),
     [finderVisited, setFinderVisited] = useState(false),
-    [selection, setSelection] = useState<Account>(),
     [researchVisited, setResearchVisited] = useState(
       () => route().tab === "research",
     ),
@@ -714,17 +712,14 @@ function App() {
             {(finderVisited || tab === "detective") && (
               <div key="finder-view" hidden={tab !== "detective"}>
                 <Suspense fallback={<Loading />}>
-                  <PlayerFinder open={account => {
-                    setSelection({ ...account });
-                    navigate("research");
-                  }} />
+                  <PlayerFinder />
                 </Suspense>
               </div>
             )}
             {(researchVisited || tab === "research") && (
               <div key="research-view" data-research-view hidden={tab !== "research"}>
                 <Suspense fallback={<Loading />}>
-                  <Research selection={selection} />
+                  <Research />
                 </Suspense>
               </div>
             )}

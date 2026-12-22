@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
 
-test("Detective is between Research and Library and opens public accounts in Research", async ({
+test("Detective is between Research and Library and links directly to profiles with three ratings", async ({
   page,
   isMobile,
 }) => {
@@ -39,6 +39,17 @@ test("Detective is between Research and Library and opens public accounts in Res
   });
   await page.route("https://lichess.org/api/**", (route) => {
     const url = new URL(route.request().url());
+    if (url.pathname.endsWith("/harperknight"))
+      return route.fulfill({
+        json: {
+          username: "HarperKnight",
+          perfs: {
+            bullet: { games: 15, rating: 1620 },
+            blitz: { games: 23, rating: 1700 },
+            rapid: { games: 45, rating: 1810 },
+          },
+        },
+      });
     const json = url.pathname.includes("fide")
       ? [{ name: "Harper, Avery", id: 234567, federation: "CAN", standard: 1810, rapid: 1711 }]
       : url.pathname.includes("team")
@@ -89,14 +100,13 @@ test("Detective is between Research and Library and opens public accounts in Res
       await new AxeBuilder({ page }).include(".player-finder").withTags(["wcag2a", "wcag2aa"]).analyze()
     ).violations.map((v) => v.id),
   ).toEqual([]);
-  await page.locator(".finder-account").filter({ hasText: "HarperKnight" }).getByRole("button").click();
-  await expect(page).toHaveURL(/#research$/);
-  await expect(page.getByLabel("Public username")).toHaveValue("HarperKnight");
-  await expect(page.getByRole("button", { name: "Lichess", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await page.goBack();
+  await expect(page.locator(".finder-account button")).toHaveCount(0);
+  const ratings = page.locator(".finder-account").filter({ hasText: "HarperKnight" }).locator("dl");
+  await expect(ratings.locator("dt")).toHaveText(["Bullet", "Blitz", "Rapid"]);
+  await expect(ratings.locator("dd")).toHaveText(["1620", "1700", "1810"]);
+  await expect(
+    page.locator(".finder-account").filter({ hasText: "ChessAvery" }).locator("dd"),
+  ).toHaveText(["—", "—", "—"]);
   await expect(page.getByText("ChessAvery", { exact: true })).toBeVisible();
   await expect(page.getByText("Clear results")).toHaveCount(0);
   await expect(page.locator('.finder-results a[href*="google."]')).toHaveCount(0);
@@ -169,7 +179,11 @@ test("Detective separates similar handles and bio mentions, then filters countri
       return r.fulfill({ json: { username: "JohnAdams", country: "US", bio: "Hi, I am John Adams." } });
     if (path.endsWith("/stats"))
       return r.fulfill({
-        json: { chess_rapid: { last: { rating: path.includes("2001") ? 1750 : 2100 } } },
+        json: {
+          chess_bullet: { last: { rating: 1500 } },
+          chess_blitz: { last: { rating: 1600 } },
+          chess_rapid: { last: { rating: path.includes("2001") ? 1750 : 2100 } },
+        },
       });
     return r.fulfill({ status: 404, json: {} });
   });
@@ -184,7 +198,9 @@ test("Detective separates similar handles and bio mentions, then filters countri
     "https://www.chess.com/member/JAdams2001",
   );
   await expect(page.getByText("JAdamsFan")).toHaveCount(0);
-  await expect(page.getByText("rapid 1750")).toBeVisible();
+  await expect(
+    page.locator(".finder-account").filter({ hasText: "JAdams2001" }).locator("dd"),
+  ).toHaveText(["1500", "1600", "1750"]);
   const countries = page.getByLabel("Countries");
   await countries.selectOption("CA");
   await expect(page.locator(".finder-account")).toHaveCount(1);

@@ -1,11 +1,10 @@
 import { PageTitle } from "../components/UI";
-import type { Account } from "../lib/playerFinder";
 import ResearchExplorer from "./learn/Research";
-export default function Research({ selection }: { selection?: Account }) {
+export default function Research() {
   return (
     <>
       <PageTitle title="Research" />
-      <ResearchExplorer selection={selection} />
+      <ResearchExplorer />
     </>
   );
 }

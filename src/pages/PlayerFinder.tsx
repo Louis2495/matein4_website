@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUpRight, Search, X, LoaderCircle, ArrowRight, GraduationCap } from "lucide-react";
+import { ArrowUpRight, Search, X, LoaderCircle, GraduationCap } from "lucide-react";
 import { Button } from "../components/UI";
 import { findPlayer, pairingNames, profileUrl, type Account, type Findings } from "../lib/playerFinder";
 import { countries, countryCode, matchesFilter, type Filters } from "../lib/detectiveFilters";
@@ -18,7 +18,7 @@ const countryName = (code: string) => countries.find((c) => c.code === countryCo
 const project = import.meta.env.VITE_SUPABASE_URL;
 const bioEndpoint = project ? project.replace(/\/$/, "") + "/functions/v1/detective" : "";
 
-export default function PlayerFinder({ open }: { open: (account: Account) => void }) {
+export default function PlayerFinder() {
   const [filters, setFilters] = useState<Filters>(emptyFilters);
   const [input, setInput] = useState("");
   const [name, setName] = useState("");
@@ -62,17 +62,15 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
               <Link href={account.source}>{account.evidence}</Link>
             </small>
           )}
-          {account.ratings && (
-            <small>
-              {Object.entries(account.ratings)
-                .map(([speed, value]) => speed + " " + value)
-                .join(" · ")}
-            </small>
-          )}
         </div>
-        <Button className="secondary" onClick={() => open(account)}>
-          Open in Research <ArrowRight size={15} />
-        </Button>
+        <dl className="finder-ratings" aria-label={account.username + " ratings"}>
+          {(["bullet", "blitz", "rapid"] as const).map((speed) => (
+            <div key={speed}>
+              <dt>{speed[0].toUpperCase() + speed.slice(1)}</dt>
+              <dd>{account.ratings?.[speed] ?? (busy && !account.ratings ? "…" : "—")}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
     ));
   }
