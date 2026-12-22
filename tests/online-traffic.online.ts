@@ -1057,6 +1057,13 @@ test('running clock stands out and neither clock covers material after flipping'
   for (const width of [1440, 390]) {
     await page.setViewportSize({width, height: width === 390 ? 844 : 1000});
     for (const top of [false,true]) {
+      const icon = active.locator(".running-clock-icon");
+      await expect(icon).toBeVisible();
+      const face = (await icon.boundingBox())!;
+      const digits = (await active.locator(".clock-digits").boundingBox())!;
+      expect(face.width).toBeGreaterThanOrEqual(24);
+      expect(face.x + face.width).toBeLessThan(digits.x);
+      expect(Math.abs(face.y + face.height / 2 - digits.y - digits.height / 2)).toBeLessThan(1);
       const badge = page.locator(top ? ".material-top" : ".material-imbalance");
       await expect(badge).toHaveText("+1");
       const count = (await badge.boundingBox())!;

@@ -27,7 +27,6 @@ import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { Chess } from "chess.js";
 import {
   ArrowRight,
-  Clock,
   Users,
   X,
   Flag,
@@ -436,9 +435,14 @@ export default function Community({presetMode = "standard", presetVariant = "che
       {(gameClock || (speedrun && me?.team === side)) && (
         <span className={`online-player-clock turn-clock${gameClock ? "" : " speedrun-clock"}${running ? " is-active" : ""}`}
           role="timer" aria-label={gameClock ? `${side === "w" ? "White" : "Black"} clock` : "Your move time"}>
-          {running && <Clock size={19} strokeWidth={2.5} aria-hidden="true" />}
-          {gameClock ? duration(remaining(side)).split('.')[0] : speedrun &&
-            duration(speedrun.elapsed[side] + (running && speedrun.startedAt !== null ? Math.max(0,clock-speedrun.startedAt) : 0))}
+          {running && (
+            <svg className="running-clock-icon" width="25" height="25" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="11" fill="#241c11" />
+              <path d="M12 5.5V12L17 15" stroke="#fff1c6" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+            </svg>
+          )}
+          <span className="clock-digits">{gameClock ? duration(remaining(side)).split('.')[0] : speedrun &&
+            duration(speedrun.elapsed[side] + (running && speedrun.startedAt !== null ? Math.max(0,clock-speedrun.startedAt) : 0))}</span>
         </span>
       )}
       <div className="online-player-identity">{members.map(member => {

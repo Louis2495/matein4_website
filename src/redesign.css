@@ -5688,6 +5688,7 @@ html { scrollbar-gutter:stable; }
   border-color:#61544a;
   color:#e4dcd3;
 }
+.online-player-strip .running-clock-icon { display:block; flex:none; }
 .online-player-strip .turn-clock.is-active {
   background:#ffdf87;
   color:#241c11;
