@@ -22,7 +22,15 @@ test("analysis starts with open notation and three adjustable engine lines, name
     bar = (await page.locator(".analysis-navigation").boundingBox())!;
   expect(Math.abs(board.width - bar.width)).toBeLessThan(1);
   expect(Math.abs(board.x - bar.x)).toBeLessThan(1);
-  expect(bar.y).toBeGreaterThan(board.y + board.height + 10);
+  const desktop = page.viewportSize()!.width > 1000;
+  expect(bar.y - board.y - board.height).toBeCloseTo((desktop ? 34 : 40) - 0.2 * 96 / 2.54, 0);
+  const notation = (await page.locator(".analysis-notation").boundingBox())!;
+  if (desktop) {
+    const tools = (await page.locator(".analysis-tools-menu").boundingBox())!;
+    expect(tools.y).toBeCloseTo(notation.y, 0);
+  }
+  const number = (await page.locator(".notation-table > div > span").first().boundingBox())!;
+  expect(number.x - notation.x).toBeLessThanOrEqual(1);
   const cards = await page.locator('.analysis-layout > .side-panels > .card').evaluateAll(elements => elements.map(element => element.className));
   expect(cards[0]).toContain('engine-top-lines');
   expect(cards[2]).toContain('positional-insights');

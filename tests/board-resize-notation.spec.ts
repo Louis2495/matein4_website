@@ -185,8 +185,7 @@ test("vertical top lines share space with notation, including Black-to-play posi
   const controls = (await page.locator(".analysis-layout .line-controls").boundingBox())!;
   if (isMobile || initial.height >= 565) {
     const gap = controls.y - summary.y - summary.height;
-    expect(gap).toBeGreaterThan(25);
-    expect(gap).toBeLessThan(37);
+    expect(gap).toBeCloseTo(5, 0);
     await expect(lines.first().locator("tbody td").first()).toHaveCSS("padding-top", "4px");
   }
   const selector = page.getByRole("group", { name: "Number of engine lines" });
@@ -247,9 +246,9 @@ test("vertical top lines share space with notation, including Black-to-play posi
           alignment: last.right - insights.right,
         };
       });
-      expect(layout.left).toBeCloseTo(96 * 2 / 2.54, 0);
-      expect(layout.right).toBeCloseTo(96 * 2 / 2.54, 0);
-      expect(layout.width).toBeGreaterThan(408);
+      expect(layout.left).toBeCloseTo(96 * 1.2 / 2.54, 0);
+      expect(layout.right).toBeCloseTo(96 * 1.2 / 2.54, 0);
+      expect(layout.width).toBeGreaterThan(468);
       expect(layout.boardGap).toBeGreaterThan(15);
       expect(layout.boardGap).toBeCloseTo(layout.notationGap, 0);
       expect(layout.alignment).toBeCloseTo(0, 0);

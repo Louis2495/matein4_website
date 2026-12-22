@@ -4824,7 +4824,7 @@ html { scrollbar-gutter:stable; }
 .workspace .analysis-layout { --board-rail:48px; }
 .analysis-layout .board-with-eval { display:flex; gap:10px; }
 .analysis-layout .board-with-eval > .eval-meter { width:calc(var(--board-rail) - 10px); flex:none; }
-.analysis-layout > .board-column > .analysis-navigation { width:var(--actual-board-width,calc(100% - var(--board-rail))); max-width:calc(100% - var(--board-rail)); margin:18px 0 0 var(--board-rail); }
+.analysis-layout > .board-column > .analysis-navigation { width:var(--actual-board-width,calc(100% - var(--board-rail))); max-width:calc(100% - var(--board-rail)); margin:calc(18px - .2cm) 0 0 var(--board-rail); }
 .analysis-layout .side-panels > .analysis-notation { width:100%; max-width:none; margin:0; }
 @media(min-width:1001px) {
  .standard-play-hub.setup-active > .play-hub-heading { top:calc(50dvh - 225px); display:flex; flex-direction:column; justify-content:center; gap:12px; }

@@ -989,22 +989,6 @@ option {
   background: var(--accent-soft);
   color: var(--accent);
 }
-.branch-list > div {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  border-top: 1px solid var(--border);
-  padding: 8px 0;
-}
-.branch-list > div > button:first-child {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  font-size: 0.82rem;
-}
-.branch-list .icon-btn {
-  margin-left: auto;
-}
 .error,
 .error-banner {
   color: #ffb0ac;

@@ -1,3 +1,4 @@
+import { variationMoves, variationStart } from "../lib/library";
 import { EngineLines } from "../components/EngineLines";
 import { visiblePlies } from "../lib/engineNotation";
 import { positionInsights } from "../lib/positionInsights";
@@ -13,7 +14,6 @@ import {
   Copy,
   Share2,
   Image,
-  GitBranch,
   Trash2,
   LocateFixed,
   ListOrdered,
@@ -145,11 +145,17 @@ export default function Analysis() {
     try {
       const ch = new Chess(fen),
         m = ch.move({ from, to, promotion: promotion || "q" });
+      const uci = m.from + m.to + (m.promotion || "");
+      if (moves[cursor] === uci) {
+        setCursor(cursor + 1);
+        if (appearance.sound) window.dispatchEvent(new Event("chess-move"));
+        return;
+      }
       if (cursor < moves.length)
         setBranches((b) => [
           ...b,
           {
-            name: `Branch ${b.length + 1}`,
+            name: variationMoves(initial, notation, cursor)[0],
             initial,
             moves,
             notation,
@@ -157,10 +163,7 @@ export default function Analysis() {
           },
         ]);
       setPositions([...positions.slice(0, cursor + 1), ch.fen()]);
-      setMoves([
-        ...moves.slice(0, cursor),
-        m.from + m.to + (m.promotion || ""),
-      ]);
+      setMoves([...moves.slice(0, cursor), uci]);
       setNotation([...notation.slice(0, cursor), m.san]);
       setCursor(cursor + 1);
       if (appearance.sound) window.dispatchEvent(new Event("chess-move"));
@@ -211,8 +214,7 @@ export default function Analysis() {
   const branchesByRow = useMemo(() => {
     const rows = new Map<number, {index: number; ply: number}[]>();
     branches.forEach((branch, index) => {
-      let ply = 0;
-      while (ply < moves.length && branch.moves[ply] === moves[ply]) ply++;
+      const ply = variationStart(moves, branch.moves);
       // A longer saved line may continue past the last visible row.
       const row = Math.max(0, Math.min(rowCount - 1, Math.floor((ply + offset) / 2)));
       const entries = rows.get(row) ?? [];
@@ -222,16 +224,17 @@ export default function Analysis() {
     return rows;
   }, [branches, moves, offset, rowCount]);
 
-  function switchLine(index: number) {
+  function switchLine(index: number, ply: number) {
     const branch = branches[index];
+    const name = variationMoves(initial, notation, variationStart(branch.moves, moves))[0];
     setBranches(prev => prev.map((line, i) => i === index
-      ? {name: "Previous line", initial, moves, notation, positions}
+      ? {name, initial, moves, notation, positions}
       : line));
     setInitial(branch.initial);
     setMoves(branch.moves);
     setNotation(branch.notation);
     setPositions(branch.positions);
-    setCursor(branch.moves.length);
+    setCursor(ply + 1);
     setFollowNotation(true);
   }
 
@@ -437,16 +440,17 @@ export default function Analysis() {
                     <section className="branch-list">
                       {branchesByRow.get(i)?.map(({index, ply}) => {
                         const branch = branches[index];
-                        const move = branch.notation[ply];
+                        const line = variationMoves(branch.initial, branch.notation, ply);
                         return (
                           <div key={index}>
-                            <button onClick={() => switchLine(index)}>
-                              <GitBranch size={14} />
-                              <span>{branch.name}
-                                {move && <strong>{firstMove + Math.floor((ply + offset) / 2)}{(ply + offset) % 2 ? "..." : ". "}{move}</strong>}
-                              </span>
-                            </button>
-                            <IconButton label={`Delete ${branch.name}`}
+                            <div className="variation-sequence">
+                              {line.map((move, i) => (
+                                <button key={i} onClick={() => switchLine(index, ply + i)}>
+                                  {move}
+                                </button>
+                              ))}
+                            </div>
+                            <IconButton label={`Delete variation ${line[0]}`}
                               onClick={() => setBranches(prev => prev.filter((_, n) => n !== index))}>
                               <Trash2 size={14} />
                             </IconButton>

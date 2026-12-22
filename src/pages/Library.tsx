@@ -5,7 +5,7 @@ import { cachedReview, cacheReview } from "../lib/reviewCache";
 import { classifyMove, performanceRating, restoreReviewHistory, reviewLabel } from "../lib/gameReview";
 import { MoveBadge } from "../components/ReviewSymbols";
 import { EvaluationGraph, MoveBreakdown } from "../components/ReviewVisuals";
-import { isMatein4Game, isStudy, libraryKind } from "../lib/library";
+import { isMatein4Game, isStudy, libraryKind, variationMoves, variationStart } from "../lib/library";
 import { RepertoireTrainer } from "./learn/Repertoire";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
@@ -280,6 +280,12 @@ export default function LibraryPage() {
     </div>
   );
 }
+function variationTitle(game: SavedGame, line: NonNullable<SavedGame["branches"]>[number]) {
+  if (line.name && !/^(Branch \d+|Previous line)$/.test(line.name)) return line.name;
+  const start = variationStart(game.moves, line.moves);
+  return variationMoves(line.initial, line.notation, start).slice(0, 3).join(" ");
+}
+
 function StudyTraining({
   study,
   onClose,
@@ -295,7 +301,7 @@ function StudyTraining({
     () =>
       [
         { name: "Main line", initial: study.initial, moves: study.moves },
-        ...(study.branches || []),
+        ...(study.branches || []).map(line => ({...line, name: variationTitle(study, line)})),
       ]
         .filter((line) => line.moves.length > 0)
         .map((line, i) => ({
@@ -715,7 +721,7 @@ function GameViewer({ game }: { game: SavedGame }) {
           {status && <p role="status" className="review-status">{status}</p>}
           {isStudy(game) && !!game.branches?.length && (
             <Card>
-              <h2>Saved branches</h2>
+              <h2>Saved variations</h2>
               {game.branches!.map((b, i) => (
                 <Button
                   key={i}
@@ -723,13 +729,13 @@ function GameViewer({ game }: { game: SavedGame }) {
                   onClick={() => {
                     setLibrary((l) => ({
                       ...l,
-                      analysis: { ...game, ...b, title: b.name },
+                      analysis: { ...game, ...b, title: variationTitle(game, b) },
                     }));
                     navigate("analysis");
                   }}
                 >
                   <GitBranch size={14} />
-                  {b.name}
+                  {variationTitle(game, b)}
                 </Button>
               ))}
             </Card>
