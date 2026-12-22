@@ -240,7 +240,7 @@ test("opening desk collapses the catalog, exposes deep plans and branches and fi
   await expect(topLeft).toHaveAttribute("aria-label", /^a8,/);
   await next.click();
   await expect(topLeft).toHaveAttribute("aria-label", /^a8,/);
-  await expect(page.locator(".lesson-next")).toContainText("1 /");
+  await expect(page.locator(".lesson-next")).toHaveText(/^Next: /);
   if ((await page.evaluate(() => innerHeight)) >= 700)
     expect(
       await page.evaluate(

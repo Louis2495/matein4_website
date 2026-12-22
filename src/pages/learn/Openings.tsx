@@ -208,9 +208,9 @@ function LessonWorkspace({
   const fen = c.fen(),
     expected = step < moves.length ? new Chess(fen).move(moves[step]) : null;
   const training = mode === "train";
-  const trainingPgn = useMemo(() => training
-    ? variationMovetext(initialFen, [moves, ...lines.filter((_, index) => index !== branch).map(line => line.moves)])
-    : "", [training, moves, lines, branch]);
+  const openingPgn = useMemo(() => variationMovetext(initialFen, [
+    moves, ...lines.filter((_, index) => index !== branch).map(line => line.moves),
+  ]), [moves, lines, branch]);
   const engine = useEngine(fen, training, 3);
   const evaluation = useSettledEvaluation(fen, engine.lines[0]) ?? engine.lines[0];
   const catalogLines = useMemo(() => {
@@ -418,55 +418,51 @@ function LessonWorkspace({
   );
   const navigation = (
     <div className="lesson-step-controls lesson-playback-panel" role="group" aria-label="Lesson playback">
-      <IconButton
-        label="Restart lesson"
-        onClick={() => {
-          show(0);
-          setPerfect(true);
-        }}
-      >
-        <RotateCcw size={17} />
+      <IconButton label="Back" disabled={!step} onClick={() => {
+        setAutoplay(false);
+        show(step - 1);
+      }}>
+        <ChevronLeft size={22} />
       </IconButton>
-      <Button
-        className="secondary"
-        disabled={!step}
-        onClick={() => show(step - 1)}
-      >
-        <ChevronLeft size={16} />
-        Back
-      </Button>
-      {practice ? (
-        <Button
-          disabled={!expected}
-          onClick={() => {
-            setHint(true);
-            setPerfect(false);
-          }}
-        >
-          <Lightbulb size={16} />
-          Hint
-        </Button>
-      ) : (
-        <Button disabled={!expected} onClick={() => show(step + 1)}>
-          Next
-          <ChevronRight size={16} />
-        </Button>
-      )}
       {!practice && (
         <IconButton
           label={autoplay ? "Stop lesson" : "Play lesson"}
-          onClick={() => setAutoplay((v) => !v)}
+          disabled={!expected}
+          onClick={() => setAutoplay(v => !v)}
         >
           {autoplay ? <Square size={16} /> : <Play size={16} />}
         </IconButton>
       )}
+      <Button
+        disabled={!expected}
+        onClick={() => {
+          setAutoplay(false);
+          setHint(true);
+          if (practice) setPerfect(false);
+        }}
+      >
+        <Lightbulb size={16} />
+        Hint
+      </Button>
+      {!practice && (
+        <IconButton label="Next" disabled={!expected} onClick={() => show(step + 1)}>
+          <ChevronRight size={22} />
+        </IconButton>
+      )}
+      <IconButton label="Restart lesson" onClick={() => {
+        setAutoplay(false);
+        show(0);
+        setPerfect(true);
+      }}>
+        <RotateCcw size={18} />
+      </IconButton>
     </div>
   );
   return (
     <>
       <div
         ref={layout}
-        className={`viewport-lesson lesson-workspace${training ? " opening-training" : ""}`}
+        className={`viewport-lesson lesson-workspace${training ? " opening-training" : " opening-lesson"}`}
       >
         <div className="lesson-sidebar opening-lesson-panels">
           {sectionTabs}
@@ -529,16 +525,9 @@ function LessonWorkspace({
             {message && <p className="feedback" role="status">{message}</p>}
             {hint && <p role="status">{expected?.san} · {explanation}</p>}
             {!expected && <strong role="status">Line complete</strong>}
-            <Card className="training-pgn" aria-label="Opening PGN">
-              <h3>PGN</h3>
-              <div tabIndex={0} key={selected.id + ":" + branch}>{trainingPgn} *</div>
-            </Card>
           </>}
-          <Card className="lesson-desk">
-            {!training && <div className="lesson-next">
-              <span className="eyebrow">
-                {Math.ceil(step / 2)} / {Math.ceil(moves.length / 2)}
-              </span>
+          {!training && (
+            <div className="lesson-next" aria-live="polite">
               <h3>
                 {expected
                   ? practice && !hint
@@ -546,13 +535,15 @@ function LessonWorkspace({
                     : `Next: ${expected.san}`
                   : "Line complete"}
               </h3>
-              {hint && <p>{explanation}</p>}
-              {message && (
-                <p className="feedback" role="status">
-                  {message}
-                </p>
-              )}
-            </div>}
+            </div>
+          )}
+          <Card className="training-pgn" aria-label="Opening PGN">
+            <h3>PGN</h3>
+            <div tabIndex={0} key={selected.id + ":" + branch}>{openingPgn} *</div>
+          </Card>
+          <Card className="lesson-desk">
+            {!training && hint && <p role="status">{explanation}</p>}
+            {!training && message && <p className="feedback" role="status">{message}</p>}
             <div className="training-tabs segmented-control" role="group" aria-label="Lesson notes sections">
               {["Study", "Plan", "Structure", "Decisions", "Review"].map(
                 (v) => (

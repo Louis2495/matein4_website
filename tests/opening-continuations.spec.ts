@@ -12,10 +12,14 @@ test("the Sicilian family offers advanced continuations and plays through the fu
   await expect(main).toContainText("26 moves");
   expect(await family.getByRole("button", { name: /Advanced sideline/ }).count()).toBeGreaterThanOrEqual(2);
   await main.click();
-  await expect(page.locator(".lesson-next")).toContainText("0 / 26");
+  await expect(page.locator(".lesson-next")).toHaveText("Next: e4");
+  const pgn = page.getByRole("region", { name: "Opening PGN" });
+  await expect(pgn).toContainText("26.");
+  await expect(pgn).toContainText("(");
+  const fullLine = await pgn.innerText();
   const next = page.getByRole("group", { name: "Lesson playback" }).getByRole("button", { name: "Next", exact: true });
   for (let ply = 0; ply < 52; ply++) await next.click();
-  await expect(page.locator(".lesson-next")).toContainText("26 / 26");
+  expect(await pgn.innerText()).toBe(fullLine);
   await expect(page.locator(".lesson-next")).toContainText("Line complete");
   await expect(next).toBeDisabled();
 });
@@ -41,7 +45,6 @@ test("position search opens a preparation line at the matching position", async 
   await dialog.getByRole("button", { name: "Find lines", exact: true }).click();
   await expect(result).toBeVisible({ timeout: 15000 });
   await result.click();
-  await expect(page.locator(".lesson-next")).toContainText("1 / 30");
   await expect(page.locator(".lesson-next")).toContainText("Next: Nf3");
 
   const download = page.waitForEvent("download");
@@ -118,4 +121,29 @@ test("opening training keeps both colors, branching PGN and notes together", asy
   expect(await tabs.getByRole("button").evaluateAll(nodes => new Set(nodes.map(n => n.getBoundingClientRect().top)).size)).toBe(1);
   await tabs.getByRole("button", { name: "Plan" }).click();
   await expect(page.getByText("White’s plan")).toBeVisible();
+});
+
+test("opening lessons keep the branching line visible through hints and navigation", async ({ page }) => {
+  await page.goto("/#learn/lessons");
+  const pgn = page.getByRole("region", { name: "Opening PGN" });
+  await expect(pgn).toContainText("(");
+  const initial = await pgn.innerText();
+  const bar = page.getByRole("group", { name: "Lesson playback" });
+  const buttons = bar.getByRole("button");
+  await expect(buttons.first()).toHaveAccessibleName("Back");
+  await expect(buttons.first()).toHaveText("");
+  await expect(buttons.nth(2)).toHaveAccessibleName("Hint");
+  await expect(buttons.last()).toHaveAccessibleName("Restart lesson");
+  await buttons.nth(2).click();
+  await expect(page.locator(".lesson-desk [role=status]")).toBeVisible();
+  await bar.getByRole("button", { name: "Next" }).click();
+  await expect(page.locator(".lesson-next")).toHaveText("Next: e5");
+  expect(await pgn.innerText()).toBe(initial);
+  await buttons.last().click();
+  await expect(page.locator(".lesson-next")).toHaveText("Next: e4");
+  await page.getByLabel("Lesson variation").selectOption("1");
+  await expect(pgn).not.toHaveText(initial);
+  await expect(pgn).toContainText("(");
+  await page.getByRole("button", { name: "Plan", exact:true }).click();
+  await expect(pgn).toBeVisible();
 });
