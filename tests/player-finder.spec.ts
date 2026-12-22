@@ -104,6 +104,14 @@ test("Detective is between Research and Library and links directly to profiles w
   const ratings = page.locator(".finder-account").filter({ hasText: "HarperKnight" }).locator("dl");
   await expect(ratings.locator("dt")).toHaveText(["Bullet", "Blitz", "Rapid"]);
   await expect(ratings.locator("dd")).toHaveText(["1620", "1700", "1810"]);
+  await expect(ratings.locator("svg")).toHaveCount(3);
+  const nameBox = (await page.getByRole("link", { name: "HarperKnight" }).boundingBox())!;
+  const rows = await ratings
+    .locator("dd")
+    .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().toJSON()));
+  expect(rows[0].x).toBeGreaterThan(nameBox.x + nameBox.width);
+  expect(rows[0].y).toBeLessThan(rows[1].y);
+  expect(rows[1].y).toBeLessThan(rows[2].y);
   await expect(
     page.locator(".finder-account").filter({ hasText: "ChessAvery" }).locator("dd"),
   ).toHaveText(["—", "—", "—"]);
@@ -191,7 +199,8 @@ test("Detective separates similar handles and bio mentions, then filters countri
   await expect(page.getByRole("heading", { name: "Detective" })).toBeVisible();
   await page.getByLabel("Player name", { exact: true }).fill("Adams, John");
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  await expect(page.getByText("Similar username", { exact: true })).toBeVisible();
+  await expect(page.getByText("Similar username", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Name clues in username and profile", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Name mentioned in public bio")).toBeVisible();
   await expect(page.getByRole("link", { name: "JAdams2001" })).toHaveAttribute(
     "href",

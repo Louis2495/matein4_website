@@ -193,9 +193,10 @@
   margin-top: 14px;
 }
 .finder-platforms .finder-account {
-  align-items: flex-start;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
 }
 .finder-platforms .finder-account > div {
   min-width: 0;
@@ -206,25 +207,27 @@
 }
 .finder-ratings {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  width: 100%;
-  padding: 10px 0;
+  gap: 5px;
   margin: 0;
-  border-radius: 9px;
-  background: var(--input);
-  text-align: center;
-}
-.finder-ratings > div + div {
+  padding-left: 14px;
   border-left: 1px solid var(--border);
 }
+.finder-ratings > div {
+  display: grid;
+  grid-template-columns: 16px minmax(4ch, auto);
+  align-items: center;
+  gap: 9px;
+}
 .finder-ratings dt {
-  color: var(--muted);
-  font-size: 0.78rem;
+  display: flex;
+  color: var(--accent);
 }
 .finder-ratings dd {
+  margin: 0;
+  font-size: 0.9rem;
+  text-align: right;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
-  margin: 2px 0 0;
 }
 @media (max-width: 700px) {
   .finder-platforms {

@@ -1,9 +1,19 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUpRight, Search, X, LoaderCircle, GraduationCap } from "lucide-react";
+import { Clock3, Zap, ArrowUpRight, Search, X, LoaderCircle, GraduationCap } from "lucide-react";
 import { Button } from "../components/UI";
 import { findPlayer, pairingNames, profileUrl, type Account, type Findings } from "../lib/playerFinder";
 import { countries, countryCode, matchesFilter, type Filters } from "../lib/detectiveFilters";
 import "./playerFinder.css";
+
+function Bullet() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M5.4 13.2 13 5.6c2.4-2.4 5.5-3.1 8.3-3-0.1 3.4-0.9 6.2-3.1 8.4l-7.5 7.5zM2 16.6l2.1-2.1 5.3 5.3L7.3 22z" />
+    </svg>
+  );
+}
+const ratingIcons = { bullet: Bullet, blitz: Zap, rapid: Clock3 };
+const hiddenClues = new Set(["Name clues in username and profile", "Similar username"]);
 
 function Link({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -56,7 +66,7 @@ export default function PlayerFinder() {
           {account.country && <small>{countryName(account.country)}</small>}
           <Link href={profileUrl(account.site, account.username)}>{account.username}</Link>
           {account.source === profileUrl(account.site, account.username) ? (
-            <small>{account.evidence}</small>
+            !hiddenClues.has(account.evidence) && <small>{account.evidence}</small>
           ) : (
             <small>
               <Link href={account.source}>{account.evidence}</Link>
@@ -64,12 +74,19 @@ export default function PlayerFinder() {
           )}
         </div>
         <dl className="finder-ratings" aria-label={account.username + " ratings"}>
-          {(["bullet", "blitz", "rapid"] as const).map((speed) => (
-            <div key={speed}>
-              <dt>{speed[0].toUpperCase() + speed.slice(1)}</dt>
-              <dd>{account.ratings?.[speed] ?? (busy && !account.ratings ? "…" : "—")}</dd>
-            </div>
-          ))}
+          {(["bullet", "blitz", "rapid"] as const).map((speed) => {
+            const Icon = ratingIcons[speed];
+            const label = speed[0].toUpperCase() + speed.slice(1);
+            return (
+              <div key={speed} title={label}>
+                <dt>
+                  <Icon size={16} aria-hidden="true" />
+                  <span className="sr-only">{label}</span>
+                </dt>
+                <dd>{account.ratings?.[speed] ?? (busy && !account.ratings ? "…" : "—")}</dd>
+              </div>
+            );
+          })}
         </dl>
       </div>
     ));
@@ -234,6 +251,7 @@ export default function PlayerFinder() {
                 ? `Public bios read · Chess.com pages ${data.bioCoverage?.checked ?? 0} · Chess.com API ${data.apiBios.chess} · Lichess ${data.apiBios.lichess}`
                 : "No readable bios were returned for the profiles checked."}{" "}
               Only profiles found during this search can be checked.
+              {data.webSearches === 0 && " The public web index was unavailable."}
             </small>
           )}
           {data?.directoryFallback && (
