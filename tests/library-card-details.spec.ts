@@ -3,6 +3,10 @@ test('Library cards show concise actions, own-side previews, full start dates an
  await page.addInitScript(()=>localStorage.setItem('novachess-library-v2',JSON.stringify({games:['*','1-0','0-1','1/2-1/2'].map((result,i)=>({id:'card-'+i,title:result==='*'?'Random · unfinished':'Game '+i,kind:'game',variant:'chess',initial:'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',positions:['rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'],moves:['e2e4','e7e5'],notation:['e4','e5'],result,human:i===0?'b':'w',folder:'Games',created:Date.UTC(2026,10,18,18,25)}))})));
  await page.goto('/#library');const cards=page.locator('.saved-game-card');await expect(cards).toHaveCount(4);
  const rows = await cards.evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()));
+ const toolbar = (await page.locator('.library-toolbar').boundingBox())!;
+ const gap = rows[0].top - toolbar.y - toolbar.height;
+ expect(gap).toBeGreaterThan(52);
+ expect(gap).toBeLessThan(59);
  for (const [index,row] of rows.entries()) {
   expect(row.width).toBeGreaterThan(row.height);
   if (index) expect(row.top).toBeGreaterThan(rows[index-1].bottom);

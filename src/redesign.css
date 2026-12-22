@@ -5333,7 +5333,7 @@ html { scrollbar-gutter:stable; }
 }
 .research-board-with-eval .board { width:100%; }
 /* Place the preview and game details side by side in the Library. */
-.saved-games-grid { grid-template-columns:minmax(0,1fr); gap:14px; container:library / inline-size; }
+.saved-games-grid { grid-template-columns:minmax(0,1fr); gap:14px; padding-top:1cm; container:library / inline-size; }
 .saved-game-card {
   display:grid; grid-template-columns:clamp(98px,35%,116px) minmax(0,1fr);
   gap:clamp(10px,1.5vw,20px); align-items:center; padding:16px;
