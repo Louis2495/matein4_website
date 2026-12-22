@@ -35,9 +35,16 @@ for(const variant of ['chess','atomic','cvfog','speedrun'])test(`${variant} cent
   await page.setViewportSize({width:1440,height:1000});
   await expect.poll(async()=>{const b=(await board.boundingBox())!;return Math.abs(b.x+b.width/2-720);}).toBeLessThan(1);
   const player=page.getByLabel('White player', {exact:true});
-  const timer=(await player.getByRole('timer',{name:'Your move time'}).boundingBox())!;
-  const b=(await board.boundingBox())!, label=(await player.boundingBox())!;
-  expect(Math.abs(timer.x+timer.width-b.x-b.width)).toBeLessThan(2);
-  expect(Math.abs(timer.y+timer.height/2-label.y-label.height/2)).toBeLessThan(2);
+  const clock = player.getByRole('timer',{name:'Your move time'});
+  // The player row follows the board width on the next ResizeObserver callback.
+  await expect.poll(() => clock.evaluate(el => {
+    const timer = el.getBoundingClientRect();
+    const label = el.closest('.board-player-label')!.getBoundingClientRect();
+    const surface = document.querySelector('.play-match .board')!.getBoundingClientRect();
+    return Math.max(
+      Math.abs(timer.right - surface.right),
+      Math.abs(timer.y + timer.height / 2 - label.y - label.height / 2),
+    );
+  })).toBeLessThan(2);
  }
 });
