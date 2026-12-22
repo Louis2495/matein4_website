@@ -5,7 +5,7 @@ test("Reset settings requires confirmation, preserves profile and presets, and p
 }) => {
   await page.goto("/#profile");
   await page.getByLabel("Screen name", { exact: true }).fill("Avery");
-  await page.getByRole("button", { name: "Save profile", exact: true }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   const moves = page.getByRole("checkbox", { name: "Show legal moves", exact: true });
   await moves.check({ force: true });
   await expect(moves).toBeChecked();
@@ -17,7 +17,7 @@ test("Reset settings requires confirmation, preserves profile and presets, and p
   await page.getByRole("button", { name: "Customize", exact: true }).click();
   await page.getByRole("button", { name: "Steel", exact: true }).click();
   await page.getByLabel("Preset name").fill("My board");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save preset", exact: true }).click();
   await reset.click();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();

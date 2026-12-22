@@ -22,6 +22,7 @@ export function useSitePageTracking(page: string, detail: string, authReady: boo
         sessionId ??= crypto.randomUUID();
       }
     }
-    void client.rpc("record_site_page", { p_session: sessionId, p_page: page }).then(undefined, () => {});
+    const arizona = Intl.DateTimeFormat().resolvedOptions().timeZone === "America/Phoenix";
+    void client.rpc("record_site_page", { p_session: sessionId, p_page: page, p_arizona: arizona }).then(undefined, () => {});
   }, [page, detail, authReady]);
 }

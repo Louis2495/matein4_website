@@ -5,6 +5,7 @@ export type FederationProfile = {
   title?: string;
   federation?: string;
   birthYear?: number;
+  fideId?: string;
   standard?: number;
   rapid?: number;
   blitz?: number;
@@ -134,5 +135,8 @@ export function parseUSChessMember(data: Record<string, unknown>, id: string): F
     federationRating(ratings.find(entry => entry?.ratingSystem === code)?.rating);
   const standard = rating("R"), rapid = rating("Q"), blitz = rating("B");
   if (!name && !standard && !rapid && !blitz) throw Error("US Chess member not found.");
-  return { id, name: name || undefined, standard, rapid, blitz, source: "uscf", updatedAt: Date.now() };
+  const fideId = String(data.fideId ?? "").replace(/^0+/, "");
+  return { id, name: name || undefined, standard, rapid, blitz, source: "uscf", updatedAt: Date.now(),
+    ...(/^\d{4,12}$/.test(fideId) ? { fideId } : {}) };
+
 }

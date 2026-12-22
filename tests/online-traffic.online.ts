@@ -786,10 +786,10 @@ test('administrators can explore analytics while only owners can access filter e
     return route.fulfill({ json: null });
   });
   await page.route('**/rpc/owner_site_analytics', route => {
-    const period = route.request().postDataJSON().p_days;
+    const { p_days: period, p_include_arizona } = route.request().postDataJSON();
     periods.push(period);
     return route.fulfill({ json: {
-      views: filters.enabled ? 31 : 42, sessions: 12, accounts: 19, filters: owner ? filters : undefined,
+      views: !p_include_arizona ? 25 : filters.enabled ? 31 : 42, sessions: 12, accounts: 19, filters: owner ? filters : undefined,
       days: Array.from({length:period===90?90:7},(_,i) => ({day:new Date(Date.UTC(2026,10,18+i)).toISOString().slice(0,10),views:i===3?17:i===0?0: i===6?6:2,sessions:2,signups:i===3?2:0,ratedGames:1})),
       pageDays: [{day:'2026-11-21',page:'play',views:17,sessions:2}],
       pages: [{page:'play',views:17, sessions:7, solo:3},{page:'home', views:14, sessions:6,solo:1}],
@@ -803,6 +803,11 @@ test('administrators can explore analytics while only owners can access filter e
   const dashboard = page.getByRole('region', { name: 'Website analytics', exact: true });
   await expect(dashboard.getByRole('heading', { name: 'Top pages' })).toBeVisible();
   await expect(dashboard.locator('.site-analytics-totals').getByText('31', { exact: true })).toBeVisible();
+  const az = dashboard.getByRole('checkbox', { name: /Include Arizona traffic/ });
+  await az.uncheck();
+  await expect(dashboard.locator('.site-analytics-totals').getByText('25', { exact:true })).toBeVisible();
+  await az.check();
+  await expect(dashboard.locator('.site-analytics-totals').getByText('31', { exact:true })).toBeVisible();
   const peak = dashboard.getByRole('button',{name:/Nov 21 .*17 page views/});
   await peak.hover();
   await expect(dashboard.getByRole('tooltip')).toHaveText('Nov 21 · 17');

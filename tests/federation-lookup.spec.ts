@@ -82,6 +82,7 @@ for (const fallback of [false, true]) {
     );
     let usedServer = false;
     await page.route(url, r => {
+      if (r.request().postDataJSON().linked) return r.fulfill({ json: null });
       usedServer = true;
       expect(r.request().postDataJSON()).toEqual({ kind: "fide", id: profile.id });
       return r.fulfill({ json: { ...profile, source: "fide", updatedAt: Date.now() } });
@@ -95,5 +96,30 @@ for (const fallback of [false, true]) {
     for (const key of ["standard", "rapid", "blitz"] as const) {
       await expect(page.getByLabel(`FIDE ${key} rating`)).toHaveValue(String(profile[key]));
     }
+  });
+}
+
+for (const kind of ["uscf", "fide"]) {
+  test(`loading ${kind} fills both verified profiles and saves them with the screen name`, async ({ page }) => {
+    const url = "https://example-project.supabase.co/functions/v1/federation-records";
+    const ids = { uscf: "12641216", fide: "1503014" };
+    await page.route("**/federation-lookup.json", r => r.fulfill({ json: { url } }));
+    await page.route("https://lichess.org/api/fide/player/1503014", r => r.fulfill({
+      json: { id: 1503014, name: "Player, Test", standard: 2200 },
+    }));
+    await page.route(url, r => r.fulfill({ json: {
+      id: ids.uscf, name: "Test Player", fideId: ids.fide, source: "uscf", standard: 2300,
+    } }));
+    await page.goto("/#profile");
+    await page.getByLabel("Screen name", { exact: true }).fill("Club player");
+    await page.getByLabel(kind.toUpperCase() + " profile", { exact: true }).fill(ids[kind as keyof typeof ids]);
+    await page.getByRole("button", { name: "Load " + kind.toUpperCase() + " profile" }).click();
+    await expect(page.getByLabel("USCF regular rating")).toHaveValue("2300");
+    await expect(page.getByLabel("FIDE standard rating")).toHaveValue("2200");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.reload();
+    await expect(page.getByLabel("Screen name", { exact: true })).toHaveValue("Club player");
+    await expect(page.getByLabel("USCF profile", { exact:true })).toHaveValue(ids.uscf);
+    await expect(page.getByLabel("FIDE profile", { exact:true })).toHaveValue(ids.fide);
   });
 }

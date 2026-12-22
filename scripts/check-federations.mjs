@@ -41,3 +41,23 @@ for (const [kind, id] of [["uscf", "12641216"], ["fide", "1503014"]]) {
   if (issue) console.warn("::warning::" + kind + " lookup unavailable - " + issue);
   else console.log("::notice::" + kind + " profile verified");
 }
+
+// Verify a real round trip without publishing the player's identity in the logs.
+async function checkLink() {
+  async function lookup(body) {
+    const response = await fetch(endpoint, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body), signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) throw Error("HTTP " + response.status);
+    return response.json();
+  }
+  const member = await lookup({ kind: "uscf", id: "12641216" });
+  if (!member?.fideId) throw Error("US Chess did not return a linked FIDE ID");
+  const fide = await lookup({ kind: "fide", id: member.fideId });
+  if (fide?.id !== member.fideId || !fide.name) throw Error("FIDE record unavailable");
+  const linked = await lookup({ kind: "fide", id: fide.id, name: fide.name, linked: true });
+  if (linked?.id !== member.id || linked.fideId !== fide.id) throw Error("Reverse match unavailable");
+  console.log("::notice::Verified USCF to FIDE and back to the same member");
+}
+await checkLink().catch(error => console.warn("::warning::Federation link check - " + error.message));

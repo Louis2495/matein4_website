@@ -6,6 +6,7 @@ export type FederationProfile = {
   title?: string;
   federation?: string;
   birthYear?: number;
+  fideId?: string;
   standard?: number;
   rapid?: number;
   blitz?: number;
@@ -135,7 +136,10 @@ export function parseUSChessMember(data: Record<string, unknown>, id: string): F
     federationRating(ratings.find(entry => entry?.ratingSystem === code)?.rating);
   const standard = rating("R"), rapid = rating("Q"), blitz = rating("B");
   if (!name && !standard && !rapid && !blitz) throw Error("US Chess member not found.");
-  return { id, name: name || undefined, standard, rapid, blitz, source: "uscf", updatedAt: Date.now() };
+  const fideId = String(data.fideId ?? "").replace(/^0+/, "");
+  return { id, name: name || undefined, standard, rapid, blitz, source: "uscf", updatedAt: Date.now(),
+    ...(/^\d{4,12}$/.test(fideId) ? { fideId } : {}) };
+
 }
 
 const headers = {
@@ -146,6 +150,29 @@ const headers = {
   "Content-Type": "application/json",
 };
 const cache = new Map<string, { until: number; record: FederationProfile }>();
+// US Chess search returns MemberDetail records. Names only narrow the search.
+// Only the federation-issued ID can establish the link.
+async function findUSChess(id: string, name: string) {
+  const parts = name.normalize("NFD").replace(/\p{M}/gu, "").split(/[,\s]+/).filter(Boolean);
+  const [surname, given] = parts;
+  if (!given) return;
+  const queries = [...new Set([given + " " + surname, surname + ", " + given, surname])];
+  const signal = AbortSignal.timeout(9000);
+  for (const query of queries) {
+    const params = new URLSearchParams({ Fuzzy: query, SortBy: "Name", Dir: "Asc", Offset: "0", Size: "50" });
+    const response = await fetch("https://ratings-api.uschess.org/api/v1/members?" + params, {
+      signal, headers: { Accept: "application/json", "User-Agent": "Matein4/1.0 (https://matein4.com)" },
+    });
+    if (!response.ok) return;
+    const { items } = await response.json();
+    if (!Array.isArray(items)) return;
+    const matches = items.filter(entry => String(entry?.fideId ?? "").replace(/^0+/, "") === id);
+    if (matches.length > 1) return;
+    if (matches.length && /^\d{8}$/.test(String(matches[0].id)))
+      return parseUSChessMember(matches[0], String(matches[0].id));
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { headers });
   if (req.method !== "POST")
@@ -160,10 +187,17 @@ Deno.serve(async (req: Request) => {
     const kind = body.kind as "fide" | "uscf",
       id = federationId(kind, body.id);
     if (!id) throw Error("Member ID is required.");
-    const key = kind + ":" + id,
+    const reverse = kind === "fide" && body.linked === true;
+    const key = (reverse ? "linked" : kind) + ":" + id,
       cached = cache.get(key);
     if (cached && cached.until > Date.now())
       return new Response(JSON.stringify(cached.record), { headers });
+    if (reverse) {
+      if (typeof body.name !== "string" || body.name.length > 120) throw Error("Invalid player name.");
+      const linked = await findUSChess(id, body.name);
+      if (linked && cache.size < 500) cache.set(key, { until: Date.now() + 6 * 3600000, record: linked });
+      return new Response(JSON.stringify(linked ?? null), { headers });
+    }
     const response = await fetch(
       kind === "fide"
         ? `https://lichess.org/api/fide/player/${id}`

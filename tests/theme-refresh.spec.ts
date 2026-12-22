@@ -79,9 +79,9 @@ test("returning default boards and green surfaces switch to the brown palette on
     JSON.parse(localStorage.getItem("novachess-appearance-v2")!)
   )).toMatchObject({theme: "Oak", board: "Mocha", showMemes: false});
   await page.goto("/#profile");
-  await page.getByRole("checkbox", {name: "Show memes"}).check();
+  await expect(page.getByRole("checkbox", {name: "Show memes"})).toHaveCount(0);
   await page.goto("/");
-  await expect(page.locator(".daily-meme")).toBeVisible();
+  await expect(page.locator(".daily-meme")).toHaveCount(0);
 });
 
 test("Chestnut defaults transition to Oak while keeping a chosen font", async ({ page }) => {

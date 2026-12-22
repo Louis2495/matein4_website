@@ -88,7 +88,7 @@ test("appearance themes, custom colors, board/pieces/layout persist and presets 
   await d.getByRole("tab", { name: "Background", exact: true }).click();
   await d.getByLabel("Background", { exact: true }).selectOption("Aurora");
   await d.getByLabel("Preset name").fill("My setup");
-  await d.getByRole("button", { name: "Save", exact: true }).click();
+  await d.getByRole("button", { name: "Save preset", exact: true }).click();
   const dl = page.waitForEvent("download");
   await d.getByRole("button", { name: "Export", exact: true }).click();
   expect((await dl).suggestedFilename()).toBe("novachess-appearance.json");
@@ -482,7 +482,7 @@ test("Profile saves username, bio and avatar; defaults are auto-queen off and pr
       buffer: fs.readFileSync("public/duck.webp"),
     });
   await expect(page.getByAltText("Your profile picture")).toBeVisible();
-  await page.getByRole("button", { name: "Save profile", exact: true }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect.poll(async () => (await stored(page)).profile.name).toBe("Alex");
   await expect(
     page.getByLabel("Auto-queen", { exact: true }),

@@ -76,3 +76,24 @@ export async function loadFederationProfile(
     }
   }
 }
+
+export async function linkedFederationProfile(kind: Federation, record: FederationProfile) {
+  if (kind === "uscf") {
+    if (record.fideId) return loadFederationProfile("fide", record.fideId);
+    return;
+  }
+  if (!record.name) return;
+  const endpoint = await lookupEndpoint();
+  if (!endpoint) return;
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind, id: record.id, name: record.name, linked: true }),
+    signal: AbortSignal.timeout(11000),
+    credentials: "omit",
+  });
+  if (!response.ok) return;
+  const linked: FederationProfile | null = await response.json();
+  if (linked?.source === "uscf" && linked.fideId === record.id && /^\d{8}$/.test(linked.id))
+    return linked;
+}

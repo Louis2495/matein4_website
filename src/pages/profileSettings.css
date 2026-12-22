@@ -519,3 +519,21 @@
   .site-analytics-totals > div { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; }
   .site-analytics-totals strong { font-size:1.25rem; }
 }
+
+.settings-actions { display:flex; align-items:center; gap:10px; }
+.settings-heading .btn.settings-save {
+  background:#237744;
+  color:white;
+  min-height:46px;
+  min-width:118px;
+  font-size:1rem;
+  font-weight:750;
+  border:1px solid #35975b;
+}
+.settings-heading .btn.settings-save:hover { background:#196137; }
+@container settings (max-width: 420px) {
+  .settings-heading { flex-wrap:wrap; }
+  .settings-actions { margin-left:auto; gap:6px; }
+  .settings-actions .btn { padding:8px; }
+  .settings-heading .btn.settings-save { min-width:86px; }
+}

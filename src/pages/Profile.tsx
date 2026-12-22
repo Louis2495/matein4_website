@@ -3,7 +3,7 @@ import { screenName, isGeneratedUsername } from "../lib/screenName";
 import SiteAnalytics from "../components/SiteAnalytics";
 import AdminAccounts from "../components/AdminAccounts";
 import Appearance from "../components/Appearance";
-import { FederationProfiles } from "../components/FederationProfiles";
+import { FederationProfiles, useFederationProfiles } from "../components/FederationProfiles";
 import { useEffect, useState } from "react";
 import "./profileSettings.css";
 import {
@@ -62,6 +62,8 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
   function setAvatar(avatar: string) {
     setLibrary((l) => ({ ...l, profile: { ...l.profile, avatar } }));
   }
+  const federations = useFederationProfiles();
+  const [saving, setSaving] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const sections = [
     ["", "Account", UserRound],
@@ -78,9 +80,24 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
       <header className="settings-heading">
         <h2>{restricted && isAdmin ? "Administration" : "Settings"}</h2>
         {!restricted && (
-          <Button className="secondary" onClick={() => setResetOpen(true)}>
-            <RotateCcw size={15} /> Reset settings
-          </Button>
+          <div className="settings-actions">
+            <Button className="secondary" onClick={() => setResetOpen(true)}>
+              <RotateCcw size={15} /> Reset settings
+            </Button>
+            <Button className="settings-save" type={current ? "button" : "submit"}
+              form={current ? undefined : "account-settings"}
+              disabled={!current && (saving || !!federations.busy)}
+              onClick={current ? () => {
+                try {
+                  localStorage.setItem("novachess-appearance-v2", JSON.stringify(appearance));
+                  notify("Settings saved.");
+                } catch {
+                  notify("Browser storage is full or unavailable.");
+                }
+              } : undefined}>
+              <Save size={19} /> {saving ? "Saving…" : "Save"}
+            </Button>
+          </div>
         )}
       </header>
       <div className="profile-segments" role="group" aria-label="Profile sections">
@@ -187,38 +204,47 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
                 )}
               </div>
             </div>
-            <form
+            <form id="account-settings"
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (name.trim().length < 2 || isGeneratedUsername(name)) {
                   notify("Choose a screen name with 2–32 characters.");
                   return;
                 }
-                if (online && session) {
-                  const { error } = await online
-                    .from("profiles")
-                    .update({
-                      screen_name: name.trim(),
+                setSaving(true);
+                try {
+                  const records = federations.recordsForSave();
+                  if (online && session) {
+                    const { error } = await online
+                      .from("profiles")
+                      .update({
+                        screen_name: name.trim(),
+                        bio: bio.trim(),
+                        country,
+                        avatar,
+                      })
+                      .eq("id", session.user.id);
+                    if (error) {
+                      notify(error.message);
+                      return;
+                    }
+                  }
+                  setLibrary((l) => ({
+                    ...l,
+                    profile: {
+                      ...l.profile,
+                      name: name.trim(),
                       bio: bio.trim(),
                       country,
-                      avatar,
-                    })
-                    .eq("id", session.user.id);
-                  if (error) {
-                    notify(error.message);
-                    return;
-                  }
+                      federations: records,
+                    },
+                  }));
+                  notify("Profile saved.");
+                } catch (error) {
+                  notify((error as Error).message);
+                } finally {
+                  setSaving(false);
                 }
-                setLibrary((l) => ({
-                  ...l,
-                  profile: {
-                    ...l.profile,
-                    name: name.trim(),
-                    bio: bio.trim(),
-                    country,
-                  },
-                }));
-                notify("Profile saved.");
               }}
             >
               <Field label="Screen name">
@@ -250,10 +276,6 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
                   ))}
                 </ChoiceSelect>
               </Field>
-              <Button type="submit" disabled={!name.trim()}>
-                <Save size={16} />
-                Save profile
-              </Button>
             </form>
           </Card>
           <div className="profile-side">
@@ -272,13 +294,6 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
                 checked={appearance.premoves}
                 onChange={(premoves) => setAppearance((a) => ({ ...a, premoves }))}
               />
-              {!("Matein4Native" in window) && (
-                <Toggle
-                  label="Show memes"
-                  checked={appearance.showMemes}
-                  onChange={(showMemes) => setAppearance((a) => ({ ...a, showMemes }))}
-                />
-              )}
               <Toggle
                 label="Show legal moves"
                 checked={appearance.legalMoves}
@@ -360,7 +375,7 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
               <OnlineAccount />
             </div>
           )}
-          <FederationProfiles />
+          <FederationProfiles fields={federations} />
         </div>
       )}
     </div>

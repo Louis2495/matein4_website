@@ -17,6 +17,12 @@ before(async () => {
   };
   globalThis.fetch = async (url) => {
     calls++;
+    if (String(url).startsWith("https://ratings-api.uschess.org/api/v1/members?")) {
+      return Response.json({ items: [
+        { id: "12345678", firstName: "Test", lastName: "Member", fideId: 98765 },
+        { id: "12641216", firstName: "Test", lastName: "Member", fideId: 1503014 },
+      ] });
+    }
     assert.match(
       String(url),
       /^https:\/\/(lichess.org\/api\/fide\/player\/\d+|ratings-api\.uschess\.org\/api\/v1\/members\/\d{8})$/,
@@ -24,7 +30,7 @@ before(async () => {
     return String(url).includes("lichess.org")
       ? Response.json({ id: 1503014, name: "Example", standard: 2800 })
       : Response.json({
-          id: "12641216", firstName: "Test", lastName: "Member",
+          id: "12641216", firstName: "Test", lastName: "Member", fideId: 1503014,
           ratings: [
             { ratingSystem: "OR", rating: 1000 },
             { ratingSystem: "R", rating: 2400 },
@@ -76,6 +82,7 @@ test("the deployed handler reads only supported public federation records and ca
   const first = await request({ kind: "uscf", id: "12641216" });
   assert.equal(first.status, 200);
   const member = await first.json();
+  assert.equal(member.fideId, "1503014");
   assert.deepEqual([member.name, member.standard, member.rapid, member.blitz], ["Test Member",2400,2200,2000]);
   const count = calls;
   await request({ kind: "uscf", id: "12641216" });
@@ -98,4 +105,11 @@ test("unsupported federations and arbitrary/private URLs never reach fetch", asy
     (await handler(new Request("http://local", { method: "GET" }))).status,
     405,
   );
+});
+test("reverse lookup requires a matching FIDE ID even for identical names", async () => {
+  const input = { kind: "fide", name: "Member, Test", linked: true };
+  const found = await request({ ...input, id: "1503014" });
+  assert.equal((await found.json()).id, "12641216");
+  const missing = await request({ ...input, id: "1503015" });
+  assert.equal(await missing.json(), null);
 });

@@ -201,6 +201,7 @@ before(async () => {
 
   await pg.exec(readFileSync("supabase/migrations/202611180030_queue_bots.sql", "utf8"));
   await pg.exec(readFileSync("supabase/migrations/202611180031_admin_analytics.sql", "utf8"));
+  await pg.exec(readFileSync("supabase/migrations/202611180032_arizona_traffic.sql", "utf8"));
   let source = readFileSync("supabase/functions/chess/index.ts", "utf8");
   source = source
     .replace('"./queue-timer.ts"',JSON.stringify(pathToFileURL(resolve("supabase/functions/chess/queue-timer.ts")).href))
@@ -1131,6 +1132,7 @@ test('site analytics count anonymous traffic and return aggregates only to admin
   try {
     await pg.query("select record_site_page($1, 'home') from generate_series(1, 110)", [session]);
     await pg.query("select record_site_page($1, 'puzzles'), record_site_page($1, 'invalid')", [session]);
+    await pg.query("select record_site_page($1,'puzzles',true), record_site_page(gen_random_uuid(),'learn',true)", [session]);
     await assert.rejects(() => pg.query('select * from site_page_daily'), /permission denied/);
     await assert.rejects(() => pg.query('select owner_site_analytics(7)'), /permission denied/);
   } finally {
@@ -1145,16 +1147,19 @@ test('site analytics count anonymous traffic and return aggregates only to admin
   await pg.exec(`set role authenticated;set request.jwt.claim.sub='${users[0]}';`);
   try {
     const { snapshot } = (await pg.query('select owner_site_analytics(7) as snapshot')).rows[0];
-    assert.equal(snapshot.filters.enabled, true);
-    assert.equal(snapshot.sessions, 1);
-    assert.equal(snapshot.views, 101);
-    assert.equal(snapshot.days.length, 7);
-    assert.equal(snapshot.days.at(-1).views, 101);
-    assert.ok(snapshot.accounts >= 2);
-    assert.deepEqual(snapshot.pages, [{ page: 'home', views: 100, sessions:1, solo:0 }, { page: 'puzzles', views: 1, sessions:1, solo:0 }]);
-    assert.equal(snapshot.pageDays.length,2);
-    assert.equal(snapshot.pageDays[0].views,100);
-    assert.ok(!JSON.stringify(snapshot).includes(session));
+    assert.equal(snapshot.sessions, 2);
+    assert.equal(snapshot.views, 103);
+    const filtered = (await pg.query('select owner_site_analytics(7,false) as snapshot')).rows[0].snapshot;
+    assert.equal(filtered.filters.enabled, true);
+    assert.equal(filtered.sessions, 1);
+    assert.equal(filtered.views, 101);
+    assert.equal(filtered.days.length, 7);
+    assert.equal(filtered.days.at(-1).views, 101);
+    assert.ok(filtered.accounts >= 2);
+    assert.deepEqual(filtered.pages, [{ page: 'home', views: 100, sessions:1, solo:0 }, { page: 'puzzles', views: 1, sessions:1, solo:0 }]);
+    assert.equal(filtered.pageDays.length,2);
+    assert.equal(filtered.pageDays[0].views,100);
+    assert.ok(!JSON.stringify(filtered).includes(session));
   } finally {
     await pg.exec("reset role");
   }

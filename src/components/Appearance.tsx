@@ -412,7 +412,7 @@ export default function Appearance({
                   notify("Preset saved.");
                 }}
               >
-                Save
+                Save preset
               </Button>
             </div>
             {presets.map((p, i) => (

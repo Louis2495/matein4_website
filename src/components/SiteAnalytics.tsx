@@ -11,6 +11,7 @@ const dateLabel = (value: string) => date.format(new Date(value));
 const metrics = { views: "Page views", sessions: "Browser sessions", signups: "New accounts", ratedGames: "Rated games" };
 
 export default function SiteAnalytics() {
+  const [includeArizona, setIncludeArizona] = useState(true);
   const [period, setPeriod] = useState(30);
   const [metric, setMetric] = useState<keyof typeof metrics>("views");
   const [selected, setSelected] = useState("");
@@ -45,7 +46,7 @@ export default function SiteAnalytics() {
     setSnapshot(undefined);
     setSelected("");
     setHover("");
-    void online.rpc("owner_site_analytics", { p_days: period }).then(({ data, error }) => {
+    void online.rpc("owner_site_analytics", { p_days: period, p_include_arizona: includeArizona }).then(({ data, error }) => {
       if (!active) return;
       if (error || !Array.isArray(data?.days)) setError(error?.message || "Analytics are unavailable.");
       else setSnapshot(data);
@@ -53,7 +54,7 @@ export default function SiteAnalytics() {
       if (active) setError("Analytics could not be loaded.");
     });
     return () => { active = false; };
-  }, [period, revision]);
+  }, [period, revision, includeArizona]);
 
   const peak = Math.max(1, ...(snapshot?.days.map(day => day[metric]) ?? []));
   const day = snapshot?.days.find(d => d.day === selected);
@@ -73,6 +74,8 @@ export default function SiteAnalytics() {
         <Button className="secondary" onClick={() => setRevision(value => value + 1)}><RefreshCw size={15}/> Refresh</Button>
       </div>
     </div>
+    <Toggle label="Include Arizona traffic" checked={includeArizona} onChange={setIncludeArizona}
+      description="Estimated from the device’s Phoenix time zone. Earlier views without this data stay included." />
     {error ? <p role="alert">{error}</p> : !snapshot ? <p role="status">Loading analytics…</p> : <>
       <div className="site-analytics-totals" role="group" aria-label="Chart metric">
         {keys.map(key => <button key={key} aria-pressed={metric === key} onClick={() => setMetric(key)}>

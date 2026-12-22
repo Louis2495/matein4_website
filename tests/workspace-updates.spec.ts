@@ -152,7 +152,7 @@ test("Stats has configurable activity periods and embeds Rankings with attached 
   await page.getByLabel("USCF profile", { exact: true }).fill("12641216");
   await page.getByLabel("USCF regular rating").fill("2300");
   await page
-    .getByRole("button", { name: "Save profiles", exact: true })
+    .getByRole("button", { name: "Save", exact: true })
     .click();
   await page.goto("/#stats");
   await expect(
