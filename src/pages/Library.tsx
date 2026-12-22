@@ -694,22 +694,22 @@ function GameViewer({ game }: { game: SavedGame }) {
           </div>
         </div>
         <div className="side-panels">
-          {standard && <Card className="review-performance" aria-label="Player performance">
-            <div className="review-player-metrics">
-              {playerMetrics.map(({ side, rating, loss, outcome, computer }) => (
-                <dl key={side} className={`review-player-metric ${side}`}
-                  aria-label={side === "white" ? "White" : "Black"} aria-description={outcome}
-                  data-outcome={outcome?.toLowerCase()}>
-                  <dt>{computer ? "Computer rating" : "Estimated rating"}</dt>
-                  <dd>{rating ?? "—"}</dd>
-                  <dt>Average centipawn loss</dt>
-                  <dd>{loss ?? "—"}</dd>
-                </dl>
-              ))}
-            </div>
-            {playerMetrics.some(({ rating }) => rating === null) && <p className="caption">{computerRating ? "Your estimate needs 8 non-book moves." : "Needs 8 non-book moves per side."}</p>}
-          </Card>}
-          {standard && <>
+          {standard && <div className="review-panels">
+            <Card className="review-performance" aria-label="Player performance">
+              <div className="review-player-metrics">
+                {playerMetrics.map(({ side, rating, loss, outcome, computer }) => (
+                  <dl key={side} className={`review-player-metric ${side}`}
+                    aria-label={side === "white" ? "White" : "Black"} aria-description={outcome}
+                    data-outcome={outcome?.toLowerCase()}>
+                    <dt>{computer ? "Computer rating" : "Estimated rating"}</dt>
+                    <dd>{rating ?? "—"}</dd>
+                    <dt>Average centipawn loss</dt>
+                    <dd>{loss ?? "—"}</dd>
+                  </dl>
+                ))}
+              </div>
+              {playerMetrics.some(({ rating }) => rating === null) && <p className="caption">{computerRating ? "Your estimate needs 8 non-book moves." : "Needs 8 non-book moves per side."}</p>}
+            </Card>
             <Card className="review-graph-card">
               <h2>Evaluation</h2>
               <EvaluationGraph rows={rows} total={game.moves.length} cursor={cursor} onSelect={select} />
@@ -728,7 +728,7 @@ function GameViewer({ game }: { game: SavedGame }) {
                 <MoveBreakdown white={sideRows("w")} black={sideRows("b")} />
               </Card>
             </div>
-          </>}
+          </div>}
           {status && <p role="status" className="review-status">{status}</p>}
           {isStudy(game) && !!game.branches?.length && (
             <Card>

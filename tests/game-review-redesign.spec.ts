@@ -179,8 +179,16 @@ test('game review runs real Stockfish when WASM is served as binary', async ({ p
     expect(Math.abs(moves.y + moves.height - controls.y - controls.height)).toBeLessThan(1);
     expect(Math.abs(moves.y - board.y)).toBeLessThan(1);
     expect(Math.abs(rating.y - board.y)).toBeLessThan(1);
+    const checkPanelAlignment = async () => {
+      await expect.poll(async () => page.locator('.game-review-layout').evaluate(layout => {
+        const bottom = (selector: string) => layout.querySelector(selector)!.getBoundingClientRect().bottom;
+        return Math.max(...['.review-lines','.review-count-card'].map(card => Math.abs(bottom(card)-bottom('.board'))));
+      })).toBeLessThan(1);
+    };
+    await checkPanelAlignment();
     const layout = page.locator('.game-review-layout');
     await page.setViewportSize({ width: 1920, height: 1000 });
+    await checkPanelAlignment();
     await expect.poll(async () => {
       const bounds = (await layout.boundingBox())!;
       const panel = (await page.locator('.review-notation-card').boundingBox())!;

@@ -458,6 +458,7 @@ export function Board({
           layout.style.setProperty("--board-layout-top", `${puzzleLayout ? inset : rect.top - bounds.top}px`);
           if (layout.matches(".analysis-layout")) layout.style.setProperty("--analysis-board-height", `${rect.height}px`);
           if (reviewNavigation) {
+            layout.style.setProperty("--review-board-height", `${rect.height}px`);
             const bottom = reviewNavigation.getBoundingClientRect().bottom;
             layout.style.setProperty("--review-moves-height", `${bottom - rect.top}px`);
           }
