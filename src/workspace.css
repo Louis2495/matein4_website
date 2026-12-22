@@ -441,9 +441,9 @@
 .analysis-layout .card-heading h2 { font-size: 1.06rem; font-weight: 750; }
 .analysis-layout .analysis-summary-row {
   grid-template-columns: 1fr auto;
-  gap: 4px 8px;
+  gap: 8px;
   align-items: center;
-  padding: 0 2px 4px;
+  padding: 0 2px;
   border-bottom: 1px solid var(--border);
 }
 .analysis-summary-row .analysis-tools-menu { grid-column: 2; grid-row: 1 / 3; flex-wrap: nowrap; padding: 3px; gap: 2px; }
@@ -494,23 +494,22 @@
 .variation-moves th { color:var(--muted); font-size:.9em; font-weight:600; }
 .variation-moves th:first-child { width:22%; }
 .variation-moves tbody tr:nth-child(odd) { background:color-mix(in srgb,var(--text) 5%,transparent); }
-@container variations (max-width:314px) {
-  [data-lines="3"] .variation-moves th:first-child { display:none; }
-}
 @container variations (max-width:390px) {
   [data-lines="3"] .variation-moves { font-size:.76rem; }
 }
 @container variations (max-width:370px) {
-  [data-lines="3"] .variation-moves {
-    font-size:.73rem; letter-spacing:-.025em;
-  }
-  [data-lines="3"] .variation-moves tr > :nth-child(2) { padding-inline:0 6px; }
-  [data-lines="3"] .variation-moves tr > :nth-child(3) { padding-inline:6px 0; }
-  [data-lines="3"] .variation-moves thead th { white-space:nowrap; }
+  [data-lines="3"] .variation-moves { font-size:.73rem; letter-spacing:-.025em; }
+  [data-lines="3"] .variation-moves th:first-child { width:18%; padding-inline:1px; }
+  [data-lines="3"] .variation-moves tr > :nth-child(2) { padding-inline:1px 3px; }
+  [data-lines="3"] .variation-moves tr > :nth-child(3) { padding-inline:3px 0; }
+}
+@container variations (max-width:315px) {
+  [data-lines="3"] .variation-moves { font-size:.7rem; }
+  [data-lines="3"] .variation-moves tr > :is(th,td) { padding-inline:1px; }
 }
 @container variations (max-width:250px) {
-  [data-lines="2"] .variation-moves th:first-child { display:none; }
   [data-lines="2"] .variation-moves { font-size:.76rem; }
+  [data-lines="2"] .variation-moves tr > :is(th,td) { padding-inline:1px; }
 }
 .analysis-notation .notation-table { max-height: clamp(130px, 24dvh, 340px); }
 :is(.notation-table,.match-notation,.review-notation-card) { scrollbar-width:none; }
@@ -577,7 +576,8 @@
 .review-lines .variation-moves thead th { white-space:nowrap; }
 @container variations (max-width:135px) {
   .review-lines .variation-moves { font-size:.75rem; }
-  .review-lines .variation-moves th:first-child { display:none; }
+  .review-lines .variation-moves th:first-child { width:18%; }
+  .review-lines .variation-moves :is(th,td) { padding-inline:1px; }
 }
 .review-lines > p { color:var(--muted); text-align:center; }
 .game-review-layout .review-performance .caption { margin-top:6px; font-size:.78rem; }
@@ -672,11 +672,19 @@
   max-width:43rem;
 }
 .analysis-layout > .side-panels[data-lines] > * { grid-column:1/-1; }
-.analysis-layout .line-controls { margin-top:1cm; display:flex; align-items:center; justify-content:space-between; gap:14px; }
+.analysis-layout .line-controls { margin-top:.5cm; display:flex; align-items:center; justify-content:space-between; gap:14px; }
 .analysis-layout .line-controls h2 { margin:0; font-size:1.06rem; font-weight:750; }
 .analysis-layout .line-controls .choice-select { width:108px; flex:none; }
 .analysis-layout .line-controls .choice-select button { flex:1; padding:5px; min-width:0; min-height:30px; }
-.analysis-layout .branch-list button { min-width:0; overflow-wrap:anywhere; }
+.analysis-layout .branch-list { margin:3px 0; background:var(--accent-soft); border-radius:7px; }
+.analysis-layout .branch-list > div { gap:2px; padding:3px; }
+.analysis-layout .branch-list > div:first-child { border:0; }
+.analysis-layout .branch-list button { min-width:0; overflow-wrap:anywhere; padding:4px; }
+.analysis-layout .branch-list button:first-child { flex:1; gap:5px; }
+.analysis-layout .branch-list svg { flex:none; }
+.analysis-layout .branch-list button span { text-align:left; padding:0; font-size:.73rem; }
+.analysis-layout .branch-list strong { display:block; color:var(--text); font-size:.81rem; }
+.analysis-layout .branch-list .icon-btn { width:28px; height:30px; }
 .analysis-layout .side-panels[data-lines] > .engine-top-lines {
   grid-column:1; padding:0; border:0; background:none; box-shadow:none;
   border-radius:0; min-height:0; scrollbar-width:thin;
@@ -748,13 +756,13 @@
     max-width:none;
     column-gap:var(--panel-gap);
     grid-template-columns:minmax(0,1fr) clamp(162px,31%,224px);
-    /* The bottom 1.5 of the board's eight rows always belong to insights. */
-    grid-template-rows:auto auto minmax(0,1fr) 18.75%;
+    /* Reserve the bottom two ranks for insights. */
+    grid-template-rows:auto auto minmax(0,1fr) 25%;
     align-content:stretch;
     row-gap:clamp(8px,1.5vh,16px);
   }
   /* Keep room for the moves when the board is short or manually resized. */
-  .analysis-layout .line-controls { margin-top:clamp(0px, 81.25cqh - 420px, 1cm); }
+  .analysis-layout .line-controls { margin-top:clamp(0px, 75cqh - 395px, .5cm); }
   .analysis-layout > .side-panels[data-lines] > * { grid-column:1; }
   .analysis-layout .analysis-summary-row .error { grid-column:1/-1; }
   .analysis-layout .side-panels[data-lines] > .analysis-notation {
@@ -787,10 +795,12 @@
   }
 }
 
-@container analysis-panel (max-height:560px) {
-  .analysis-layout .analysis-summary-row { padding-bottom:2px; row-gap:0; }
-  .analysis-layout .pv-heading { margin-bottom:5px; }
+@container analysis-panel (max-height:600px) {
   .analysis-layout .variation-moves :is(td,th) { line-height:1.25; }
+}
+@container analysis-panel (max-height:560px) {
+  .analysis-layout .analysis-summary-row { padding-bottom:0; row-gap:4px; }
+  .analysis-layout .pv-heading { margin-bottom:5px; }
   .analysis-layout .variation-moves tbody :is(td,th) { padding-block:3px; }
 }
 
@@ -800,3 +810,21 @@
   }
   .analysis-layout .positional-insights .insights { overflow:visible; }
 }
+
+/* Use the same move-number gutter in notation and engine lines. */
+:is(.review-notation,.repertoire-notation,.paired-game-moves,.online-notation,.variation-moves) tr > :first-child:not([colspan]),
+.match-notation .notation-row > :first-child,
+.analysis-notation .notation-table > div > span:first-child {
+  border-inline-end:1px solid color-mix(in srgb,var(--text) 24%,transparent);
+  font-variant-numeric:tabular-nums;
+  color:var(--muted);
+  font-size:max(.625rem,.8em);
+  font-weight:600;
+}
+.analysis-notation .notation-table > div > span:first-child {
+  align-self:stretch; display:grid; place-items:center; font-size:.67rem;
+}
+.analysis-notation .notation-table > div > :nth-child(2) { margin-inline-start:6px; }
+.analysis-notation .notation-table > div:first-child { z-index:1; }
+.review-notation th:nth-child(2) { padding-inline-start:5px; }
+.online-notation tr > :first-child:not([colspan]) { font-size:.72rem; }

@@ -157,7 +157,14 @@ test("analysis runs real Stockfish, supports moves, branches, FEN, PGN and image
     .getByRole("button", { name: "Previous position", exact: true })
     .click();
   await uiMove(page, "d2d4");
-  await expect(page.locator(".branch-list")).toContainText("Branch 1");
+  const branch = page.locator(".analysis-notation .branch-list");
+  await expect(branch).toContainText("Branch 1");
+  await expect(branch).toContainText("1. e4");
+  await expect(page.locator(".engine-top-lines .branch-list")).toHaveCount(0);
+  await branch.getByRole("button", { name: /^Branch 1/ }).click();
+  await expect(page.locator(".notation-table .current")).toHaveText("e4");
+  await branch.getByRole("button", { name: /^Previous line/ }).click();
+  await expect(page.locator(".notation-table .current")).toHaveText("d4");
   await page.getByRole("button", { name: "Save study", exact: true }).click();
   await page
     .getByRole("dialog", { name: "Save study" })

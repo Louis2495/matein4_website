@@ -143,6 +143,15 @@ test("vertical top lines share space with notation, including Black-to-play posi
   await expect(lines.first().getByRole("columnheader", { name: "White" })).toBeVisible();
   await expect(lines.first().getByRole("columnheader", { name: "Black" })).toBeVisible();
   await expect(lines.first().locator("tbody tr").first().locator("td")).toHaveText(["—", "e5"]);
+  for (const number of [
+    lines.first().locator("tbody th").first(),
+    page.locator(".analysis-notation .notation-table > div").first().locator("span").first(),
+  ]) {
+    await expect(number).toBeVisible();
+    await expect(number).toHaveCSS("border-inline-end-width", "1px");
+    expect(await number.evaluate(el => parseFloat(getComputedStyle(el).fontSize) <
+      parseFloat(getComputedStyle(el.nextElementSibling!).fontSize))).toBe(true);
+  }
   await expect(lines.first().locator("tbody tr").nth(1).locator("td")).toHaveText(["Nf3", "Nc6"]);
   await expect(page.locator(".pv-heading > span")).toHaveText(["e5","e5","e5"]);
   const move = page.locator(".pv-heading > span").first();
@@ -176,8 +185,8 @@ test("vertical top lines share space with notation, including Black-to-play posi
   const controls = (await page.locator(".analysis-layout .line-controls").boundingBox())!;
   if (isMobile || initial.height >= 565) {
     const gap = controls.y - summary.y - summary.height;
-    expect(gap).toBeGreaterThan(44);
-    expect(gap).toBeLessThan(56);
+    expect(gap).toBeGreaterThan(25);
+    expect(gap).toBeLessThan(37);
     await expect(lines.first().locator("tbody td").first()).toHaveCSS("padding-top", "4px");
   }
   const selector = page.getByRole("group", { name: "Number of engine lines" });
@@ -203,7 +212,7 @@ test("vertical top lines share space with notation, including Black-to-play posi
       const insights = (await page.locator(".positional-insights").boundingBox())!;
       expect(notation.width).toBeGreaterThan(160);
       expect(box.x).toBeCloseTo(insights.x, 0);
-      expect(insights.height).toBeCloseTo(initial.height * 1.5 / 8, 0);
+      expect(insights.height).toBeCloseTo(initial.height / 4, 0);
       expect(notation.x).toBeGreaterThan(compact.x + compact.width);
       expect(notation.y).toBeCloseTo(initial.y, 0);
       expect(notation.y + notation.height).toBeCloseTo(initial.y + initial.height, 0);

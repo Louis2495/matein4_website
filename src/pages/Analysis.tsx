@@ -1,7 +1,7 @@
 import { EngineLines } from "../components/EngineLines";
 import { visiblePlies } from "../lib/engineNotation";
 import { positionInsights } from "../lib/positionInsights";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useLayoutEffect, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import {
   ChevronLeft,
@@ -204,6 +204,37 @@ export default function Analysis() {
     setSaving(false);
     notify("Study saved to your library.");
   }
+  const [, turn, , , , number] = initial.split(" ");
+  const offset = turn === "b" ? 1 : 0;
+  const firstMove = Number(number || 1);
+  const rowCount = notation.length ? Math.ceil((notation.length + offset) / 2) : 0;
+  const branchesByRow = useMemo(() => {
+    const rows = new Map<number, {index: number; ply: number}[]>();
+    branches.forEach((branch, index) => {
+      let ply = 0;
+      while (ply < moves.length && branch.moves[ply] === moves[ply]) ply++;
+      // A longer saved line may continue past the last visible row.
+      const row = Math.max(0, Math.min(rowCount - 1, Math.floor((ply + offset) / 2)));
+      const entries = rows.get(row) ?? [];
+      entries.push({index, ply});
+      rows.set(row, entries);
+    });
+    return rows;
+  }, [branches, moves, offset, rowCount]);
+
+  function switchLine(index: number) {
+    const branch = branches[index];
+    setBranches(prev => prev.map((line, i) => i === index
+      ? {name: "Previous line", initial, moves, notation, positions}
+      : line));
+    setInitial(branch.initial);
+    setMoves(branch.moves);
+    setNotation(branch.notation);
+    setPositions(branch.positions);
+    setCursor(branch.moves.length);
+    setFollowNotation(true);
+  }
+
   const insights = positionInsights(fen, engine.lines[0]);
   const settledEvaluation = useSettledEvaluation(fen, engine.liveLine);
   const white = settledEvaluation?.score || 0;
@@ -288,12 +319,7 @@ export default function Analysis() {
           >
             {evaluationLabel}
           </span>
-          <span
-            className={`analysis-turn-dot ${c.turn() === "w" ? "white-turn" : "black-turn"}`}
-            role="img"
-            aria-label={`${c.turn() === "w" ? "White" : "Black"} turn`}
-            title={`${c.turn() === "w" ? "White" : "Black"} turn`}
-          />
+          <span className="sr-only">{c.turn() === "w" ? "White" : "Black"} to move</span>
         </div>
             <p className="analysis-engine-label">Stockfish 19 Lite · Depth {engine.liveLine?.depth ?? 0}</p>
         <div className="analysis-tools-menu" role="group" aria-label="Analysis actions">
@@ -320,47 +346,6 @@ export default function Analysis() {
           </div>
           <Card className="engine-top-lines">
             <EngineLines fen={fen} lines={engine.lines} lineCount={lineCount} />
-            {branches.length > 0 && (
-              <div className="branch-list">
-                {branches.map((b, i) => (
-                  <div key={i}>
-                    <button
-                      onClick={() => {
-                        setBranches((prev) =>
-                          prev.map((v, n) =>
-                            n === i
-                              ? {
-                                  name: "Previous line",
-                                  initial,
-                                  moves,
-                                  notation,
-                                  positions,
-                                }
-                              : v,
-                          ),
-                        );
-                        setInitial(b.initial);
-                        setMoves(b.moves);
-                        setNotation(b.notation);
-                        setPositions(b.positions);
-                        setCursor(b.moves.length);
-                      }}
-                    >
-                      <GitBranch size={14} />
-                      {b.name}
-                    </button>
-                    <IconButton
-                      label={`Delete ${b.name}`}
-                      onClick={() =>
-                        setBranches((v) => v.filter((_, n) => n !== i))
-                      }
-                    >
-                      <Trash2 size={14} />
-                    </IconButton>
-                  </div>
-                ))}
-              </div>
-            )}
           </Card>
           <Card className="analysis-notation">
             <div className="card-heading">
@@ -427,27 +412,51 @@ export default function Analysis() {
                 <span>White</span>
                 <span>Black</span>
               </div>
-              {Array.from(
-                { length: Math.ceil(notation.length / 2) },
-                (_, i) => (
-                  <div key={i}>
-                    <span>{i + 1}</span>
-                    {[0, 1].map((k) => (
-                      <button
-                        key={k}
-                        disabled={!notation[i * 2 + k]}
-                        className={cursor === i * 2 + k + 1 ? "current" : ""}
-                        onClick={() => {
-                          setCursor(i * 2 + k + 1);
-                          setFollowNotation(true);
-                        }}
-                      >
-                        {notation[i * 2 + k] || "—"}
-                      </button>
-                    ))}
+              {Array.from({length: Math.max(rowCount, branches.length ? 1 : 0)}, (_, i) => (
+                <Fragment key={i}>
+                  <div>
+                    <span>{firstMove + i}</span>
+                    {[0, 1].map(k => {
+                      const ply = i * 2 + k - offset;
+                      return (
+                        <button
+                          key={k}
+                          disabled={!notation[ply]}
+                          className={ply >= 0 && cursor === ply + 1 ? "current" : ""}
+                          onClick={() => {
+                            setCursor(ply + 1);
+                            setFollowNotation(true);
+                          }}
+                        >
+                          {notation[ply] || "—"}
+                        </button>
+                      );
+                    })}
                   </div>
-                ),
-              )}
+                  {branchesByRow.has(i) && (
+                    <section className="branch-list">
+                      {branchesByRow.get(i)?.map(({index, ply}) => {
+                        const branch = branches[index];
+                        const move = branch.notation[ply];
+                        return (
+                          <div key={index}>
+                            <button onClick={() => switchLine(index)}>
+                              <GitBranch size={14} />
+                              <span>{branch.name}
+                                {move && <strong>{firstMove + Math.floor((ply + offset) / 2)}{(ply + offset) % 2 ? "..." : ". "}{move}</strong>}
+                              </span>
+                            </button>
+                            <IconButton label={`Delete ${branch.name}`}
+                              onClick={() => setBranches(prev => prev.filter((_, n) => n !== index))}>
+                              <Trash2 size={14} />
+                            </IconButton>
+                          </div>
+                        );
+                      })}
+                    </section>
+                  )}
+                </Fragment>
+              ))}
               {!moves.length && (
                 <p className="muted"><ListOrdered size={22} aria-hidden="true" />Play a move on the board.</p>
               )}

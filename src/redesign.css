@@ -3496,20 +3496,6 @@ select.theme-select {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.04em;
 }
-.analysis-turn-dot {
-  display: inline-block;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  border: 1px solid #a8bab5;
-  flex: none;
-}
-.analysis-turn-dot.black-turn {
-  background: #101418;
-}
-.analysis-turn-dot.white-turn {
-  background: #f4f8f5;
-}
 .analysis-navigation {
   padding: 5px 5px !important;
   margin-top: 24px;
@@ -3905,14 +3891,14 @@ select.theme-select {
 .match-notation { max-height: calc(100dvh - 180px); overflow: auto; margin-top: 12px; }
 .match-notation .notation-row {
   display: grid;
-  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  grid-template-columns: 26px repeat(2,minmax(0,1fr));
   gap: 8px;
-  padding: 7px 2px;
+  padding-inline: 2px;
   font-size: .8rem;
 }
 .match-notation .notation-row:nth-child(even) { background: var(--accent-soft); border-radius: 5px; }
 .match-notation .notation-head { color: var(--muted); font-size: .7rem; border-bottom: 1px solid var(--border); }
-.match-notation small { color: var(--muted); font-size: .68rem; }
+.match-notation .notation-row > * { padding-block:7px; overflow-wrap:anywhere; }
 @media (min-width: 1001px) {
   .analysis-layout.chess-layout {
     grid-template-columns: minmax(0,1fr) minmax(240px,260px);

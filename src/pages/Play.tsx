@@ -1097,6 +1097,7 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
                 </div>
                 <div className="match-notation">
                   <div className="notation-row notation-head">
+                    <span>#</span>
                     <span>White</span>
                     <span>Black</span>
                   </div>
@@ -1104,9 +1105,8 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
                     { length: Math.ceil(game.notation.length / 2) },
                     (_, i) => (
                       <div className="notation-row" key={i}>
-                        <span>
-                          <small>{i + 1}.</small> {game.notation[i * 2]}
-                        </span>
+                        <small>{i + 1}</small>
+                        <span>{game.notation[i * 2]}</span>
                         <span>{game.notation[i * 2 + 1] || ""}</span>
                       </div>
                     ),

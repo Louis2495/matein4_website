@@ -298,6 +298,7 @@ export default function SpecialPlay({
             <h2>Moves</h2>
             <div className="match-notation">
               <div className="notation-row notation-head">
+                <span>#</span>
                 <span>White</span>
                 <span>Black</span>
               </div>
@@ -305,9 +306,8 @@ export default function SpecialPlay({
                 { length: Math.ceil(state.notation.length / 2) },
                 (_, i) => (
                   <div className="notation-row" key={i}>
-                    <span>
-                      <small>{i + 1}.</small> {state.notation[i * 2]}
-                    </span>
+                    <small>{i + 1}</small>
+                    <span>{state.notation[i * 2]}</span>
                     <span>{state.notation[i * 2 + 1] || ""}</span>
                   </div>
                 ),

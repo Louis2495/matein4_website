@@ -88,10 +88,8 @@ test("analysis explains positions, has a separate large evaluation and a compact
   expect(box.y - bb.y - bb.height).toBeGreaterThanOrEqual(20);
   const black = c.fen().replace(" w ", " b ");
   await page.goto("/#analysis/" + encodeURIComponent("fen:" + black));
-  await expect(
-    page.getByRole("img", { name: "Black turn", exact: true }),
-  ).toBeVisible();
-  await expect(page.getByText("Black to move", { exact: true })).toHaveCount(0);
+  await expect(page.locator(".analysis-turn-dot")).toHaveCount(0);
+  await expect(page.locator(".analysis-position-meta .sr-only")).toHaveText("Black to move");
 });
 test("puzzle board entry and reply notation work while the puzzle controls align with the board", async ({
   page,
