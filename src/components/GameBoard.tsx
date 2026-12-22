@@ -65,7 +65,7 @@ export default function GameBoard({ history, variant, engine, fogSide, ...live }
   useControl("first", () => seek(0));
   useControl("last", () => seek(end));
 
-  if (!past || !history) return <Board {...live} moveNavigation />;
+  if (!past || !history) return <Board {...live} livePly={end} moveNavigation />;
   const { frames, index } = past;
   const fen = frames[index];
   const move = history.moves[index - 1];

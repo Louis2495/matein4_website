@@ -1135,3 +1135,32 @@ test("Play ignores redundant new-game and unassigned keys and never loads setup 
     .every(url => url.searchParams.get("id") === "eq."+roomId)).toBe(true);
   expect(env.actions).toHaveLength(0);
 });
+
+for (const capture of [false, true]) {
+  test(`opponent reply ${capture ? "clears a captured selection" : "keeps the selected pawn for a new capture"}`, async ({page}) => {
+    const env = await connected(page);
+    const fen = "7k/8/8/3p4/4P3/3P4/8/7K b - - 0 1";
+    env.c.load(fen);
+    Object.assign(env.room.state, {fen, initial:fen, positions:[fen]});
+    await page.goto('/#play/online/'+roomId);
+    await expect.poll(() => env.joins.length).toBeGreaterThan(0);
+    const selected = page.getByLabel(capture ? "e4, white pawn" : "d3, white pawn", {exact:true});
+    await selected.click();
+    await expect(selected).toHaveClass(/selected/);
+    env.c.move("dxe4");
+    Object.assign(env.room.state, {fen:env.c.fen(),positions:[fen,env.c.fen()],moves:["d5e4"],notation:["dxe4"]});
+    env.room.revision++;
+    env.emit('rooms',structuredClone(env.room));
+    const target = page.getByLabel("e4, black pawn", {exact:true});
+    await expect(target).toBeVisible();
+    if (capture) {
+      await expect(page.locator(".board-square.selected")).toHaveCount(0);
+      expect(env.actions).toHaveLength(0);
+    } else {
+      await expect(selected).toHaveClass(/selected/);
+      await target.click();
+      await expect.poll(() => env.actions.map(action => action.move)).toEqual(["d3e4"]);
+      await expect(page.locator(".board-square.selected")).toHaveCount(0);
+    }
+  });
+}

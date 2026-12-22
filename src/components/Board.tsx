@@ -66,12 +66,14 @@ export function Board({
   overlay,
   overlayId,
   moveNavigation,
+  livePly,
   historyLabel,
   onDismissOverlay,
 }: {
   overlay?: React.ReactNode;
   overlayId?: string;
   moveNavigation?: boolean;
+  livePly?: number;
   historyLabel?: string;
   onDismissOverlay?: () => void;
   badge?: { square: string; content: React.ReactNode };
@@ -171,8 +173,18 @@ export function Board({
     setSelected(null);
     onCancel?.();
   });
+  const previousPosition = useRef({ cells, livePly, overlayId });
+  useLayoutEffect(() => {
+    const previous = previousPosition.current;
+    previousPosition.current = { cells, livePly, overlayId };
+    // Only carry a selection across a live reply. The preview FEN can
+    // already show our turn while we're waiting to make a premove.
+    const reply = previous.livePly !== undefined && livePly === previous.livePly + 1 &&
+      previous.overlayId === overlayId && !disabled;
+    setSelected(square => reply && square && cells[square] &&
+      cells[square] === previous.cells[square] ? square : null);
+  }, [fen, livePly, overlayId]);
   useEffect(() => {
-    setSelected(null);
     setPromotion(null);
     setDrag(current => {
       // An opponent move must not interrupt a piece held for a premove.
