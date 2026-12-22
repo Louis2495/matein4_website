@@ -233,6 +233,10 @@ test('Review explores, revisits and removes alternate moves without editing the 
   await page.keyboard.press('ArrowLeft');
   await move('d2','d4');
   await expect(alternatives).toHaveCount(3);
+  const number = (await page.locator('.review-notation th').first().boundingBox())!;
+  for (const alternate of await alternatives.all()) {
+    expect((await alternate.boundingBox())!.x).toBeGreaterThanOrEqual(number.x + number.width);
+  }
   await expect(page.locator('.review-move-breakdown tr').filter({hasText:'Good'}).locator('td')).toHaveText(['2','1']);
   await alternatives.getByText('d4',{exact:true}).click({button:'right'});
   await page.getByRole('button',{name:'Delete move'}).click();

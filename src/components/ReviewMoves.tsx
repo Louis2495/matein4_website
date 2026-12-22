@@ -172,7 +172,7 @@ export function ReviewNotation({game, rows, moves}: {
               </button>}</td>;
           })}</tr>
           {roots.map(root => children.has(root) &&
-            <tr key={root}><td colSpan={3}>{branches(root)}</td></tr>)}
+            <tr key={root}><td aria-hidden="true" /><td colSpan={2}>{branches(root)}</td></tr>)}
         </Fragment>;
       })}</tbody>
     </table>

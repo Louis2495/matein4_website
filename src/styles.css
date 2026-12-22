@@ -956,13 +956,14 @@ option {
   gap: 8px;
 }
 .notation-table {
+  --move-number-width: 35px;
   max-height: 260px;
   overflow: auto;
   font-size: 0.85rem;
 }
 .notation-table > div {
   display: grid;
-  grid-template-columns: 35px 1fr 1fr;
+  grid-template-columns: var(--move-number-width) 1fr 1fr;
   align-items: center;
   gap: 10px;
   min-height: 35px;

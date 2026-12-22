@@ -597,7 +597,7 @@
 .review-notation .review-alternate {
   display:flex; align-items:center; padding-left:5px; border-left:2px solid #9ddcff;
 }
-.review-notation .review-alternate button:first-child { color:#9ddcff; min-width:0; flex:1; }
+.review-notation .review-alternate button:first-child { color:#9ddcff; min-width:0; flex:1; flex-wrap:wrap; overflow-wrap:anywhere; }
 .review-notation .review-alternate button:last-child { width:30px; justify-content:center; }
 .review-notation .review-alternate button.current { background:#264052; color:#fff; }
 .review-menu {
@@ -681,8 +681,12 @@
 .analysis-layout .line-controls h2 { margin:0; font-size:1.06rem; font-weight:750; }
 .analysis-layout .line-controls .choice-select { width:108px; flex:none; }
 .analysis-layout .line-controls .choice-select button { flex:1; padding:5px; min-width:0; min-height:30px; }
-.analysis-layout .branch-list { margin:3px 0 3px 6px; padding-left:4px; border-left:2px solid var(--accent); }
-.analysis-layout .branch-list > div { display:flex; align-items:start; gap:2px; }
+.analysis-layout .branch-list {
+  margin-inline-start:var(--move-number-width);
+  padding:3px 0 3px 4px;
+  box-shadow:-1px 0 color-mix(in srgb,var(--text) 24%,transparent);
+}
+.analysis-layout .branch-list > div { border-inline-start:2px solid var(--accent); padding-inline-start:3px; display:flex; align-items:start; gap:2px; }
 .analysis-layout .variation-sequence {
   display:flex; flex-wrap:wrap; gap:2px 6px; flex:1; min-width:0;
 }
@@ -728,7 +732,8 @@
 @container notation (max-width:230px) {
   .analysis-notation .card-heading .pill { display:none; }
   .analysis-notation .card-heading, .analysis-notation .notation-toggle { gap:4px; }
-  .analysis-notation .notation-table > div { grid-template-columns:28px minmax(0,1fr) minmax(0,1fr); gap:2px; min-height:28px; }
+  .analysis-notation .notation-table { --move-number-width:28px; }
+  .analysis-notation .notation-table > div { grid-template-columns:var(--move-number-width) minmax(0,1fr) minmax(0,1fr); gap:2px; min-height:28px; }
   .analysis-notation .notation-table :is(button,span) { font-size:.76rem; padding:3px 0; text-align:center; overflow-wrap:anywhere; }
   .analysis-notation .notation-table .muted { font-size:.8rem; }
 }

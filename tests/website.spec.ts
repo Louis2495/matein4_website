@@ -167,6 +167,13 @@ test("analysis runs real Stockfish, supports moves, branches, FEN, PGN and image
   await uiMove(page, "c2c4");
   await expect(branch.locator(".variation-sequence")).toHaveText("1. d4 d5 2. c4");
   await expect(branch.locator(".variation-sequence")).toHaveCSS("column-gap", "6px");
+  const number = (await page.locator(".notation-table > div > span").first().boundingBox())!;
+  const notation = (await page.locator(".notation-table").boundingBox())!;
+  for (const button of await branch.getByRole("button").all()) {
+    const box = (await button.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(number.x + number.width);
+    expect(box.x + box.width).toBeLessThanOrEqual(notation.x + notation.width);
+  }
   await main.click();
   await expect(page.locator(".notation-table .current")).toHaveText("e4");
   await branch.getByRole("button", { name: "1. d4", exact: true }).click();
