@@ -9,4 +9,4 @@ const response = await fetch(new URL("/functions/v1/detective", process.env.VITE
 if (!response.ok) throw Error(`Detective returned HTTP ${response.status}`);
 const { searches, checked, issues, candidates } = await response.json();
 if (!Array.isArray(candidates)) throw Error("Invalid Detective response");
-console.log("Detective coverage", { searches, checked, issues, results: candidates.length });
+console.log(`::notice title=Detective coverage::${JSON.stringify({ searches, checked, issues, results: candidates.length })}`);
