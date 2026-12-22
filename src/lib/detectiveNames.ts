@@ -77,3 +77,46 @@ export function partialClue(handle: string, text: string, short: string) {
       (words.includes(" " + first + " ") || words.includes(" " + family + " ")))
   );
 }
+
+// Give both sites the same bounded set of name forms. Keep punctuation for actual
+// lookups and normalize it only when comparing handles.
+export function handleForms(full: string, short: string) {
+  if (isHandleQuery(full)) return [full.toLowerCase()];
+  const [first, ...rest] = key(short).split(" ");
+  const family = rest.join("");
+  if (!first || !family || !/^[a-z]+$/.test(first + family)) return [];
+  const middle = key(full)
+    .split(" ")
+    .slice(1, -rest.length)
+    .map((w) => w[0])
+    .join("");
+  return [
+    ...new Set([
+      first + family,
+      first[0] + family,
+      first + "_" + family,
+      family + first,
+      ...(middle ? [first + middle + family, first[0] + middle + family] : []),
+      first + "-" + family,
+      first[0] + "_" + family,
+      family + first[0],
+      first + family[0],
+    ]),
+  ].filter((id) => id.length >= 4 && id.length <= 25);
+}
+
+export function displayMatches(display: string, full: string, short: string) {
+  const normalized = key(display).replace(/^(?:w?[gifc]m|nm|dr|mr|mrs|ms) /, "");
+  if (!normalized) return false;
+  const parts = normalized.split(" ");
+  return [short, full].some((name) => {
+    const [first, ...rest] = key(name).split(" ");
+    if (!rest.length) return false;
+    const family = rest.join(" ");
+    return (
+      normalized === first + " " + family ||
+      normalized === family + " " + first ||
+      (parts.length === rest.length + 2 && parts[0] === first && parts.slice(2).join(" ") === family)
+    );
+  });
+}

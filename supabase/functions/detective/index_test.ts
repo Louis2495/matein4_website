@@ -363,3 +363,42 @@ Deno.test(
     }
   },
 );
+
+import { createChessSearch } from "./chessNames.ts";
+Deno.test(
+  "both platforms rediscover public display names without bios and reject renamed accounts",
+  async () => {
+    const original = globalThis.fetch;
+    try {
+      for (const create of [createChessSearch, createBioSearch]) {
+        const id = "z" + crypto.randomUUID().slice(0, 8);
+        let name = "Avery Harper",
+          stored: string[] = [];
+        const search = create(
+          {
+            async lookup(words) {
+              return words.every((w) => stored.includes(w)) ? [id] : [];
+            },
+            async refresh(entries) {
+              stored = entries[0].words;
+            },
+          },
+          "test-only",
+        );
+        globalThis.fetch = async (url) =>
+          String(url).includes("lichess.org")
+            ? Response.json([{ username: id, profile: { realName: name } }])
+            : Response.json({ username: id, name });
+        const signal = new AbortController().signal;
+        await search(id, id, [id], signal);
+        if ((await search(name, name, [], signal)).matches[0] !== id)
+          throw Error("Missing display name");
+        name = "Different Player";
+        if ((await search("Avery Harper", "Avery Harper", [], signal)).matches.length)
+          throw Error("Stale name");
+      }
+    } finally {
+      globalThis.fetch = original;
+    }
+  },
+);

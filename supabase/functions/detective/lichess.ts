@@ -1,4 +1,4 @@
-import { isHandleQuery, key, mentionsName } from "../../../src/lib/detectiveNames.ts";
+import { displayMatches, isHandleQuery, key, mentionsName } from "../../../src/lib/detectiveNames.ts";
 
 type Entry = { username: string; words: string[] };
 export type BioStore = {
@@ -10,7 +10,7 @@ const handle = /^[a-z0-9][a-z0-9_-]{1,29}$/i;
 let pausedUntil = 0;
 let singleOnlyUntil = 0;
 
-export function createBioSearch(store: BioStore, secret: string) {
+export function wordDigest(secret: string, site: string) {
   const signingKey = crypto.subtle.importKey(
     "raw",
     encode.encode(secret),
@@ -18,14 +18,17 @@ export function createBioSearch(store: BioStore, secret: string) {
     false,
     ["sign"],
   );
-  async function digest(word: string) {
+  return async function digest(word: string) {
     const bytes = await crypto.subtle.sign(
       "HMAC",
       await signingKey,
-      encode.encode("detective:lichess:" + word),
+      encode.encode("detective:" + site + ":" + word),
     );
     return Array.from(new Uint8Array(bytes, 0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
-  }
+  };
+}
+export function createBioSearch(store: BioStore, secret: string) {
+  const digest = wordDigest(secret, "lichess");
   return async (full: string, short: string, leads: string[], signal: AbortSignal) => {
     const words = isHandleQuery(full) ? [full.toLowerCase()] : key(short).split(" ").filter(Boolean);
     if (!words.length || Date.now() < pausedUntil) throw Error("Unavailable");
@@ -40,12 +43,14 @@ export function createBioSearch(store: BioStore, secret: string) {
     const entries: Entry[] = [];
     const matches: string[] = [];
     let checked = 0;
-    async function record(id: string, bio: string) {
+    async function record(id: string, bio: string, display = "") {
+      if (!isHandleQuery(full) && displayMatches(display, full, short)) matches.push(id);
       if (bio.trim()) {
         checked++;
-        if (mentionsName(bio, full, short)) matches.push(id);
+        if (!matches.includes(id) && mentionsName(bio, full, short)) matches.push(id);
       }
       const tokens = new Set([
+        ...key(display).split(" "),
         ...key(bio).split(" "),
         ...(bio
           .normalize("NFKC")
@@ -74,7 +79,18 @@ export function createBioSearch(store: BioStore, secret: string) {
       }
       return res;
     }
-    type User = { username: string; disabled?: boolean; profile?: { bio?: string } };
+    type User = {
+      username: string;
+      disabled?: boolean;
+      profile?: { bio?: string; realName?: string; firstName?: string; lastName?: string };
+    };
+    function display(user: User) {
+      if (user.disabled) return "";
+      return (
+        user.profile?.realName ||
+        [user.profile?.firstName, user.profile?.lastName].filter(Boolean).join(" ")
+      );
+    }
     function bio(user: User) {
       return !user.disabled && typeof user.profile?.bio === "string"
         ? user.profile.bio.slice(0, 2000)
@@ -90,7 +106,8 @@ export function createBioSearch(store: BioStore, secret: string) {
         if (!Array.isArray(users)) throw Error("Malformed users");
         for (const user of users) {
           const id = user?.username?.toLowerCase();
-          if (ids.includes(id) && !entries.some((e) => e.username === id)) await record(id, bio(user));
+          if (ids.includes(id) && !entries.some((e) => e.username === id))
+            await record(id, bio(user), display(user));
         }
       }
     }
@@ -103,7 +120,7 @@ export function createBioSearch(store: BioStore, secret: string) {
         }
         if (!res.ok) throw Error("Lookup failed");
         const user: User = await res.json();
-        if (user.username?.toLowerCase() === id) await record(id, bio(user));
+        if (user.username?.toLowerCase() === id) await record(id, bio(user), display(user));
       }
     }
     if (entries.length) await store.refresh(entries);

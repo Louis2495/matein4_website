@@ -1,5 +1,6 @@
 import { detective } from "./handler.ts";
-import { createBioSearch } from "./lichess.ts";
+import { createChessSearch } from "./chessNames.ts";
+import { createBioSearch, type BioStore } from "./lichess.ts";
 
 const secret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const rest = Deno.env.get("SUPABASE_URL") + "/rest/v1/";
@@ -13,8 +14,8 @@ async function db(path: string, body?: string) {
   if (!response.ok) throw Error("Index unavailable");
   return response;
 }
-const search = createBioSearch(
-  {
+function store(table: string): BioStore {
+  return {
     async lookup(words) {
       const params = new URLSearchParams({
         select: "username",
@@ -23,14 +24,15 @@ const search = createBioSearch(
         limit: "8",
         checked_at: "gte." + new Date(Date.now() - 30 * 86400000).toISOString(),
       });
-      const rows: { username: string }[] = await (await db("detective_lichess?" + params)).json();
+      const rows: { username: string }[] = await (await db(table + "?" + params)).json();
       return rows.map((row) => row.username);
     },
     async refresh(entries) {
-      await db("rpc/refresh_detective_lichess", JSON.stringify({ entries }));
+      await db("rpc/refresh_" + table, JSON.stringify({ entries }));
     },
-  },
-  secret,
-);
+  };
+}
+const search = createBioSearch(store("detective_lichess"), secret);
+const chessSearch = createChessSearch(store("detective_chess"), secret);
 
-Deno.serve((req: Request) => detective(req, search));
+Deno.serve((req: Request) => detective(req, search, chessSearch));

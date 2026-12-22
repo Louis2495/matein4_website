@@ -348,3 +348,70 @@ test("one failed stats request uses the fallback and later profiles still get ra
     [{ bullet: 1551 }, { blitz: 1642 }],
   );
 });
+
+import { rankedAccounts } from "../../src/lib/playerFinder.ts";
+
+test("an unrelated Chess.com handle leads to the same public handle on Lichess", async (t) => {
+  const id = "z" + crypto.randomUUID().slice(0, 8);
+  let result;
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.endsWith("/detective")) return Response.json({ candidates: [], lookups: [id] });
+    if (url.endsWith("/" + id)) return Response.json({ username: id, name: "Jordan Blake" });
+    if (url.includes("/api/user/" + id + "?"))
+      return Response.json({
+        username: id,
+        profile: {},
+        perfs: { bullet: { games: 50, rating: 1630 } },
+      });
+    return new Response(null, { status: 404 });
+  });
+  await findPlayer(
+    "Blake, Jordan",
+    new AbortController().signal,
+    (v) => (result = v),
+    [],
+    "https://example.org/detective",
+  );
+  assert.deepEqual(
+    result.accounts.map((a) => a.username),
+    [id, id],
+  );
+  assert.equal(result.accounts[1].ratings.bullet, 1630);
+  assert.equal(result.accounts[1].possible, true);
+});
+
+test("rank public names above guesses and follow links inside markdown from late autocomplete hits", async (t) => {
+  const linked = "rook" + crypto.randomUUID().slice(0, 6);
+  const late = "m_rivera734";
+  let result;
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url.includes("autocomplete?") && new URL(url).searchParams.get("term") === "mrivera")
+      return Response.json([
+        "MRivera1",
+        "MRivera2",
+        "MRivera3",
+        "MRivera4",
+        "MRivera5",
+        "MRivera6",
+        late,
+      ]);
+    if (url.includes("/api/users?") && options.body.includes(late))
+      return Response.json([
+        { username: "MRivera1" },
+        {
+          username: late,
+          profile: {
+            firstName: "Maya",
+            lastName: "Rivera",
+            links: "[chess](https://chess.com/member/" + linked + ")",
+          },
+        },
+      ]);
+    return new Response(null, { status: 404 });
+  });
+  await findPlayer("Rivera, Maya", new AbortController().signal, (v) => (result = v));
+  assert.deepEqual(
+    rankedAccounts(result.accounts).map((a) => a.username),
+    [late, linked, "MRivera1"],
+  );
+});

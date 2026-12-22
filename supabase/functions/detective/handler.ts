@@ -1,3 +1,4 @@
+import type { createChessSearch } from "./chessNames.ts";
 import type { createBioSearch } from "./lichess.ts";
 import { publicRatings } from "../../../src/lib/detectiveRatings.ts";
 import { profileSearch } from "./profileSearch.ts";
@@ -81,7 +82,11 @@ async function page(path: string, signal: AbortSignal) {
 
 // No general proxy, stored searches or raw biographies. Only check public directory
 // results and a few name-derived profile paths for this single query.
-export async function detective(req: Request, search?: ReturnType<typeof createBioSearch>) {
+export async function detective(
+  req: Request,
+  search?: ReturnType<typeof createBioSearch>,
+  chessSearch?: ReturnType<typeof createChessSearch>,
+) {
   const origin = req.headers.get("origin") || "";
   if (!/^https:\/\/(?:www\.)?matein4\.com$/.test(origin)) return new Response(null, { status: 403 });
   const cors = {
@@ -130,13 +135,29 @@ export async function detective(req: Request, search?: ReturnType<typeof createB
   let searches = 0;
   const signal = AbortSignal.any([req.signal, AbortSignal.timeout(12000)]);
   const webResults = profileSearch(full, body.name, signal);
-  const live = webResults.then((web) => {
-    const leads = [
-      ...web.lichess.map((c) => c.username),
-      ...(Array.isArray(body.lichess) ? body.lichess.slice(0, 16) : []),
-    ];
-    return search?.(full, body.name, leads, signal);
-  }).catch(() => null);
+  const publicNames = webResults
+    .then((web) =>
+      chessSearch?.(
+        full,
+        body.name,
+        [
+          ...(Array.isArray(body.chess) ? body.chess.slice(0, 5) : []),
+          ...web.chess.map((c) => c.username),
+          ...handles,
+        ],
+        signal,
+      ),
+    )
+    .catch(() => null);
+  const live = webResults
+    .then((web) => {
+      const leads = [
+        ...web.lichess.map((c) => c.username),
+        ...(Array.isArray(body.lichess) ? body.lichess.slice(0, 16) : []),
+      ];
+      return search?.(full, body.name, leads, signal);
+    })
+    .catch(() => null);
   const errors = new Set<string>();
   async function lookup(path: string) {
     if (signal.aborted || errors.has("page 429")) return null;
@@ -275,12 +296,17 @@ export async function detective(req: Request, search?: ReturnType<typeof createB
     if (bios.some((bio) => mentionsName(bio, full, body.name))) matches.add(username);
     else if (bios.some((bio) => partialClue(username, bio, body.name))) clues.add(username);
   }
-  const verified = await live;
+  const [verified, publicHits] = await Promise.all([live, publicNames]);
+  for (const id of publicHits?.matches ?? []) {
+    named.add(id);
+    if (!candidates.includes(id)) candidates.unshift(id);
+  }
   const lichess = new Map(web.lichess.map((hit) => [hit.username, hit]));
   for (const username of verified?.matches ?? []) lichess.set(username, { username, excerpt: false });
   return Response.json(
     {
       searches,
+      chessNames: publicHits?.checked,
       profiles,
       directorySize: directory.size,
       webSearches: web.completed,
@@ -308,7 +334,11 @@ export async function detective(req: Request, search?: ReturnType<typeof createB
           (id) =>
             matches.has(id) || excerpts.has(id) || clues.has(id) || handles.has(id) || named.has(id),
         )
-        .sort((a, b) => Number(matches.has(b)) - Number(matches.has(a)))
+        .sort(
+          (a, b) =>
+            Number(named.has(b)) - Number(named.has(a)) ||
+            Number(matches.has(b)) - Number(matches.has(a)),
+        )
         .slice(0, 12)
         .map((username) => ({
           username,

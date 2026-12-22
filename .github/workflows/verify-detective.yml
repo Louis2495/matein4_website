@@ -8,6 +8,9 @@ on:
       expected:
         description: Expected public Chess.com handle (checked after search)
         required: false
+      lichess:
+        description: Expected public Lichess handle (checked after search)
+        required: false
 permissions:
   contents: read
 jobs:
@@ -24,6 +27,7 @@ jobs:
       - name: Measure public bio coverage
         env:
           PLAYER: ${{ inputs.player }}
+          LICHESS: ${{ inputs.lichess }}
           EXPECTED: ${{ inputs.expected }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
         run: node scripts/verify-detective.mjs

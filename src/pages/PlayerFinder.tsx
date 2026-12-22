@@ -2,7 +2,14 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Clock3, Zap, ArrowUpRight, Search, X, LoaderCircle, GraduationCap } from "lucide-react";
 import { isHandleQuery } from "../lib/detectiveNames";
 import { Button } from "../components/UI";
-import { findPlayer, pairingNames, profileUrl, type Account, type Findings } from "../lib/playerFinder";
+import {
+  rankedAccounts,
+  findPlayer,
+  pairingNames,
+  profileUrl,
+  type Account,
+  type Findings,
+} from "../lib/playerFinder";
 import { countries, countryCode, matchesFilter, type Filters } from "../lib/detectiveFilters";
 import "./playerFinder.css";
 
@@ -100,17 +107,6 @@ export default function PlayerFinder() {
       matchesFilter(filters, r.federation, { standard: r.standard, rapid: r.rapid, blitz: r.blitz }),
     ) || [];
   const visible = (a: Account) => matchesFilter(filters, a.country, a.ratings);
-  const direct = data?.accounts.filter((a) => !a.possible && visible(a)) || [];
-  function evidenceRank(account: Account) {
-    if (account.evidence.includes("public bio")) return 1;
-    if (account.evidence === "Exact username") return 4;
-    if (account.evidence === "Similar username") return 3;
-    return 2;
-  }
-  const possible =
-    data?.accounts
-      .filter((a) => a.possible && visible(a))
-      .sort((a, b) => evidenceRank(a) - evidenceRank(b)) || [];
   const publications = (data?.publications || []).flatMap((p) => {
     const fide = p.fide && records.some((r) => String(r.id) === p.fide);
     const accounts = p.accounts.filter(
@@ -118,13 +114,10 @@ export default function PlayerFinder() {
     );
     return !filtering || fide || accounts.length ? [{ ...p, accounts }] : [];
   });
-  const matches = [...direct, ...publications.flatMap((p) => p.accounts), ...possible];
-  const unique = matches.filter(
-    (item, i) =>
-      matches.findIndex(
-        (a) => a.site === item.site && a.username.toLowerCase() === item.username.toLowerCase(),
-      ) === i,
-  );
+  const unique = rankedAccounts([
+    ...(data?.accounts.filter(visible) || []),
+    ...publications.flatMap((p) => p.accounts),
+  ]);
   const count = unique.length;
   const encoded = encodeURIComponent(name);
   return (
