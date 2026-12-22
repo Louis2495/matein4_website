@@ -108,8 +108,10 @@ export function Board({
     null,
   );
   const [resizePreview, setResizePreview] = useState<number | null>(null);
+  // A smaller puzzle grid track can prevent the board from growing, so a
+  // larger request must update the grid even when ResizeObserver stays silent.
   const requestedBoardSize = useRef(resizePreview ?? manualBoardSize);
-  requestedBoardSize.current = resizePreview ?? manualBoardSize;
+  const refreshLayout = useRef<(() => void) | null>(null);
   const [measuredSize, setMeasuredSize] = useState(appearance.boardSize);
   const [viewportLimit, setViewportLimit] = useState<number | null>(null);
   const boardRef = useRef<HTMLDivElement>(null),
@@ -381,13 +383,6 @@ export function Board({
     const measure = () => {
       const rect = el.getBoundingClientRect();
       setMeasuredSize(Math.round(rect.width));
-      const gesture = resizeGesture.current;
-      if (gesture && gesture.target > rect.width + .75) {
-        gesture.size = rect.width;
-        gesture.x = gesture.lastX;
-        gesture.y = gesture.lastY;
-        gesture.target = rect.width;
-      }
       const column=el.closest<HTMLElement>(".board-column,.master-replay");
       const inset = column ? rect.top - column.getBoundingClientRect().top : 0;
       column?.style.setProperty("--board-center-y", `${inset + rect.height / 2}px`);
@@ -479,10 +474,14 @@ export function Board({
         if (layout && layout.style.getPropertyValue("--auto-board-limit") !== nextLimit)
           layout.style.setProperty("--auto-board-limit", nextLimit);
       }
-      const widthLimit = Math.max(0, window.innerWidth - rect.left - 12);
+      // A centered board expands on both sides. Its current left edge moves
+      // as it shrinks, so bound the width from the surrounding workspace.
+      const layoutLeft = column?.closest(".chess-layout")?.getBoundingClientRect().left;
+      const widthLimit = Math.max(0, window.innerWidth - (layoutLeft ?? rect.left) - 12);
       const limit = Math.floor(Math.min(heightLimit,widthLimit));
       if (!resizeGesture.current) setViewportLimit(previous => previous === limit ? previous : limit);
     };
+    refreshLayout.current = measure;
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     if (reviewNavigation) observer.observe(reviewNavigation);
@@ -497,8 +496,23 @@ export function Board({
     let active = true;
     document.fonts.ready.then(() => { if (active) measure(); });
     measure();
-    return () => { active = false; observer.disconnect(); window.removeEventListener("resize", measure); };
-  }, []);
+    return () => { active = false; refreshLayout.current = null; observer.disconnect(); window.removeEventListener("resize", measure); };
+  }, [tab, compact]);
+  useLayoutEffect(() => {
+    requestedBoardSize.current = resizePreview ?? manualBoardSize;
+    if (tab === "puzzles" && !compact) refreshLayout.current?.();
+
+    // Only clamp a drag after its requested width has reached the DOM.
+    // Observer callbacks can still see the preceding frame during rapid moves.
+    const gesture = resizeGesture.current;
+    if (!gesture || gesture.target !== resizePreview || !boardRef.current) return;
+    const width = boardRef.current.getBoundingClientRect().width;
+    if (gesture.target > width + .75) {
+      gesture.size = gesture.target = width;
+      gesture.x = gesture.lastX;
+      gesture.y = gesture.lastY;
+    }
+  }, [resizePreview, manualBoardSize, tab, compact]);
   function coord(square: string) {
     return {
       x: ((files.indexOf(square[0]) + 0.5) * 100) / 8,

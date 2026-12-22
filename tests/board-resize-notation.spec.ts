@@ -1,4 +1,32 @@
 import { test, expect } from "@playwright/test";
+test("a second drag can enlarge a board after shrinking it", async ({page}) => {
+  for (const route of ["analysis", "research", "puzzles", "play"]) {
+    await page.goto("/#" + route);
+    if (route === "play") {
+      await page.getByRole("button", {name:"Computer", exact:true}).click();
+      await page.getByRole("button", {name:"Start game", exact:true}).click();
+    }
+    const handle = page.getByRole("slider", {name:"Resize board"}).first();
+    await expect(handle).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const width = async () => Number(await handle.getAttribute("aria-valuenow"));
+    const drag = async (dx: number) => {
+      const box = (await handle.boundingBox())!;
+      const x = box.x + box.width / 2, y = box.y + box.height / 2;
+      await page.mouse.move(x,y);
+      await page.mouse.down();
+      await page.mouse.move(x + dx, y, {steps:5});
+      await page.mouse.up();
+    };
+    const original = await width();
+    await drag(-60);
+    await expect.poll(width, {message:route}).toBeLessThan(original - 40);
+    const small = await width();
+    await drag(40);
+    await expect.poll(width, {message:route}).toBeGreaterThan(small + 30);
+  }
+});
+
 test("Analysis fills available space while staying inside the screen and supports dragging, keyboard resizing and persisted size", async ({
   page,
 }) => {
@@ -124,6 +152,7 @@ test("vertical top lines share space with notation, including Black-to-play posi
   const color = await score.evaluate(el => getComputedStyle(el).color);
   await expect(move).not.toHaveCSS("color", color);
   await expect(page.locator(".evaluation-readout")).toHaveCSS("color", color);
+  expect((await page.locator(".evaluation-readout").boundingBox())!.height).toBeGreaterThan(38);
   await expect(move).toHaveCSS("font-family", await score.evaluate(el => getComputedStyle(el).fontFamily));
   const boxes = await page.locator(".analysis-layout .engine-line").evaluateAll(elements =>
     elements.map(el => el.getBoundingClientRect().toJSON())
@@ -145,7 +174,12 @@ test("vertical top lines share space with notation, including Black-to-play posi
   const panel = page.locator(".engine-top-lines");
   const summary = (await page.locator(".analysis-summary-row").boundingBox())!;
   const controls = (await page.locator(".analysis-layout .line-controls").boundingBox())!;
-  if (isMobile || initial.height >= 565) expect(controls.y - summary.y - summary.height).toBeGreaterThan(74);
+  if (isMobile || initial.height >= 565) {
+    const gap = controls.y - summary.y - summary.height;
+    expect(gap).toBeGreaterThan(44);
+    expect(gap).toBeLessThan(56);
+    await expect(lines.first().locator("tbody td").first()).toHaveCSS("padding-top", "4px");
+  }
   const selector = page.getByRole("group", { name: "Number of engine lines" });
   const positions = () => selector.getByRole("button").evaluateAll(buttons => buttons.map(button => {
     const rect = button.getBoundingClientRect();
