@@ -15,7 +15,7 @@ export type FederationProfile = {
 export const federationURL = (kind: Federation, id: string) =>
   kind === "fide"
     ? `https://ratings.fide.com/profile/${id}`
-    : `https://www.uschess.org/msa/MbrDtlMain.php?${id}`;
+    : `https://ratings.uschess.org/player/${id}`;
 export function federationId(kind: Federation, input: string) {
   let value = input.trim();
   if (!value) return "";
@@ -124,6 +124,20 @@ export function parseUSCFProfile(html: string, id: string): FederationProfile {
   };
 }
 
+// US Chess publishes separate over-the-board and online rating systems.
+export function parseUSChessMember(data: Record<string, unknown>, id: string): FederationProfile {
+  if (String(data.id) !== id) throw Error("US Chess member not found.");
+  const name = [data.firstName, data.middleName, data.lastName]
+    .filter((part): part is string => typeof part === "string" && !!part.trim())
+    .map(part => part.trim()).join(" ").slice(0, 120);
+  const ratings = Array.isArray(data.ratings) ? data.ratings : [];
+  const rating = (code: string) =>
+    federationRating(ratings.find(entry => entry?.ratingSystem === code)?.rating);
+  const standard = rating("R"), rapid = rating("Q"), blitz = rating("B");
+  if (!name && !standard && !rapid && !blitz) throw Error("US Chess member not found.");
+  return { id, name: name || undefined, standard, rapid, blitz, source: "uscf", updatedAt: Date.now() };
+}
+
 const headers = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -153,17 +167,18 @@ Deno.serve(async (req: Request) => {
     const response = await fetch(
       kind === "fide"
         ? `https://lichess.org/api/fide/player/${id}`
-        : federationURL(kind, id),
+        : `https://ratings-api.uschess.org/api/v1/members/${id}`,
       {
         signal: AbortSignal.timeout(10000),
-        headers: { Accept: kind === "fide" ? "application/json" : "text/html" },
+        headers: { Accept: "application/json", "User-Agent": "Matein4/1.0 (https://matein4.com)" },
       },
     );
-    if (!response.ok) throw Error("Federation record unavailable.");
+    if (response.status === 404) throw Error("Federation member not found. Check the ID.");
+    if (!response.ok) throw Error(`Federation record unavailable (${response.status}).`);
     const record =
       kind === "fide"
         ? parseFIDEProfile(await response.json(), id)
-        : parseUSCFProfile(await response.text(), id);
+        : parseUSChessMember(await response.json(), id);
     if (cache.size >= 500) cache.delete(cache.keys().next().value!);
     cache.set(key, { until: Date.now() + 6 * 3600000, record });
     return new Response(JSON.stringify(record), { headers });

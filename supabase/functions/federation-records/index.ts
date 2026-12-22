@@ -1,8 +1,7 @@
 import {
   federationId,
-  federationURL,
   parseFIDEProfile,
-  parseUSCFProfile,
+  parseUSChessMember,
   type FederationProfile,
 } from "../../../src/lib/federations.ts";
 const headers = {
@@ -34,17 +33,18 @@ Deno.serve(async (req: Request) => {
     const response = await fetch(
       kind === "fide"
         ? `https://lichess.org/api/fide/player/${id}`
-        : federationURL(kind, id),
+        : `https://ratings-api.uschess.org/api/v1/members/${id}`,
       {
         signal: AbortSignal.timeout(10000),
-        headers: { Accept: kind === "fide" ? "application/json" : "text/html" },
+        headers: { Accept: "application/json", "User-Agent": "Matein4/1.0 (https://matein4.com)" },
       },
     );
-    if (!response.ok) throw Error("Federation record unavailable.");
+    if (response.status === 404) throw Error("Federation member not found. Check the ID.");
+    if (!response.ok) throw Error(`Federation record unavailable (${response.status}).`);
     const record =
       kind === "fide"
         ? parseFIDEProfile(await response.json(), id)
-        : parseUSCFProfile(await response.text(), id);
+        : parseUSChessMember(await response.json(), id);
     if (cache.size >= 500) cache.delete(cache.keys().next().value!);
     cache.set(key, { until: Date.now() + 6 * 3600000, record });
     return new Response(JSON.stringify(record), { headers });

@@ -482,7 +482,7 @@ export async function findPlayer(
       const source = "https://www.wikidata.org/wiki/" + item.id;
       // P11065 identifies a Chess.com biography, not the member username (P3654).
       const records = [
-        ["P3558", "US Chess", "https://www.uschess.org/msa/MbrDtlMain.php?"],
+        ["P3558", "US Chess", "https://ratings.uschess.org/player/"],
         ["P11065", "Chess.com biography", "https://www.chess.com/players/"],
         ["P1665", "Chessgames", "https://www.chessgames.com/perl/chessplayer?pid="],
         ["P3314", "365Chess", "https://www.365chess.com/players/"],

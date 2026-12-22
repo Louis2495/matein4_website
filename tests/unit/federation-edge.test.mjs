@@ -19,13 +19,19 @@ before(async () => {
     calls++;
     assert.match(
       String(url),
-      /^https:\/\/(lichess.org\/api\/fide\/player\/\d+|www.uschess.org\/msa\/MbrDtlMain.php\?\d+)$/,
+      /^https:\/\/(lichess.org\/api\/fide\/player\/\d+|ratings-api\.uschess\.org\/api\/v1\/members\/\d{8})$/,
     );
     return String(url).includes("lichess.org")
       ? Response.json({ id: 1503014, name: "Example", standard: 2800 })
-      : new Response(
-          "<h2>12641216: Example</h2><table><tr><td>Regular Rating</td><td>2400</td></tr></table>",
-        );
+      : Response.json({
+          id: "12641216", firstName: "Test", lastName: "Member",
+          ratings: [
+            { ratingSystem: "OR", rating: 1000 },
+            { ratingSystem: "R", rating: 2400 },
+            { ratingSystem: "Q", rating: 2200 },
+            { ratingSystem: "B", rating: 2000 },
+          ],
+        });
   };
   const source = readFileSync(
     "supabase/federation-records-dashboard.ts",
@@ -69,7 +75,8 @@ const request = (body) =>
 test("the deployed handler reads only supported public federation records and caches them", async () => {
   const first = await request({ kind: "uscf", id: "12641216" });
   assert.equal(first.status, 200);
-  assert.equal((await first.json()).standard, 2400);
+  const member = await first.json();
+  assert.deepEqual([member.name, member.standard, member.rapid, member.blitz], ["Test Member",2400,2200,2000]);
   const count = calls;
   await request({ kind: "uscf", id: "12641216" });
   assert.equal(calls, count);

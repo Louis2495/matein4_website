@@ -923,3 +923,9 @@
 .starting-rating input { width:100%; text-align:center; }
 .starting-rating small { display:block; color:var(--muted); font-weight:500; }
 .starting-rating [role="alert"] { grid-column:1/-1; }
+@media(max-width:760px) and (max-height:740px) {
+  .workspace .standard-play-hub.setup-active.computer-opponent:has(.starting-rating) > .play-hub-heading {
+    gap:8px;
+    margin-bottom:10px;
+  }
+}

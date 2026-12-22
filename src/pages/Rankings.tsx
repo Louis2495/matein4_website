@@ -1,3 +1,4 @@
+import { federationURL } from "../lib/federations";
 import {screenName} from "../lib/screenName";
 import { FederationCards } from "../components/FederationProfiles";
 import { useEffect, useState } from "react";
@@ -54,11 +55,7 @@ export default function Rankings({ embedded = false }: { embedded?: boolean }) {
       active = false;
     };
   }, [country, session?.user.id]);
-  const officialUrl =
-    federation === "FIDE"
-      ? "https://ratings.fide.com/profile/" + encodeURIComponent(memberId)
-      : "https://www.uschess.org/msa/MbrDtlMain.php?" +
-        encodeURIComponent(memberId);
+  const officialUrl = federationURL(federation === "FIDE" ? "fide" : "uscf", encodeURIComponent(memberId));
   return (
     <div className={`rankings-page ${embedded ? "stats-rankings" : ""}`}>
       {!embedded && <PageTitle title="Rankings" />}

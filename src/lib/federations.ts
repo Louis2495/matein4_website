@@ -14,7 +14,7 @@ export type FederationProfile = {
 export const federationURL = (kind: Federation, id: string) =>
   kind === "fide"
     ? `https://ratings.fide.com/profile/${id}`
-    : `https://www.uschess.org/msa/MbrDtlMain.php?${id}`;
+    : `https://ratings.uschess.org/player/${id}`;
 export function federationId(kind: Federation, input: string) {
   let value = input.trim();
   if (!value) return "";
@@ -121,4 +121,18 @@ export function parseUSCFProfile(html: string, id: string): FederationProfile {
     source: "uscf",
     updatedAt: Date.now(),
   };
+}
+
+// US Chess publishes separate over-the-board and online rating systems.
+export function parseUSChessMember(data: Record<string, unknown>, id: string): FederationProfile {
+  if (String(data.id) !== id) throw Error("US Chess member not found.");
+  const name = [data.firstName, data.middleName, data.lastName]
+    .filter((part): part is string => typeof part === "string" && !!part.trim())
+    .map(part => part.trim()).join(" ").slice(0, 120);
+  const ratings = Array.isArray(data.ratings) ? data.ratings : [];
+  const rating = (code: string) =>
+    federationRating(ratings.find(entry => entry?.ratingSystem === code)?.rating);
+  const standard = rating("R"), rapid = rating("Q"), blitz = rating("B");
+  if (!name && !standard && !rapid && !blitz) throw Error("US Chess member not found.");
+  return { id, name: name || undefined, standard, rapid, blitz, source: "uscf", updatedAt: Date.now() };
 }
