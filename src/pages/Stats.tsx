@@ -299,7 +299,8 @@ function StatsOverview({
   daysSelected: number | null;
 }) {
   const { library } = useApp();
-  const rate = games.length ? Math.round((wins / games.length) * 100) : null;
+  const percentage = (points: number) => games.length ? `${Math.round(100 * points / games.length)}%` : "—";
+  const score = percentage(wins + draws / 2);
 
   const completedByDay = new Map<number, number>();
   for (const game of games) {
@@ -381,6 +382,8 @@ function StatsOverview({
             <div
               className="results-ring"
               role="img"
+              title="Score counts a win as one point and a draw as half a point."
+              aria-description={`Score: ${score}. Draws count for half a point.`}
               aria-label={`${wins} wins, ${draws} draws, ${losses} losses`}
               style={{
                 background: games.length
@@ -389,20 +392,21 @@ function StatsOverview({
               }}
             >
               <div>
-                <strong>{rate === null ? "—" : `${rate}%`}</strong>
-                <span>Win rate</span>
+                <strong>{score}</strong>
+                <span>Score</span>
               </div>
             </div>
             <div className="results-legend">
-              {[
+              {([
                 ["Wins", wins, "var(--stat-win)"],
                 ["Draws", draws, "var(--stat-draw)"],
                 ["Losses", losses, "var(--stat-loss)"],
-              ].map(([label, value, color]) => (
+              ] as const).map(([label, value, color]) => (
                 <div key={label}>
                   <i style={{ background: String(color) }} />
                   <span>{label}</span>
                   <b>{value}</b>
+                  <span className="result-share">{percentage(value)}</span>
                 </div>
               ))}
             </div>

@@ -35,7 +35,7 @@ import {
   ArrowLeftRight,
   LogOut,
 } from "lucide-react";
-import { online, onlineAction, finishThroneOnPageExit, useOnlineSession, roomBroadcastReady, onlineNow, syncOnlineClock } from "../lib/online";
+import { online, onlineAction, finishThroneOnPageExit, useOnlineSession, useSiteAdmin, roomBroadcastReady, onlineNow, syncOnlineClock } from "../lib/online";
 import { useApp } from "../lib/context";
 import { base } from "../lib/store";
 import { specialLegal, type SpecialState } from "../lib/specialRules";
@@ -60,6 +60,11 @@ type Room = {
   settings: { botAt?:number; bot: boolean; botRating?: number; invitedFriend?: string };
 };
 type Profile = { id: string; username: string;screen_name?:string; rating?:number };
+function AdminNamePreview({ name }: { name: string }) {
+  const { isAdmin } = useSiteAdmin();
+  return <>{isAdmin ? name.replace(/ \(Bot\)$/, "") : name}</>;
+}
+
 export default function Community({presetMode = "standard", presetVariant = "chess", timeControlSeconds = 180, incrementSeconds = 0, children, friendSettingsHost}: {presetMode?: string; presetVariant?: string; timeControlSeconds?:number; incrementSeconds?:number; children?:ReactNode; friendSettingsHost?:HTMLElement|null}) {
   const { session } = useOnlineSession(),
     { tab, detail, navigate, notify, appearance, setLibrary } = useApp();
@@ -437,8 +442,9 @@ export default function Community({presetMode = "standard", presetVariant = "che
           role="timer" aria-label={gameClock ? `${side === "w" ? "White" : "Black"} clock` : "Your move time"}>
           {running && (
             <svg className="running-clock-icon" width="25" height="25" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="11" fill="#241c11" />
-              <path d="M12 5.5V12L17 15" stroke="#fff1c6" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+              <circle cx="12" cy="12" r="10.5" fill="#fffaec" stroke="currentColor" strokeWidth="1.8" />
+              <path d="M12 5.8V12L16.5 14.8" stroke="#191611" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              <circle cx="12" cy="12" r="1.5" fill="#191611" />
             </svg>
           )}
           <span className="clock-digits">{gameClock ? duration(remaining(side)).split('.')[0] : speedrun &&
@@ -448,7 +454,10 @@ export default function Community({presetMode = "standard", presetVariant = "che
       <div className="online-player-identity">{members.map(member => {
         const profile = profiles.find(p => p.id === member.id);
         return <div key={member.id}><b><GameScore result={position?.result} side={side}/> {username(member.id)}</b><span className="caption">{profile?.rating ?? "—"}</span></div>;
-      })}{side === "b" && room.settings.bot && <div><b title={computerName}>{computerName}</b><span className="caption">{clampTeamComputerRating(room.settings.botRating) === teamComputerMaxRating ? "Max strength" : clampTeamComputerRating(room.settings.botRating)}</span></div>}
+      })}{side === "b" && room.settings.bot && <div><b title={computerName}>
+        {new URLSearchParams(location.search).get("preview") === "names"
+          ? <AdminNamePreview name={computerName} /> : computerName}
+      </b><span className="caption">{clampTeamComputerRating(room.settings.botRating) === teamComputerMaxRating ? "Max strength" : clampTeamComputerRating(room.settings.botRating)}</span></div>}
       {!members.length && !(side === "b" && room.settings.bot) && <b>Waiting for opponent</b>}</div>
     </div>;
   }

@@ -919,7 +919,9 @@ test("Stats has dedicated navigation and derives charts from completed local gam
   await expect(
     page.getByRole("img", { name: "1 wins, 1 draws, 1 losses", exact: true }),
   ).toBeVisible();
-  await expect(page.locator(".results-ring strong")).toHaveText("33%");
+  await expect(page.locator(".results-ring strong")).toHaveText("50%");
+  await expect(page.locator(".results-legend b")).toHaveText(["1", "1", "1"]);
+  await expect(page.locator(".result-share")).toHaveText(["33%", "33%", "33%"]);
   await expect(
     page.locator(".stats-metrics>div").nth(1).locator("b"),
   ).toHaveText("3");

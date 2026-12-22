@@ -42,6 +42,24 @@
 .stats-dashboard .stats-overview .stats-metrics svg { color:var(--accent); }
 .stats-dashboard .stats-overview .stats-metrics b { color:var(--text); font-size:clamp(1.35rem,3vw,2.2rem); }
 .stats-dashboard .stats-visual-grid { margin:0; }
+.stats-dashboard .stats-overview .results-content { flex-wrap:wrap; }
+.stats-dashboard .stats-overview .results-legend {
+  flex:1 1 158px;
+  min-width:max-content;
+  font-variant-numeric:tabular-nums;
+}
+.stats-dashboard .stats-overview .result-share {
+  min-width:5ch;
+  text-align:right;
+  font-size:.92rem;
+  font-weight:650;
+  color:var(--text);
+}
+.stats-dashboard .stats-overview .results-legend b {
+  margin-inline-end:clamp(4px,1vw,16px);
+  font-size:.92rem;
+  color:var(--muted);
+}
 .stats-dashboard .stats-overview .results-ring > div { background:var(--panel-solid); }
 .stats-dashboard .stats-overview .results-ring > div > span { color:var(--text); }
 .stats-dashboard .stats-overview .activity-track > span { background:#5b93ca; }

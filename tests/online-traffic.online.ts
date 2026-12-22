@@ -1002,6 +1002,21 @@ test("a public wait becomes a clearly marked unrated bot game", async ({page}) =
   expect(claimed).toBe(1);
 });
 
+test("name preview applies only to the administrator viewing a bot game", async ({page}) => {
+  const {room} = await connected(page);
+  room.members = room.members.slice(0,1);
+  room.settings = {bot:true,botRating:1217};
+  let admin = true;
+  await page.route("**/rpc/is_site_admin", route => route.fulfill({ json: admin }));
+  await page.goto("/?preview=names#play/online/"+roomId);
+  const name = page.locator(".player-top .online-player-identity b");
+  await expect(name).toHaveText("DontFlagMe");
+  await expect(page.getByText("Unrated · Bot opponent")).toBeVisible();
+  admin = false;
+  await page.reload();
+  await expect(name).toHaveText("DontFlagMe (Bot)");
+});
+
 test("admin can disable matchmaking bots across reloads", async ({page}) => {
   await connected(page);
   let enabled = true;
@@ -1085,6 +1100,7 @@ test('running clock stands out and neither clock covers material after flipping'
     for (const top of [false,true]) {
       const icon = active.locator(".running-clock-icon");
       await expect(icon).toBeVisible();
+      await expect(icon.locator("circle").first()).toHaveAttribute("fill", "#fffaec");
       const face = (await icon.boundingBox())!;
       const digits = (await active.locator(".clock-digits").boundingBox())!;
       expect(face.width).toBeGreaterThanOrEqual(24);
