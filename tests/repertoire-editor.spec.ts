@@ -295,3 +295,111 @@ test("Done saves the active category rename and reveals it even after filtering"
   await expect(renamed.getByRole("heading", {name:"Exchange"})).toBeVisible();
   await expect(page.getByRole("region", {name:"Next event"})).toBeVisible();
 });
+
+async function openSavedRepertoire(page: Page) {
+  await page.addInitScript(() => {
+    const key = "novachess-library-v2";
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, JSON.stringify({
+      repertoire: [{ id:"e", category:"French", name:"Exchange", side:"w",
+        initial:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        moves:["e2e4","e7e6","d2d4"], branches:[["e2e4","e7e6","b1c3"]] }],
+      repertoireCategories:{added:["Empty category"]},
+    }));
+  });
+  await page.goto("/#learn/repertoire");
+}
+
+test("training hints reveal the piece before the arrow and reset on a move", async ({page}) => {
+  await openSavedRepertoire(page);
+  await page.getByRole("button", { name:"Train", exact:true }).click();
+  const hint = page.getByRole("button", { name:"Hint", exact:true });
+  const arrow = page.locator('g[stroke="#42d9ec"]');
+  await hint.click();
+  await expect(page.locator(".board-square.hinted")).toHaveAttribute("aria-label", /^e2,/);
+  await expect(arrow).toHaveCount(0);
+  await expect(page.locator(".feedback")).not.toContainText("e4");
+  await hint.click();
+  await expect(arrow).toHaveCount(1);
+  await expect(page.locator(".board-square.hinted")).toHaveCount(1);
+  await move(page,"e2","e4");
+  await expect(arrow).toHaveCount(0);
+  await expect(page.locator(".board-square.hinted")).toHaveCount(0);
+  await hint.click();
+  await expect(arrow).toHaveCount(0);
+});
+
+test("folders persist copied lines, cut categories, and keyboard deletions", async ({page}) => {
+  await openSavedRepertoire(page);
+  const button = (name:string) => page.getByRole("button", { name, exact:true });
+  await button("Create folder").click();
+  await page.getByLabel("Folder name").fill("Tournament");
+  await page.getByRole("dialog").getByText("Create", { exact:true }).click();
+  const folder = page.locator(".rep-folders").getByText("Tournament");
+  const line = page.getByRole("heading",{name:"Exchange"});
+  await line.click();
+  await page.keyboard.press("Control+c");
+  await folder.click();
+  await page.keyboard.press("Control+v");
+  await expect(line).toBeVisible();
+  await page.locator(".rep-folders").getByText("Home").click();
+  await expect(line).toBeVisible();
+  await page.getByText("Empty category",{exact:true}).click();
+  await page.keyboard.press("Control+x");
+  await folder.click();
+  await page.keyboard.press("Control+v");
+  await page.reload();
+  await expect(page.locator(".repertoire-family-name")).toHaveText(["French"]);
+  await folder.click();
+  await expect(page.locator(".repertoire-family-name")).toHaveText(["Empty category","French"]);
+  await line.click();
+  await page.keyboard.press("Delete");
+  await page.getByRole("dialog").getByText("Delete",{exact:true}).click();
+  await expect(line).toHaveCount(0);
+  await page.getByText("Empty category",{exact:true}).click();
+  await page.keyboard.press("Backspace");
+  await page.getByRole("dialog").getByText("Delete",{exact:true}).click();
+  await expect(page.getByText("Empty category",{exact:true})).toHaveCount(0);
+  await page.locator(".rep-folders").getByText("Home").click();
+  await expect(line).toBeVisible();
+});
+
+test("dragging a line between categories and using the category context menu", async ({page}) => {
+  await openSavedRepertoire(page);
+  const line = page.locator(".repertoire-line");
+  const empty = page.getByText("Empty category",{exact:true});
+  if (!await page.evaluate(() => navigator.maxTouchPoints)) {
+    await line.dragTo(empty);
+    await expect(page.getByRole("region",{name:"Empty category"}).locator(".repertoire-line")).toHaveCount(1);
+  }
+  await empty.click({button:"right"});
+  await page.locator(".rep-menu").getByText("Copy").click();
+  await page.keyboard.press("Control+v");
+  await expect(page.getByText("Empty category (copy)",{exact:true})).toBeVisible();
+});
+
+test("a whole opening can be moved to a folder alongside newly built lines", async ({page}) => {
+  await openSavedRepertoire(page);
+  const button = (name:string) => page.getByRole("button", {name,exact:true});
+  await button("Create folder").click();
+  await page.getByLabel("Folder name").fill("Matches");
+  await page.getByLabel("Folder name").press("Enter");
+  const folder = page.locator(".rep-folders").getByText("Matches");
+  if (await page.evaluate(() => navigator.maxTouchPoints)) {
+    await button("Actions for French").click();
+    await page.locator(".rep-menu").getByText("Cut").click();
+    await folder.click();
+    await button("Paste French").click();
+  } else {
+    await page.getByText("French",{exact:true}).dragTo(folder);
+    await expect(page.locator(".repertoire-line")).toHaveCount(0);
+    await folder.click();
+  }
+  await expect(page.locator(".repertoire-line")).toHaveCount(1);
+  await button("Add line").click();
+  await page.getByLabel("Line name").fill("Extra");
+  await move(page, "e2", "e4");
+  await button("Save line").click();
+  await expect(page.locator(".repertoire-line")).toHaveCount(2);
+  await expect(folder).toHaveAttribute("aria-pressed","true");
+});

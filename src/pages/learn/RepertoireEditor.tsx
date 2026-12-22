@@ -6,8 +6,9 @@ import { Board } from "../../components/Board";
 import { Button, Card, ChoiceSelect, Field } from "../../components/UI";
 import { useApp } from "../../lib/context";
 import { lichessStudyExport, parseRepertoireStudy, repertoirePaths, repertoireTree, uci, type RepertoireMove } from "../../lib/repertoire";
-import { initialFen, uid } from "../../lib/store";
-import type { Repertoire } from "../../lib/types";
+import { initialFen, uid, useData } from "../../lib/store";
+import { repertoireFamilyLookup } from "../../lib/openingFamilies";
+import type { Repertoire, Opening } from "../../lib/types";
 
 function startsWith(path: string[], prefix: string[]) {
   return prefix.length <= path.length && prefix.every((move, index) => path[index] === move);
@@ -47,7 +48,30 @@ function Notation({ nodes, prefix, cursor, select, label }: {
   </table>;
 }
 
-export default function RepertoireEditor({ line, category, onBack }: { line?: Repertoire; category?: string; onBack: () => void }) {
+function useAddLines(folder = "") {
+  const { setLibrary } = useApp();
+  const { data } = useData<Opening[]>("openings");
+  return (lines: Repertoire[]) => {
+    const familyOf = repertoireFamilyLookup(data ?? []);
+    const pending = lines.map(line => ({ line, family: familyOf(line), key: uid() }));
+    setLibrary(current => {
+      const meta = current.repertoireCategories;
+      const names = { ...meta?.names };
+      const locations = { ...meta?.locations };
+      const added = pending.map(({ line, family, key }) => {
+        if (line.category || (locations[family] ?? "") === folder) return line;
+        const existing = Object.keys(locations).find(id => locations[id] === folder && names[id] === family);
+        const category = existing ?? key;
+        names[category] = family;
+        locations[category] = folder;
+        return { ...line, category };
+      });
+      return { ...current, repertoire: [...current.repertoire, ...added], repertoireCategories: { ...meta, names, locations } };
+    });
+  };
+}
+
+export default function RepertoireEditor({ line, category, folder, onBack }: { folder?: string; line?: Repertoire; category?: string; onBack: () => void }) {
   const { setLibrary, notify } = useApp();
   const initial = line?.initial ?? initialFen;
   const [name, setName] = useState(line?.name ?? "");
@@ -81,16 +105,18 @@ export default function RepertoireEditor({ line, category, onBack }: { line?: Re
     setPaths(unique);
     setCursor(parent);
   }
+  const addLines = useAddLines(folder);
   function save() {
     const [moves, ...branches] = paths;
     if (!name.trim() || !moves.length) return;
     const updated: Repertoire = {
       id: line?.id ?? uid(), category: line?.category ?? category, suggestionId: line?.suggestionId, name: name.trim(), side, initial, moves, branches,
     };
-    setLibrary(library => ({
+    if (line) setLibrary(library => ({
       ...library,
-      repertoire: line ? library.repertoire.map(item => item.id === line.id ? updated : item) : [...library.repertoire, updated],
+      repertoire: library.repertoire.map(item => item.id === line.id ? updated : item),
     }));
+    else addLines([updated]);
     notify("Repertoire saved.");
     onBack();
   }
@@ -126,8 +152,9 @@ export default function RepertoireEditor({ line, category, onBack }: { line?: Re
   </section>;
 }
 
-export function RepertoireImport({ onBack, sharedPgn }: { onBack: () => void; sharedPgn?: string }) {
-  const { setLibrary, notify } = useApp();
+export function RepertoireImport({ onBack, sharedPgn, folder }: { folder?: string; onBack: () => void; sharedPgn?: string }) {
+  const { notify } = useApp();
+  const addLines = useAddLines(folder);
   const [url, setUrl] = useState("");
   const [pgn, setPgn] = useState("");
   const [error, setError] = useState("");
@@ -141,7 +168,7 @@ export function RepertoireImport({ onBack, sharedPgn }: { onBack: () => void; sh
   }, [sharedPgn]);
   function saveChapters(chapters: ReturnType<typeof parseRepertoireStudy>) {
     const lines = chapters.map(chapter => ({ ...chapter, id: uid() }));
-    setLibrary(library => ({ ...library, repertoire: [...library.repertoire, ...lines] }));
+    addLines(lines);
     notify(`Imported ${lines.length} ${lines.length === 1 ? "line" : "lines"}.`);
     onBack();
   }

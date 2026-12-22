@@ -1,3 +1,4 @@
+import { useRepertoireCards } from "./useRepertoireCards";
 import { resolvePlayColor } from "../../lib/playColor";
 import { groupByOpening, openingFamily, repertoireFamilyLookup } from "../../lib/openingFamilies";
 import { exportRepertoire, repertoirePaths, uci } from "../../lib/repertoire";
@@ -22,7 +23,7 @@ import {
   Share2,
 } from "lucide-react";
 import { useApp } from "../../lib/context";
-import { download, initialFen, uid, useData } from "../../lib/store";
+import { download, hintColor, initialFen, uid, useData } from "../../lib/store";
 import type { Library, Opening, Repertoire as Line } from "../../lib/types";
 import { Board } from "../../components/Board";
 import {
@@ -39,18 +40,19 @@ function positionKey(fen: string) {
 }
 export default function Repertoire() {
   const { library, detail, navigate } = useApp();
+  const [folder, setFolder] = useState("");
   const [training, setTraining] = useState<Line | null>(null);
   const [trainingPlan, setTrainingPlan] = useState<Line[] | null>(null);
   const route = detail.slice("repertoire".length + 1);
   const back = () => navigate("learn", "repertoire");
   if (route === "new" || route.startsWith("new/")) {
-    return <RepertoireEditor category={route.startsWith("new/") ? route.slice(4) : undefined} onBack={back} />;
+    return <RepertoireEditor key={route} folder={folder} category={route.startsWith("new/") ? route.slice(4) : undefined} onBack={back} />;
   }
-  if (route === "import") return <RepertoireImport onBack={back} />;
-  if (route.startsWith("shared/")) return <RepertoireImport onBack={back} sharedPgn={route.slice(7)} />;
+  if (route === "import") return <RepertoireImport key={route} folder={folder} onBack={back} />;
+  if (route.startsWith("shared/")) return <RepertoireImport key={route} folder={folder} onBack={back} sharedPgn={route.slice(7)} />;
   if (route.startsWith("edit/")) {
     const line = library.repertoire.find(line => line.id === route.slice(5));
-    return line ? <RepertoireEditor line={line} onBack={back} /> :
+    return line ? <RepertoireEditor key={route} line={line} onBack={back} /> :
       <Card><p>That repertoire line is unavailable.</p><Button onClick={back}>Back to repertoire</Button></Card>;
   }
   const add = () => navigate("learn", "repertoire:new");
@@ -59,12 +61,13 @@ export default function Repertoire() {
     return (
       <RepertoireTrainer line={training} onClose={() => setTraining(null)} />
     );
-  return <RepertoireLines onTrain={setTraining} onTrainAll={setTrainingPlan} onAdd={add} />;
+  return <RepertoireLines folder={folder} setFolder={setFolder} onTrain={setTraining} onTrainAll={setTrainingPlan} onAdd={add} />;
 }
 
 type CategoryEdit = { family: string; draft: string };
 
-function RepertoireLines({ onTrain, onTrainAll, onAdd }: {
+function RepertoireLines({ onTrain, onTrainAll, onAdd, folder, setFolder }: {
+  folder: string; setFolder: (id: string) => void;
   onTrain: (line: Line) => void;
   onTrainAll: (lines: Line[]) => void;
   onAdd: () => void;
@@ -82,14 +85,18 @@ function RepertoireLines({ onTrain, onTrainAll, onAdd }: {
     for (const family of categories?.added ?? []) {
       if (!existing.has(family)) groups.push({ family, lines: [] });
     }
-    return groups.sort((a, b) => (a.family === "Other lines" ? 1 : 0) - (b.family === "Other lines" ? 1 : 0) || a.family.localeCompare(b.family));
-  }, [library.repertoire, openings, categories?.added]);
+    return groups.sort((a, b) => (a.family === "Other lines" ? 1 : 0) - (b.family === "Other lines" ? 1 : 0) || (categories?.names?.[a.family] ?? a.family).localeCompare(categories?.names?.[b.family] ?? b.family));
+  }, [library.repertoire, openings, categories?.added, categories?.names]);
   const positions = new Map(categories?.order?.map((family, index) => [family, index]));
   const unranked = positions.size;
-  const groups = [...defaultGroups].sort((a, b) =>
+  const groups = defaultGroups.map(group => ({ ...group })).sort((a, b) =>
     (positions.get(a.family) ?? unranked) - (positions.get(b.family) ?? unranked));
-  const trainingLines = groups.flatMap(group => group.lines.filter(line => line.moves.length)
-    .sort((a, b) => a.name.localeCompare(b.name)));
+  for (const group of groups) {
+    const order = new Map(categories?.lineOrder?.[group.family]?.map((id, i) => [id, i]));
+    group.lines = [...group.lines].sort((a, b) =>
+      (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity) || a.name.localeCompare(b.name));
+  }
+  const trainingLines = groups.flatMap(group => group.lines.filter(line => line.moves.length));
   const categoryName = (family: string) => categories?.names?.[family] || family;
   const updateCategories = (update: (current: NonNullable<Library["repertoireCategories"]>) => NonNullable<Library["repertoireCategories"]>) =>
     setLibrary(current => ({ ...current, repertoireCategories: update(current.repertoireCategories ?? {}) }));
@@ -104,12 +111,17 @@ function RepertoireLines({ onTrain, onTrainAll, onAdd }: {
   const matchesColor = (line: Line) => color === "all" || line.side === color;
   const matchesSearch = (family: string, name: string, line = "") =>
     !term || `${name} ${family} ${line}`.toLowerCase().includes(term);
-  const visible = groups.map(group => ({
+  const cards = useRepertoireCards(groups, folder, id => {
+    setFolder(id);
+    setQuery("");
+    setColor("all");
+  });
+  const here = groups.filter(group => (categories?.locations?.[group.family] ?? "") === folder);
+  const visible = here.map(group => ({
     ...group,
     empty: !group.lines.length,
     lines: group.lines.filter(line =>
-      matchesColor(line) && matchesSearch(group.family, categoryName(group.family), line.name))
-      .sort((a, b) => a.name.localeCompare(b.name)),
+      matchesColor(line) && matchesSearch(group.family, categoryName(group.family), line.name)),
   })).filter(group => group.lines.length ||
     (group.empty && matchesSearch(group.family, categoryName(group.family))));
 
@@ -118,6 +130,7 @@ function RepertoireLines({ onTrain, onTrainAll, onAdd }: {
     const { family, draft } = edit;
     const name = draft.trim();
     if (!name) return;
+    setFolder(categories?.locations?.[family] ?? "");
     updateCategories(current => ({
       ...current, names: { ...current.names, [family]: name },
     }));
@@ -131,11 +144,13 @@ function RepertoireLines({ onTrain, onTrainAll, onAdd }: {
     setEdit(null);
   }
   return (
-    <div className="repertoire-page">
+    <div className="repertoire-page" {...(!managing && cards.container)}>
+      {cards.dialogs}
       <div className="repertoire-controls">
         <div className="section-toolbar repertoire-toolbar">
           <h2 className="repertoire-heading">Your repertoire <span>{library.repertoire.length} {library.repertoire.length === 1 ? "variation" : "variations"}</span></h2>
           <div className="button-row">
+            {!managing && cards.create}
             <Button className="secondary" aria-haspopup="dialog" onClick={() => setShowSuggestions(true)}>Suggestions</Button>
             {library.repertoire.some(line => line.moves.length > 0) && <Button className="secondary" onClick={() => setSharing(true)}>
               <Share2 size={16} /> Share
@@ -215,7 +230,19 @@ function RepertoireLines({ onTrain, onTrainAll, onAdd }: {
           onRename={saveRename}
         />
       ) : <>
-      {!groups.length ? (
+      {cards.navigation}
+      {!here.length && (folder || categories?.folders?.length) ? (
+        <div>
+          <p className="muted">This folder is empty. Drag a line or category onto its folder tab, or paste it here.</p>
+          {folder && <Button className="secondary" onClick={() => {
+            updateCategories(current => ({
+              ...current, folders: current.folders?.filter(entry => entry.id !== folder),
+              locations: Object.fromEntries(Object.entries(current.locations ?? {}).filter(([, id]) => id !== folder)),
+            }));
+            setFolder("");
+          }}>Remove empty folder</Button>}
+        </div>
+      ) : !groups.length ? (
         <Card>
           <Empty
             icon={<GraduationCap size={35} />}
@@ -228,7 +255,7 @@ function RepertoireLines({ onTrain, onTrainAll, onAdd }: {
       ) : visible.length ? (
         <div className="repertoire-families">
           {visible.map(({ family, lines }) => (
-            <section key={family} className="opening-family" aria-label={categoryName(family)}>
+            <section key={family} {...cards.card({family})} className="opening-family" aria-label={categoryName(family)}>
               <details open>
                 <summary className="repertoire-family-heading">
                   <span className="repertoire-family-title">
@@ -236,6 +263,7 @@ function RepertoireLines({ onTrain, onTrainAll, onAdd }: {
                     <small>{lines.length ? `${lines.length} ${lines.length === 1 ? "line" : "lines"}` : "Empty"}</small>
                   </span>
                   <span className="repertoire-section-action" aria-hidden="true"><span>Show lines</span><span>Hide lines</span></span>
+                  {cards.more({family})}
                 </summary>
                 <div className="repertoire-grid">
                   {!lines.length && <div className="button-row repertoire-empty-category">
@@ -244,7 +272,7 @@ function RepertoireLines({ onTrain, onTrainAll, onAdd }: {
                     </Button>
                   </div>}
                   {lines.map((line) => (
-                    <Card key={line.id} className="repertoire-line">
+                    <Card key={line.id} {...cards.card({family, line})} className="repertoire-line">
                       <div className="repertoire-line-info">
                         <h3>{line.name}</h3>
                         <div className="repertoire-line-meta">
@@ -268,18 +296,7 @@ function RepertoireLines({ onTrain, onTrainAll, onAdd }: {
                         >
                           <Download size={16} />
                         </IconButton>}
-                        <IconButton
-                          label={`Delete ${line.name}`}
-                          onClick={() => {
-                            setLibrary((l) => ({
-                              ...l,
-                              repertoire: l.repertoire.filter((v) => v.id !== line.id),
-                            }));
-                            notify("Line deleted.");
-                          }}
-                        >
-                          <Trash2 size={16} />
-                        </IconButton>
+                        {cards.more({family, line})}
                       </div>
                     </Card>
                   ))}
@@ -675,7 +692,8 @@ export function RepertoireTrainer({
           disabled={done || (!yourTurn && !appearance.premoves)}
           legalMoves={yourTurn ? legalMoves : premove.options}
           flipped={line.side === "b"}
-          hint={hint}
+          hint={hint.slice(0, 2)}
+          guides={hint.length === 4 ? [{ from: hint.slice(0, 2), to: hint.slice(2), color: hintColor }] : []}
           onMove={(from, to, promotion) =>
             yourTurn
               ? attempt(from + to + (promotion || ""))
@@ -703,8 +721,9 @@ export function RepertoireTrainer({
                   choices.find((choice) => choice.line.moves === active.moves) || choices[0];
                 if (!expected) return;
                 const move = new Chess(fen).move(expected.move);
-                setHint(move.from);
-                setMessage(`Try ${move.san}.`);
+                const reveal = hint.startsWith(move.from);
+                setHint(reveal ? move.from + move.to : move.from);
+                setMessage(reveal ? "Follow the arrow." : "Try moving the highlighted piece.");
                 setAssisted(true);
               }}
             >

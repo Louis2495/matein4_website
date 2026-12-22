@@ -687,7 +687,9 @@ function App() {
           <main id="workspace" tabIndex={-1} className="workspace">
             <div key="page-view">
               <Suspense fallback={<Loading />}>
-                <div key={tab === "profile" ? tab : `${tab}:${detail}`}>{page}</div>
+                {/* Keep the selected repertoire folder while opening a line or importing a study. */}
+                <div key={tab === "profile" ? tab : tab === "learn" && detail.split(":")[0] === "repertoire"
+                  ? "learn:repertoire" : `${tab}:${detail}`}>{page}</div>
               </Suspense>
             </div>
             {(finderVisited || tab === "detective") && (

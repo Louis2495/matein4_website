@@ -183,7 +183,12 @@ export type Library = {
   games: SavedGame[];
   folders: string[];
   repertoire: Repertoire[];
-  repertoireCategories?: { order?: string[]; names?: Record<string, string>; added?: string[] };
+  repertoireCategories?: {
+    order?: string[]; names?: Record<string, string>; added?: string[];
+    folders?: { id: string; name: string }[];
+    locations?: Record<string, string>;
+    lineOrder?: Record<string, string[]>;
+  };
   progress: Progress;
   profile: Profile;
   activeGame: SavedGame | null;
