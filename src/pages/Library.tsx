@@ -701,7 +701,7 @@ function GameViewer({ game }: { game: SavedGame }) {
                   <dl key={side} className={`review-player-metric ${side}`}
                     aria-label={side === "white" ? "White" : "Black"} aria-description={outcome}
                     data-outcome={outcome?.toLowerCase()}>
-                    <dt>{computer ? "Computer rating" : "Estimated rating"}</dt>
+                    <dt title={computer ? undefined : "Estimated playing strength for this game only. Individual games can differ from your official rating."}>{computer ? "Computer rating" : "Estimated rating"}</dt>
                     <dd>{rating ?? "—"}</dd>
                     <dt>Average centipawn loss</dt>
                     <dd>{loss ?? "—"}</dd>

@@ -21,3 +21,26 @@ test('only Ke2 and Ke7 on fullmove two override review labels', () => {
   assert.equal(reviewLabel(fen, 'Ke2+', 'Best'), 'Brilliant');
   for (const move of ['Kxe2','Ne2','Ke3','Qe7']) assert.equal(reviewLabel(fen, move, 'Good'), 'Good');
 });
+
+test("review measures competitive decisions and discounts changes in already decided positions", () => {
+  const move = (score, afterScore, loss = Math.abs(score - afterScore)) =>
+    ({ label: "Good", score, afterScore, loss });
+  const game = Array.from({length: 24}, (_, i) => move(0, -(i % 3) * 24));
+  const rating = performanceRating(game);
+  assert.ok(rating >= 1950 && rating <= 2150);
+  const lost = [...game, move(-581, -10000), move(-744, -10000)];
+  assert.ok(Math.abs(performanceRating(lost) - rating) <= 75);
+  const reversal = [...game, move(250, -10000)];
+  assert.ok(performanceRating(reversal) < rating - 100);
+  assert.equal(performanceRating(reversal), performanceRating(reversal.map(
+    r => ({ ...r, score: -r.score, afterScore: -r.afterScore })
+  )));
+  assert.equal(performanceRating([...game, move(0, -300, 0)]), performanceRating([...game, move(0, 0)]));
+  assert.equal(performanceRating([...game, {label:"Book",loss:0}]), rating);
+});
+
+test("a short perfect stretch carries less evidence than a long one", () => {
+  const perfect = Array.from({length: 40}, () => ({label:"Best",score:0,afterScore:0,loss:0}));
+  assert.ok(performanceRating(perfect.slice(0,8)) < performanceRating(perfect));
+  assert.ok(performanceRating(perfect.map(r => ({ ...r, score:1000, afterScore:1000 }))) < performanceRating(perfect));
+});
