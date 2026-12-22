@@ -8,7 +8,9 @@ test('Analysis uses icon tools, compact insights, notation beside the engine and
  const board=page.locator('.analysis-layout .board'),notation=page.locator('.side-panels > .analysis-notation');
  await expect(notation.getByRole('button',{name:'Notation',exact:true})).toBeVisible();
  const bb=(await board.boundingBox())!,handle=(await page.getByRole('slider',{name:'Resize board',exact:true}).boundingBox())!;
- if(isMobile){const tail=await page.getByRole("slider",{name:"Resize board",exact:true}).locator("svg").evaluate((svg:SVGSVGElement)=>{const p=new DOMPoint(3,13).matrixTransform(svg.getScreenCTM()!);return {x:p.x,y:p.y};});expect(Math.abs(tail.x-bb.x-bb.width)).toBeLessThan(1);expect(Math.abs(tail.y-bb.y)).toBeLessThan(1);}else{expect(handle.y).toBeLessThan(bb.y);expect(Math.abs(handle.x+handle.width/2-bb.x-bb.width)).toBeLessThan(handle.width);}
+ expect(bb.y - handle.y - handle.height).toBeGreaterThanOrEqual(2);
+ expect(bb.y - handle.y - handle.height).toBeLessThan(8);
+ expect(handle.x + handle.width).toBeCloseTo(bb.x + bb.width, 0);
  await expect(board.locator('.board-resize-handle')).toHaveCount(0);
  if(!isMobile){const insights=(await page.locator('.positional-insights').boundingBox())!,lines=(await page.locator('.engine-top-lines').boundingBox())!;expect(insights.width).toBeLessThanOrEqual((await page.locator(".analysis-layout .side-panels").boundingBox())!.width);expect(insights.y).toBeGreaterThan(lines.y);}
  const e2=board.getByRole('button',{name:'e2, white pawn',exact:true});await e2.click();await expect(e2).toHaveAttribute('aria-pressed','true');await page.locator('.analysis-engine-label').click({button:'right'});await expect(e2).toHaveAttribute('aria-pressed','false');
