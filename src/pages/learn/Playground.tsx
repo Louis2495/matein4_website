@@ -37,7 +37,12 @@ type Question = {
   explanation: string;
 };
 function shuffle<T>(a: T[]) {
-  return [...a].sort(() => Math.random() - 0.5);
+  const shuffled = [...a];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
 }
 export default function Playground() {
  const {data:questions,error}=useData<Question[]>("trivia");
@@ -51,7 +56,7 @@ function Trivia({ questions }: { questions: Question[] }) {
     [score, setScore] = useState(0),
     [streak, setStreak] = useState(0),
     [answers, setAnswers] = useState(() =>
-      shuffle(questions.find((q) => q.id === deck[0].id)!.answers),
+      shuffle(deck[0].answers),
     ),
     [done, setDone] = useState(false),
     [review, setReview] = useState<{question:Question; selected:string; correct:boolean}[]>([]),

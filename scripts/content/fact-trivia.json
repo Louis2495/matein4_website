@@ -1,13 +1,1763 @@
 [
   {
+    "id": "skewer",
+    "prompt": "A rook checks the king along a file. When the king moves, the rook takes the queen behind it. Which tactic won the queen?",
+    "category": "Tactics",
+    "answers": [
+      "Skewer",
+      "Pin",
+      "Fork",
+      "Discovered attack"
+    ],
+    "correct": 0,
+    "explanation": "The king must leave the file to escape check. That exposes the queen behind it to the rook.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Skewer%20chess"
+  },
+  {
+    "id": "discovered-attack",
+    "prompt": "Your knight moves off a diagonal, revealing a bishop’s attack on a rook. What is the bishop’s newly revealed threat called?",
+    "category": "Tactics",
+    "answers": [
+      "Discovered attack",
+      "Skewer",
+      "Interference",
+      "Deflection"
+    ],
+    "correct": 0,
+    "explanation": "A moving piece uncovers an attack by a bishop, rook or queen behind it. The moving piece may create a second threat at the same time.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Discovered%20attack%20chess"
+  },
+  {
+    "id": "double-check",
+    "prompt": "A knight moves with check and uncovers a second check from a rook. What must the defender do?",
+    "category": "Tactics",
+    "answers": [
+      "Move the king",
+      "Block the rook",
+      "Capture only the knight",
+      "Interpose a pawn"
+    ],
+    "correct": 0,
+    "explanation": "Both the moving piece and an uncovered piece give check. Capturing or blocking only one attacker does not answer both checks, so a legal reply must move the king.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Double%20check%20chess"
+  },
+  {
+    "id": "deflection",
+    "prompt": "You lure a rook away from guarding the mating square. Which tactic targets the rook’s defensive duty?",
+    "category": "Tactics",
+    "answers": [
+      "Deflection",
+      "Interference",
+      "Pin",
+      "Discovered attack"
+    ],
+    "correct": 0,
+    "explanation": "A defender is lured away from an important square or duty. Identify what becomes undefended after the forced response.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Deflection%20chess"
+  },
+  {
+    "id": "overloading",
+    "prompt": "One queen must guard both a loose rook and a mating square. Which tactic exploits these competing duties?",
+    "category": "Tactics",
+    "answers": [
+      "Overloading",
+      "Skewer",
+      "Double check",
+      "Discovered attack"
+    ],
+    "correct": 0,
+    "explanation": "One defender has more tasks than it can maintain. Force it to perform one duty, then exploit the task it abandons.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Overloading%20chess"
+  },
+  {
+    "id": "interference",
+    "prompt": "A piece lands between two enemy rooks, cutting their connection. What is this tactic called?",
+    "category": "Tactics",
+    "answers": [
+      "Interference",
+      "Deflection",
+      "Double attack",
+      "Pin"
+    ],
+    "correct": 0,
+    "explanation": "A move blocks an enemy line of defense or attack. Sacrificing on the crossing point of two defensive lines can create two different winning responses.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Interference%20chess"
+  },
+  {
+    "id": "novotny",
+    "prompt": "Which problem theme involves a sacrifice where a defending rook and bishop cross, so either capture obstructs the other defender?",
+    "category": "Tactics",
+    "answers": [
+      "Novotny",
+      "Grimshaw",
+      "Plachutta",
+      "Babson task"
+    ],
+    "correct": 0,
+    "explanation": "A sacrifice on the intersection of two differently moving line pieces creates interference whichever piece captures. It is a classic problem theme that can also occur in games.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Novotny%20chess"
+  },
+  {
+    "id": "grimshaw",
+    "prompt": "A defending rook and bishop can each obstruct the other on the same square in different lines, without a sacrifice there. Which theme is this?",
+    "category": "Tactics",
+    "answers": [
+      "Grimshaw",
+      "Novotny",
+      "Plachutta",
+      "Switchback"
+    ],
+    "correct": 0,
+    "explanation": "Two defending line pieces interfere with one another on the same square in different variations, without an initial sacrifice on that square. It is most often seen in composed problems.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Grimshaw%20chess"
+  },
+  {
+    "id": "plachutta",
+    "prompt": "In which problem theme does a sacrifice at the intersection of two defending rooks’ lines make either rook obstruct the other?",
+    "category": "Tactics",
+    "answers": [
+      "Plachutta",
+      "Grimshaw",
+      "Novotny",
+      "Rundlauf"
+    ],
+    "correct": 0,
+    "explanation": "A sacrifice creates mutual interference between two similarly moving line pieces. Because either piece can capture, their duties must be carefully separated by the follow-up.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Plachutta%20chess"
+  },
+  {
+    "id": "clearance",
+    "prompt": "You sacrifice a knight to vacate the square your queen needs for mate. What is the purpose of the sacrifice?",
+    "category": "Tactics",
+    "answers": [
+      "Clearance",
+      "Deflection",
+      "Interference",
+      "Overloading"
+    ],
+    "correct": 0,
+    "explanation": "A square or line is vacated so another piece can use it. The clearing move may be a sacrifice, a check, or a quiet move that gains time.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Clearance%20chess"
+  },
+  {
+    "id": "zwischenzug",
+    "prompt": "Which German term describes inserting a forcing move before an expected recapture?",
+    "category": "Tactics",
+    "answers": [
+      "Zwischenzug",
+      "Zugzwang",
+      "Zeitnot",
+      "Luft"
+    ],
+    "correct": 0,
+    "explanation": "An in-between move interrupts an expected sequence, often a recapture. Forcing checks and threats can change the material balance before normal play resumes.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Zwischenzug%20chess"
+  },
+  {
+    "id": "desperado",
+    "prompt": "Your trapped bishop grabs a pawn just before it falls. What is the traditional name for a doomed piece that extracts a final gain?",
+    "category": "Tactics",
+    "answers": [
+      "Desperado",
+      "Blockader",
+      "Decoy",
+      "Interposer"
+    ],
+    "correct": 0,
+    "explanation": "A piece that will be lost anyway captures or creates a threat before disappearing. Its final action extracts value from an otherwise doomed position.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Desperado%20chess"
+  },
+  {
+    "id": "windmill",
+    "prompt": "In Torre’s 1925 win over Lasker, a rook gathered material between repeated discovered checks. What is this combination called?",
+    "category": "Tactics",
+    "answers": [
+      "Windmill",
+      "Cross-check",
+      "Perpetual check",
+      "Double check"
+    ],
+    "correct": 0,
+    "explanation": "A repeated discovered-check mechanism lets an attacking piece collect material between checks. The defending king is forced back to a square that permits the next cycle.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Windmill%20chess"
+  },
+  {
+    "id": "x-ray-attack",
+    "prompt": "A rook exerts pressure on a target beyond an intervening piece that has yet to move. What is this indirect pressure called?",
+    "category": "Tactics",
+    "answers": [
+      "X-ray attack",
+      "Discovered attack",
+      "Double check",
+      "Deflection"
+    ],
+    "correct": 0,
+    "explanation": "A line piece influences a target through an intervening piece that may move or be exchanged. X-ray defense can make an apparently loose piece tactically safe.",
+    "source": "https://en.wikipedia.org/w/index.php?search=X-ray%20attack%20chess"
+  },
+  {
+    "id": "undermining",
+    "prompt": "You attack the pawn supporting an enemy knight, forcing the knight to abandon its post. What is this method called?",
+    "category": "Tactics",
+    "answers": [
+      "Undermining",
+      "Blockade",
+      "Skewer",
+      "Interference"
+    ],
+    "correct": 0,
+    "explanation": "The supporting pawn or piece beneath a target is attacked. Capturing the support can make the main target collapse even when it has several direct defenders.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Undermining%20chess"
+  },
+  {
+    "id": "back-rank-mate",
+    "prompt": "A rook mates a castled king on g8 along the eighth rank while the king’s own pawns on f7, g7 and h7 trap it. Which pattern is this?",
+    "category": "Tactics",
+    "answers": [
+      "Back-rank mate",
+      "Smothered mate",
+      "Arabian mate",
+      "Boden’s mate"
+    ],
+    "correct": 0,
+    "explanation": "A rook or queen mates a king confined by its own pawns or pieces on the back rank. Giving the king luft can help, but only if the escape square is actually safe.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Back-rank%20mate%20chess"
+  },
+  {
+    "id": "smothered-mate",
+    "prompt": "Which pattern ends with a knight giving mate to a king completely boxed in by its own men?",
+    "category": "Tactics",
+    "answers": [
+      "Smothered mate",
+      "Anastasia’s mate",
+      "Arabian mate",
+      "Epaulette mate"
+    ],
+    "correct": 0,
+    "explanation": "A knight mates a king whose own pieces occupy all escape squares. A queen sacrifice often forces the final blocking piece into place.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Smothered%20mate%20chess"
+  },
+  {
+    "id": "arabian-mate",
+    "prompt": "A white rook on h7 mates a black king on h8. A knight on f6 guards the rook and covers g8. Which pattern is this?",
+    "category": "Tactics",
+    "answers": [
+      "Arabian mate",
+      "Anastasia’s mate",
+      "Smothered mate",
+      "Boden’s mate"
+    ],
+    "correct": 0,
+    "explanation": "A rook and knight coordinate against a king near a corner. The knight protects the rook and covers a key escape square.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Arabian%20mate%20chess"
+  },
+  {
+    "id": "anastasia-s-mate",
+    "prompt": "A black king on h7 has its own pawn on g7. A white knight on e7 covers g6 and g8 as a rook mates down the h-file. Which pattern is this?",
+    "category": "Tactics",
+    "answers": [
+      "Anastasia’s mate",
+      "Arabian mate",
+      "Boden’s mate",
+      "Smothered mate"
+    ],
+    "correct": 0,
+    "explanation": "A rook or queen checks along an edge while a knight seals escape squares, often with an enemy pawn blocking the remaining route. The name comes from an early nineteenth-century novel.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Anastasia%E2%80%99s%20mate%20chess"
+  },
+  {
+    "id": "boden-s-mate",
+    "prompt": "Which mating pattern uses two bishops on crossing diagonals against a king hemmed in by its own pieces?",
+    "category": "Tactics",
+    "answers": [
+      "Boden’s mate",
+      "Arabian mate",
+      "Epaulette mate",
+      "Anastasia’s mate"
+    ],
+    "correct": 0,
+    "explanation": "Two bishops on crossing diagonals mate a king trapped by its own pieces, often after queenside castling. A sacrifice can open the decisive diagonal.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Boden%E2%80%99s%20mate%20chess"
+  },
+  {
+    "id": "greek-gift",
+    "prompt": "What is the traditional name for Bxh7+ followed by a knight and queen attack after the king accepts the sacrifice?",
+    "category": "Tactics",
+    "answers": [
+      "Greek gift",
+      "Légal’s trap",
+      "Marshall Attack",
+      "Fried Liver Attack"
+    ],
+    "correct": 0,
+    "explanation": "A bishop sacrifice on h7 or h2 draws the king out so a knight and queen can attack. It is sound only if the attacking pieces can arrive and the king cannot safely escape.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Greek%20gift%20chess"
+  },
+  {
+    "id": "legal-s-mate",
+    "prompt": "In which opening trap does a knight break a relative pin, offering the queen before two knights and a bishop give mate?",
+    "category": "Tactics",
+    "answers": [
+      "Legal’s mate",
+      "Boden’s mate",
+      "Scholar’s mate",
+      "Fool’s mate"
+    ],
+    "correct": 0,
+    "explanation": "A pinned knight moves to allow a queen capture, while minor pieces force mate. The pattern works only when the defender actually accepts the poisoned queen.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Legal%E2%80%99s%20mate%20chess"
+  },
+  {
+    "id": "epaulette-mate",
+    "prompt": "Which mating pattern is named for the shoulder decorations suggested by two friendly pieces flanking the mated king?",
+    "category": "Tactics",
+    "answers": [
+      "Epaulette mate",
+      "Dovetail mate",
+      "Arabian mate",
+      "Boden’s mate"
+    ],
+    "correct": 0,
+    "explanation": "A queen mates a king whose two sideways escape squares are blocked by its own pieces. The blocking pieces resemble shoulder decorations.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Epaulette%20mate%20chess"
+  },
+  {
+    "id": "dovetail-mate",
+    "prompt": "A protected white queen on d4 checks a black king on e5. Which two neighboring squares would the queen leave uncovered if the king moved away?",
+    "category": "Tactics",
+    "answers": [
+      "e6 and f5",
+      "d6 and f4",
+      "e4 and d5",
+      "f6 and d6"
+    ],
+    "correct": 0,
+    "explanation": "The queen controls the d-file, the fourth rank and both diagonals through d4. Black’s own pieces on e6 and f5 complete the dovetail mating pattern.",
+    "source": "https://en.wikipedia.org/wiki/Checkmate_pattern"
+  },
+  {
+    "id": "swallow-s-tail-mate",
+    "prompt": "A protected white queen on e4 checks a black king on e5. In a swallow’s-tail mate, which two flight squares are blocked by Black’s own pieces?",
+    "category": "Tactics",
+    "answers": [
+      "d6 and f6",
+      "d5 and f5",
+      "d4 and f4",
+      "e6 and f5"
+    ],
+    "correct": 0,
+    "explanation": "The queen covers e6 along the file and d5 and f5 diagonally. The king’s own pieces close the two remaining flights on d6 and f6.",
+    "source": "https://en.wikipedia.org/wiki/Checkmate_pattern"
+  },
+  {
+    "id": "underpromotion",
+    "prompt": "What is the term for choosing a knight, bishop or rook when a pawn reaches its last rank?",
+    "category": "Tactics",
+    "answers": [
+      "Underpromotion",
+      "Overprotection",
+      "Deflection",
+      "Interference"
+    ],
+    "correct": 0,
+    "explanation": "A pawn promotes to a rook, bishop or knight rather than a queen. Reasons include avoiding stalemate, giving a knight fork, or delivering a specific mate.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Underpromotion%20chess"
+  },
+  {
+    "id": "perpetual-check",
+    "prompt": "What do players call a sequence of checks that can continue indefinitely if the defender avoids a losing move?",
+    "category": "Tactics",
+    "answers": [
+      "Perpetual check",
+      "Double check",
+      "Cross-check",
+      "Discovered check"
+    ],
+    "correct": 0,
+    "explanation": "One side can keep giving checks that the opponent cannot escape without unacceptable loss. The actual draw follows repetition or another rule, rather than a separate perpetual-check rule.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Perpetual%20check%20chess"
+  },
+  {
+    "id": "domination",
+    "prompt": "In endgame studies, what term describes controlling every useful escape route of an enemy piece so it can ultimately be won?",
+    "category": "Tactics",
+    "answers": [
+      "Domination",
+      "Opposition",
+      "Corresponding squares",
+      "Triangulation"
+    ],
+    "correct": 0,
+    "explanation": "One piece controls all useful destinations of an opposing piece. A trapped knight or bishop may be lost without being directly attacked yet.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Domination%20chess"
+  },
+  {
+    "id": "cross-check",
+    "prompt": "You block a rook check with a bishop that simultaneously checks the other king. What is this reply called?",
+    "category": "Tactics",
+    "answers": [
+      "Cross-check",
+      "Double check",
+      "Perpetual check",
+      "Discovered check"
+    ],
+    "correct": 0,
+    "explanation": "A check is answered by blocking it with a piece that itself gives check. The idea appears in tactical games and composed problems.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Cross-check%20chess"
+  },
+  {
+    "id": "battery",
+    "prompt": "What do players call two rooks lined up on the same file to concentrate their fire?",
+    "category": "Tactics",
+    "answers": [
+      "Battery",
+      "Blockade",
+      "Pin",
+      "Skewer"
+    ],
+    "correct": 0,
+    "explanation": "Two coordinated line pieces share a file, rank or diagonal. The front piece can move to uncover the rear attacker, or one piece can support the other’s entry.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Battery%20chess"
+  },
+  {
+    "id": "rundlauf",
+    "prompt": "In problem terminology, which theme sends a piece back to its starting square by a different route, completing a circuit?",
+    "category": "Tactics",
+    "answers": [
+      "Rundlauf",
+      "Switchback",
+      "Grimshaw",
+      "Excelsior"
+    ],
+    "correct": 0,
+    "explanation": "A piece travels a circuit and returns to its starting square, while the position has changed in a useful way. The theme is especially common in chess composition.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Rundlauf%20chess"
+  },
+  {
+    "id": "switchback",
+    "prompt": "Which composition theme sends a piece out and then directly back along the same path?",
+    "category": "Tactics",
+    "answers": [
+      "Switchback",
+      "Rundlauf",
+      "Novotny",
+      "Grimshaw"
+    ],
+    "correct": 0,
+    "explanation": "A piece moves to a square and later returns to its original square, often after forcing a weakening response. The return is purposeful rather than simply lost time.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Switchback%20chess"
+  },
+  {
+    "id": "excelsior",
+    "prompt": "Which theme takes its name from Sam Loyd’s problem in which a pawn travels from its starting square to promotion?",
+    "category": "Tactics",
+    "answers": [
+      "Excelsior",
+      "Babson task",
+      "Grimshaw",
+      "Rundlauf"
+    ],
+    "correct": 0,
+    "explanation": "A pawn travels from its starting rank to promotion during a composed solution. The named theme originated in a problem by Sam Loyd.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Excelsior%20chess"
+  },
+  {
+    "id": "babson-task",
+    "prompt": "Which task requires White to answer each of Black’s four possible promotions by promoting to the very same piece?",
+    "category": "Tactics",
+    "answers": [
+      "Babson task",
+      "Excelsior",
+      "Plachutta",
+      "Novotny"
+    ],
+    "correct": 0,
+    "explanation": "A direct-mate composition answers each of Black’s four promotion choices with the corresponding White promotion. Leonid Yarosh’s 1983 orthodox setting was a landmark.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Babson%20task%20chess"
+  },
+  {
+    "id": "allumwandlung",
+    "prompt": "Which German term refers to a composition that features all four choices of promotion across its variations?",
+    "category": "Tactics",
+    "answers": [
+      "Allumwandlung",
+      "Rundlauf",
+      "Zwischenzug",
+      "Zugzwang"
+    ],
+    "correct": 0,
+    "explanation": "A composed solution or its variations feature all four promotion types. It need not have the matching-response structure of a Babson task.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Allumwandlung%20chess"
+  },
+  {
+    "id": "outpost",
+    "prompt": "What do players call a secure advanced post for a knight where enemy pawns cannot drive it away?",
+    "category": "Strategy",
+    "answers": [
+      "Outpost",
+      "Open file",
+      "Pawn island",
+      "Breakthrough"
+    ],
+    "correct": 0,
+    "explanation": "A secure advanced square supports a piece, often a knight, without easy challenge by enemy pawns. A square is less useful if the piece has no targets from it.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Outpost%20chess"
+  },
+  {
+    "id": "prophylaxis",
+    "prompt": "Your opponent wants to play …b5. You play a4 specifically to prevent it. Which strategic concept does this illustrate?",
+    "category": "Strategy",
+    "answers": [
+      "Prophylaxis",
+      "Overprotection",
+      "Blockade",
+      "Deflection"
+    ],
+    "correct": 0,
+    "explanation": "Prophylaxis starts with asking what the opponent wants to do. Here the a-pawn would be ready to capture on b5.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Prophylaxis%20chess"
+  },
+  {
+    "id": "minority-attack",
+    "prompt": "In the Carlsbad structure, White advances two queenside pawns against three to leave Black with a weak c-pawn. Which plan is this?",
+    "category": "Strategy",
+    "answers": [
+      "Minority attack",
+      "Pawn storm",
+      "Queenside blockade",
+      "Central breakthrough"
+    ],
+    "correct": 0,
+    "explanation": "Fewer pawns advance against a larger pawn group to create a fixed weakness, commonly b4–b5 against c6 in the Carlsbad structure. The aim is a target, not necessarily a passed pawn.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Minority%20attack%20chess"
+  },
+  {
+    "id": "isolated-queen-s-pawn",
+    "prompt": "White has a pawn on d4 but no c-pawn or e-pawn. Which structural term always applies to that d-pawn?",
+    "category": "Strategy",
+    "answers": [
+      "Isolated queen’s pawn",
+      "Backward pawn",
+      "Protected passed pawn",
+      "Hanging pawn pair"
+    ],
+    "correct": 0,
+    "explanation": "An isolated d-pawn has no friendly pawn on either adjacent file. A knight in front of it can be hard to dislodge.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Isolated%20queen%E2%80%99s%20pawn%20chess"
+  },
+  {
+    "id": "hanging-pawns",
+    "prompt": "White has pawns on c4 and d4, no b- or e-pawn and no enemy c- or d-pawn. What is this adjacent pair called?",
+    "category": "Strategy",
+    "answers": [
+      "Hanging pawns",
+      "Doubled pawns",
+      "Isolated pawns",
+      "Backward pawns"
+    ],
+    "correct": 0,
+    "explanation": "These adjacent pawns have no friendly pawn on either flank to support them. They control central squares but can become targets if blockaded.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Hanging%20pawns%20chess"
+  },
+  {
+    "id": "backward-pawn",
+    "prompt": "A pawn lags behind its neighbors and cannot advance safely to join them. What is it called?",
+    "category": "Strategy",
+    "answers": [
+      "Backward pawn",
+      "Passed pawn",
+      "Protected pawn",
+      "Connected passed pawn"
+    ],
+    "correct": 0,
+    "explanation": "A pawn lags behind neighboring pawns and cannot safely advance. It is especially vulnerable on an open or semi-open file.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Backward%20pawn%20chess"
+  },
+  {
+    "id": "good-bishop-bad-bishop",
+    "prompt": "A bishop is hemmed in by its own fixed central pawns on its square color. What is the traditional label for it?",
+    "category": "Strategy",
+    "answers": [
+      "Bad bishop",
+      "Good bishop",
+      "Fianchettoed bishop",
+      "Opposite-colored bishop"
+    ],
+    "correct": 0,
+    "explanation": "A bishop blocked by its own fixed pawns is conventionally “bad,” but it may still defend important squares. Judge activity and useful targets, not only pawn colors.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Good%20bishop%20%2F%20bad%20bishop%20chess"
+  },
+  {
+    "id": "color-complex",
+    "prompt": "After exchanging a dark-squared bishop, a player struggles to defend a network of dark squares. What is that network called?",
+    "category": "Strategy",
+    "answers": [
+      "Color complex",
+      "Pawn island",
+      "Stonewall",
+      "Pawn chain"
+    ],
+    "correct": 0,
+    "explanation": "A network of squares of one color can become weak after pawn moves or a bishop exchange. An attack may exploit that network without targeting a single fixed square.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Color%20complex%20chess"
+  },
+  {
+    "id": "exchange-sacrifice",
+    "prompt": "A player deliberately gives up a rook for a knight to damage the opponent’s king shelter. What kind of sacrifice is this?",
+    "category": "Strategy",
+    "answers": [
+      "Exchange sacrifice",
+      "Queen sacrifice",
+      "Pawn sacrifice",
+      "Minor-piece sacrifice"
+    ],
+    "correct": 0,
+    "explanation": "A rook is given for a bishop or knight to gain positional or tactical compensation. Typical returns include a permanent outpost, damaged pawns, or a dangerous king attack.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Exchange%20sacrifice%20chess"
+  },
+  {
+    "id": "space-advantage",
+    "prompt": "What advantage do advanced pawns provide when they leave the opponent fewer squares for maneuvering?",
+    "category": "Strategy",
+    "answers": [
+      "Space advantage",
+      "Material advantage",
+      "Lead in development",
+      "Bishop pair"
+    ],
+    "correct": 0,
+    "explanation": "Advanced pawns control territory and restrict the opponent’s maneuvering. The cramped side often seeks exchanges or a freeing pawn break.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Space%20advantage%20chess"
+  },
+  {
+    "id": "pawn-break",
+    "prompt": "A pawn advances to challenge the base of an enemy pawn chain and open lines. What is this move called?",
+    "category": "Strategy",
+    "answers": [
+      "Pawn break",
+      "Pawn blockade",
+      "Rook lift",
+      "Pawn shield"
+    ],
+    "correct": 0,
+    "explanation": "A pawn move challenges an opposing pawn chain and changes the available files or diagonals. Preparation matters because the resulting structure may favor either side.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Pawn%20break%20chess"
+  },
+  {
+    "id": "candidate-passed-pawn",
+    "prompt": "What do we call the pawn in a majority that has no enemy pawn ahead on its file but still needs an exchange to become passed?",
+    "category": "Strategy",
+    "answers": [
+      "Candidate passed pawn",
+      "Protected passed pawn",
+      "Connected passed pawn",
+      "Outside passed pawn"
+    ],
+    "correct": 0,
+    "explanation": "A pawn may become passed after a favorable exchange or breakthrough. It is a potential resource, unlike a pawn that is already free of opposing pawns ahead on adjacent files.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Candidate%20passed%20pawn%20chess"
+  },
+  {
+    "id": "outside-passed-pawn",
+    "prompt": "Most pawns are on the kingside. Which type of pawn on the distant a-file can draw the defending king away from them?",
+    "category": "Strategy",
+    "answers": [
+      "Outside passed pawn",
+      "Central passed pawn",
+      "Backward pawn",
+      "Hanging pawn"
+    ],
+    "correct": 0,
+    "explanation": "A passed pawn far from the main pawn mass can distract the enemy king. Its value depends on whether the other side gains a more dangerous central passer or attack.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Outside%20passed%20pawn%20chess"
+  },
+  {
+    "id": "principle-of-two-weaknesses",
+    "prompt": "A single weakness is easy to hold, so you open a second front on the other wing. What principle are you applying?",
+    "category": "Strategy",
+    "answers": [
+      "Principle of two weaknesses",
+      "Prophylaxis",
+      "Overprotection",
+      "Blockade"
+    ],
+    "correct": 0,
+    "explanation": "A defender may hold one target but struggle when a second target is created far away. Switching play can overload a tied-down defense.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Principle%20of%20two%20weaknesses%20chess"
+  },
+  {
+    "id": "transformation-of-advantage",
+    "prompt": "You trade a temporary initiative for a lasting material edge. What is this strategic conversion called?",
+    "category": "Strategy",
+    "answers": [
+      "Transformation of advantage",
+      "Opposition",
+      "Blockade",
+      "Overprotection"
+    ],
+    "correct": 0,
+    "explanation": "A temporary edge can be converted into a different lasting asset, such as exchanging an attack for a favorable endgame. Keeping the original advantage forever is not always possible.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Transformation%20of%20advantage%20chess"
+  },
+  {
+    "id": "rook-lift",
+    "prompt": "A rook travels from a1 to a3, then across to g3 to join an attack. What is this maneuver called?",
+    "category": "Strategy",
+    "answers": [
+      "Rook lift",
+      "Rook battery",
+      "Rook doubling",
+      "Rook skewer"
+    ],
+    "correct": 0,
+    "explanation": "A rook first travels up its file, then swings across a rank. The third rank often gives it a clear route toward the enemy king.",
+    "source": "https://en.wikipedia.org/w/index.php?search=Rook%20lift%20chess"
+  },
+  {
+    "id": "player-steinitz",
+    "prompt": "Who beat Joseph Henry Blackburne 7–0 in their 1876 London match?",
+    "category": "Players",
+    "answers": [
+      "Wilhelm Steinitz",
+      "Johannes Zukertort",
+      "Adolf Anderssen",
+      "Isidor Gunsberg"
+    ],
+    "correct": 0,
+    "explanation": "Steinitz won all seven games of their London match, ten years before his world title match with Zukertort.",
+    "source": "https://en.wikipedia.org/wiki/Wilhelm_Steinitz"
+  },
+  {
+    "id": "player-lasker",
+    "prompt": "Who held the classical world chess title for 27 years, longer than any other champion?",
+    "category": "Players",
+    "answers": [
+      "Emanuel Lasker",
+      "Wilhelm Steinitz",
+      "José Raúl Capablanca",
+      "Alexander Alekhine"
+    ],
+    "correct": 0,
+    "explanation": "Lasker took the crown in 1894 and held it until 1921.",
+    "source": "https://en.wikipedia.org/wiki/Emanuel_Lasker"
+  },
+  {
+    "id": "player-capablanca",
+    "prompt": "Which Cuban world champion went undefeated in the 1921 title match in Havana?",
+    "category": "Players",
+    "answers": [
+      "José Raúl Capablanca",
+      "Emanuel Lasker",
+      "Alexander Alekhine",
+      "Max Euwe"
+    ],
+    "correct": 0,
+    "explanation": "Capablanca beat Lasker with four wins and ten draws in his home city.",
+    "source": "https://en.wikipedia.org/wiki/José_Raúl_Capablanca"
+  },
+  {
+    "id": "player-alekhine-first",
+    "prompt": "Who defeated Capablanca in their 34-game world title match in Buenos Aires in 1927?",
+    "category": "Players",
+    "answers": [
+      "Alexander Alekhine",
+      "Max Euwe",
+      "Emanuel Lasker",
+      "Efim Bogoljubov"
+    ],
+    "correct": 0,
+    "explanation": "Alekhine scored the required six wins. Capablanca won three games and the other 25 were drawn.",
+    "source": "https://en.wikipedia.org/wiki/Alexander_Alekhine"
+  },
+  {
+    "id": "player-euwe",
+    "prompt": "Which former world champion served as FIDE president from 1970 to 1978?",
+    "category": "Players",
+    "answers": [
+      "Max Euwe",
+      "Vasily Smyslov",
+      "Mikhail Botvinnik",
+      "Tigran Petrosian"
+    ],
+    "correct": 0,
+    "explanation": "Euwe presided over FIDE during the Fischer–Spassky match and the dispute over the 1975 title defense.",
+    "source": "https://en.wikipedia.org/wiki/Max_Euwe"
+  },
+  {
+    "id": "player-alekhine-second",
+    "prompt": "Which world champion died in Portugal in 1946 while still holding the title?",
+    "category": "Players",
+    "answers": [
+      "Alexander Alekhine",
+      "José Raúl Capablanca",
+      "Emanuel Lasker",
+      "Max Euwe"
+    ],
+    "correct": 0,
+    "explanation": "Alekhine’s death left the championship vacant. FIDE organized a tournament to decide the next champion in 1948.",
+    "source": "https://en.wikipedia.org/wiki/Alexander_Alekhine"
+  },
+  {
+    "id": "player-botvinnik-first",
+    "prompt": "Who won the 1948 world championship tournament and later regained the title in return matches against both Smyslov and Tal?",
+    "category": "Players",
+    "answers": [
+      "Mikhail Botvinnik",
+      "Paul Keres",
+      "Samuel Reshevsky",
+      "Max Euwe"
+    ],
+    "correct": 0,
+    "explanation": "Mikhail Botvinnik won in 1948, beat Smyslov in the 1958 rematch and beat Tal in the 1961 rematch. Those victories gave him three separate reigns.",
+    "source": "https://en.wikipedia.org/wiki/Mikhail_Botvinnik"
+  },
+  {
+    "id": "player-smyslov",
+    "prompt": "Which future world champion won the 1953 Zürich Candidates tournament and drew the ensuing title match 12–12?",
+    "category": "Players",
+    "answers": [
+      "Vasily Smyslov",
+      "David Bronstein",
+      "Paul Keres",
+      "Tigran Petrosian"
+    ],
+    "correct": 0,
+    "explanation": "Smyslov tied Botvinnik in 1954. He won the next Candidates tournament and beat Botvinnik in 1957.",
+    "source": "https://en.wikipedia.org/wiki/Vasily_Smyslov"
+  },
+  {
+    "id": "player-bronstein",
+    "prompt": "Which challenger drew the 1951 world title match after leading with two games to play?",
+    "category": "Players",
+    "answers": [
+      "David Bronstein",
+      "Paul Keres",
+      "Vasily Smyslov",
+      "Efim Geller"
+    ],
+    "correct": 0,
+    "explanation": "Bronstein led 11½–10½ before Botvinnik won game 23. The final draw left the champion in possession of the title.",
+    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship_1951"
+  },
+  {
+    "id": "player-tal",
+    "prompt": "Which world champion was nicknamed the Magician from Riga for his daring sacrifices?",
+    "category": "Players",
+    "answers": [
+      "Mikhail Tal",
+      "Boris Spassky",
+      "Vasily Smyslov",
+      "Leonid Stein"
+    ],
+    "correct": 0,
+    "explanation": "Mikhail Tal was born in Riga and won the world championship at age 23 in 1960.",
+    "source": "https://en.wikipedia.org/wiki/Mikhail_Tal"
+  },
+  {
+    "id": "player-keres",
+    "prompt": "Which Estonian grandmaster shared or took second place in four consecutive Candidates tournaments from 1953 to 1962?",
+    "category": "Players",
+    "answers": [
+      "Paul Keres",
+      "Efim Geller",
+      "David Bronstein",
+      "Samuel Reshevsky"
+    ],
+    "correct": 0,
+    "explanation": "Keres finished joint second in 1953, second in 1956 and 1959, and joint second in 1962. He never played a world title match.",
+    "source": "https://en.wikipedia.org/wiki/Paul_Keres"
+  },
+  {
+    "id": "player-petrosian",
+    "prompt": "Which future world champion offered the exchange with 25...Re6 against Samuel Reshevsky at Zürich in 1953?",
+    "category": "Players",
+    "answers": [
+      "Tigran Petrosian",
+      "Vasily Smyslov",
+      "Boris Spassky",
+      "Mikhail Tal"
+    ],
+    "correct": 0,
+    "explanation": "Tigran Petrosian offered his rook to clear e7 for a knight headed to d5. The sacrifice helped him hold the draw.",
+    "source": "https://en.wikipedia.org/wiki/Tigran_Petrosian"
+  },
+  {
+    "id": "player-spassky",
+    "prompt": "Which player lost a title match to Petrosian in 1966 and then defeated him in 1969?",
+    "category": "Players",
+    "answers": [
+      "Boris Spassky",
+      "Viktor Korchnoi",
+      "Mikhail Tal",
+      "Bent Larsen"
+    ],
+    "correct": 0,
+    "explanation": "Spassky won consecutive Candidates cycles and took the crown on his second attempt.",
+    "source": "https://en.wikipedia.org/wiki/Boris_Spassky"
+  },
+  {
+    "id": "player-fischer",
+    "prompt": "Who beat both Mark Taimanov and Bent Larsen by 6–0 in the 1971 Candidates matches?",
+    "category": "Players",
+    "answers": [
+      "Bobby Fischer",
+      "Boris Spassky",
+      "Tigran Petrosian",
+      "Viktor Korchnoi"
+    ],
+    "correct": 0,
+    "explanation": "Fischer swept two consecutive matches before beating Petrosian in the Candidates final.",
+    "source": "https://en.wikipedia.org/wiki/Bobby_Fischer"
+  },
+  {
+    "id": "player-karpov",
+    "prompt": "Who became world champion in 1975 when the reigning champion declined to defend the title?",
+    "category": "Players",
+    "answers": [
+      "Anatoly Karpov",
+      "Viktor Korchnoi",
+      "Boris Spassky",
+      "Lev Polugaevsky"
+    ],
+    "correct": 0,
+    "explanation": "Karpov had won the Candidates final against Korchnoi. FIDE awarded him the title when Fischer did not play.",
+    "source": "https://en.wikipedia.org/wiki/Anatoly_Karpov"
+  },
+  {
+    "id": "player-kasparov",
+    "prompt": "Which champion played five world title matches against Karpov between 1984 and 1990?",
+    "category": "Players",
+    "answers": [
+      "Garry Kasparov",
+      "Viktor Korchnoi",
+      "Nigel Short",
+      "Jan Timman"
+    ],
+    "correct": 0,
+    "explanation": "Kasparov and Karpov contested 144 games across those five matches.",
+    "source": "https://en.wikipedia.org/wiki/Garry_Kasparov"
+  },
+  {
+    "id": "player-kramnik",
+    "prompt": "Which player defended the classical world title by winning the final game against Péter Lékó in 2004?",
+    "category": "Players",
+    "answers": [
+      "Vladimir Kramnik",
+      "Garry Kasparov",
+      "Viswanathan Anand",
+      "Veselin Topalov"
+    ],
+    "correct": 0,
+    "explanation": "Kramnik needed a win in game 14 to tie the match 7–7 and retain his title.",
+    "source": "https://en.wikipedia.org/wiki/Vladimir_Kramnik"
+  },
+  {
+    "id": "player-anand",
+    "prompt": "Who became India’s first grandmaster in 1988?",
+    "category": "Players",
+    "answers": [
+      "Viswanathan Anand",
+      "Dibyendu Barua",
+      "Pentala Harikrishna",
+      "Krishnan Sasikiran"
+    ],
+    "correct": 0,
+    "explanation": "Viswanathan Anand became a grandmaster at 18 and later won world titles in multiple formats.",
+    "source": "https://en.wikipedia.org/wiki/Viswanathan_Anand"
+  },
+  {
+    "id": "player-carlsen",
+    "prompt": "Who successfully defended the world title against Anand, Karjakin, Caruana and Nepomniachtchi?",
+    "category": "Players",
+    "answers": [
+      "Magnus Carlsen",
+      "Vladimir Kramnik",
+      "Veselin Topalov",
+      "Ding Liren"
+    ],
+    "correct": 0,
+    "explanation": "Carlsen defended the title four times from 2014 through 2021 before opting out of the next match.",
+    "source": "https://en.wikipedia.org/wiki/Magnus_Carlsen"
+  },
+  {
+    "id": "player-ding",
+    "prompt": "Who played the daring 46...Rg6 in the final rapid tiebreak of the 2023 world title match?",
+    "category": "Players",
+    "answers": [
+      "Ding Liren",
+      "Ian Nepomniachtchi",
+      "Fabiano Caruana",
+      "Hikaru Nakamura"
+    ],
+    "correct": 0,
+    "explanation": "Ding Liren pinned his own rook to avoid repeating the position. He went on to win the game and the match.",
+    "source": "https://en.wikipedia.org/wiki/Ding_Liren"
+  },
+  {
+    "id": "player-gukesh",
+    "prompt": "Who won the 2024 Candidates tournament in Toronto at just 17 years old?",
+    "category": "Players",
+    "answers": [
+      "Gukesh Dommaraju",
+      "Fabiano Caruana",
+      "Ian Nepomniachtchi",
+      "Hikaru Nakamura"
+    ],
+    "correct": 0,
+    "explanation": "Gukesh scored 9 out of 14, half a point ahead of three players tied for second.",
+    "source": "https://en.wikipedia.org/wiki/Gukesh_Dommaraju"
+  },
+  {
+    "id": "player-fide-karpov",
+    "prompt": "Which player beat Jan Timman for the FIDE world title in 1993?",
+    "category": "Players",
+    "answers": [
+      "Anatoly Karpov",
+      "Garry Kasparov",
+      "Nigel Short",
+      "Artur Yusupov"
+    ],
+    "correct": 0,
+    "explanation": "Karpov won the FIDE match while Kasparov and Short played a separate championship match in London.",
+    "source": "https://en.wikipedia.org/wiki/Anatoly_Karpov"
+  },
+  {
+    "id": "player-fide-khalifman",
+    "prompt": "Who defeated Vladimir Akopian in the 1999 FIDE knockout championship final in Las Vegas?",
+    "category": "Players",
+    "answers": [
+      "Alexander Khalifman",
+      "Michael Adams",
+      "Peter Svidler",
+      "Liviu-Dieter Nisipeanu"
+    ],
+    "correct": 0,
+    "explanation": "Alexander Khalifman won the six-game final by a score of 3½–2½.",
+    "source": "https://en.wikipedia.org/wiki/Alexander_Khalifman"
+  },
+  {
+    "id": "player-fide-anand",
+    "prompt": "Who defeated Alexei Shirov in Tehran to claim the 2000 FIDE world title?",
+    "category": "Players",
+    "answers": [
+      "Viswanathan Anand",
+      "Alexander Khalifman",
+      "Michael Adams",
+      "Boris Gelfand"
+    ],
+    "correct": 0,
+    "explanation": "Anand won the final 3½–½, ending the scheduled six-game match after four games.",
+    "source": "https://en.wikipedia.org/wiki/Viswanathan_Anand"
+  },
+  {
+    "id": "player-fide-ponomariov",
+    "prompt": "Which 18-year-old defeated fellow Ukrainian Vasyl Ivanchuk in the 2002 FIDE final?",
+    "category": "Players",
+    "answers": [
+      "Ruslan Ponomariov",
+      "Sergey Karjakin",
+      "Andrei Volokitin",
+      "Pavel Eljanov"
+    ],
+    "correct": 0,
+    "explanation": "Ruslan Ponomariov scored two wins and five draws in the final in Moscow.",
+    "source": "https://en.wikipedia.org/wiki/Ruslan_Ponomariov"
+  },
+  {
+    "id": "player-fide-kasimdzhanov",
+    "prompt": "Who beat Michael Adams in rapid tiebreaks to win the 2004 FIDE knockout championship in Tripoli?",
+    "category": "Players",
+    "answers": [
+      "Rustam Kasimdzhanov",
+      "Teimour Radjabov",
+      "Peter Svidler",
+      "Alexander Grischuk"
+    ],
+    "correct": 0,
+    "explanation": "Rustam Kasimdzhanov won the second rapid game after the classical games ended 3–3.",
+    "source": "https://en.wikipedia.org/wiki/Rustam_Kasimdzhanov"
+  },
+  {
+    "id": "player-fide-topalov",
+    "prompt": "Who started the 2005 FIDE world championship in San Luis with six wins and one draw?",
+    "category": "Players",
+    "answers": [
+      "Veselin Topalov",
+      "Viswanathan Anand",
+      "Peter Svidler",
+      "Judit Polgár"
+    ],
+    "correct": 0,
+    "explanation": "Topalov drew all seven games of the second half and still finished a point and a half clear.",
+    "source": "https://en.wikipedia.org/wiki/Veselin_Topalov"
+  },
+  {
+    "id": "history-600",
+    "prompt": "Which modern piece occupies the starting squares once held by the elephant in shatranj?",
+    "category": "Chess history",
+    "answers": [
+      "Bishop",
+      "Knight",
+      "Rook",
+      "Queen"
+    ],
+    "correct": 0,
+    "explanation": "The alfil jumped exactly two squares diagonally. Its modern successor can slide any distance on a clear diagonal.",
+    "source": "https://en.wikipedia.org/wiki/Shatranj"
+  },
+  {
+    "id": "history-900",
+    "prompt": "Which early form of chess featured the slow-moving fers and the leaping alfil?",
+    "category": "Chess history",
+    "answers": [
+      "Shatranj",
+      "Shogi",
+      "Xiangqi",
+      "Makruk"
+    ],
+    "correct": 0,
+    "explanation": "In shatranj the fers moved one square diagonally and the alfil jumped two squares diagonally.",
+    "source": "https://en.wikipedia.org/wiki/Shatranj"
+  },
+  {
+    "id": "history-1497",
+    "prompt": "In which Spanish city was Lucena’s early chess manual printed?",
+    "category": "Chess history",
+    "answers": [
+      "Salamanca",
+      "Valencia",
+      "Seville",
+      "Madrid"
+    ],
+    "correct": 0,
+    "explanation": "Lucena’s book, printed in Salamanca, includes positions using the old rules as well as the new moves of the queen and bishop.",
+    "source": "https://en.wikipedia.org/wiki/Luis_Ramírez_de_Lucena"
+  },
+  {
+    "id": "history-1769",
+    "prompt": "Which apparent chess automaton built by Wolfgang von Kempelen concealed a human operator inside its cabinet?",
+    "category": "Chess history",
+    "answers": [
+      "The Mechanical Turk",
+      "Ajeeb",
+      "Mephisto",
+      "El Ajedrecista"
+    ],
+    "correct": 0,
+    "explanation": "Kempelen presented his machine at the Habsburg court in 1770. A hidden player operated the figure’s arm.",
+    "source": "https://en.wikipedia.org/wiki/Mechanical_Turk"
+  },
+  {
+    "id": "history-1849",
+    "prompt": "Who registered the design of the Staunton chess set in 1849?",
+    "category": "Chess history",
+    "answers": [
+      "Nathaniel Cooke",
+      "Howard Staunton",
+      "John Jaques",
+      "Thomas Lund"
+    ],
+    "correct": 0,
+    "explanation": "Cooke registered the design, Jaques produced the pieces and Staunton endorsed them.",
+    "source": "https://en.wikipedia.org/wiki/Staunton_chess_set"
+  },
+  {
+    "id": "history-1851",
+    "prompt": "Which English master was the driving force behind the London 1851 international tournament?",
+    "category": "Chess history",
+    "answers": [
+      "Howard Staunton",
+      "Henry Bird",
+      "Joseph Blackburne",
+      "George Walker"
+    ],
+    "correct": 0,
+    "explanation": "Staunton helped organize the knockout competition and lost to Anderssen in the semifinals.",
+    "source": "https://en.wikipedia.org/wiki/London_1851_chess_tournament"
+  },
+  {
+    "id": "history-1858",
+    "prompt": "Which German master did Paul Morphy defeat in Paris late in 1858 by seven wins to two, with two draws?",
+    "category": "Chess history",
+    "answers": [
+      "Adolf Anderssen",
+      "Louis Paulsen",
+      "Jean Dufresne",
+      "Lionel Kieseritzky"
+    ],
+    "correct": 0,
+    "explanation": "Anderssen traveled to Paris to play Morphy during the American’s European tour.",
+    "source": "https://en.wikipedia.org/wiki/Paul_Morphy"
+  },
+  {
+    "id": "history-1886",
+    "prompt": "Who led Steinitz 4–1 after the first five games of the 1886 world championship?",
+    "category": "Chess history",
+    "answers": [
+      "Johannes Zukertort",
+      "Isidor Gunsberg",
+      "Joseph Blackburne",
+      "Mikhail Chigorin"
+    ],
+    "correct": 0,
+    "explanation": "Zukertort won four straight games in New York. Steinitz rallied in St. Louis and New Orleans.",
+    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship_1886"
+  },
+  {
+    "id": "history-1924",
+    "prompt": "In which city was the international chess federation founded during the 1924 Summer Olympics?",
+    "category": "Chess history",
+    "answers": [
+      "Paris",
+      "London",
+      "Amsterdam",
+      "Antwerp"
+    ],
+    "correct": 0,
+    "explanation": "Representatives of 15 countries founded FIDE in Paris on 20 July 1924.",
+    "source": "https://en.wikipedia.org/wiki/FIDE"
+  },
+  {
+    "id": "history-1927",
+    "prompt": "Which city hosted the first official Chess Olympiad and the first Women’s World Championship in 1927?",
+    "category": "Chess history",
+    "answers": [
+      "London",
+      "Paris",
+      "The Hague",
+      "Hamburg"
+    ],
+    "correct": 0,
+    "explanation": "Both competitions took place in London. Hungary won the team tournament and Vera Menchik won the women’s event.",
+    "source": "https://en.wikipedia.org/wiki/1st_Chess_Olympiad"
+  },
+  {
+    "id": "history-1948",
+    "prompt": "Which two cities shared the five-player world championship tournament in 1948?",
+    "category": "Chess history",
+    "answers": [
+      "The Hague and Moscow",
+      "Amsterdam and Leningrad",
+      "Rotterdam and Kyiv",
+      "Zürich and Moscow"
+    ],
+    "correct": 0,
+    "explanation": "The first two cycles were held in The Hague and the final three in Moscow.",
+    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship_1948"
+  },
+  {
+    "id": "history-1950",
+    "prompt": "Which grandmaster won or shared first in five major tournaments in 1912, including San Sebastián and Breslau?",
+    "category": "Chess history",
+    "answers": [
+      "Akiba Rubinstein",
+      "Aron Nimzowitsch",
+      "Richard Réti",
+      "Savielly Tartakower"
+    ],
+    "correct": 0,
+    "explanation": "Rubinstein won five major events in 1912, including a shared first at Breslau. His rook endings are still studied today.",
+    "source": "https://en.wikipedia.org/wiki/Akiba_Rubinstein"
+  },
+  {
+    "id": "history-1972",
+    "prompt": "In which city did Fischer and Spassky contest the 1972 world title?",
+    "category": "Chess history",
+    "answers": [
+      "Reykjavík",
+      "Belgrade",
+      "Stockholm",
+      "Oslo"
+    ],
+    "correct": 0,
+    "explanation": "The Icelandic capital hosted all 21 games of the match, including the second game that Fischer forfeited.",
+    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship_1972"
+  },
+  {
+    "id": "history-1978",
+    "prompt": "Which 17-year-old took the women’s world title from Nona Gaprindashvili in 1978?",
+    "category": "Chess history",
+    "answers": [
+      "Maia Chiburdanidze",
+      "Nana Alexandria",
+      "Nana Ioseliani",
+      "Susan Polgár"
+    ],
+    "correct": 0,
+    "explanation": "Chiburdanidze won the match in Tbilisi and held the title until 1991.",
+    "source": "https://en.wikipedia.org/wiki/Maia_Chiburdanidze"
+  },
+  {
+    "id": "history-1985",
+    "prompt": "Which opening did Kasparov use as Black to win the decisive final game of his 1985 title match?",
+    "category": "Chess history",
+    "answers": [
+      "Sicilian Defense",
+      "French Defense",
+      "Caro-Kann Defense",
+      "Pirc Defense"
+    ],
+    "correct": 0,
+    "explanation": "Karpov opened with 1.e4 and Kasparov answered 1...c5. The game developed into a sharp Scheveningen.",
+    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship_1985"
+  },
+  {
+    "id": "history-1993",
+    "prompt": "Which challenger joined Kasparov in breaking away from FIDE for their 1993 title match?",
+    "category": "Chess history",
+    "answers": [
+      "Nigel Short",
+      "Jan Timman",
+      "Anatoly Karpov",
+      "Boris Gelfand"
+    ],
+    "correct": 0,
+    "explanation": "Short beat Timman in the Candidates final. He and Kasparov played their match under the Professional Chess Association.",
+    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship_1993"
+  },
+  {
+    "id": "history-1997",
+    "prompt": "Which company developed the chess computer that beat Kasparov in a six-game rematch in 1997?",
+    "category": "Chess history",
+    "answers": [
+      "IBM",
+      "Cray",
+      "Intel",
+      "Sun Microsystems"
+    ],
+    "correct": 0,
+    "explanation": "IBM’s Deep Blue won the rematch 3½–2½ after losing their first match in 1996.",
+    "source": "https://en.wikipedia.org/wiki/Deep_Blue_(chess_computer)"
+  },
+  {
+    "id": "history-2006",
+    "prompt": "Which city hosted the 2006 world title reunification match?",
+    "category": "Chess history",
+    "answers": [
+      "Elista",
+      "Sofia",
+      "Moscow",
+      "Bonn"
+    ],
+    "correct": 0,
+    "explanation": "Elista, the capital of Kalmykia, hosted the match that ended the split dating back to 1993.",
+    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship_2006"
+  },
+  {
+    "id": "history-2013",
+    "prompt": "Where did Magnus Carlsen first win the classical world championship in 2013?",
+    "category": "Chess history",
+    "answers": [
+      "Chennai",
+      "Mumbai",
+      "New Delhi",
+      "Hyderabad"
+    ],
+    "correct": 0,
+    "explanation": "Carlsen won three games and drew seven in Anand’s home city of Chennai.",
+    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship_2013"
+  },
+  {
+    "id": "history-2023",
+    "prompt": "Who replaced Magnus Carlsen as the second participant alongside the Candidates winner in the 2023 title match?",
+    "category": "Chess history",
+    "answers": [
+      "Ding Liren",
+      "Hikaru Nakamura",
+      "Teimour Radjabov",
+      "Fabiano Caruana"
+    ],
+    "correct": 0,
+    "explanation": "Ding qualified as the 2022 Candidates runner-up after Carlsen decided against defending his title.",
+    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship_2023"
+  },
+  {
+    "id": "history-2024",
+    "prompt": "Which game decided the 2024 world championship in Singapore?",
+    "category": "Chess history",
+    "answers": [
+      "Game 14",
+      "Game 11",
+      "Game 12",
+      "Game 13"
+    ],
+    "correct": 0,
+    "explanation": "The players entered the last classical game tied at 6½–6½. Gukesh won with Black to take the match.",
+    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship_2024"
+  },
+  {
+    "id": "master-jean-dufresne",
+    "prompt": "Who played Black against Anderssen in the 1852 Evergreen Game?",
+    "category": "Famous games",
+    "answers": [
+      "Jean Dufresne",
+      "Lionel Kieseritzky",
+      "Howard Staunton",
+      "Louis Paulsen"
+    ],
+    "correct": 0,
+    "explanation": "Jean Dufresne faced a rook sacrifice on e7 and a queen sacrifice on d7 before Anderssen’s bishops delivered mate.",
+    "source": "https://en.wikipedia.org/wiki/Evergreen_Game"
+  },
+  {
+    "id": "master-paul-morphy",
+    "prompt": "Which American master won the first American Chess Congress in New York in 1857?",
+    "category": "Famous games",
+    "answers": [
+      "Paul Morphy",
+      "Louis Paulsen",
+      "Charles Stanley",
+      "James Mason"
+    ],
+    "correct": 0,
+    "explanation": "Paul Morphy beat Louis Paulsen in the final, winning five games, losing one and drawing two.",
+    "source": "https://en.wikipedia.org/wiki/Opera_Game"
+  },
+  {
+    "id": "master-curt-von-bardeleben",
+    "prompt": "Who left the tournament hall during Steinitz’s famous rook combination at Hastings 1895?",
+    "category": "Famous games",
+    "answers": [
+      "Curt von Bardeleben",
+      "Emanuel Lasker",
+      "Harry Pillsbury",
+      "Mikhail Chigorin"
+    ],
+    "correct": 0,
+    "explanation": "Curt von Bardeleben left without formally resigning. Steinitz later demonstrated the mating continuation.",
+    "source": "https://en.wikipedia.org/wiki/Steinitz_versus_von_Bardeleben,_Hastings_1895"
+  },
+  {
+    "id": "master-johann-bauer",
+    "prompt": "Who faced Emanuel Lasker’s famous double bishop sacrifice in Amsterdam in 1889?",
+    "category": "Famous games",
+    "answers": [
+      "Johann Bauer",
+      "Isidor Gunsberg",
+      "Amos Burn",
+      "Henry Bird"
+    ],
+    "correct": 0,
+    "explanation": "Lasker sacrificed on h7 and then g7 against Johann Bauer to strip away the black king’s pawn cover.",
+    "source": "https://en.wikipedia.org/wiki/Lasker_versus_Bauer,_Amsterdam,_1889"
+  },
+  {
+    "id": "game-century-age",
+    "prompt": "How old was Bobby Fischer when he played the 1956 Game of the Century?",
+    "category": "Famous games",
+    "answers": [
+      "13",
+      "11",
+      "15",
+      "17"
+    ],
+    "correct": 0,
+    "explanation": "Fischer was born in March 1943. He played the celebrated game in New York in October 1956.",
+    "source": "https://en.wikipedia.org/wiki/The_Game_of_the_Century_(chess)"
+  },
+  {
+    "id": "game-aronian-anand",
+    "prompt": "Who played Black against Levon Aronian in the celebrated Wijk aan Zee game featuring 16...Nde5 in 2013?",
+    "category": "Famous games",
+    "answers": [
+      "Viswanathan Anand",
+      "Magnus Carlsen",
+      "Fabiano Caruana",
+      "Sergey Karjakin"
+    ],
+    "correct": 0,
+    "explanation": "Anand’s knights and his bishop on b7 combined against the white king. Aronian resigned after 23 moves.",
+    "source": "https://en.wikipedia.org/wiki/Viswanathan_Anand"
+  },
+  {
+    "id": "trivia-extra-0",
+    "prompt": "Counting rotations and reflections separately, how many ways can you place eight queens on a chessboard so none attacks another?",
+    "category": "Chess knowledge",
+    "answers": [
+      "92",
+      "72",
+      "88",
+      "96"
+    ],
+    "correct": 0,
+    "explanation": "There are 92 arrangements on an 8×8 board when different orientations count separately. Each row and column must contain exactly one queen.",
+    "source": "https://en.wikipedia.org/wiki/Eight_queens_puzzle"
+  },
+  {
+    "id": "trivia-extra-1",
+    "prompt": "Who won the first official world championship in 1886?",
+    "category": "Chess knowledge",
+    "answers": [
+      "Wilhelm Steinitz",
+      "Johannes Zukertort",
+      "Emanuel Lasker",
+      "Mikhail Chigorin"
+    ],
+    "correct": 0,
+    "explanation": "Steinitz beat Zukertort by ten wins to five with five draws. The match spanned three American cities.",
+    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship_1886"
+  },
+  {
+    "id": "trivia-extra-2",
+    "prompt": "Which player gave up both rooks and a queen in the 1851 Immortal Game?",
+    "category": "Chess knowledge",
+    "answers": [
+      "Adolf Anderssen",
+      "Paul Morphy",
+      "Lionel Kieseritzky",
+      "Howard Staunton"
+    ],
+    "correct": 0,
+    "explanation": "Anderssen gave up both rooks, a bishop and his queen before mating Kieseritzky with his remaining bishop and two knights.",
+    "source": "https://en.wikipedia.org/wiki/Immortal_Game"
+  },
+  {
+    "id": "trivia-extra-3",
+    "prompt": "Who played the famous 1991 king walk against Jan Timman?",
+    "category": "Chess knowledge",
+    "answers": [
+      "Nigel Short",
+      "Anatoly Karpov",
+      "Vassily Ivanchuk",
+      "Garry Kasparov"
+    ],
+    "correct": 0,
+    "explanation": "Short brought his king up the board to join the attack while both queens were still in play.",
+    "source": "https://en.wikipedia.org/wiki/Nigel_Short"
+  },
+  {
+    "id": "trivia-extra-4",
+    "prompt": "Which piece must White choose on c8 to win the Saavedra study?",
+    "category": "Chess knowledge",
+    "answers": [
+      "Rook",
+      "Queen",
+      "Bishop",
+      "Knight"
+    ],
+    "correct": 0,
+    "explanation": "Promoting to a rook threatens mate on a8 while avoiding Black’s stalemate defense.",
+    "source": "https://en.wikipedia.org/wiki/Saavedra_position"
+  },
+  {
+    "id": "trivia-extra-5",
+    "prompt": "On an otherwise empty 8×8 board, what is the minimum number of queens needed to occupy or attack every square?",
+    "category": "Chess knowledge",
+    "answers": [
+      "5",
+      "4",
+      "6",
+      "7"
+    ],
+    "correct": 0,
+    "explanation": "Five queens suffice even though 64 squares must be covered. No arrangement of four queens covers the whole board.",
+    "source": "https://en.wikipedia.org/wiki/Queen's_graph"
+  },
+  {
+    "id": "trivia-extra-6",
+    "prompt": "How many squares of all sizes can you count on a chessboard, from 1×1 to 8×8?",
+    "category": "Chess knowledge",
+    "answers": [
+      "204",
+      "144",
+      "196",
+      "224"
+    ],
+    "correct": 0,
+    "explanation": "There are 64 unit squares and progressively fewer larger squares. Adding the squares of the numbers 1 through 8 gives 204.",
+    "source": "https://en.wikipedia.org/wiki/Square_pyramidal_number"
+  },
+  {
+    "id": "trivia-extra-7",
+    "prompt": "Which Dutch world champion earned a doctorate in mathematics from the University of Amsterdam?",
+    "category": "Chess knowledge",
+    "answers": [
+      "Max Euwe",
+      "Jan Timman",
+      "Anish Giri",
+      "Jan Hein Donner"
+    ],
+    "correct": 0,
+    "explanation": "Max Euwe earned his doctorate in 1926 and challenged Alekhine for the world title nine years later.",
+    "source": "https://en.wikipedia.org/wiki/Max_Euwe"
+  },
+  {
+    "id": "trivia-extra-8",
+    "prompt": "Who became the youngest undisputed world chess champion in Singapore in 2024?",
+    "category": "Chess knowledge",
+    "answers": [
+      "Gukesh Dommaraju",
+      "Arjun Erigaisi",
+      "Rameshbabu Praggnanandhaa",
+      "Nodirbek Abdusattorov"
+    ],
+    "correct": 0,
+    "explanation": "Gukesh defeated Ding Liren at 18, surpassing Kasparov’s age record for the undisputed title.",
+    "source": "https://en.wikipedia.org/wiki/World_Chess_Championship_2024"
+  },
+  {
+    "id": "trivia-extra-9",
+    "prompt": "Who was Fischer’s opponent in the 1956 Game of the Century?",
+    "category": "Famous games",
+    "answers": [
+      "Donald Byrne",
+      "Robert Byrne",
+      "Arthur Bisguier",
+      "Samuel Reshevsky"
+    ],
+    "correct": 0,
+    "explanation": "Donald Byrne took Fischer’s queen on b6. Fischer’s remaining pieces coordinated to deliver mate on move 41.",
+    "source": "https://en.wikipedia.org/wiki/The_Game_of_the_Century_(chess)"
+  },
+  {
+    "id": "mate-philidor-legacy",
+    "prompt": "In the classic smothered mating combination known as Philidor’s Legacy, which piece is sacrificed just before the final knight check?",
+    "category": "Chess knowledge",
+    "answers": [
+      "Queen",
+      "Rook",
+      "Bishop",
+      "Pawn"
+    ],
+    "correct": 0,
+    "explanation": "The queen sacrifice forces a rook to occupy the king’s last escape square. A knight then delivers mate.",
+    "source": "https://en.wikipedia.org/wiki/Smothered_mate"
+  },
+  {
+    "id": "trivia-extra-11",
+    "prompt": "Which central break challenges White’s e4-pawn directly in the Open Sicilian?",
+    "category": "Chess knowledge",
+    "answers": [
+      "…d5",
+      "…b5",
+      "…e5",
+      "…a5"
+    ],
+    "correct": 0,
+    "explanation": "Black’s d-pawn can strike at e4 from d5. A well-timed advance frees the position and challenges White’s center.",
+    "source": "https://en.wikipedia.org/wiki/Sicilian_Defence"
+  },
+  {
+    "id": "iqp-blockade",
+    "prompt": "Which square is the natural blockading post for a black knight facing an isolated white pawn on d4?",
+    "category": "Chess knowledge",
+    "answers": [
+      "d5",
+      "c5",
+      "e5",
+      "d6"
+    ],
+    "correct": 0,
+    "explanation": "A knight on d5 physically stops the pawn advancing. There is no white c- or e-pawn to chase the knight away.",
+    "source": "https://en.wikipedia.org/wiki/Isolated_pawn"
+  },
+  {
+    "id": "helpmate",
+    "prompt": "In a standard helpmate in two, who makes the first move and who delivers mate?",
+    "category": "Chess knowledge",
+    "answers": [
+      "Black starts and White mates",
+      "White starts and White mates",
+      "Black starts and Black mates",
+      "White starts and Black mates"
+    ],
+    "correct": 0,
+    "explanation": "Both sides cooperate. Black and White each make two moves, with White’s second move mating the black king.",
+    "source": "https://en.wikipedia.org/wiki/Helpmate"
+  },
+  {
+    "id": "trivia-extra-14",
+    "prompt": "Which master won the 1858 Opera Game in Paris?",
+    "category": "Famous games",
+    "answers": [
+      "Paul Morphy",
+      "Wilhelm Steinitz",
+      "Adolf Anderssen",
+      "Howard Staunton"
+    ],
+    "correct": 0,
+    "explanation": "Morphy played against the Duke of Brunswick and Count Isouard consulting together. His final rook move delivered mate on d8.",
+    "source": "https://en.wikipedia.org/wiki/Opera_Game"
+  },
+  {
+    "id": "trivia-extra-15",
+    "prompt": "Which defense against a rook and rook pawn uses lateral attacks on the pawn before it reaches the seventh rank?",
+    "category": "Chess knowledge",
+    "answers": [
+      "Vančura",
+      "Philidor",
+      "Lucena",
+      "Frontal defense"
+    ],
+    "correct": 0,
+    "explanation": "In the Vančura position the defending rook attacks the pawn from the side and can switch to checks if the attacking king approaches.",
+    "source": "https://en.wikipedia.org/wiki/Rook_and_pawn_versus_rook_endgame"
+  },
+  {
+    "id": "trivia-extra-16",
+    "prompt": "A knight starts on b1 on an otherwise empty board. After exactly three jumps, which of these squares can it reach?",
+    "category": "Chess knowledge",
+    "answers": [
+      "e3",
+      "e4",
+      "d3",
+      "c4"
+    ],
+    "correct": 0,
+    "explanation": "One route is b1–c3–d5–e3. Every jump changes square color, so the other three choices, all the same color as b1, are impossible.",
+    "source": "https://en.wikipedia.org/wiki/Knight_(chess)"
+  },
+  {
+    "id": "trivia-extra-17",
+    "prompt": "What was Deep Blue’s winning score against Kasparov in their 1997 rematch?",
+    "category": "Chess knowledge",
+    "answers": [
+      "3½–2½",
+      "4–2",
+      "4½–1½",
+      "5–1"
+    ],
+    "correct": 0,
+    "explanation": "The computer scored two wins, one loss and three draws. Its victory in the sixth game decided the match.",
+    "source": "https://en.wikipedia.org/wiki/Deep_Blue_versus_Garry_Kasparov"
+  },
+  {
+    "id": "trivia-extra-18",
+    "prompt": "Which organization awards the international over-the-board Grandmaster title?",
+    "category": "Chess knowledge",
+    "answers": [
+      "FIDE",
+      "ICCF",
+      "ACP",
+      "ECU"
+    ],
+    "correct": 0,
+    "explanation": "FIDE is the world governing body for over-the-board chess. The ICCF awards separate correspondence titles.",
+    "source": "https://en.wikipedia.org/wiki/FIDE_titles"
+  },
+  {
+    "id": "trivia-extra-19",
+    "prompt": "Which American master played 23...Qg3 against Levitsky at Breslau in 1912?",
+    "category": "Famous games",
+    "answers": [
+      "Frank Marshall",
+      "Harry Pillsbury",
+      "Richard Réti",
+      "Edward Lasker"
+    ],
+    "correct": 0,
+    "explanation": "Frank Marshall placed his queen where three white pieces could capture it. Each capture led to mate or a decisive material loss.",
+    "source": "https://en.wikipedia.org/wiki/Levitsky_versus_Marshall"
+  },
+  {
     "id": "fact-trivia-insight-1",
     "prompt": "How many eight-queen arrangements remain when rotations and reflections count as the same solution?",
     "category": "Mathematics",
     "answers": [
       "12",
       "8",
-      "46",
-      "92"
+      "10",
+      "16"
     ],
     "correct": 0,
     "explanation": "Eight queens can occupy an otherwise empty board without attacking one another in 92 arrangements. Treating rotations and reflections as the same leaves just 12.",
@@ -15,13 +1765,13 @@
   },
   {
     "id": "fact-trivia-insight-2",
-    "prompt": "What makes a knight’s tour a closed tour?",
+    "prompt": "Which condition distinguishes a closed knight’s tour from an open one?",
     "category": "Mathematics",
     "answers": [
       "The last square is a knight move from the first",
-      "It visits only dark squares",
-      "It returns by retracing every move",
-      "It uses two knights"
+      "The last square shares a file with the first",
+      "The route ends in a corner",
+      "The route visits every edge square twice"
     ],
     "correct": 0,
     "explanation": "A knight’s tour visits all 64 squares exactly once. In a closed tour, its final square is one knight move from its starting square.",
@@ -29,13 +1779,13 @@
   },
   {
     "id": "fact-trivia-insight-3",
-    "prompt": "Why is a closed knight’s tour impossible on a board with an odd number of squares?",
+    "prompt": "A knight makes a closed tour. Why must the number of squares it visits be even?",
     "category": "Mathematics",
     "answers": [
-      "Every jump switches square color",
-      "A knight cannot reach a corner",
-      "A closed tour requires a capture",
-      "The center square blocks the knight"
+      "Each jump switches square color",
+      "Each edge has an even number of squares",
+      "Each corner has exactly two exits",
+      "The route must be mirror-symmetric"
     ],
     "correct": 0,
     "explanation": "Every knight move switches square color. That simple fact proves that a closed knight tour on a board with an odd number of squares is impossible.",
@@ -43,27 +1793,27 @@
   },
   {
     "id": "fact-trivia-insight-4",
-    "prompt": "Why can’t dominoes tile a chessboard after two opposite corners are removed?",
+    "prompt": "A domino covers two adjacent squares. Why can’t 31 dominoes cover an 8×8 board with opposite corners removed?",
     "category": "Mathematics",
     "answers": [
-      "The remaining colors have unequal square counts",
-      "There are an odd number of remaining squares",
-      "Dominoes cannot touch the border",
-      "The board becomes disconnected"
+      "The colors have unequal square counts",
+      "The remaining area is odd",
+      "The remaining squares form two disconnected regions",
+      "The two long diagonals have equal lengths"
     ],
     "correct": 0,
-    "explanation": "Remove two opposite corners from a chessboard and 31 dominoes can no longer cover it. Both corners share a color; every domino must cover one square of each color.",
+    "explanation": "Opposite corners have the same color. Removing them leaves 30 squares of one color and 32 of the other, but each domino covers one of each.",
     "source": "https://en.wikipedia.org/wiki/Mutilated_chessboard_problem"
   },
   {
     "id": "fact-trivia-insight-6",
-    "prompt": "How can a rook and pawn sometimes draw against a queen?",
+    "prompt": "What is the name for a defensive setup where the stronger side cannot break through despite a material advantage?",
     "category": "Endgames",
     "answers": [
-      "A fortress that prevents progress",
-      "A rule forbidding queen checks",
-      "Automatic threefold repetition at the start",
-      "Rooks gaining extra movement"
+      "Fortress",
+      "Blockade",
+      "Perpetual check",
+      "Opposition"
     ],
     "correct": 0,
     "explanation": "In a fortress, the stronger side may have no way to make progress. Some carefully arranged rook-and-pawn fortresses hold against a queen despite the material deficit.",
@@ -71,27 +1821,27 @@
   },
   {
     "id": "fact-trivia-insight-7",
-    "prompt": "In the endgame called a trebuchet, why is it bad to be the player who has to move?",
+    "prompt": "Why does each player prefer the other to move in the classic pawn endgame known as the trebuchet?",
     "category": "Endgames",
     "answers": [
       "Moving loses a defended pawn",
-      "Both kings are already in check",
-      "Every pawn must promote",
-      "The kings must exchange places"
+      "Moving permits a pawn breakthrough",
+      "Moving forces stalemate",
+      "Moving permits an en passant capture"
     ],
     "correct": 0,
-    "explanation": "In a trebuchet position, two kings defend mutually attacked pawns. Whoever must move first loses a pawn: the turn itself becomes a disadvantage.",
+    "explanation": "Each king attacks a pawn while defending its own. The first king forced to move must give up the pawn it protects.",
     "source": "https://en.wikipedia.org/wiki/Zugzwang"
   },
   {
     "id": "fact-trivia-insight-8",
-    "prompt": "What makes Réti’s 1921 king study work?",
+    "prompt": "What two threats does the white king combine in Réti’s famous 1921 pawn study?",
     "category": "Endgames",
     "answers": [
-      "One diagonal route pursues a pawn and supports its own pawn",
-      "The king captures two pawns in one move",
-      "A rook sacrifices itself on the back rank",
-      "The defender castles out of danger"
+      "Catching a pawn and aiding its own",
+      "Giving check and attacking a rook",
+      "Forcing stalemate and winning a bishop",
+      "Attacking two undefended pawns"
     ],
     "correct": 0,
     "explanation": "Réti’s 1921 study draws because a king approaches an enemy pawn and supports its own pawn along the same diagonal. Moving diagonally need not cost extra moves.",
@@ -99,16 +1849,16 @@
   },
   {
     "id": "fact-trivia-insight-9",
-    "prompt": "Why is promoting to a queen wrong in the Saavedra study?",
+    "prompt": "Which move by Black sets the stalemate trap after 6.c8=Q in the Saavedra study?",
     "category": "Endgames",
     "answers": [
-      "It allows a stalemate trick",
-      "It leaves the king in check",
-      "It permits en passant",
-      "It makes the promoted piece immobile"
+      "6...Rc4+",
+      "6...Rd6",
+      "6...Ra4",
+      "6...Rd8"
     ],
     "correct": 0,
-    "explanation": "The Saavedra study requires promotion to a rook. Choosing a queen allows a stalemate trick; the less powerful piece keeps a winning threat alive.",
+    "explanation": "After 6...Rc4+ 7.Qxc4, the black king on a1 has no legal moves. Promoting to a rook instead avoids this trap.",
     "source": "https://en.wikipedia.org/wiki/Saavedra_position"
   },
   {
@@ -117,107 +1867,107 @@
     "category": "Mathematics",
     "answers": [
       "49",
-      "32",
-      "56",
-      "64"
+      "36",
+      "48",
+      "56"
     ],
     "correct": 0,
     "explanation": "There are 64 one-by-one squares, but also 49 two-by-two squares, 36 three-by-three squares, and so on. Add all eight sizes to get 204.",
     "source": "https://en.wikipedia.org/wiki/Square_pyramidal_number"
   },
   {
-    "id": "fact-trivia-insight-11",
-    "prompt": "What is the goal of the five-queen domination problem?",
+    "id": "queen-central-squares",
+    "prompt": "On an empty 8×8 board, how many squares can a queen attack from d4?",
     "category": "Mathematics",
     "answers": [
-      "Attack or occupy every square",
-      "Place five queens without any attacks",
-      "Force mate against a bare king",
-      "Visit every square exactly once"
+      "27",
+      "21",
+      "24",
+      "28"
     ],
     "correct": 0,
-    "explanation": "Five queens suffice to attack or occupy every square on an otherwise empty 8×8 board. Four cannot do it. This is a domination problem, distinct from the eight-queens puzzle.",
-    "source": "https://en.wikipedia.org/wiki/Mathematical_chess_problem"
+    "explanation": "The queen attacks seven squares on its file, seven on its rank and thirteen on its two diagonals.",
+    "source": "https://en.wikipedia.org/wiki/Queen_(chess)"
   },
   {
     "id": "fact-trivia-insight-12",
-    "prompt": "What is an opening transposition?",
+    "prompt": "Which opening term describes reaching the same position through a different move order?",
     "category": "Strategy",
     "answers": [
-      "Reaching the same position by a different move order",
-      "Exchanging the two kings",
-      "Changing the board orientation",
-      "Promoting a piece back into a pawn"
+      "Transposition",
+      "Transition",
+      "Deviation",
+      "Interpolation"
     ],
     "correct": 0,
-    "explanation": "A move-order transposition reaches the same position through different moves. Opening names describe a route; the resulting position, side to move and available rights determine what can happen next.",
+    "explanation": "After 1.d4 Nf6 2.c4 and 1.c4 Nf6 2.d4, the pieces occupy the same squares and Black has the same legal moves.",
     "source": "https://en.wikipedia.org/wiki/Transposition_(chess)"
   },
   {
     "id": "fact-trivia-insight-13",
-    "prompt": "What does a desperado piece try to do?",
-    "category": "Tactics",
+    "prompt": "In Torre’s famous 1925 combination against Lasker, which piece moved off g7 repeatedly to uncover the bishop on f6?",
+    "category": "Famous games",
     "answers": [
-      "Capture something useful before it is inevitably lost",
-      "Avoid making any capture",
-      "Stay permanently on its starting square",
-      "Trade itself only for the enemy king"
+      "A rook",
+      "A knight",
+      "A bishop",
+      "A queen"
     ],
     "correct": 0,
-    "explanation": "In a desperado combination, an already doomed piece captures something before disappearing. Its apparent sacrifice may recover material that would otherwise be lost.",
-    "source": "https://en.wikipedia.org/wiki/Desperado_(chess)"
+    "explanation": "Torre’s rook took material along the seventh rank and returned to g7 with check. Each return set up another discovered check.",
+    "source": "https://en.wikipedia.org/wiki/Windmill_(chess)"
   },
   {
-    "id": "fact-trivia-insight-14",
-    "prompt": "What is the point of an interference sacrifice?",
-    "category": "Tactics",
+    "id": "en-passant-square",
+    "prompt": "White has a pawn on e5. Black has just advanced a pawn from d7 to d5. Where would White’s pawn land after an en passant capture?",
+    "category": "Rules",
     "answers": [
-      "Obstruct communication between enemy pieces",
-      "Add a new legal move to a knight",
-      "Force the opponent to castle",
-      "Stop both clocks"
+      "d6",
+      "c6",
+      "e6",
+      "f6"
     ],
     "correct": 0,
-    "explanation": "An interference sacrifice places a piece on a line between two enemy pieces. Capturing it may obstruct a different defender, which is the point of a Novotny theme.",
-    "source": "https://en.wikipedia.org/wiki/Novotny_(chess)"
+    "explanation": "White plays exd6, landing on the square the black pawn crossed and removing it from d5.",
+    "source": "https://en.wikipedia.org/wiki/En_passant"
   },
   {
     "id": "fact-trivia-insight-15",
-    "prompt": "How can a waiting move win without making a direct threat?",
+    "prompt": "What is the German term for a position in which being forced to move makes your position worse?",
     "category": "Tactics",
     "answers": [
-      "It leaves the opponent in zugzwang",
-      "It cancels the opponent’s turn",
-      "It makes an illegal move legal",
-      "It removes the fifty-move rule"
+      "Zugzwang",
+      "Zwischenzug",
+      "Zeitnot",
+      "Zugfolge"
     ],
     "correct": 0,
-    "explanation": "A waiting move in a composed problem can create zugzwang: it makes no direct threat, yet every legal reply gives something away.",
+    "explanation": "In zugzwang, a player would prefer to pass because every legal move gives something away.",
     "source": "https://en.wikipedia.org/wiki/Zugzwang"
   },
   {
     "id": "fact-trivia-insight-16",
-    "prompt": "Which corner should the defending king aim for against a rook pawn and a bishop that cannot guard its promotion square?",
+    "prompt": "White has only a king, an a-pawn and a dark-squared bishop. Which corner should Black’s lone king reach to secure the standard draw?",
     "category": "Endgames",
     "answers": [
-      "The promotion corner not controlled by the bishop",
-      "Any square next to the attacking king",
-      "The center, regardless of the pawn",
-      "The corner controlled by the bishop"
+      "a8",
+      "h8",
+      "a1",
+      "h1"
     ],
     "correct": 0,
-    "explanation": "A bishop controls only one square color, so the wrong rook-pawn corner can be a draw even with an extra bishop and pawn. The defending king must actually reach the safe corner.",
+    "explanation": "The white pawn promotes on a8, a light square. A dark-squared bishop cannot drive the defending king out of that corner.",
     "source": "https://en.wikipedia.org/wiki/Wrong_rook_pawn"
   },
   {
     "id": "fact-trivia-insight-17",
-    "prompt": "Why might a position listed as a win in an endgame database still be drawn in a tournament?",
-    "category": "Computers",
+    "prompt": "Why might a tablebase win calculated without a move limit be drawn under tournament rules?",
+    "category": "Technology",
     "answers": [
-      "The fifty-move rule may prevent completing the win",
-      "Tablebases assume a ninth file",
-      "Tournament boards have fewer squares",
-      "Tablebases forbid pawn promotions"
+      "A fifty-move draw can be claimed",
+      "A rook promotion is compulsory",
+      "A queen must be exchanged first",
+      "The attacker must repeat the starting position"
     ],
     "correct": 0,
     "explanation": "Seven-piece tablebases contain positions requiring more than 500 moves to mate with perfect resistance when the fifty-move rule is ignored. A theoretical win is not always a tournament win.",
@@ -225,41 +1975,41 @@
   },
   {
     "id": "fact-trivia-insight-18",
-    "prompt": "On which device did Pocket Fritz 4 win the 2009 Copa Mercosur?",
-    "category": "Computers",
+    "prompt": "What was Pocket Fritz 4’s score at the 2009 Copa Mercosur chess tournament in Buenos Aires?",
+    "category": "Technology",
     "answers": [
-      "HTC Touch HD",
-      "IBM Deep Blue",
-      "Apple Macintosh 128K",
-      "Nintendo Game Boy"
+      "9½ out of 10",
+      "8 out of 10",
+      "7½ out of 10",
+      "10 out of 10"
     ],
     "correct": 0,
-    "explanation": "Pocket Fritz 4 won the 2009 Copa Mercosur with 9½/10 while running on an HTC Touch HD. Its search speed was tiny beside desktop engines, showing the value of evaluation and software.",
+    "explanation": "Running on an HTC Touch HD phone, Pocket Fritz 4 won nine games and drew one.",
     "source": "https://en.wikipedia.org/wiki/Pocket_Fritz"
   },
   {
     "id": "fact-trivia-insight-19",
-    "prompt": "How did Alan Turing test Turochamp against Alick Glennie in 1952?",
-    "category": "Computers",
+    "prompt": "Who played the human opponent when Alan Turing tested his chess algorithm by hand in 1952?",
+    "category": "Technology",
     "answers": [
-      "He simulated the algorithm by hand",
-      "He ran it on Deep Blue",
-      "He used an internet chess server",
-      "He loaded a seven-piece tablebase"
+      "Alick Glennie",
+      "Claude Shannon",
+      "Max Newman",
+      "Donald Michie"
     ],
     "correct": 0,
-    "explanation": "Turing’s Turochamp algorithm was conceived before a suitable computer was available to him. He manually simulated it in a 1952 game against Alick Glennie.",
+    "explanation": "Turing calculated his program’s moves by hand against Alick Glennie, who won the game.",
     "source": "https://en.wikipedia.org/wiki/Turochamp"
   },
   {
     "id": "fact-trivia-insight-20",
     "prompt": "How did players send their moves during the 1844 Washington–Baltimore match?",
-    "category": "History",
+    "category": "Chess history",
     "answers": [
       "Electric telegraph",
-      "Radio",
-      "Telephone",
-      "Satellite"
+      "Semaphore",
+      "Postal mail",
+      "Carrier pigeon"
     ],
     "correct": 0,
     "explanation": "The 1844 correspondence match between Washington and Baltimore used the new electric telegraph. Moves traveled faster than mailed letters long before internet chess.",
@@ -268,12 +2018,12 @@
   {
     "id": "fact-trivia-insight-21",
     "prompt": "Which cities hosted the opposing teams in the 1945 USA–USSR radio match?",
-    "category": "History",
+    "category": "Chess history",
     "answers": [
       "New York and Moscow",
       "London and Paris",
       "Berlin and Vienna",
-      "Reykjavík and Leningrad"
+      "Washington and Leningrad"
     ],
     "correct": 0,
     "explanation": "The 1945 USA–USSR radio match connected players in New York and Moscow. The Soviet team won 15½–4½ without the teams sharing a room.",
@@ -282,7 +2032,7 @@
   {
     "id": "fact-trivia-insight-22",
     "prompt": "Who won the 1962 Curaçao Candidates tournament without losing a game?",
-    "category": "History",
+    "category": "Players",
     "answers": [
       "Tigran Petrosian",
       "Bobby Fischer",
@@ -296,12 +2046,12 @@
   {
     "id": "fact-trivia-insight-23",
     "prompt": "In which year did Max Euwe become world champion?",
-    "category": "People",
+    "category": "Chess history",
     "answers": [
       "1935",
-      "1926",
-      "1948",
-      "1963"
+      "1927",
+      "1937",
+      "1939"
     ],
     "correct": 0,
     "explanation": "Max Euwe earned a doctorate in mathematics in 1926, became world chess champion in 1935, and later served as FIDE president.",
@@ -310,7 +2060,7 @@
   {
     "id": "fact-trivia-insight-24",
     "prompt": "Which world champion wrote the philosophical work Kampf?",
-    "category": "People",
+    "category": "Players",
     "answers": [
       "Emanuel Lasker",
       "José Raúl Capablanca",
@@ -323,13 +2073,13 @@
   },
   {
     "id": "fact-trivia-insight-25",
-    "prompt": "Who held the record for youngest grandmaster before Judit Polgár broke it in 1991?",
-    "category": "People",
+    "prompt": "Whose record as the youngest grandmaster did Judit Polgár break in 1991?",
+    "category": "Players",
     "answers": [
-      "Bobby Fischer’s",
-      "Garry Kasparov’s",
-      "Anatoly Karpov’s",
-      "Magnus Carlsen’s"
+      "Bobby Fischer",
+      "Garry Kasparov",
+      "Anatoly Karpov",
+      "Boris Spassky"
     ],
     "correct": 0,
     "explanation": "Judit Polgár became a grandmaster in 1991 at 15 years and 4 months, younger than Fischer had been. She later reached eighth in the world on a FIDE rating list.",
@@ -337,13 +2087,13 @@
   },
   {
     "id": "fact-trivia-insight-26",
-    "prompt": "Why did players write down and seal their next move when a game stopped for the day?",
-    "category": "History",
+    "prompt": "Why did a player seal a move at adjournment instead of leaving the move undecided overnight?",
+    "category": "Chess history",
     "answers": [
-      "Commit to the next move before overnight analysis",
-      "Hide the game result from spectators",
-      "Select the opponent’s opening",
-      "Request an automatic draw"
+      "To commit before outside analysis",
+      "To register a draw offer",
+      "To request a new time control",
+      "To avoid revealing a clock reading"
     ],
     "correct": 0,
     "explanation": "Before powerful portable engines, long games could be paused with a sealed move. Players and their teams analyzed overnight, making preparation part of the unfinished game.",
@@ -351,13 +2101,13 @@
   },
   {
     "id": "fact-trivia-insight-27",
-    "prompt": "What could happen if a sealed move was illegal or ambiguous?",
+    "prompt": "What was the usual penalty for sealing an illegal move in an adjourned game?",
     "category": "Rules",
     "answers": [
-      "The player could lose when the envelope was opened",
-      "Both players received a new queen",
-      "The whole tournament was restarted",
-      "The move was automatically replaced by castling"
+      "Loss of the game",
+      "A two-minute time penalty",
+      "A replay from the start",
+      "A warning from the arbiter"
     ],
     "correct": 0,
     "explanation": "Under adjournment rules, an ambiguous or illegal sealed move could cost the game when the envelope was opened. Players had to record the exact move, not just an intention.",
@@ -369,46 +2119,46 @@
     "category": "Variants",
     "answers": [
       "The king starts between the rooks",
-      "Both bishops start on light squares",
-      "The queen must start on d1",
-      "The knights must be adjacent"
+      "The queen starts between the bishops",
+      "The knights start on different colors",
+      "The rooks start in the corners"
     ],
     "correct": 0,
-    "explanation": "Chess960 has 960 legal starting arrangements: bishops must stand on opposite colors, and the king must be between the rooks. Not every shuffle qualifies.",
+    "explanation": "The king starts between the rooks and the two bishops start on opposite colors. These constraints leave 960 possible arrangements.",
     "source": "https://en.wikipedia.org/wiki/Chess960"
   },
   {
-    "id": "fact-trivia-insight-29",
-    "prompt": "Why doesn’t a simple strategy-stealing argument prove that White must win chess?",
+    "id": "first-move-count",
+    "prompt": "How many different legal first moves can White play from the standard starting position?",
     "category": "Mathematics",
     "answers": [
-      "An extra move can be harmful because of zugzwang",
-      "White cannot promote pawns",
-      "Black starts with extra material",
-      "White cannot repeat a position"
+      "20",
+      "16",
+      "18",
+      "24"
     ],
     "correct": 0,
-    "explanation": "In the game-theory strategy-stealing argument, being able to imitate a first player does not prove chess is a win for White: zugzwang means an extra move can be harmful.",
-    "source": "https://en.wikipedia.org/wiki/Strategy-stealing_argument"
+    "explanation": "Each of the eight pawns has two choices. The two knights have two moves each, giving 16 pawn moves and four knight moves.",
+    "source": "https://en.wikipedia.org/wiki/Chess_opening"
   },
   {
     "id": "fact-trivia-insight-30",
-    "prompt": "Why could White and Black use different names for the same square in descriptive notation?",
-    "category": "History",
+    "prompt": "In English descriptive notation, how would Black record the opening reply 1...e5 to 1.e4?",
+    "category": "Chess history",
     "answers": [
-      "Names depended on each player’s perspective",
-      "Names changed after every capture",
-      "Only diagonal moves were recorded",
-      "Each player chose a private alphabet"
+      "P–K4",
+      "P–K5",
+      "P–Q4",
+      "P–KB4"
     ],
     "correct": 0,
-    "explanation": "Algebraic notation is a coordinate system, while older descriptive notation names squares from each player’s perspective. The same square could therefore have different descriptive names.",
+    "explanation": "Each player counts ranks from their own side. Black’s king pawn advances to the fourth rank from Black’s perspective.",
     "source": "https://en.wikipedia.org/wiki/Descriptive_notation"
   },
   {
     "id": "fact-trivia-insight-31",
-    "prompt": "Which piece retained its familiar leap while the queen and bishop changed substantially?",
-    "category": "History",
+    "prompt": "Which modern chess piece inherited the L-shaped leap of the faras in shatranj?",
+    "category": "Chess history",
     "answers": [
       "Knight",
       "Queen",
@@ -416,18 +2166,18 @@
       "Rook"
     ],
     "correct": 0,
-    "explanation": "While the queen and bishop changed dramatically as modern chess evolved, the knight’s familiar leap is inherited from much earlier forms of the game.",
+    "explanation": "The faras made the familiar L-shaped jump. The modern knight still moves this way.",
     "source": "https://en.wikipedia.org/wiki/History_of_chess"
   },
   {
     "id": "fact-trivia-insight-33",
-    "prompt": "Why can opposite-colored bishops help an attacking side in a middlegame?",
+    "prompt": "With queens still on the board, why can opposite-colored bishops give the attacker a local advantage?",
     "category": "Strategy",
     "answers": [
-      "The rival bishop cannot defend the attacker’s square color",
-      "Both bishops become queens",
-      "The defending king loses its legal moves automatically",
-      "Opposite bishops make every position a draw"
+      "The rival bishop cannot contest the same squares",
+      "The bishops can be exchanged directly",
+      "The defending bishop must retreat to cover both colors",
+      "The attacking bishop can force a queen trade"
     ],
     "correct": 0,
     "explanation": "Opposite-colored bishop endgames often draw, but in a middlegame the attacking bishop can operate on squares its rival can never defend. Queens and exposed kings change the story.",
@@ -435,13 +2185,13 @@
   },
   {
     "id": "fact-trivia-insight-34",
-    "prompt": "What did Levitsky do after Marshall’s famous 23...Qg3 in 1912?",
-    "category": "Tactics",
+    "prompt": "What did Levitsky do after Marshall offered his queen on g3 in 1912?",
+    "category": "Famous games",
     "answers": [
-      "Resigned without taking the queen",
-      "Captured the queen and won",
-      "Claimed stalemate immediately",
-      "Promoted a pawn to a knight"
+      "Resigned",
+      "Played hxg3",
+      "Played fxg3",
+      "Played Qxg3"
     ],
     "correct": 0,
     "explanation": "After Marshall’s 23...Qg3 in the 1912 Levitsky game, White resigned rather than capture the queen. The famous position is a threat calculation, not a queen blunder.",
@@ -449,72 +2199,72 @@
   },
   {
     "id": "fact-trivia-insight-35",
-    "prompt": "Which square was the destination of Nigel Short’s famous king walk against Timman?",
-    "category": "Strategy",
+    "prompt": "On what square did Nigel Short finish his famous 1991 king walk against Timman?",
+    "category": "Famous games",
     "answers": [
       "g5",
-      "a8",
-      "d1",
-      "b2"
+      "h5",
+      "f5",
+      "g6"
     ],
     "correct": 0,
-    "explanation": "Against Timman in 1991, Nigel Short walked his king from g1 through h2, g3, f4 and g5. Its destination helped finish an attack while queens remained on the board.",
+    "explanation": "Short’s king marched from g1 through h2, g3 and f4 to g5. Timman resigned with both queens still on the board.",
     "source": "https://en.wikipedia.org/wiki/Nigel_Short"
   },
   {
     "id": "fact-trivia-shannon",
-    "prompt": "What was Claude Shannon counting when he estimated a number around 10¹²⁰ for chess?",
-    "category": "Numbers",
+    "prompt": "What does the Shannon number of roughly 10¹²⁰ estimate?",
+    "category": "Chess knowledge",
     "answers": [
-      "The approximate chess game-tree complexity",
-      "The exact number of legal board positions",
-      "The number of grandmasters",
-      "The number of possible first moves"
+      "The number of possible chess games",
+      "The number of legal chess positions",
+      "The number of positions after ten moves",
+      "The number of seven-piece endgames"
     ],
     "correct": 0,
-    "explanation": "Shannon’s famous rough game-tree estimate is about 10¹²⁰. It is an estimate, not an exact count.",
+    "explanation": "Shannon estimated the size of the game tree from a typical number of choices per turn and a typical game length. Many different games can reach the same position.",
     "source": "https://en.wikipedia.org/wiki/Shannon_number"
   },
   {
     "id": "fact-trivia-nine-queens",
     "prompt": "How many queens can one side theoretically have after promotions?",
-    "category": "Numbers",
+    "category": "Chess knowledge",
     "answers": [
       "Nine",
       "Eight",
       "Ten",
-      "Six"
+      "Seven"
     ],
     "correct": 0,
-    "explanation": "One side can theoretically have nine queens: the original plus eight promoted pawns.",
+    "explanation": "All eight pawns can theoretically promote to queens while the original queen is still on the board.",
     "source": "https://handbook.fide.com/chapter/E012023"
   },
   {
     "id": "fact-trivia-castle-rook",
-    "prompt": "Does an attack on a rook alone forbid castling with that rook?",
+    "prompt": "Which square may be under attack while White legally castles kingside in standard chess?",
     "category": "Rules",
     "answers": [
-      "No, the king’s path and other castling conditions matter",
-      "Yes, any attack on the rook forbids it",
-      "Only if the rook is attacked by a bishop",
-      "Only if the rook has not moved"
+      "h1",
+      "e1",
+      "f1",
+      "g1"
     ],
     "correct": 0,
-    "explanation": "A rook being attacked does not by itself prevent castling.",
+    "explanation": "The white king starts on e1, crosses f1 and lands on g1. All three must be safe, but the rook on h1 can be under attack.",
     "source": "https://handbook.fide.com/chapter/E012023"
   },
   {
     "id": "fact-trivia-threefold",
-    "prompt": "Must the repeated positions be consecutive for a threefold-repetition claim?",
+    "prompt": "Which occurrence of the same position first permits a repetition draw claim in standard chess?",
     "category": "Rules",
     "answers": [
-      "No",
-      "Yes, always",
-      "Only in rapid chess",
-      "Only if both kings are in check"
+      "Third",
+      "Second",
+      "Fourth",
+      "Fifth"
     ],
     "correct": 0,
-    "explanation": "Threefold repetition can be claimed; the repeated positions need not be consecutive.",
+    "explanation": "A player can claim on the third occurrence. The positions need not be consecutive.",
     "source": "https://handbook.fide.com/chapter/E012023"
   },
   {
@@ -533,69 +2283,69 @@
   },
   {
     "id": "fact-trivia-seventy-five",
-    "prompt": "What happens if the same move delivers checkmate and reaches the automatic 75-move draw limit?",
+    "prompt": "Which result takes priority if a move delivers mate exactly at the automatic 75-move limit?",
     "category": "Rules",
     "answers": [
       "Checkmate",
-      "An immediate draw regardless of mate",
-      "A coin toss",
-      "Replaying the previous move"
+      "Automatic draw",
+      "Draw only on appeal",
+      "Arbiter’s discretion"
     ],
     "correct": 0,
-    "explanation": "After 75 such moves by each side, the game is drawn; checkmate on the last move takes priority.",
+    "explanation": "Under FIDE rules, checkmate on the final move takes precedence over the 75-move draw.",
     "source": "https://handbook.fide.com/chapter/E012023"
   },
   {
     "id": "fact-trivia-same-position",
-    "prompt": "Which extra information matters when deciding whether two positions are identical for repetition?",
+    "prompt": "Which detail can make two positions with the same pieces on the same squares and the same side to move count differently for repetition?",
     "category": "Rules",
     "answers": [
-      "Side to move and castling/en-passant rights",
-      "The players’ ratings",
-      "The color of the board frame",
-      "The opening’s name"
+      "A legal en passant capture",
+      "The move number",
+      "The remaining clock times",
+      "How many checks have been played"
     ],
     "correct": 0,
-    "explanation": "Repetition also depends on whose turn it is and the available castling and en-passant rights.",
+    "explanation": "If a pawn can capture en passant in only one position, the set of legal moves differs.",
     "source": "https://handbook.fide.com/chapter/E012023"
   },
   {
     "id": "fact-trivia-two-knights",
-    "prompt": "Can two knights force checkmate against a bare king with best defense?",
-    "category": "Pieces",
+    "prompt": "Which material advantage generally cannot force mate against a bare king, even though mating positions exist?",
+    "category": "Endgames",
     "answers": [
-      "No, although mating positions exist",
-      "Yes, from every legal position",
-      "Only if both knights began on b1",
-      "Only after a queen promotion"
+      "Two knights",
+      "Two opposite-colored bishops",
+      "Bishop and knight",
+      "A rook"
     ],
     "correct": 0,
-    "explanation": "Two knights cannot force checkmate against a bare king with best defense.",
+    "explanation": "A king and two knights can form a mating net, but a lone king can usually avoid being forced into it. Some positions with an extra enemy pawn are actually easier to win.",
     "source": "https://en.wikipedia.org/wiki/Two_knights_endgame"
   },
   {
     "id": "fact-trivia-bishop-knight",
-    "prompt": "Toward which corner does bishop-and-knight checkmate drive the king?",
-    "category": "Pieces",
+    "prompt": "White has a king, knight and light-squared bishop. Which pair of corners are the standard targets for forcing mate against a lone king?",
+    "category": "Endgames",
     "answers": [
-      "A corner matching the bishop’s square color",
-      "Any corner opposite the knight",
-      "Only a8",
-      "A corner not controlled by the bishop"
+      "a8 and h1",
+      "a1 and h8",
+      "a1 and a8",
+      "h1 and h8"
     ],
     "correct": 0,
-    "explanation": "Bishop-and-knight mate drives the king toward a corner matching the bishop’s color.",
+    "explanation": "A light-squared bishop can help seal off a8 or h1. The defending king is usually driven out of the other two corners first.",
     "source": "https://en.wikipedia.org/wiki/Bishop_and_knight_checkmate"
   },
   {
     "id": "fact-trivia-chaturanga",
     "prompt": "Which region is associated with chaturanga, a major ancestor of chess?",
-    "category": "Origins",
+    "category": "Chess history",
     "answers": [
       "India",
-      "Iceland",
-      "Scotland",
-      "Peru"
+      "Persia",
+      "China",
+      "Byzantium"
     ],
     "correct": 0,
     "explanation": "Chess traces its roots to chaturanga in India, around the sixth century.",
@@ -604,12 +2354,12 @@
   {
     "id": "fact-trivia-queen-evolves",
     "prompt": "When did the modern long-range queen emerge in Europe?",
-    "category": "Origins",
+    "category": "Chess history",
     "answers": [
       "Late fifteenth century",
-      "Early eighth century",
-      "Mid-nineteenth century",
-      "After the 1972 world championship"
+      "Late thirteenth century",
+      "Early fourteenth century",
+      "Mid-seventeenth century"
     ],
     "correct": 0,
     "explanation": "The modern queen’s long-range movement emerged in Europe in the late fifteenth century.",
@@ -618,12 +2368,12 @@
   {
     "id": "fact-trivia-lucena",
     "prompt": "In which year was Lucena’s early printed chess book published?",
-    "category": "Origins",
+    "category": "Chess history",
     "answers": [
       "1497",
-      "1849",
-      "1924",
-      "1575"
+      "1475",
+      "1512",
+      "1561"
     ],
     "correct": 0,
     "explanation": "Lucena’s 1497 book is an early printed source for modern chess rules and positions.",
@@ -632,12 +2382,12 @@
   {
     "id": "fact-trivia-staunton",
     "prompt": "When was the Staunton chess-piece design introduced?",
-    "category": "Origins",
+    "category": "Chess history",
     "answers": [
       "1849",
-      "1497",
-      "1927",
-      "1978"
+      "1824",
+      "1862",
+      "1886"
     ],
     "correct": 0,
     "explanation": "The Staunton piece design was introduced in 1849 and named after Howard Staunton.",
@@ -646,11 +2396,11 @@
   {
     "id": "fact-trivia-london1851",
     "prompt": "Who won the landmark London 1851 tournament?",
-    "category": "Origins",
+    "category": "Players",
     "answers": [
       "Adolf Anderssen",
-      "Wilhelm Steinitz",
-      "Paul Morphy",
+      "Lionel Kieseritzky",
+      "Elijah Williams",
       "Howard Staunton"
     ],
     "correct": 0,
@@ -660,12 +2410,12 @@
   {
     "id": "fact-trivia-menchik",
     "prompt": "Who won the first Women’s World Championship in 1927?",
-    "category": "People",
+    "category": "Players",
     "answers": [
       "Vera Menchik",
-      "Nona Gaprindashvili",
-      "Judit Polgár",
-      "Maia Chiburdanidze"
+      "Sonja Graf",
+      "Lyudmila Rudenko",
+      "Edith Price"
     ],
     "correct": 0,
     "explanation": "Vera Menchik won the first Women’s World Championship in 1927.",
@@ -674,12 +2424,12 @@
   {
     "id": "fact-trivia-first-gms",
     "prompt": "How many grandmaster titles did FIDE award in its inaugural 1950 group?",
-    "category": "People",
+    "category": "Chess history",
     "answers": [
       "27",
-      "12",
-      "64",
-      "100"
+      "19",
+      "24",
+      "32"
     ],
     "correct": 0,
     "explanation": "FIDE awarded its first 27 grandmaster titles in 1950.",
@@ -688,10 +2438,10 @@
   {
     "id": "fact-trivia-nona",
     "prompt": "Who became the first woman awarded the open grandmaster title in 1978?",
-    "category": "People",
+    "category": "Players",
     "answers": [
       "Nona Gaprindashvili",
-      "Vera Menchik",
+      "Maia Chiburdanidze",
       "Susan Polgár",
       "Pia Cramling"
     ],
@@ -702,12 +2452,12 @@
   {
     "id": "fact-trivia-marathon-match",
     "prompt": "After how many games was the 1984–85 Karpov–Kasparov match stopped?",
-    "category": "People",
+    "category": "Chess history",
     "answers": [
       "48",
-      "24",
-      "32",
-      "60"
+      "36",
+      "42",
+      "50"
     ],
     "correct": 0,
     "explanation": "The 1984–85 Karpov–Kasparov title match was stopped after 48 games without a champion being decided.",
@@ -716,12 +2466,12 @@
   {
     "id": "fact-trivia-longest-game",
     "prompt": "How many moves did the 1989 Nikolić–Arsović draw last?",
-    "category": "Numbers",
+    "category": "Chess knowledge",
     "answers": [
       "269",
-      "150",
-      "200",
-      "312"
+      "201",
+      "229",
+      "253"
     ],
     "correct": 0,
     "explanation": "Nikolić–Arsović, Belgrade 1989, lasted 269 moves.",
@@ -729,13 +2479,13 @@
   },
   {
     "id": "fact-trivia-tablebases",
-    "prompt": "What can an endgame tablebase provide within its piece limit?",
+    "prompt": "What can a complete endgame tablebase determine for every legal position it covers under its specified rules?",
     "category": "Technology",
     "answers": [
-      "Exact results for legal positions",
-      "The player’s next tournament rating",
-      "A guaranteed human playing time",
-      "The identity of an unknown player"
+      "The game-theoretic result",
+      "The likeliest human move",
+      "The players’ actual continuation",
+      "The opening that led to it"
     ],
     "correct": 0,
     "explanation": "An endgame tablebase can give exact results for positions within its piece limit.",
@@ -743,36 +2493,36 @@
   },
   {
     "id": "fact-trivia-elo",
-    "prompt": "Why can two players with the same rating in different rating systems be different in strength?",
-    "category": "Numbers",
+    "prompt": "Why can equally rated players from two separate Elo rating pools have different playing strengths?",
+    "category": "Chess knowledge",
     "answers": [
-      "Elo is relative to results within its pool",
-      "A rating measures the number of games alone",
-      "Every pool uses identical opponents",
-      "The board color determines the scale"
+      "The pools have different reference populations",
+      "Every rating is an absolute skill measurement",
+      "Only games played as White affect Elo",
+      "The rating is an average of opponents’ ratings"
     ],
     "correct": 0,
-    "explanation": "Elo measures results within a player pool; different pools are not automatically equivalent.",
+    "explanation": "Elo predicts results relative to opponents within a pool. Two independent groups can develop different rating scales.",
     "source": "https://en.wikipedia.org/wiki/Elo_rating_system"
   },
   {
     "id": "fact-trivia-fide-lists",
-    "prompt": "Why don’t early world champions have FIDE ratings from their title reigns?",
+    "prompt": "In what year did FIDE publish its first official Elo rating list?",
     "category": "Technology",
     "answers": [
-      "Published FIDE Elo lists began much later",
-      "Champions were banned from rating lists",
-      "Only correspondence games were rated then",
-      "All their games ended in draws"
+      "1971",
+      "1950",
+      "1964",
+      "1978"
     ],
     "correct": 0,
-    "explanation": "Published FIDE Elo lists began long after the first world championship. Early champions have no title-era FIDE rating.",
-    "source": "https://en.wikipedia.org/wiki/FIDE_world_rankings"
+    "explanation": "FIDE adopted Elo’s system in 1970. The first official list followed in July 1971.",
+    "source": "https://en.wikipedia.org/wiki/Elo_rating_system"
   },
   {
     "id": "fact-trivia-reunification",
     "prompt": "Which match reunited the split world championship in 2006?",
-    "category": "People",
+    "category": "Chess history",
     "answers": [
       "Kramnik–Topalov",
       "Fischer–Spassky",
@@ -784,23 +2534,23 @@
     "source": "https://en.wikipedia.org/wiki/World_Chess_Championship"
   },
   {
-    "id": "fact-preparation-transposition",
-    "prompt": "What is an opening transposition?",
-    "category": "Chess preparation",
+    "id": "opening-caro-kann",
+    "prompt": "Which opening arises after 1.e4 c6 2.d4 d5?",
+    "category": "Openings",
     "answers": [
-      "Different move orders reaching the same position",
-      "Switching the colors of the pieces",
-      "Moving the king and rook together",
-      "Repeating the same check twice"
+      "Caro-Kann Defense",
+      "French Defense",
+      "Scandinavian Defense",
+      "Alekhine Defense"
     ],
     "correct": 0,
-    "explanation": "Opening names can differ before the paths converge. Side to move, castling rights and legal en passant captures still matter.",
-    "source": "https://en.wikipedia.org/wiki/Transposition_(chess)"
+    "explanation": "Black prepares the central challenge with …c6, leaving the c8 bishop free to develop before …e6.",
+    "source": "https://en.wikipedia.org/wiki/Caro–Kann_Defence"
   },
   {
     "id": "fact-preparation-marshall",
     "prompt": "Which move starts the classic Marshall Attack after 1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 O-O 8.c3?",
-    "category": "Chess preparation",
+    "category": "Openings",
     "answers": [
       "8...d5",
       "8...d6",
@@ -814,7 +2564,7 @@
   {
     "id": "fact-preparation-berlin",
     "prompt": "Who used the Berlin Defense in the 2000 world championship match against Garry Kasparov?",
-    "category": "Chess preparation",
+    "category": "Players",
     "answers": [
       "Vladimir Kramnik",
       "Veselin Topalov",
@@ -827,13 +2577,13 @@
   },
   {
     "id": "fact-preparation-catalan",
-    "prompt": "Which bishop is commonly fianchettoed in the Catalan Opening?",
-    "category": "Chess preparation",
+    "prompt": "In the Catalan Opening, where does White normally develop the bishop from f1?",
+    "category": "Openings",
     "answers": [
-      "White’s king bishop",
-      "White’s queen bishop",
-      "Black’s king bishop only",
-      "Black’s queen bishop only"
+      "g2",
+      "b5",
+      "c4",
+      "e2"
     ],
     "correct": 0,
     "explanation": "White’s f1 bishop goes to g2. Its long diagonal is especially important when Black captures the c4 pawn.",
@@ -842,7 +2592,7 @@
   {
     "id": "fact-preparation-bayonet",
     "prompt": "Which White pawn move identifies the Bayonet Attack in the King’s Indian Defense?",
-    "category": "Chess preparation",
+    "category": "Openings",
     "answers": [
       "b4",
       "h4",
@@ -854,56 +2604,56 @@
     "source": "https://en.wikipedia.org/wiki/King%27s_Indian_Defence"
   },
   {
-    "id": "fact-preparation-saavedra",
-    "prompt": "In the classic Saavedra study, what does White promote to in order to win?",
-    "category": "Chess preparation",
+    "id": "rule-stalemate",
+    "prompt": "What is the ruling when the player to move has no legal moves but is not in check?",
+    "category": "Rules",
     "answers": [
-      "A rook",
-      "A queen",
-      "A knight",
-      "A bishop"
+      "Stalemate",
+      "Checkmate",
+      "Zugzwang",
+      "Perpetual check"
     ],
     "correct": 0,
-    "explanation": "c8=R avoids the stalemate defense available after c8=Q Rc4+ Qxc4. The strength of a promotion depends on the resulting position.",
-    "source": "https://en.wikipedia.org/wiki/Saavedra_position"
+    "explanation": "Even a large material advantage is worth only half a point if the opponent has no legal move and is not in check.",
+    "source": "https://en.wikipedia.org/wiki/Stalemate"
   },
   {
     "id": "fact-preparation-repetition-rights",
-    "prompt": "Which can make two otherwise identical diagrams different for a repetition claim?",
-    "category": "Chess preparation",
+    "prompt": "White moves the king from e1 to f1 and later returns it to e1. Which right has White permanently lost?",
+    "category": "Rules",
     "answers": [
-      "Loss of castling rights",
-      "A new fullmove number",
-      "A change in board orientation",
-      "A different remaining clock time"
+      "Castling on either side",
+      "Kingside castling only",
+      "Queenside castling only",
+      "Capturing en passant"
     ],
     "correct": 0,
-    "explanation": "Possible moves must be the same for the position to count again. A king that returns to its original square may already have lost castling rights.",
+    "explanation": "Moving the king forfeits both castling rights for the rest of the game, even if the king returns home.",
     "source": "https://handbook.fide.com/chapter/E012023"
   },
   {
-    "id": "fact-preparation-automatic-repetition",
-    "prompt": "How many occurrences of the same position make a draw automatic under FIDE rules?",
-    "category": "Chess preparation",
+    "id": "rule-fifty",
+    "prompt": "Under FIDE rules, after how many moves by each player without a pawn move or capture may a player first claim a draw on that basis?",
+    "category": "Rules",
     "answers": [
-      "Five",
-      "Three",
-      "Four",
-      "Six"
+      "50",
+      "40",
+      "75",
+      "100"
     ],
     "correct": 0,
-    "explanation": "Threefold repetition can be claimed. Five occurrences make the draw automatic, even if neither player claims it.",
-    "source": "https://handbook.fide.com/chapter/E012023"
+    "explanation": "Fifty moves by each side permit a claim. The separate automatic draw rule normally applies at 75 moves by each side.",
+    "source": "https://en.wikipedia.org/wiki/Fifty-move_rule"
   },
   {
     "id": "fact-preparation-multipv",
     "prompt": "What does the Stockfish MultiPV setting control?",
-    "category": "Chess preparation",
+    "category": "Chess knowledge",
     "answers": [
       "How many candidate lines it reports",
       "How many CPU threads it uses",
-      "How long the chess clock runs",
-      "How many moves a PGN file stores"
+      "How large its hash table is",
+      "How many plies it searches"
     ],
     "correct": 0,
     "explanation": "MultiPV lets you compare several candidate lines at the same position. A single-PV search focuses on finding one best line.",
@@ -912,40 +2662,40 @@
   {
     "id": "fact-preparation-lucena",
     "prompt": "What does building a bridge mean in the Lucena rook ending?",
-    "category": "Chess preparation",
+    "category": "Endgames",
     "answers": [
       "Using the rook to shelter the king from checks",
-      "Keeping the king on the back rank",
-      "Trading the rook for a pawn immediately",
-      "Using the pawn to attack the opposing rook"
+      "Cutting off the king along a file",
+      "Checking from the side",
+      "Keeping the rook on the sixth rank"
     ],
     "correct": 0,
     "explanation": "The attacking rook can interpose after the king steps away from the promotion square, shielding it from the defender’s checks.",
     "source": "https://en.wikipedia.org/wiki/Lucena_position"
   },
   {
-    "id": "fact-preparation-wrong-bishop",
-    "prompt": "Which promotion square can foil a bishop and rook pawn against a lone king?",
-    "category": "Chess preparation",
+    "id": "endgame-philidor",
+    "prompt": "In the Philidor defense against a rook and pawn, which rank does the defending rook guard before switching to rear checks?",
+    "category": "Endgames",
     "answers": [
-      "One of the opposite color to the bishop",
-      "One of the same color as the bishop",
-      "Any square on the b-file",
-      "Any square on a central file"
+      "The defender’s third rank",
+      "The defender’s second rank",
+      "The defender’s fourth rank",
+      "The defender’s fifth rank"
     ],
     "correct": 0,
-    "explanation": "If the defender reaches the corner and the bishop cannot control that color, the attacker may have no way to dislodge the king without stalemate.",
-    "source": "https://en.wikipedia.org/wiki/Wrong_bishop"
+    "explanation": "The defending rook keeps the attacking king off the sixth rank, the defender’s third. Once the pawn advances, the rook can switch to checks from behind.",
+    "source": "https://en.wikipedia.org/wiki/Philidor_position"
   },
   {
     "id": "fact-preparation-reserve-tempo",
-    "prompt": "Why might a pawn move one square instead of two in a king-and-pawn ending?",
-    "category": "Chess preparation",
+    "prompt": "Both one- and two-square advances are safe. What timing resource can a single pawn step preserve in a king ending?",
+    "category": "Endgames",
     "answers": [
-      "To retain another waiting move",
-      "To gain the right to castle",
-      "To prevent all pawn captures",
-      "To reset the move number twice"
+      "A spare waiting move",
+      "A second double advance",
+      "A choice of promotion file",
+      "An en passant capture on the next move"
     ],
     "correct": 0,
     "explanation": "The single step may leave a second advance as a reserve tempo. Count which side has to give up the opposition after the reserve moves are used.",

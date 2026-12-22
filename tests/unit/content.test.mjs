@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import test from "node:test";
+import { questions, validateTrivia } from "../../scripts/content/trivia.mjs";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { Chess } from "chess.js";
@@ -53,12 +54,13 @@ test("owner-supplied memes form a unique 22-day cycle and facts omit movement di
     ),
   );
 });
-test("trivia always offers four distinct answers", () => {
-  for (const q of read("trivia")) {
-    assert.ok(q.prompt.endsWith("?"), q.id);
-    assert.equal(new Set(q.answers).size, 4, q.id);
-    assert.ok(q.correct >= 0 && q.correct < 4);
-  }
+test("published trivia matches the reviewed bank and keeps answers out of prompts and clues", () => {
+  assert.deepEqual(read("trivia"), questions);
+  validateTrivia(questions);
+  const player = questions.find(q => q.id === "player-botvinnik-first");
+  assert.equal(player.answers[player.correct], "Mikhail Botvinnik");
+  assert.throws(() => validateTrivia([{ ...player, clue: "Botvinnik won in 1948." }]), /reveals botvinnik/);
+  assert.throws(() => validateTrivia([player, { ...player, id: "duplicate" }]));
 });
 test("encyclopedia covers more than 3,000 entries including advanced motifs, players and events", () => {
   const data = read("encyclopedia");
