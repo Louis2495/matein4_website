@@ -772,7 +772,10 @@ function App() {
                 this browser. Optional online accounts, multiplayer games, chat
                 and rankings use the connected Supabase project. Site analytics
                 record page categories and a random browser-session identifier
-                to measure visits. Signed-in visits are linked to your account so they
+                to measure visits. Supabase estimates your country or US state from your IP
+                using a local copy of <a href="https://db-ip.com/">DB-IP</a> data.
+                Analytics stores regional counts without saving IP addresses.
+                Signed-in visits are linked to your account so they
                 can be excluded from totals. Traffic records are kept for up to 90 days.
               </p>
               <p>

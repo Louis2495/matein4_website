@@ -7,6 +7,7 @@ export type Snapshot = {
   filters?: { enabled: boolean; emails: string[] };
   days: Day[];
   pages: PageTraffic[];
+  locations?: { day: string; region: string; views: number }[];
   pageDays?: (PageTraffic & { day: string })[];
 };
 

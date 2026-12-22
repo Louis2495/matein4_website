@@ -1,3 +1,4 @@
+import TrafficLocations from "./TrafficLocations";
 import { useEffect, useState } from "react";
 import { online } from "../lib/online";
 import { Button, Card, Field, Toggle } from "./UI";
@@ -146,6 +147,7 @@ export default function SiteAnalytics() {
           </li>)}</ol> : <p className="caption">No traffic recorded in this period.</p>}
         </section>
       </div>
+      <TrafficLocations snapshot={snapshot} day={day}/>
       <section className="traffic-ideas" aria-label="Traffic insights">
         <h3><Lightbulb size={18}/> Traffic insights</h3>
         <div>{trafficInsights(snapshot).map(note => <article key={note.title}>
@@ -157,7 +159,7 @@ export default function SiteAnalytics() {
     <section className="site-analytics-filters" aria-label="Analytics exclusions">
       <h3><SlidersHorizontal size={17}/> Traffic filters</h3>
       <Toggle label="Include Arizona traffic" checked={includeArizona} onChange={setIncludeArizona}
-        description="Estimated from the device’s Phoenix time zone. Earlier views without this data stay included." />
+        description="Uses the estimated state when available, otherwise the device’s Phoenix time zone. Older views without either stay included." />
       {snapshot?.filters && <>
         <fieldset disabled={savingFilter}>
           <Toggle label="Exclude my account and added accounts" checked={snapshot.filters.enabled}

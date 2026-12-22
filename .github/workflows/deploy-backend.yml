@@ -55,6 +55,13 @@ jobs:
         run: |
           supabase link --project-ref "$SUPABASE_PROJECT_REF"
           supabase db push --linked --yes
+      - name: Deploy traffic region lookup
+        run: supabase functions deploy traffic-region --project-ref "$SUPABASE_PROJECT_REF" --use-docker --no-verify-jwt --yes
+      - name: Verify traffic region lookup
+        run: |
+          curl --fail --silent --show-error --retry 4 --retry-all-errors --max-time 20 \
+            -H "apikey: $VITE_SUPABASE_ANON_KEY" "$VITE_SUPABASE_URL/functions/v1/traffic-region" \
+            | jq -e '.region | test("^([A-Z]{2}|US-[A-Z]{2})$")'
       - name: Deploy public federation records
         run: supabase functions deploy federation-records --project-ref "$SUPABASE_PROJECT_REF" --use-docker --no-verify-jwt --yes
       - name: Verify federation profiles

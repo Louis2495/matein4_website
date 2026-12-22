@@ -770,7 +770,8 @@ test('guests see a sign-in action in online Play and can still start computer ga
 test('administrators can explore analytics while only owners can access filter emails', async ({ page }) => {
   await connected(page);
   let owner = true, admin = true;
-  const visits: Array<{ p_session: string; p_page: string }> = [];
+  await page.route('**/functions/v1/traffic-region', route => route.fulfill({ json: { region: 'US-CA' } }));
+  const visits: Array<{ p_session: string; p_page: string; p_region?: string }> = [];
   const periods: number[] = [];
   const filters = { enabled: true, emails: [] as string[] };
   await page.route('**/rpc/set_owner_analytics_filter', route => {
@@ -791,6 +792,7 @@ test('administrators can explore analytics while only owners can access filter e
     return route.fulfill({ json: {
       views: !p_include_arizona ? 25 : filters.enabled ? 31 : 42, sessions: 12, accounts: 19, filters: owner ? filters : undefined,
       days: Array.from({length:period===90?90:7},(_,i) => ({day:new Date(Date.UTC(2026,10,18+i)).toISOString().slice(0,10),views:i===3?17:i===0?0: i===6?6:2,sessions:2,signups:i===3?2:0,ratedGames:1})),
+      locations: [{day:'2026-11-21',region:'US-CA',views:17},{day:'2026-11-24',region:'CA',views:6}],
       pageDays: [{day:'2026-11-21',page:'play',views:17,sessions:2}],
       pages: [{page:'play',views:17, sessions:7, solo:3},{page:'home', views:14, sessions:6,solo:1}],
     } });
@@ -814,6 +816,11 @@ test('administrators can explore analytics while only owners can access filter e
     expect(refresh!.height).toBeCloseTo(range!.height, 0);
   }
   await checkAlignment();
+  expect(visits[0].p_region).toBe('US-CA');
+  const locations = dashboard.getByRole('region', {name:'Traffic by location'});
+  await expect(locations.getByText('California, US')).toBeVisible();
+  await expect(locations.getByText('Canada')).toBeVisible();
+  await expect(locations.getByText('8 unlocated')).toBeVisible();
   const az = dashboard.getByRole('checkbox', { name: /Include Arizona traffic/ });
   await az.uncheck();
   await expect(dashboard.locator('.site-analytics-totals').getByText('25', { exact:true })).toBeVisible();
@@ -823,6 +830,8 @@ test('administrators can explore analytics while only owners can access filter e
   await peak.hover();
   await expect(dashboard.getByRole('tooltip')).toHaveText('Nov 21 · 17');
   await peak.click();
+  await expect(locations.getByText('Canada')).toHaveCount(0);
+  await expect(locations.getByText('100%')).toBeVisible();
   await expect(dashboard.getByRole('region',{name:'Top pages'}).getByText('Home')).toHaveCount(0);
   await dashboard.getByRole('button',{name:'Show full period'}).click();
   await dashboard.getByRole('button',{name:/New accounts/}).click();

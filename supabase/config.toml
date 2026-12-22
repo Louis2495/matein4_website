@@ -6,3 +6,7 @@ import_map = "./functions/chess/deno.json"
 
 [functions.federation-records]
 verify_jwt = false
+
+[functions.traffic-region]
+verify_jwt = false
+static_files = ["./functions/traffic-region/v4.gz", "./functions/traffic-region/v6.gz"]
