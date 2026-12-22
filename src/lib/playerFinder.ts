@@ -15,6 +15,7 @@ export type Account = {
   country?: string;
   ratings?: Ratings;
   ratingsUnavailable?: boolean;
+  titled?: boolean;
   possible?: boolean;
   site: Platform;
   username: string;
@@ -143,8 +144,15 @@ export function accountRank(a: Account) {
 
 export function rankedAccounts(items: Account[]) {
   const seen = new Set<string>();
+  const played = (a: Account) =>
+    [a.ratings?.bullet, a.ratings?.blitz, a.ratings?.rapid].filter(Boolean).length;
   return [...items]
-    .sort((a, b) => accountRank(a) - accountRank(b))
+    .sort(
+      (a, b) =>
+        accountRank(a) - accountRank(b) ||
+        Number(!!b.titled) - Number(!!a.titled) ||
+        played(b) - played(a),
+    )
     .filter((a) => {
       const id = a.site + a.username.toLowerCase();
       if (seen.has(id)) return false;
@@ -279,6 +287,7 @@ export async function findPlayer(
     ? []
     : [...new Set([...usernameBases(short), ...forms.map((id) => id.replace(/[-_]/g, ""))])];
   type ChessProfile = {
+    title?: string;
     username: string;
     name?: string;
     country?: string;
@@ -286,6 +295,7 @@ export async function findPlayer(
     about?: string;
   };
   type LichessProfile = {
+    title?: string;
     username: string;
     profile?: {
       firstName?: string;
@@ -574,6 +584,7 @@ export async function findPlayer(
     const ids = [...new Set([...directoryLeads, ...(handleQuery ? [] : forms)])].filter(
       (id) => !lichessCache.has(id),
     );
+    let bulkRead = false;
     if (ids.length > 4 && !limitedHosts.has("lichess.org") && !signal.aborted) {
       try {
         const response = await fetch("https://lichess.org/api/users?profile=true", {
@@ -587,6 +598,7 @@ export async function findPlayer(
         if (response.status === 429) limitedHosts.add("lichess.org");
         if (response.ok) {
           const players: LichessProfile[] = await response.json();
+          if (Array.isArray(players) && players.length) bulkRead = true;
           if (Array.isArray(players))
             for (const player of players) {
               const id = player?.username?.toLowerCase();
@@ -600,7 +612,8 @@ export async function findPlayer(
         /* Fall back to individual public profiles. */
       }
     }
-    for (const id of ids.filter((id) => resemblesHandle(id, bases)).slice(0, 6)) discovered.add(id);
+    if (!bulkRead)
+      for (const id of ids.filter((id) => resemblesHandle(id, bases)).slice(0, 6)) discovered.add(id);
     for (const id of discovered) await checkLichess(id);
   }
   const directory = new Set<string>();
@@ -633,7 +646,6 @@ export async function findPlayer(
       )
         await chess(id);
     }
-    await enrichFound();
     if (bioEndpoint && !signal.aborted) {
       try {
         const handles = [...chessCache.values()]
@@ -651,21 +663,25 @@ export async function findPlayer(
             ...directoryLeads,
           ]),
         ].slice(0, 16);
-        const response = await fetch(bioEndpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: short,
-            full,
-            handles,
-            ...(lichess.length ? { lichess } : {}),
-            ...(chessLeads.length ? { chess: chessLeads } : {}),
-          }),
-          credentials: "omit",
-          referrerPolicy: "no-referrer",
-          signal: AbortSignal.any([signal, AbortSignal.timeout(14500)]),
-        });
-        if (!response.ok) throw Error();
+        // Resolve existing ratings while the independent directory request runs.
+        const [response] = await Promise.all([
+          fetch(bioEndpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: short,
+              full,
+              handles,
+              ...(lichess.length ? { lichess } : {}),
+              ...(chessLeads.length ? { chess: chessLeads } : {}),
+            }),
+            credentials: "omit",
+            referrerPolicy: "no-referrer",
+            signal: AbortSignal.any([signal, AbortSignal.timeout(14500)]),
+          }).catch(() => undefined),
+          enrichFound(),
+        ]);
+        if (!response?.ok) throw Error();
         const info: {
           candidates: (ProfileClues & { username: string })[];
           lookups?: string[];
@@ -732,11 +748,13 @@ export async function findPlayer(
   async function enrich(account: Account) {
     const handle = account.username;
     let ratings: Ratings | undefined;
+    let title: string | undefined;
     let country = account.country;
     const site = account.site;
     const host = site === "Chess.com" ? "api.chess.com" : "lichess.org";
     if (site === "Chess.com") {
       const p = await chessProfile(handle);
+      title = p?.title;
       country = p?.country?.split("/").pop() || country;
       // A single missing stats page must never disable ratings for other players.
       if (!signal.aborted && !limitedHosts.has(host)) {
@@ -757,6 +775,7 @@ export async function findPlayer(
       }
     } else {
       const p = await lichessProfile(handle);
+      title = p?.title;
       country = p?.profile?.flag || country;
       ratings = publicRatings(site, p);
     }
@@ -775,10 +794,18 @@ export async function findPlayer(
         /* Keep the public profile even if both sources failed. */
       }
     }
-    return { ...account, ratings: ratings ?? {}, ratingsUnavailable: !ratings, country };
+    return {
+      ...account,
+      titled: /^(?:W?[GIFC]M|NM)$/.test(title || ""),
+      ratings: ratings ?? {},
+      ratingsUnavailable: !ratings,
+      country,
+    };
   }
   async function enrichFound() {
-    const allAccounts = [...data.accounts, ...data.publications.flatMap((p) => p.accounts)];
+    const allAccounts = [...data.accounts, ...data.publications.flatMap((p) => p.accounts)].sort(
+      (a, b) => accountRank(a) - accountRank(b),
+    );
     await Promise.all(
       (["Chess.com", "Lichess"] as const).map(async (site) => {
         for (const account of allAccounts.filter((a) => a.site === site)) {
@@ -792,6 +819,7 @@ export async function findPlayer(
               ? {
                   ...a,
                   country: detail.country,
+                  titled: detail.titled,
                   ratings: detail.ratings,
                   ratingsUnavailable: detail.ratingsUnavailable,
                 }

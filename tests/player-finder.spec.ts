@@ -287,3 +287,31 @@ test("a single username reaches profile discovery without losing underscores, hy
   await expect(page.getByRole("link", { name: unrelated, exact: true })).toBeVisible();
   await expect(page.getByText("Username mentioned in public bio", { exact: true })).toHaveCount(0);
 });
+
+test("the strongest profiles stay visible and lower-ranked results can be expanded", async ({
+  page,
+}) => {
+  const ids = Array.from({ length: 8 }, (_, i) => "mrivera" + (2010 + i));
+  await page.route(/^https:\/\/(www.wikidata.org|lichess.org|api.chess.com)\//, (r) => {
+    const path = new URL(r.request().url()).pathname;
+    if (path === "/api/player/autocomplete") return r.fulfill({ json: ids });
+    if (path === "/api/users")
+      return r.fulfill({
+        json: ids.map((username, i) => ({
+          username,
+          profile: i === 7 ? { realName: "Maya Rivera" } : {},
+          perfs: { rapid: { games: 9, rating: 1580 } },
+        })),
+      });
+    return r.fulfill({ status: 404, json: {} });
+  });
+  await page.goto("/#detective");
+  const field = page.getByLabel("Player name", { exact: true });
+  await field.fill("Rivera, Maya");
+  await field.press("Enter");
+  const list = page.getByRole("article", { name: "Likely Lichess usernames" });
+  await expect(list.getByRole("link").first()).toHaveText(ids[7]);
+  await expect(list.getByRole("link")).toHaveCount(5);
+  await list.getByText("3 more accounts").click();
+  await expect(list.getByRole("link")).toHaveCount(8);
+});

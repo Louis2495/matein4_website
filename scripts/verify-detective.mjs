@@ -106,5 +106,5 @@ if (!process.env.EXPECTED) {
   console.log(
     `::${verified ? "notice" : "warning"} title=Bio-only check::${JSON.stringify({ ...summary, verified })}`,
   );
-  if (!summary.found) console.warn("Expected profile was missing from the public results");
+  if (!summary.found) throw Error("Expected profile was missing");
 }

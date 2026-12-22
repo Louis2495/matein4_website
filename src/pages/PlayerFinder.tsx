@@ -271,7 +271,17 @@ export default function PlayerFinder() {
                     <span>{players.length}</span>
                   </h4>
                   {players.length ? (
-                    accounts(players)
+                    <>
+                      {accounts(players.slice(0, 5))}
+                      {players.length > 5 && (
+                        <details className="finder-more" key={name}>
+                          <summary>
+                            {players.length - 5} more {players.length === 6 ? "account" : "accounts"}
+                          </summary>
+                          {accounts(players.slice(5))}
+                        </details>
+                      )}
+                    </>
                   ) : (
                     <small>
                       {busy

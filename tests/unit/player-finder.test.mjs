@@ -415,3 +415,22 @@ test("rank public names above guesses and follow links inside markdown from late
     [late, linked, "MRivera1"],
   );
 });
+
+test("rating coverage breaks ties without outranking sourced identities", () => {
+  const exact = { site: "Lichess", evidence: "Matching public name" };
+  const result = rankedAccounts([
+    { ...exact, username: "unrated" },
+    { ...exact, username: "active", ratings: { rapid: 1700 } },
+    { ...exact, username: "source", evidence: "Listed on Wikidata" },
+    {
+      ...exact,
+      username: "guess",
+      evidence: "Similar username",
+      ratings: { rapid: 2200, bullet: 2200 },
+    },
+  ]);
+  assert.deepEqual(
+    result.map((a) => a.username),
+    ["source", "active", "unrated", "guess"],
+  );
+});
