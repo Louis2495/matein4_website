@@ -778,9 +778,6 @@
 .analysis-layout .analysis-notation .notation-table:has(.muted):not([hidden]) {
   display:flex; flex-direction:column;
 }
-.analysis-layout .analysis-notation .notation-table .muted svg {
-  display:block; margin:0 auto 8px; opacity:.8;
-}
 .analysis-layout .side-panels .card-heading { min-height:38px; padding-bottom:8px; border-bottom:1px solid var(--border); }
 .analysis-layout .side-panels .card-heading .icon-btn { width:29px; height:29px; padding:4px; }
 .analysis-layout .analysis-notation:has([aria-expanded="false"]) .card-heading { min-height:0; padding:0; border:0; margin:0; padding-left:10px; }

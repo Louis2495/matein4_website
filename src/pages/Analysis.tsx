@@ -15,8 +15,6 @@ import {
   Share2,
   Image,
   Trash2,
-  LocateFixed,
-  ListOrdered,
   Save,
   RotateCcw,
 } from "lucide-react";
@@ -383,12 +381,10 @@ export default function Analysis() {
                   {Math.ceil(moves.length / 2)} moves
                 </span>
                 {!followNotation && (
-                  <IconButton
-                    label="Follow current move"
-                    onClick={() => setFollowNotation(true)}
-                  >
-                    <LocateFixed size={17} />
-                  </IconButton>
+                  <button className="text-link" aria-label="Follow current move"
+                    onClick={() => setFollowNotation(true)}>
+                    Follow
+                  </button>
                 )}
               </div>
             </div>
@@ -484,7 +480,7 @@ export default function Analysis() {
                 </Fragment>
               ))}
               {!moves.length && (
-                <p className="muted"><ListOrdered size={22} aria-hidden="true" />Play a move on the board.</p>
+                <p className="muted">Play a move on the board.</p>
               )}
             </div>
           </Card>

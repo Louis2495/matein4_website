@@ -49,6 +49,7 @@ test("notation follows the current move, respects manual scrolling, and can resu
   await list.evaluate((e) => (e.scrollTop = 0));
   await page.keyboard.press("ArrowLeft");
   await expect(list).toHaveJSProperty("scrollTop", 0);
+  await expect(page.locator(".analysis-notation .card-heading svg")).toHaveCount(0);
   await page
     .getByRole("button", { name: "Follow current move", exact: true })
     .click();
