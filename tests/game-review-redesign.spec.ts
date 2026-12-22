@@ -29,12 +29,12 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  await expect(page.locator('.evaluation-graph polyline')).toHaveAttribute('points',/\S+ \S+/);
  await expect(page.getByRole("heading",{name:"Summary",exact:true})).toBeVisible();
  const breakdown = page.getByLabel('Move breakdown', { exact: true });
- await expect(breakdown.locator('dt > span:last-child')).toHaveText(['Book','Best','Great','Good','Inaccuracy','Mistake','Blunder']);
+ await expect(breakdown.locator('tbody th > span:last-child')).toHaveText(['Book','Brilliant','Best','Great','Good','Inaccuracy','Mistake','Blunder']);
  await expect(breakdown.locator('.move-quality svg')).toHaveCount(7);
  const badgeLabels = await page.locator('.review-notation .move-quality').evaluateAll(badges => badges.map(badge => badge.getAttribute('aria-label')));
- for (const label of ['Book','Best','Great','Good','Inaccuracy','Mistake','Blunder']) {
-  await expect(breakdown.locator('div').filter({ has: page.getByText(label, { exact: true }) }).locator('dd'))
-    .toHaveText(String(badgeLabels.filter(name => name === label).length));
+ for (const label of ['Book','Brilliant','Best','Great','Good','Inaccuracy','Mistake','Blunder']) {
+  await expect(breakdown.locator('tbody tr').filter({ has: page.getByText(label, { exact: true }) }).locator('td'))
+    .toHaveText([0,1].map(side => String(badgeLabels.filter((name,i) => i%2 === side && name === label).length)));
  }
  await expect(page.locator('.review-performance .review-player-metric dd:first-of-type')).not.toHaveText(['—','—']);
  for (const panel of await page.locator('.review-performance dl').all()) {
@@ -43,14 +43,8 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  const batch=await page.evaluate(()=>(window as any).__engineWorkers.filter((w:any)=>w.commands.filter((s:string)=>s.startsWith('go ')&&!s.includes('infinite')).length>1));expect(batch).toHaveLength(1);
  await page.locator('.review-notation td button').first().click();await expect(page.locator('.board-move-badge .move-quality')).toHaveAttribute('aria-label','Book');await expect(page.locator('.board-move-badge .quality-book svg')).toBeVisible();
  await expect(page.locator('.review-graph-card').getByLabel('Move breakdown')).toHaveCount(0);
- const highlights = page.locator('.review-highlight-card');
- await expect(highlights.getByRole('heading')).toHaveText(['Best move','Worst move']);
- for (const move of await highlights.getByRole('button').all()) {
-  const san = (await move.locator('span').last().innerText()).split(' ').at(-1);
-  await move.click();
-  await expect(page.locator('.review-notation .current > span:last-child')).toHaveText(san!);
- }
- await expect(highlights.getByRole('button')).toHaveCount(2);
+ await expect(page.locator('.review-lines .engine-line')).toHaveCount(2);
+ await expect(page.locator('.review-highlight-card')).toHaveCount(0);
  const board=(await page.locator('.game-review-layout .board').boundingBox())!,bar=(await page.locator('.review-board-eval .eval-meter').boundingBox())!;expect(bar.x+bar.width).toBeLessThan(board.x);expect(Math.abs(bar.height-board.height)).toBeLessThan(1);
  const score = page.locator('.review-score');
  await page.locator('.review-notation td button').nth(2).click();
@@ -129,12 +123,13 @@ test('game review runs real Stockfish when WASM is served as binary', async ({ p
   });
   expect(sizes.rating).toBeGreaterThan(sizes.loss);
   const replay = page.locator('.game-review-layout .board-navigation');
+  expect((await replay.boundingBox())!.height).toBeLessThanOrEqual(37);
   if (!isMobile) {
     const board = (await page.locator('.game-review-layout .board').boundingBox())!;
     const rating = (await stats.boundingBox())!;
     const moves = (await page.locator('.review-notation-card').boundingBox())!;
-    expect(moves.x).toBeGreaterThan(board.x + board.width);
-    expect(rating.x).toBeGreaterThan(moves.x + moves.width);
+    expect(rating.x).toBeGreaterThan(board.x + board.width);
+    expect(moves.x).toBeGreaterThan(rating.x + rating.width);
     const controls = (await replay.boundingBox())!;
     expect(Math.abs(moves.y + moves.height - controls.y - controls.height)).toBeLessThan(1);
     expect(Math.abs(moves.y - board.y)).toBeLessThan(1);
@@ -143,7 +138,7 @@ test('game review runs real Stockfish when WASM is served as binary', async ({ p
     await page.setViewportSize({ width: 1920, height: 1000 });
     await expect.poll(async () => {
       const bounds = (await layout.boundingBox())!;
-      const panel = (await stats.boundingBox())!;
+      const panel = (await page.locator('.review-notation-card').boundingBox())!;
       return Math.abs(bounds.x + bounds.width - panel.x - panel.width);
     }).toBeLessThan(1);
   }
@@ -174,7 +169,68 @@ test('saved reviews show both second-move king advances as Brilliant', async ({p
  const badges = page.locator('.review-notation .quality-brilliant');
  await expect(badges).toHaveCount(2);
  await expect(page.locator('.review-notation tbody tr').nth(1).getByRole('img',{name:'Brilliant'})).toHaveCount(2);
- await expect(page.locator('.review-move-breakdown > div').filter({hasText:'Brilliant'}).locator('dd')).toHaveText('2');
+ await expect(page.locator('.review-move-breakdown tbody tr').filter({hasText:'Brilliant'}).locator('td')).toHaveText(['1','1']);
  await badges.first().click();
  await expect(page.locator('.board-move-badge .quality-brilliant')).toBeVisible();
+});
+
+test('Review explores, revisits and removes alternate moves without editing the game', async ({page}) => {
+  const board = new Chess(), positions = [board.fen()];
+  const notation = ['e4','e5','Nf3'];
+  const moves = notation.map(san => {
+    const move = board.move(san);
+    positions.push(board.fen());
+    return move.from + move.to;
+  });
+  const review = notation.map((move,ply) => ({
+    move,ply,label:'Good',loss:0,score:0,afterScore:0,best:moves[ply],concept:'Opening play'
+  }));
+  const saved = {id:'branches',title:'Branches',initial:positions[0],positions,notation,moves,review,
+    variant:'chess',human:'w',result:'*',created:Date.now(),folder:'Games',kind:'game'};
+  await page.addInitScript(game => localStorage.setItem('novachess-library-v2',JSON.stringify({games:[game]})),saved);
+  await page.goto('/#library/branches');
+  const square = (name:string) => page.locator(`.game-review-layout .board-square[aria-label^="${name},"]`);
+  async function move(from:string, to:string) {
+    await square(from).click();
+    await square(to).click();
+  }
+  const alternatives = page.locator('.review-alternate');
+  const current = page.locator('.review-notation .current');
+  await move('e2','e4');
+  await expect(alternatives).toHaveCount(0);
+  await move('c7','c5');
+  await expect(current).toContainText('c5');
+  await expect(page.locator('.review-score')).toHaveText(/^[+-]/);
+  const lines = page.locator('.review-lines .pv-heading > span');
+  await expect(lines).toHaveText([/^[A-Za-z]/,/^[A-Za-z]/],{timeout:15000});
+  const after = new Chess(positions[1]);
+  after.move('c5');
+  for (const san of await lines.allTextContents()) expect(after.moves()).toContain(san);
+  await move('g1','f3');
+  await page.keyboard.press('ArrowLeft');
+  await expect(current).toContainText('c5');
+  await page.keyboard.press('ArrowRight');
+  await expect(current).toContainText('Nf3');
+  await page.keyboard.press('ArrowLeft');
+  await move('d2','d4');
+  await expect(alternatives).toHaveCount(3);
+  await expect(page.locator('.review-move-breakdown tr').filter({hasText:'Good'}).locator('td')).toHaveText(['2','1']);
+  await alternatives.getByText('d4',{exact:true}).click({button:'right'});
+  await page.getByRole('button',{name:'Delete move'}).click();
+  await expect(current).toContainText('c5');
+  await expect(alternatives).toHaveCount(2);
+  await alternatives.getByText('Nf3',{exact:true}).click();
+  await page.getByRole('button',{name:'Options for c5'}).click();
+  await page.getByRole('button',{name:'Clear all alternates'}).click();
+  await expect(current).toContainText('e4');
+  await expect(alternatives).toHaveCount(0);
+  await move('c7','c6');
+  await page.getByRole('button',{name:'Clear eval'}).click();
+  await expect(alternatives).toHaveCount(0);
+  await expect(square('c7')).toHaveAttribute('aria-label','c7, black pawn');
+  await page.keyboard.press('ArrowRight');
+  await expect(current).toContainText('e5');
+  const game = await page.evaluate(() => JSON.parse(localStorage.getItem('novachess-library-v2')!).games[0]);
+  expect(game.moves).toEqual(moves);
+  expect(game.positions).toEqual(positions);
 });

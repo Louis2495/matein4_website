@@ -4075,37 +4075,13 @@ select.theme-select {
 .review-summary { display:grid; grid-template-columns:minmax(0, 5fr) minmax(0, 6fr); gap:8px; }
 .review-summary > .card { min-width:0; padding:10px; }
 .review-summary h2 { font-size:.9rem; margin:0 0 8px; }
-.review-move-breakdown { display:grid; gap:5px; margin:0; }
-.review-move-breakdown .move-quality { width:18px; height:18px; font-size:11px; }
-.review-summary > .review-highlight-card {
-  display:grid; grid-template-rows:repeat(2,minmax(min-content,1fr)); gap:8px;
-  padding:0; border:0; background:none; box-shadow:none;
-}
-.review-highlight {
-  --highlight-color:#f1d598;
-  display:flex; flex-direction:column; justify-content:center;
-  align-items:center; min-width:0; position:relative;
-  border-radius:var(--radius); overflow:hidden;
-  color:#352717; background:var(--highlight-color);
-}
-.review-highlight[data-highlight="worst"] { --highlight-color:#f2ada5; color:#44201e; }
-.review-highlight h2 { color:inherit; font-size:.9rem; font-weight:750; margin:0; padding:10px 4px 0; }
-.review-highlight .caption { color:inherit; text-align:center; margin:0; padding:8px; }
-.review-highlight .review-highlight-move {
-  display:flex; align-items:center; justify-content:center; gap:7px;
-  position:static; flex-wrap:wrap; width:100%; min-height:44px; padding:6px 5px 10px;
-  background:transparent; border:0; box-shadow:none; border-radius:0;
-  color:inherit; font-size:clamp(1rem,1.35vw,1.3rem); font-weight:850; white-space:normal;
-}
-.review-highlight .review-highlight-move::after { content:""; position:absolute; inset:0; }
-.review-highlight .review-highlight-move:is(:hover,[aria-current],:focus-visible)::after {
-  box-shadow:inset 0 0 0 3px currentColor; border-radius:var(--radius);
-}
-.review-highlight-move .move-quality { box-shadow:0 0 0 1px #34251438; }
-.review-highlight-move > span:last-child { min-width:0; overflow-wrap:anywhere; }
-.review-move-breakdown > div { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.review-move-breakdown dt { display:flex; align-items:center; gap:4px; min-width:0; font-size:.75rem; overflow-wrap:anywhere; }
-.review-move-breakdown dd { margin:0; font-weight:700; font-variant-numeric:tabular-nums; }
+.review-move-breakdown { width:100%; border-collapse:collapse; font-size:.75rem; }
+.review-move-breakdown thead th { color:var(--muted); font-size:.68rem; font-weight:600; padding:0 2px 4px; }
+.review-move-breakdown th:first-child { text-align:left; }
+.review-move-breakdown tbody th { display:flex; align-items:center; gap:4px; font-weight:600; padding:3px 0; }
+.review-move-breakdown .move-quality { width:17px; height:17px; font-size:11px; }
+.review-move-breakdown td { text-align:center; font-weight:700; font-variant-numeric:tabular-nums; }
+.review-move-breakdown tbody tr:nth-child(odd) { background:color-mix(in srgb,var(--text) 4%,transparent); }
 .review-status { margin:0; color:var(--muted); font-size:.75rem; }
 .evaluation-graph { position:relative; }
 .evaluation-graph svg { display:block; width:100%; }
@@ -4762,7 +4738,7 @@ html { scrollbar-gutter:stable; }
   margin-block-start:var(--board-layout-top,22px); padding-top:0;
  }
  .workspace .game-review-layout.chess-layout {
-  grid-template-columns:minmax(0,calc(min(var(--auto-board-limit,var(--board-max)),var(--board-max)) + var(--review-rail))) clamp(212px,16vw,260px) minmax(285px,1fr);
+  grid-template-columns:minmax(0,calc(min(var(--auto-board-limit,var(--board-max)),var(--board-max)) + var(--review-rail))) minmax(370px,1fr) clamp(200px,15vw,265px);
   column-gap:16px;
  }
  .game-review-layout > .review-notation-card {

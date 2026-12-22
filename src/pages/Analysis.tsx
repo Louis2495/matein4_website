@@ -1,4 +1,5 @@
-import { engineMoveRows, visiblePlies } from "../lib/engineNotation";
+import { EngineLines } from "../components/EngineLines";
+import { visiblePlies } from "../lib/engineNotation";
 import { positionInsights } from "../lib/positionInsights";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Chess } from "chess.js";
@@ -318,38 +319,7 @@ export default function Analysis() {
             </ChoiceSelect>
           </div>
           <Card className="engine-top-lines">
-            <div className="engine-lines">
-              {Array.from({ length: lineCount }, (_, i) => {
-                const line = engine.lines[i];
-                const rows = line ? engineMoveRows(fen, line.moves) : [];
-                return (
-                  <div className="engine-line" key={i} tabIndex={0} role="region" aria-label={`Engine line ${i + 1}`}>
-                    <div className="pv-heading">
-                      <span>{rows[0]?.white ?? rows[0]?.black ?? "…"}</span>
-                      <strong>{scoreLabel(line)}</strong>
-                    </div>
-                    <table className="variation-moves" aria-label={`Engine line ${i + 1} moves`}>
-                      <thead>
-                        <tr>
-                          <th scope="col">#</th>
-                          <th scope="col">White</th>
-                          <th scope="col">Black</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {rows.length ? rows.map(row => (
-                          <tr key={row.number}>
-                            <th scope="row">{row.number}</th>
-                            <td>{row.white || "—"}</td>
-                            <td>{row.black || "—"}</td>
-                          </tr>
-                        )) : <tr><td colSpan={3}>…</td></tr>}
-                      </tbody>
-                    </table>
-                  </div>
-                );
-              })}
-            </div>
+            <EngineLines fen={fen} lines={engine.lines} lineCount={lineCount} />
             {branches.length > 0 && (
               <div className="branch-list">
                 {branches.map((b, i) => (

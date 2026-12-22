@@ -171,6 +171,7 @@ export function useEngine(fen: string, enabled: boolean, multiPV = 1, visiblePli
       });
     return () => c.abort();
   }, [fen, enabled, multiPV, visiblePlies]);
+  if (position.current !== fen || !enabled) return { lines: [], liveLine: undefined, status, error };
   return { lines, liveLine, status, error };
 }
 // Keep the last settled score while a new position's shallow search warms up.

@@ -2,7 +2,7 @@ import { resolvePlayColor } from "../lib/playColor";
 import {SavedBoardPlayer} from "../components/BoardPlayer";
 import {screenName} from "../lib/screenName";
 import { cachedReview, cacheReview } from "../lib/reviewCache";
-import { classifyMove, performanceRating, restoreReviewHistory, reviewHighlights, reviewLabel } from "../lib/gameReview";
+import { classifyMove, performanceRating, restoreReviewHistory, reviewLabel } from "../lib/gameReview";
 import { MoveBadge, EvaluationGraph, MoveBreakdown } from "../components/ReviewVisuals";
 import { isMatein4Game, isStudy, libraryKind } from "../lib/library";
 import { RepertoireTrainer } from "./learn/Repertoire";
@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { useApp } from "../lib/context";
 import { uid, download, base, loadData, initialFen } from "../lib/store";
-import { search, useEngine, useSettledEvaluation, scoreLabel } from "../lib/engine";
+import { search, useEngine, scoreLabel } from "../lib/engine";
 import { fairy, legal, squares, fog } from "../lib/variants";
 import type {
   SavedGame,
@@ -33,7 +33,9 @@ import type {
   Repertoire as RepertoireLine,
 } from "../lib/types";
 import GameGIFButton from "../components/GameGIFButton";
-import { useControl } from "../lib/controls";
+import { EngineLines } from "../components/EngineLines";
+import { visiblePlies } from "../lib/engineNotation";
+import { ReviewNotation, useReviewMoves } from "../components/ReviewMoves";
 import { Board } from "../components/Board";
 import {
   ChoiceSelect,
@@ -378,50 +380,29 @@ function material(fen: string) {
 }
 function GameViewer({ game }: { game: SavedGame }) {
   const { library, setLibrary, navigate, notify } = useApp();
-  const [cursor, setCursor] = useState(0),
-    [playing, setPlaying] = useState(false),
-    [fogEnabled, setFogEnabled] = useState(true),
+  const moves = useReviewMoves(game);
+  const { cursor, active, fen, playing, select } = moves;
+  const [fogEnabled, setFogEnabled] = useState(true),
     [sharing, setSharing] = useState(false),
-    [reviewing, setReviewing] = useState(!game.special && game.moves.length > 0 && (game.review?.length !== game.moves.length || game.review.some(r=>r.afterScore===undefined))),
-
     [status, setStatus] = useState(""),
     [flipped, setFlipped] = useState(game.human === "b");
-  function seek(index: number) {
-    setPlaying(false);
-    setCursor(Math.max(0, Math.min(game.moves.length, index)));
-  }
-  useControl("next", () => seek(cursor + 1));
-  useControl("previous", () => seek(cursor - 1));
-  useControl("first", () => seek(0));
-  useControl("last", () => seek(game.moves.length));
-  useControl("autoplay", () => {
-    if (cursor === game.moves.length) setCursor(0);
-    setPlaying((v) => !v);
-  });
   const controller = useRef<AbortController | null>(null);
   const standard = ["chess", "blind", "blindtext"].includes(game.variant),
     rows = (game.review || []).map(row => {
       const label = reviewLabel(game.positions[row.ply], row.move, row.label);
       return label === row.label ? row : { ...row, label };
     });
-  const liveEngine = useEngine(
-    game.positions[cursor] || game.initial,
-    standard && !reviewing,
-  );
+  const terminal = useMemo(() => {
+    if (!standard) return;
+    const board = new Chess(fen);
+    if (board.isCheckmate()) return {score: board.turn() === "w" ? -100000 : 100000, label: "Mate"};
+    if (board.isDraw()) return {score: 0, label: "Draw"};
+  }, [standard, fen]);
+  const liveEngine = useEngine(fen, standard && !terminal, 2, visiblePlies);
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(()=>{if(!game.special && game.moves.length > 0 && (rows.some(r=>r.afterScore===undefined) || game.moves.length>rows.length)) void review();},[game.id]);
-  useEffect(() => {
-    if (!playing) return;
-    if (cursor >= game.moves.length) {
-      setPlaying(false);
-      return;
-    }
-    const t = setTimeout(() => setCursor((v) => v + 1), 650);
-    return () => clearTimeout(t);
-  }, [playing, cursor]);
   async function review() {
     if (controller.current && !controller.current.signal.aborted) return;
-    setReviewing(true);
     const ctrl = new AbortController();
     controller.current = ctrl;
     let worker: Worker | undefined;
@@ -562,7 +543,7 @@ function GameViewer({ game }: { game: SavedGame }) {
           activeGame: l.activeGame?.id === game.id ? {...l.activeGame,review:[...collected]} : l.activeGame,
         }));
       }
-      if (!ctrl.signal.aborted) setCursor(n => n || Math.min(1, game.moves.length));
+      if (!ctrl.signal.aborted) moves.finishReview();
       setStatus(ctrl.signal.aborted ? "Review stopped." : "Review complete.");
     } catch (e) {
       if ((e as Error).name === "AbortError") setStatus("Review stopped.");
@@ -572,7 +553,6 @@ function GameViewer({ game }: { game: SavedGame }) {
       }
     } finally {
       worker?.terminate();
-      setReviewing(false);
       controller.current = null;
     }
   }
@@ -587,7 +567,6 @@ function GameViewer({ game }: { game: SavedGame }) {
         )
       : null;
   };
-  const highlights = standard ? reviewHighlights(rows, game) : null;
   const selected = rows.find((r) => r.ply === Math.max(0, cursor - 1));
   const sideRows = (side: string) => rows.filter(r => game.positions[r.ply]?.split(" ")[1] === side);
   const winner = game.result === "1-0" ? "w" : game.result === "0-1" ? "b" : null;
@@ -600,10 +579,12 @@ function GameViewer({ game }: { game: SavedGame }) {
     loss: average(side),
     outcome: winner ? (side === winner ? "Win" : "Loss") : game.result === "1/2-1/2" ? "Draw" : undefined,
   }));
-  const settledEvaluation = useSettledEvaluation(game.positions[cursor] || game.initial, liveEngine.lines[0]);
-  const evaluation = settledEvaluation?.score ?? (cursor ? rows.find(r=>r.ply===cursor-1)?.afterScore : rows[0]?.score) ?? 0;
-  const evaluationLabel = settledEvaluation ? scoreLabel(settledEvaluation) : `${evaluation>=0?"+":""}${(evaluation/100).toFixed(2)}`;
-  const selectedMove = cursor ? game.moves[cursor-1]?.split(",")[0].slice(2,4) : "";
+  const recorded = cursor ? rows.find(r => r.ply === cursor - 1)?.afterScore : rows[0]?.score;
+  const live = liveEngine.liveLine;
+  const evaluation = terminal?.score ?? live?.score ?? (active ? 0 : recorded ?? 0);
+  const evaluationLabel = terminal?.label ?? (live || active ? scoreLabel(live) : `${evaluation>=0?"+":""}${(evaluation/100).toFixed(2)}`);
+  const lastMove = active?.uci ?? game.moves[cursor-1]?.split(",")[0];
+  const selectedMove = lastMove?.slice(2,4);
   return (
     <>
       <PageTitle
@@ -638,74 +619,58 @@ function GameViewer({ game }: { game: SavedGame }) {
                 data-side={evaluation < 0 ? "black" : "white"}>{evaluationLabel}</strong>
             </div>}
           <Board moveNavigation
-            fen={game.positions[cursor] || game.initial}
+            fen={fen}
             visible={game.variant === "cvfog" && fogEnabled ? fog(game.positions[cursor] || game.initial, game.human) : undefined}
             blocked={
               game.special?.blocked.slice(0, Math.floor(cursor / 10)) || []
             }
-            disabled
-            badge={selected && selectedMove ? {square:selectedMove, content:<MoveBadge label={selected.label}/>} : undefined}
+            disabled={!standard || !!terminal}
+            onMove={moves.play}
+            badge={!active && selected && selectedMove ? {square:selectedMove, content:<MoveBadge label={selected.label}/>} : undefined}
             flipped={flipped}
             onFlip={() => setFlipped((v) => !v)}
-            highlights={
-              cursor && !(game.variant === "cvfog" && fogEnabled)
-                ? [
-                    game.moves[cursor - 1]?.slice(0, 2),
-                    game.moves[cursor - 1]?.slice(2, 4),
-                  ]
-                : []
-            }
+            highlights={lastMove && !(game.variant === "cvfog" && fogEnabled)
+              ? [lastMove.slice(0,2), lastMove.slice(2,4)] : []}
           />
           </div>
           <SavedBoardPlayer game={game} side={flipped?'b':'w'} placement="bottom"/>
           <div className="board-navigation">
             <IconButton
               label="First move"
-              disabled={!cursor}
-              onClick={() => setCursor(0)}
+              disabled={!cursor && !active}
+              onClick={() => select(0)}
             >
               <ChevronsLeft size={18} />
             </IconButton>
             <IconButton
               label="Previous move"
-              disabled={!cursor}
-              onClick={() => setCursor(cursor - 1)}
+              disabled={!cursor && !active}
+              onClick={moves.previous}
             >
               <ChevronLeft size={18} />
             </IconButton>
             <IconButton
               label={playing ? "Stop replay" : "Play replay"}
-              onClick={() => setPlaying(!playing)}
+              onClick={moves.replay}
             >
               {playing ? <Square size={17} /> : <Play size={17} />}
             </IconButton>
             <IconButton
               label="Next move"
-              disabled={cursor >= game.moves.length}
-              onClick={() => setCursor(cursor + 1)}
+              disabled={moves.atEnd}
+              onClick={moves.forward}
             >
               <ChevronRight size={18} />
             </IconButton>
             <IconButton
               label="Last move"
-              disabled={cursor >= game.moves.length}
-              onClick={() => setCursor(game.moves.length)}
+              disabled={!active && cursor >= game.moves.length}
+              onClick={() => select(game.moves.length)}
             >
               <ChevronsRight size={18} />
             </IconButton>
           </div>
         </div>
-        <Card className="review-notation-card" aria-label="Moves">
-          <table className="review-notation"><thead><tr><th>#</th><th>White</th><th>Black</th></tr></thead>
-            <tbody>{Array.from({length:Math.ceil((game.moves.length+(game.initial.split(" ")[1]==="b"?1:0))/2)},(_,i)=>{
-              const blackStart=game.initial.split(" ")[1]==="b"?1:0;
-              return <tr key={i}><td>{Number(game.initial.split(" ")[5]||1)+i}</td>{[0,1].map(side=>{
-                const index=i*2+side-blackStart, row=rows.find(r=>r.ply===index);
-                return <td key={side}>{index>=0 && index<game.moves.length && <button className={cursor===index+1?"current":""} onClick={()=>setCursor(index+1)}>{row && <MoveBadge label={row.label}/>}<span>{game.notation[index]}</span></button>}</td>;
-              })}</tr>;
-            })}</tbody>
-          </table>
-        </Card>
         <div className="side-panels">
           {standard && <Card className="review-performance" aria-label="Player performance">
             <div className="review-player-metrics">
@@ -722,32 +687,20 @@ function GameViewer({ game }: { game: SavedGame }) {
             </div>
             {playerMetrics.some(({ rating }) => rating === null) && <p className="caption">{computerRating ? "Your estimate needs 8 non-book moves." : "Needs 8 non-book moves per side."}</p>}
           </Card>}
-          {highlights && <>
+          {standard && <>
             <Card className="review-graph-card">
               <h2>Evaluation</h2>
-              <EvaluationGraph rows={rows} total={game.moves.length} cursor={cursor} onSelect={setCursor} />
+              <EvaluationGraph rows={rows} total={game.moves.length} cursor={cursor} onSelect={select} />
             </Card>
             <div className="review-summary">
               <Card className="review-count-card">
                 <h2>Summary</h2>
-                <MoveBreakdown rows={rows} />
+                <MoveBreakdown white={sideRows("w")} black={sideRows("b")} />
               </Card>
-              <Card className="review-highlight-card">
-                {([
-                  ["best", "Best move", highlights.best, "No reviewed moves"],
-                  ["worst", "Worst move", highlights.worst, "No move lost evaluation"],
-                ] as const).map(([kind, title, row, empty]) => (
-                  <div className="review-highlight" data-highlight={kind} key={kind}>
-                    <h2>{title}</h2>
-                    {row ? (
-                      <Button className="review-highlight-move" aria-current={cursor === row.ply + 1 ? "step" : undefined} onClick={() => setCursor(row.ply + 1)}>
-                        <MoveBadge label={row.label} />
-                        <span>{game.positions[row.ply]?.split(" ")[5]}{game.positions[row.ply]?.split(" ")[1] === "b" ? "…" : "."} {row.move}</span>
-                      </Button>
-                    ) : <p className="caption">{rows.length ? empty : "Awaiting review"}</p>}
-                  </div>
-                ))}
-              </Card>
+              <section className="review-lines" data-lines="2" aria-label="Analysis">
+                {terminal ? <p>{terminal.label}</p> :
+                  <EngineLines fen={fen} lines={liveEngine.lines} lineCount={2} />}
+              </section>
             </div>
           </>}
           {status && <p role="status" className="review-status">{status}</p>}
@@ -773,6 +726,7 @@ function GameViewer({ game }: { game: SavedGame }) {
             </Card>
           )}
         </div>
+        <ReviewNotation game={game} rows={rows} moves={moves} />
       </div>
     </>
   );
