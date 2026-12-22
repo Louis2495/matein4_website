@@ -93,6 +93,11 @@ function EndgameTrainer({ exercises }: { exercises: Endgame[] }) {
   }
   useEffect(() => {
     if (demo || outcome || c.turn() === exercise.side) return;
+    const reply = exercise.useDemoFirstReply && moves.length === 1 && exercise.demo?.[1];
+    if (reply && c.moves({ verbose: true }).some(move => move.lan === reply)) {
+      const timer = window.setTimeout(() => playMove(reply), 400);
+      return () => window.clearTimeout(timer);
+    }
     const controller = new AbortController();
     setBusy(true);
     search(fen, { time: 900, signal: controller.signal })

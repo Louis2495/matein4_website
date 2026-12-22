@@ -40,6 +40,7 @@ export type Endgame = {
   goal: "mate" | "promote" | "draw";
   tip: string;
   demo?: string[];
+  useDemoFirstReply?: boolean;
   checkpoints?: Record<number, string>;
 };
 export type Appearance = {

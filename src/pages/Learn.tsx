@@ -51,7 +51,7 @@ export default function Learn() {
   const tiles=[
     {id:"repertoire",title:"Your repertoire",text:`${library.repertoire.length} ${library.repertoire.length === 1 ? "variation" : "variations"}`,tile:0},
     {id:"lessons",title:"Opening lessons",text:"Lessons, traps & refutations",tile:1},
-    {id:"endgames",title:"Endgame Lessons",text:"20 positions · engine replies",tile:2},
+    {id:"endgames",title:"Endgame Lessons",text:"18 positions · engine replies",tile:2},
     {id:"train",title:"Train an opening",text:"Practice the next move",tile:3},
     {id:"history",title:"History",text:"Champions & milestones",tile:4},
     {id:"encyclopedia",title:"Encyclopedia",text:"Motifs, players, events & more",tile:5},

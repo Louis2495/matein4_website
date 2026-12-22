@@ -19,7 +19,7 @@ import {
   Globe,
   Lock,
 } from "lucide-react";
-import type { Opening, SavedGame } from "../lib/types";
+import type { Endgame, Opening, SavedGame } from "../lib/types";
 import { useApp } from "../lib/context";
 import { useData } from "../lib/store";
 import {
@@ -31,6 +31,7 @@ import {
 type Country = { code: string; polygons: number[][][] };
 export default function Stats() {
   const { library, detail } = useApp();
+  const { data: endgames } = useData<Endgame[]>("endgames");
   const { data: lessons } = useData<Opening[]>("lessons");
   const [tab, setTab] = useState(
     detail === "rankings" ? "Rankings" : "Overview",
@@ -103,6 +104,7 @@ export default function Stats() {
   }
   const learned = new Set(library.progress.learned);
   const completedLessons = lessons?.filter(lesson => learned.has(lesson.id)).length ?? 0;
+  const completedEndgames = endgames?.filter(lesson => library.progress.endgames.includes(lesson.id)).length ?? 0;
   const badges = [
     ["Marathon", games.length, 1000],
     ["Five thousand", games.length, 5000],
@@ -113,7 +115,7 @@ export default function Stats() {
     ["Daily discipline", bestDaily, 90],
     ["Opening specialist", (library.progress.mastered || []).length, 60],
     ["Complete curriculum", completedLessons, lessons?.length || 129],
-    ["Endgame mastery", library.progress.endgames.length, 17],
+    ["Endgame mastery", completedEndgames, endgames?.length || 18],
     [
       "Deep repertoire",
       library.repertoire.length,
@@ -167,7 +169,7 @@ export default function Stats() {
     "Opening specialist":
       "Recall 60 lesson variations without hints or mistakes",
     "Complete curriculum": "Complete every curated opening lesson",
-    "Endgame mastery": "Complete all 17 Endgame Lessons",
+    "Endgame mastery": "Complete every endgame lesson",
     "Deep repertoire":
       "Save 25 lines in your repertoire",
     "Across the board": "Win 10 games in each of 12 variants",

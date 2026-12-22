@@ -69,3 +69,22 @@ test("endgame demonstrations can be paused and inspected at an annotated checkpo
   await expect(page.locator(".endgame-demo-note")).toContainText("c8=R");
   await expect(position).toHaveValue("11");
 });
+
+test("updated pawn lessons show the outside passer and reply with h2 in the race", async ({ page, isMobile }) => {
+  await page.goto("/#learn/endgames");
+  const picker = page.getByLabel("Position", { exact: true });
+  await expect(picker.locator("option")).toHaveCount(18);
+  await expect(picker.locator('option[value="promotion"],option[value="bishop-pawn"]')).toHaveCount(0);
+  if (isMobile) await picker.selectOption("outside-passer");
+  else await page.getByRole("button", { name: /The outside passer/ }).click();
+  const square = (name: string) => page.getByRole("button", { name, exact: true });
+  await expect(square("c2, white king")).toBeVisible();
+  await expect(square("a4, white pawn")).toBeVisible();
+  await expect(square("f5, black king")).toBeVisible();
+  if (isMobile) await picker.selectOption("pawn-race");
+  else await page.getByRole("button", { name: /The pawn race/ }).click();
+  await square("a6, white pawn").click();
+  await square("a7, empty").click();
+  await expect(square("h2, black pawn")).toBeVisible();
+  await expect(square("h6, black king")).toBeVisible();
+});
