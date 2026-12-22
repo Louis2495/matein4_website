@@ -1115,3 +1115,23 @@ for (const [scenario, fen, move, reply, executes] of [
     }
   });
 }
+
+test("Play ignores redundant new-game and unassigned keys and never loads setup as a room", async ({ page }) => {
+  const env = await connected(page);
+  await page.goto("/#play");
+  const five = page.getByRole("button", { name:"5", exact:true });
+  await five.click();
+  await page.keyboard.press("n");
+  await page.keyboard.press("j");
+  await expect(page).toHaveURL(/#play$/);
+  await expect(five).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/#play/setup");
+  await expect(page.getByRole("button", {name:"Start",exact:true})).toBeVisible();
+  await page.goto("/#play/online/"+roomId);
+  await expect(page.locator(".online-match .board")).toBeVisible();
+  await page.keyboard.press("n");
+  await expect(page.locator(".online-match .board")).toBeVisible();
+  expect(env.requests.filter(url => url.pathname.endsWith("/rooms") && url.searchParams.has("id"))
+    .every(url => url.searchParams.get("id") === "eq."+roomId)).toBe(true);
+  expect(env.actions).toHaveLength(0);
+});

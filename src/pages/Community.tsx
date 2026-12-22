@@ -102,7 +102,10 @@ export default function Community({presetMode = "standard", presetVariant = "che
   useEffect(()=>{if(room?.state.clock || room?.state.speedrun)void syncOnlineClock();},[room?.id,!!room?.state.clock,!!room?.state.speedrun]);
   useEffect(()=>{setPocket("");setDuck(null);},[room?.id,room?.revision]);
   const uid = session?.user.id;
-  const [roomId, inviteQuery = ""] = detail.startsWith("choose/") ? [""] : detail.replace(/^online\//, "").split("?");
+  // Setup routes and old bookmarks must never reach a UUID column or room channel.
+  const [candidate, inviteQuery = ""] = detail.replace(/^online\//, "").split("?");
+  const roomId = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(candidate)
+    ? candidate.toLowerCase() : "";
   const inviteParams = new URLSearchParams(inviteQuery);
   const inviteTeam = inviteParams.get("team");
   const promptForTeammates = inviteParams.has("inviteTeammates");

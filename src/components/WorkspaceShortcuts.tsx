@@ -9,10 +9,12 @@ export default function WorkspaceShortcuts({
   exitFocus: () => void;
   openSearch: () => void;
 }) {
-  const { navigate } = useApp();
+  const { navigate, tab } = useApp();
   useControl("focusMode", toggleFocus);
   useControl("clearMarks", exitFocus);
-  useControl("newGame", () => navigate("play", "setup"));
+  useControl("newGame", () => {
+    if (tab !== "play") navigate("play");
+  });
   useControl("analysis", () => navigate("analysis"));
   useControl("home", () => navigate("home"));
   useControl("search", openSearch);
