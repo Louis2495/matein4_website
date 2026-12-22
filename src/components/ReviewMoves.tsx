@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { Ellipsis, GitBranch } from "lucide-react";
 import type { ReviewRow, SavedGame } from "../lib/types";
 import { useControl } from "../lib/controls";
-import { MoveBadge } from "./ReviewVisuals";
+import { MoveBadge } from "./ReviewSymbols";
 import { Card } from "./UI";
 
 type Alternate = {

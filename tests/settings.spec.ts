@@ -81,3 +81,38 @@ test("appearance reset keeps shortcuts and audio while a full reset clears overr
   expect(await stored()).not.toHaveProperty("controls");
   expect(await stored()).not.toHaveProperty("customMoveSound");
 });
+
+test("Game review symbols support whole sets and individual choices across all three views", async ({page}) => {
+  await page.addInitScript(() => {
+    const initial = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+    const game = {
+      id:"symbols", title:"Symbols", created:Date.now(), initial, moves:["e2e4"], notation:["e4"],
+      positions:[initial,"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"],
+      variant:"chess", kind:"game", human:"w", folder:"Games", result:"*",
+      review:[{move:"e4", ply:0, label:"Book", loss:0, score:0, afterScore:0, best:"e2e4", concept:"Opening"}],
+    };
+    localStorage.setItem("novachess-library-v2", JSON.stringify({games:[game]}));
+  });
+  await page.goto("/#profile/customize");
+  const moves = page.getByRole("tab",{name:"Moves"});
+  await moves.click();
+  const picker = page.getByRole("region",{name:"Game review symbols"});
+  await expect(picker.locator(".symbol-row .move-quality")).toHaveCount(32);
+  await expect(picker.getByRole("button",{name:"Use Classic for all moves"})).toHaveAttribute("aria-pressed","true");
+  await picker.getByRole("button",{name:"Use Pop for all moves"}).click();
+  await picker.getByRole("button",{name:"Book in Sticker"}).click();
+  await picker.getByRole("button",{name:"Great in Neon"}).click();
+  await expect(picker.locator(".symbol-styles [aria-pressed=true]")).toHaveCount(0);
+  await page.reload();
+  await moves.click();
+  await expect(picker.getByRole("button",{name:"Book in Sticker"})).toHaveAttribute("aria-pressed","true");
+  await page.goto("/#library/symbols");
+  const summary = page.locator(".review-move-breakdown");
+  await expect(summary.locator('[data-style="Pop"]')).toHaveCount(6);
+  await expect(summary.locator(".quality-great")).toHaveAttribute("data-style","Neon");
+  await expect(summary.locator(".quality-book")).toHaveAttribute("data-style","Sticker");
+  const badge = page.locator(".review-notation .quality-book");
+  await expect(badge).toHaveAttribute("data-style","Sticker");
+  await badge.click();
+  await expect(page.locator(".board-move-badge .quality-book")).toHaveAttribute("data-style","Sticker");
+});

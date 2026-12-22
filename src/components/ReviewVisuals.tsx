@@ -1,27 +1,6 @@
-import { BookOpenText, Check, Star, Sparkles, CircleHelp, TriangleAlert, X } from "lucide-react";
 import { reviewQuality } from "../lib/gameReview";
 import type { ReviewRow } from "../lib/types";
-const moveLabels = ["Book", "Brilliant", "Best", "Great", "Good", "Inaccuracy", "Mistake", "Blunder"] as const;
-const moveSymbols = {
-  book: <BookOpenText aria-hidden="true" />,
-  brilliant: <strong aria-hidden="true">!!</strong>,
-  best: <Star fill="currentColor" aria-hidden="true" />,
-  great: <Sparkles aria-hidden="true" />,
-  good: <Check aria-hidden="true" />,
-  inaccuracy: <CircleHelp aria-hidden="true" />,
-  mistake: <TriangleAlert aria-hidden="true" />,
-  blunder: <X aria-hidden="true" />,
-};
-
-export function MoveBadge({ label, decorative = false }: { label: string; decorative?: boolean }) {
-  const quality = reviewQuality(label);
-  const name = quality === "great" ? "Great" : label;
-  return <span className={`move-quality quality-${quality}`}
-    role={decorative ? undefined : "img"} aria-hidden={decorative || undefined}
-    aria-label={decorative ? undefined : name} title={decorative ? undefined : name}>
-    {moveSymbols[quality]}
-  </span>;
-}
+import { MoveBadge, moveLabels } from "./ReviewSymbols";
 
 export function MoveBreakdown({ white, black }: { white: ReviewRow[]; black: ReviewRow[] }) {
   const counts = [white, black].map(rows => {
