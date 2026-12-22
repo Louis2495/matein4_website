@@ -11,6 +11,7 @@ on:
     paths:
       - 'supabase/**'
       - 'scripts/check-detective.mjs'
+      - 'scripts/check-federations.mjs'
       - 'src/lib/federations.ts'
       - 'src/lib/detectiveNames.ts'
       - 'src/lib/detectiveRatings.ts'
@@ -35,8 +36,8 @@ jobs:
       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
       VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -47,7 +48,7 @@ jobs:
           test -n "$SUPABASE_DB_PASSWORD" || { echo 'Add the SUPABASE_DB_PASSWORD repository Actions secret.'; exit 1; }
       - run: npm ci
       - run: npm run test:unit
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         with:
           version: 2.72.9
       - name: Apply database migrations
@@ -84,8 +85,8 @@ jobs:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
       - run: node scripts/configure-auth-recovery.mjs

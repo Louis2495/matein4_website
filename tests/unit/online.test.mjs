@@ -1235,3 +1235,33 @@ test("players can report, and blocking removes chat visibility and prevents dire
     await pg.exec("reset role");
   }
 });
+
+test("the server can start a timed bot game without a browser claim", async (t) => {
+  let task;
+  t.after(() => {
+    delete globalThis.EdgeRuntime;
+    delete globalThis.createClient;
+  });
+  globalThis.EdgeRuntime = { waitUntil(promise) { task = promise; } };
+  globalThis.createClient = (_url, _key, options) => {
+    assert.equal(options.global.headers.Authorization, "Bearer " + users[0]);
+    return {
+      rpc(name, args) {
+        assert.equal(name, "claim_queue_bot");
+        return {
+          async abortSignal() {
+            await pg.query("select set_config('request.jwt.claim.sub', $1, false)", [users[0]]);
+            const result = await pg.query("select public.claim_queue_bot($1) as result", [args.p_room]);
+            return { data: result.rows[0].result };
+          },
+        };
+      },
+    };
+  };
+  const game = await room("standard", { variant: "chess", timeControlSeconds: 180 });
+  assert.ok(task);
+  await task;
+  const paired = (await pg.query("select * from rooms where id=$1", [game.id])).rows[0];
+  assert.equal(paired.status, "playing");
+  assert.ok(paired.settings.bot);
+});

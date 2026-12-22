@@ -16,8 +16,8 @@ jobs:
       matrix:
         suite: [build, online, 1, 2, 3, 4, 5, 6]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -36,7 +36,7 @@ jobs:
       - name: Online browser tests
         if: matrix.suite == 'online'
         run: npm run test:online
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: browser-results-${{ matrix.suite }}
