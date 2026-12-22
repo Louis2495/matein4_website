@@ -1,3 +1,4 @@
+import { variationMovetext } from "../../lib/repertoire";
 import { resolvePlayColor } from "../../lib/playColor";
 import { useLessonViewport } from "../../lib/useLessonViewport";
 import { groupByOpening, openingFamily } from "../../lib/openingFamilies";
@@ -206,8 +207,11 @@ function LessonWorkspace({
   for (const m of moves.slice(0, step)) currentMove = c.move(m);
   const fen = c.fen(),
     expected = step < moves.length ? new Chess(fen).move(moves[step]) : null;
-  const showEngine = mode === "train";
-  const engine = useEngine(fen, showEngine, 3);
+  const training = mode === "train";
+  const trainingPgn = useMemo(() => training
+    ? variationMovetext(initialFen, [moves, ...lines.filter((_, index) => index !== branch).map(line => line.moves)])
+    : "", [training, moves, lines, branch]);
+  const engine = useEngine(fen, training, 3);
   const evaluation = useSettledEvaluation(fen, engine.lines[0]) ?? engine.lines[0];
   const catalogLines = useMemo(() => {
     const lessonIds = new Set(lessons.map(line => line.id));
@@ -316,6 +320,7 @@ function LessonWorkspace({
   });
   function choose(o: Opening, ply = 0) {
     setSelected(o);
+    if (training) setPractice(true);
     setBranch(0);
     setStep(ply);
     setHint(false);
@@ -381,6 +386,36 @@ function LessonWorkspace({
     answers =
       guide?.quiz.answers.map((_, i) => guide.quiz.answers[(i + shift) % 3]) ||
       [];
+  const lineActions = (
+    <>
+      <Button
+        className={training ? "secondary" : "text-button"} aria-label="Save to repertoire" title="Save to repertoire"
+        onClick={() => {
+          setName(selected.name);
+          setSaving(true);
+        }}
+      >
+        <Save size={15} />
+        <span>{training ? "Save" : "Save to repertoire"}</span>
+      </Button>
+      <Button className={training ? "secondary" : "text-button"} aria-label="Download line PGN" title="Download line PGN" onClick={() => {
+        const board = new Chess();
+        board.setHeader("Event", branch === 0 ? selected.name : `${family}: ${lines[branch].name}`);
+        if (branch === 0) board.setHeader("ECO", selected.eco);
+        if (activeContinuation) board.setComment(activeContinuation.summary);
+        const notes = new Map(activeContinuation?.notes.map(note => [note.ply, note.text]));
+        moves.forEach((move, index) => {
+          board.move(move);
+          const note = notes.get(index + 1);
+          if (note) board.setComment(note);
+        });
+        download(`${selected.id}.pgn`, board.pgn(), "application/x-chess-pgn");
+      }}>
+        <Download size={15} />
+        <span>{training ? "Download" : "Download line PGN"}</span>
+      </Button>
+    </>
+  );
   const navigation = (
     <div className="lesson-step-controls lesson-playback-panel" role="group" aria-label="Lesson playback">
       <IconButton
@@ -431,11 +466,11 @@ function LessonWorkspace({
     <>
       <div
         ref={layout}
-        className={`viewport-lesson lesson-workspace${showEngine ? " opening-training" : ""}`}
+        className={`viewport-lesson lesson-workspace${training ? " opening-training" : ""}`}
       >
         <div className="lesson-sidebar opening-lesson-panels">
           {sectionTabs}
-          {showEngine && <Card className="opening-training-engine" aria-label="Stockfish analysis">
+          {training && <Card className="opening-training-engine" aria-label="Stockfish analysis">
             <div className="card-heading">
               <h3>Stockfish</h3>
               <strong aria-label="Evaluation value">{scoreLabel(evaluation)}</strong>
@@ -458,6 +493,10 @@ function LessonWorkspace({
                   onChange={(e) => {
                     setDecisionActive(false);
                     setBranch(+e.target.value);
+                    if (training) {
+                      setPractice(true);
+                      setAutoplay(false);
+                    }
                     setStep(0);
                     setHint(false);
                     setPerfect(true);
@@ -472,8 +511,31 @@ function LessonWorkspace({
               </ChoiceSelect>
             </Field>
           </div>
+          {training && <>
+            <div role="group" aria-label="Train as" className="training-side segmented-control">
+              {(["w", "b"] as const).map(color => (
+                <button key={color} aria-pressed={practice && side === color} onClick={() => {
+                  if (practice && side === color) return;
+                  setSide(color);
+                  setPractice(true);
+                  setAutoplay(false);
+                  setPerfect(true);
+                  show(0);
+                }}>
+                  {color === "w" ? "White" : "Black"}
+                </button>
+              ))}
+            </div>
+            {message && <p className="feedback" role="status">{message}</p>}
+            {hint && <p role="status">{expected?.san} · {explanation}</p>}
+            {!expected && <strong role="status">Line complete</strong>}
+            <Card className="training-pgn" aria-label="Opening PGN">
+              <h3>PGN</h3>
+              <div tabIndex={0} key={selected.id + ":" + branch}>{trainingPgn} *</div>
+            </Card>
+          </>}
           <Card className="lesson-desk">
-            <div className="lesson-next">
+            {!training && <div className="lesson-next">
               <span className="eyebrow">
                 {Math.ceil(step / 2)} / {Math.ceil(moves.length / 2)}
               </span>
@@ -490,12 +552,13 @@ function LessonWorkspace({
                   {message}
                 </p>
               )}
-            </div>
-            <div className="segmented" role="group" aria-label="Lesson notes sections">
+            </div>}
+            <div className={training ? "training-tabs segmented-control" : "segmented"} role="group" aria-label="Lesson notes sections">
               {["Study", "Plan", "Structure", "Decisions", "Review"].map(
                 (v) => (
                   <button
                     key={v}
+                    aria-pressed={info === v}
                     className={info === v ? "active" : ""}
                     onClick={() => setInfo(v)}
                   >
@@ -515,9 +578,9 @@ function LessonWorkspace({
                     <h3>{Math.ceil(step / 2)}{currentMove.color === "w" ? "." : "…"} {currentMove.san}</h3>
                     <p>{currentNote}</p>
                   </> : <p>{activeContinuation?.summary ?? "Play the first move to see its explanation."}</p>}
-                  <Button className="secondary" onClick={() => navigate("analysis", "fen:" + fen)}>
+                  {!training && <Button className="secondary" onClick={() => navigate("analysis", "fen:" + fen)}>
                     Analyze position
-                  </Button>
+                  </Button>}
                 </div>
               ) : guide ? (
                 info === "Decisions" && workbook ? (
@@ -633,7 +696,7 @@ function LessonWorkspace({
                 </p>
               )}
             </div>
-            <div className="lesson-practice-tools">
+            {!training && <div className="lesson-practice-tools">
               <Toggle
                 label="Practice moves"
                 checked={practice}
@@ -660,38 +723,14 @@ function LessonWorkspace({
                   </ChoiceSelect>
                 </Field>
               )}
-              <Button
-                className="text-button"
-                onClick={() => {
-                  setName(selected.name);
-                  setSaving(true);
-                }}
-              >
-                <Save size={15} />
-                Save to repertoire
-              </Button>
-              <Button className="text-button" onClick={() => {
-                const board = new Chess();
-                board.setHeader("Event", branch === 0 ? selected.name : `${family}: ${lines[branch].name}`);
-                if (branch === 0) board.setHeader("ECO", selected.eco);
-                if (activeContinuation) board.setComment(activeContinuation.summary);
-                const notes = new Map(activeContinuation?.notes.map(note => [note.ply, note.text]));
-                moves.forEach((move, index) => {
-                  board.move(move);
-                  const note = notes.get(index + 1);
-                  if (note) board.setComment(note);
-                });
-                download(`${selected.id}.pgn`, board.pgn(), "application/x-chess-pgn");
-              }}>
-                <Download size={15} />
-                Download line PGN
-              </Button>
-            </div>
+              {lineActions}
+            </div>}
           </Card>
         </div>
         <div className="lesson-board-area">
           <div className="card-heading">
-            <h2>{selected.name}</h2>
+            <h2 title={selected.name}>{selected.name}</h2>
+            {training && lineActions}
             <Button className="secondary" aria-haspopup="dialog" onClick={() => setCatalog(true)}>
               <Search size={15} /> Browse openings
             </Button>
@@ -705,7 +744,7 @@ function LessonWorkspace({
             <Board moveNavigation
               fen={premove.preview}
               materialFen={fen}
-              evaluation={showEngine ? {
+              evaluation={training ? {
                 label: scoreLabel(evaluation),
                 whitePercent: 50 + Math.tanh((evaluation?.score ?? 0) / 450) * 46,
               } : undefined}
@@ -726,7 +765,7 @@ function LessonWorkspace({
                   (c.turn() !== side && !appearance.premoves))
               }
               flipped={
-                info === "Decisions" && workbook
+                !practice && info === "Decisions" && workbook
                   ? (() => {
                       const b = new Chess();
                       workbook.moves

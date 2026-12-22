@@ -88,3 +88,33 @@ test("updated pawn lessons show the outside passer and reply with h2 in the race
   await expect(square("h2, black pawn")).toBeVisible();
   await expect(square("h6, black king")).toBeVisible();
 });
+
+test("opening training keeps both colors, branching PGN and notes together", async ({ page }) => {
+  await page.goto("/#learn/train");
+  const sides = page.getByRole("group", { name: "Train as" });
+  await expect(sides.getByRole("button")).toHaveText(["White", "Black"]);
+  await expect(page.locator(".lesson-next, .lesson-practice-tools")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Analyze position" })).toHaveCount(0);
+  const heading = page.locator(".lesson-board-area .card-heading");
+  await expect(heading.getByRole("button")).toHaveCount(3);
+  for (const [index, label] of ["Save to repertoire", "Download line PGN", "Browse openings"].entries()) {
+    await expect(heading.getByRole("button").nth(index)).toHaveAccessibleName(label);
+  }
+  const pgn = page.getByRole("region", { name: "Opening PGN" }).locator("div");
+  await expect(pgn).toContainText("1. e4 e5");
+  await expect(pgn).toContainText("(");
+  const original = await pgn.innerText();
+  await page.getByLabel("Lesson variation", { exact: true }).selectOption("1");
+  await expect(pgn).not.toHaveText(original);
+  await expect(pgn).toContainText("(");
+  await sides.getByRole("button", { name: "Black" }).click();
+  await expect(sides.getByRole("button", { name: "Black" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".opening-study h3")).toContainText("1. e4");
+  await sides.getByRole("button", { name: "White" }).click();
+  await expect(page.locator(".opening-study h3")).toHaveCount(0);
+  const tabs = page.getByRole("group", { name: "Lesson notes sections" });
+  await expect(tabs.getByRole("button")).toHaveText(["Study", "Plan", "Structure", "Decisions", "Review"]);
+  expect(await tabs.getByRole("button").evaluateAll(nodes => new Set(nodes.map(n => n.getBoundingClientRect().top)).size)).toBe(1);
+  await tabs.getByRole("button", { name: "Plan" }).click();
+  await expect(page.getByText("White’s plan")).toBeVisible();
+});

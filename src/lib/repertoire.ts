@@ -31,19 +31,24 @@ export function repertoireTree(initial: string, paths: string[][]) {
   return root;
 }
 
-export function exportRepertoire(line: Repertoire) {
-  function render(nodes: RepertoireMove[], withAlternatives = true): string {
+export function variationMovetext(initial: string, paths: string[][]) {
+  function render(nodes: RepertoireMove[], numberBlack = true): string {
     if (!nodes.length) return "";
     const [main, ...alternatives] = nodes;
-    const move = `${main.number}${main.move.color === "w" ? "." : "..."} ${main.move.san}`;
-    return [move, ...(withAlternatives ? alternatives.map(node => `(${render([node], false)})`) : []),
-      render(main.children)].filter(Boolean).join(" ");
+    const prefix = main.move.color === "w" ? `${main.number}. ` : numberBlack ? `${main.number}... ` : "";
+    const move = prefix + main.move.san;
+    return [move, ...alternatives.map(node => `(${render([node])})`),
+      render(main.children, alternatives.length > 0)].filter(Boolean).join(" ");
   }
+  return render(repertoireTree(initial, paths));
+}
+
+export function exportRepertoire(line: Repertoire) {
   const board = new Chess(line.initial);
   board.setHeader("Event", line.name.replace(/[\r\n]+/g, " ").replace(/["\\]/g, character => "\\" + character));
   board.setHeader("Orientation", line.side === "b" ? "Black" : "White");
   const headers = board.pgn().split("\n").filter(line => line.startsWith("[")).join("\n");
-  return `${headers}\n\n${render(repertoireTree(line.initial, repertoirePaths(line)))} *\n`;
+  return `${headers}\n\n${variationMovetext(line.initial, repertoirePaths(line))} *\n`;
 }
 
 export function parseRepertoireStudy(pgn: string) {
