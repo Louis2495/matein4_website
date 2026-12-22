@@ -3,10 +3,10 @@
 const response = await fetch(new URL("/functions/v1/detective", process.env.VITE_SUPABASE_URL), {
   method: "POST",
   headers: { Origin: "https://matein4.com", "Content-Type": "application/json" },
-  body: JSON.stringify({ name: "Hikaru Nakamura", handles: [] }),
+  body: JSON.stringify({ name: "Magnus Carlsen", handles: ["magnuscarlsen"] }),
   signal: AbortSignal.timeout(25000),
 });
 if (!response.ok) throw Error(`Detective returned HTTP ${response.status}`);
-const { searches, checked, issues, candidates } = await response.json();
+const { searches, profiles, directorySize, fields, checked, issues, candidates } = await response.json();
 if (!Array.isArray(candidates)) throw Error("Invalid Detective response");
-console.log(`::notice title=Detective coverage::${JSON.stringify({ searches, checked, issues, results: candidates.length })}`);
+console.log(`::notice title=Detective coverage::${JSON.stringify({ searches, profiles, directorySize, fields, checked, issues, results: candidates.length })}`);

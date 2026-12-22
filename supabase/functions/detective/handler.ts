@@ -79,6 +79,9 @@ export async function detective(req: Request) {
   const matches = new Set<string>();
   const clues = new Set<string>();
   const directory = new Set<string>();
+  const named = new Set<string>();
+  let profiles = 0;
+  const fields = new Set<string>();
   let checked = 0,
     searches = 0;
   const signal = AbortSignal.any([req.signal, AbortSignal.timeout(12000)]);
@@ -100,7 +103,7 @@ export async function detective(req: Request) {
     if (!q || directory.size >= 12) break;
     const doc = await lookup("/members/search?keyword=" + encodeURIComponent(q));
     if (!doc) continue;
-    const list = doc.querySelector(".members-list, .members-search, [class*=members-list], main");
+    const list = doc.querySelector(".members-list, .members-search, [class*=members-list]") || doc.querySelector("main");
     if (!list) continue;
     searches++;
     for (const link of list.querySelectorAll("a[href]")) {
@@ -109,19 +112,28 @@ export async function detective(req: Request) {
         ?.match(/^(?:https:\/\/(?:www\.)?chess\.com)?\/member\/([a-z0-9_-]{2,30})\/?(?:[?#].*)?$/i)?.[1]
         ?.toLowerCase();
       if (!user) continue;
+      const row = link.closest("tr,li,article,[class*=member-row],[class*=members-user]") || link.parentElement;
+      if (row && mentionsName(row.textContent || "",body.name,body.name)) named.add(user);
       if (resemblesHandle(user, bases)) handles.add(user);
       if (q === body.name || resemblesHandle(user, bases)) directory.add(user);
       if (directory.size >= 12) break;
     }
   }
-  const candidates = [...new Set([...Array.from(directory).slice(0, 4), ...handles, ...directory])];
+  const candidates = [...new Set([...named, ...handles, ...directory])];
   // A directory failure must not prevent direct public profile checks.
   if (!candidates.length) candidates.push(...bases.slice(0, 2));
   for (const username of candidates.slice(0, 9)) {
     const profile = await lookup("/member/" + username);
     if (!profile) continue;
+    profiles++;
+    // Track known template markers only, never profile text or user attributes.
+    for (const node of profile.querySelectorAll("[class]")) {
+      for (const token of node.classList) {
+        if (/^[a-z-]{0,30}(?:about|bio|description|profile|user-content)[a-z-]{0,30}$/.test(token) && fields.size < 40) fields.add(token);
+      }
+    }
     const sections = profile.querySelectorAll(
-      '[itemprop="description"], .profile-bio, .member-bio, .profile-about, .profile-card-about, [class*="profile-bio"], [class*="about-me"], [class*="profile-about"], [class*="member-about"], [data-cy="member-bio"], [data-cy="profile-bio"], [data-cy="profile-about"]',
+      '[itemprop="description"], [class*="profile-description"], [class*="profile-card-bio"], [class*="member-profile-about"], [class*="profile-card-about"], [class*="profile-user-bio"], [data-cy="user-bio"], .profile-bio, .member-bio, .profile-about, .profile-card-about, [class*="profile-bio"], [class*="about-me"], [class*="profile-about"], [class*="member-about"], [data-cy="member-bio"], [data-cy="profile-bio"], [data-cy="profile-about"]',
     );
     const bio = [...sections].map((section) => section.textContent || "").join(" ");
     if (!bio.trim()) continue;
@@ -131,16 +143,17 @@ export async function detective(req: Request) {
   }
   return Response.json(
     {
-      searches,
+      searches, profiles, directorySize: directory.size, fields: [...fields],
       checked,
       issues: [...errors],
       unavailable: !checked && (!searches || candidates.length > 0),
       candidates: candidates
-        .filter((id) => matches.has(id) || clues.has(id) || handles.has(id))
+        .filter((id) => matches.has(id) || clues.has(id) || handles.has(id) || named.has(id))
         .map((username) => ({
           username,
           bioMatch: matches.has(username),
           partial: clues.has(username),
+          directoryMatch: named.has(username),
         })),
     },
     { headers: cors },
