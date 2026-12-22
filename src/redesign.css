@@ -4030,17 +4030,16 @@ select.theme-select {
   width:22px; height:22px; border-radius:50%; color:#fff;
   background:var(--quality); line-height:1;
 }
-.move-quality svg { width:72%; height:72%; flex:none; }
-.quality-book { --quality:#418df9; }
+.move-quality svg { width:66%; height:66%; flex:none; }
+.quality-book { --quality:#626873; }
 .quality-brilliant { --quality:#19cdbc; }
 .quality-best { --quality:#31bd68; }
-.quality-great { --quality:#aa79fa; }
+.quality-great { --quality:#3179df; }
 .quality-good { --quality:#f782b7; }
 .quality-inaccuracy { --quality:#ffda58; }
 .move-quality.quality-inaccuracy svg { filter:drop-shadow(0 1px 1px #a46100ab); }
 .quality-mistake { --quality:#ff802a; }
 .quality-blunder { --quality:#cf2139; }
-.move-quality:is(.quality-blunder,.quality-mistake) svg { width:79%; height:79%; }
 .game-review-layout .board-navigation { width:var(--actual-board-width,calc(100% - var(--review-rail))); margin:8px 0 0 var(--review-rail); }
 .game-review-layout .side-panels { gap:14px; }
 .review-graph-card h2 { font-size:.9rem; margin-bottom:12px; }

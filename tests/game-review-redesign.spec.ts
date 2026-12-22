@@ -79,7 +79,9 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  const lineBox = (await line.boundingBox())!;
  expect(summaryBox.x).toBeGreaterThan(lineBox.x + lineBox.width);
  expect(lineBox.height).toBeGreaterThanOrEqual(310);
- await expect(breakdown.locator('.quality-mistake circle')).toHaveCount(2);
+ await expect(breakdown.locator('.quality-great circle')).toHaveCount(1);
+ await expect(breakdown.locator('.quality-inaccuracy circle')).toHaveCount(2);
+ await expect(breakdown.locator('.quality-mistake circle')).toHaveCount(1);
  expect(lineBox.width).toBeLessThan(summaryBox.width);
  expect(lineBox.height).toBeCloseTo(summaryBox.height, 0);
  await expect(breakdown.locator('.quality-blunder circle')).toHaveCount(2);
