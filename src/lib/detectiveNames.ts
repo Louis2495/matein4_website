@@ -21,12 +21,18 @@ export function usernameBases(name: string) {
   ].filter((v) => v.length >= 4 && v.length <= 25);
 }
 export function resemblesHandle(handle: string, bases: string[]) {
-  const compact = handle.toLowerCase().replace(/[-_]/g, "");
-  return (
-    /^[a-z][a-z0-9_-]{2,29}$/i.test(handle) &&
-    bases.some((b) =>
-      new RegExp("^(?:(?:w?gm|w?im|w?fm|nm|chess))?" + b + "(?:chess)?[0-9]{0,6}$").test(compact),
-    )
+  if (!/^[a-z][a-z0-9_-]{2,29}$/i.test(handle)) return false;
+  const compact = handle
+    .toLowerCase()
+    .replace(/[-_]/g, "")
+    .replace(/\d{1,6}$/, "");
+  const withoutTitle = compact.replace(/^(?:w?gm|w?im|w?fm|nm|chess)/, "");
+  return bases.some(
+    (base) =>
+      compact === base ||
+      withoutTitle === base ||
+      compact === base + "chess" ||
+      withoutTitle === base + "chess",
   );
 }
 export function mentionsName(text: string, full: string, short: string) {

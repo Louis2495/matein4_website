@@ -7,6 +7,8 @@ const response = await fetch(new URL("/functions/v1/detective", process.env.VITE
   signal: AbortSignal.timeout(25000),
 });
 if (!response.ok) throw Error(`Detective returned HTTP ${response.status}`);
-const { searches, profiles, directorySize, fields, checked, issues, candidates } = await response.json();
+const { searches, profiles, directorySize, checked, issues, candidates } = await response.json();
 if (!Array.isArray(candidates)) throw Error("Invalid Detective response");
-console.log(`::notice title=Detective coverage::${JSON.stringify({ searches, profiles, directorySize, fields, checked, issues, results: candidates.length })}`);
+console.log(
+  `::notice title=Detective coverage::${JSON.stringify({ searches, profiles, directorySize, checked, issues, results: candidates.length })}`,
+);

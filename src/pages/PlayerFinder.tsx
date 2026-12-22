@@ -225,6 +225,13 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
               "No public username match found. A player may use an unrelated handle."
             )}
           </p>
+          {!!data?.bioCoverage?.profiles && (
+            <small>
+              {data.bioCoverage.checked
+                ? `Read ${data.bioCoverage.checked} public ${data.bioCoverage.checked === 1 ? "bio" : "bios"} across ${data.bioCoverage.profiles} Chess.com ${data.bioCoverage.profiles === 1 ? "profile" : "profiles"}.`
+                : "Chess.com returned profiles without readable bios. Only names and usernames could be checked."}
+            </small>
+          )}
           {data?.directoryFallback && (
             <p>
               Chess.com’s country list was unavailable. We searched members by name and filtered by

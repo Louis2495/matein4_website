@@ -1,6 +1,7 @@
 import { DOMParser } from "npm:linkedom@0.18.12";
 import parseRobots from "npm:robots-parser@3.0.1";
 import {
+  key,
   partialClue,
   mentionsName,
   resemblesHandle,
@@ -80,8 +81,11 @@ export async function detective(req: Request) {
   const clues = new Set<string>();
   const directory = new Set<string>();
   const named = new Set<string>();
+  const related = new Set<string>();
+  const words = key(body.name)
+    .split(" ")
+    .filter((word) => word.length >= 4);
   let profiles = 0;
-  const fields = new Set<string>();
   let checked = 0,
     searches = 0;
   const signal = AbortSignal.any([req.signal, AbortSignal.timeout(12000)]);
@@ -100,10 +104,12 @@ export async function detective(req: Request) {
   }
   // Give actual name results a chance before filling the budget with guessed handles.
   for (const q of new Set([body.name, bases[0], bases[1]])) {
-    if (!q || directory.size >= 12) break;
+    if (!q || handles.size + named.size >= 9 || signal.aborted) break;
     const doc = await lookup("/members/search?keyword=" + encodeURIComponent(q));
     if (!doc) continue;
-    const list = doc.querySelector(".members-list, .members-search, [class*=members-list]") || doc.querySelector("main");
+    const list =
+      doc.querySelector(".members-list, .members-search, [class*=members-list]") ||
+      doc.querySelector("main");
     if (!list) continue;
     searches++;
     for (const link of list.querySelectorAll("a[href]")) {
@@ -112,14 +118,18 @@ export async function detective(req: Request) {
         ?.match(/^(?:https:\/\/(?:www\.)?chess\.com)?\/member\/([a-z0-9_-]{2,30})\/?(?:[?#].*)?$/i)?.[1]
         ?.toLowerCase();
       if (!user) continue;
-      const row = link.closest("tr,li,article,[class*=member-row],[class*=members-user]") || link.parentElement;
-      if (row && mentionsName(row.textContent || "",body.name,body.name)) named.add(user);
+      const row =
+        link.closest("tr,li,article,[class*=member-row],[class*=members-user]") || link.parentElement;
+      const listing = row?.textContent || "";
+      // Avoid treating a whole results list as the name of one member.
+      if (listing.length < 300 && mentionsName(listing, body.name, body.name)) named.add(user);
+      if (words.some((word) => user.includes(word))) related.add(user);
       if (resemblesHandle(user, bases)) handles.add(user);
       if (q === body.name || resemblesHandle(user, bases)) directory.add(user);
-      if (directory.size >= 12) break;
+      if (directory.size >= 60) break;
     }
   }
-  const candidates = [...new Set([...named, ...handles, ...directory])];
+  const candidates = [...new Set([...named, ...handles, ...related, ...directory])].slice(0, 12);
   // A directory failure must not prevent direct public profile checks.
   if (!candidates.length) candidates.push(...bases.slice(0, 2));
   for (const username of candidates.slice(0, 9)) {
@@ -127,37 +137,63 @@ export async function detective(req: Request) {
     if (!profile) continue;
     profiles++;
     const display = profile.querySelector(".profile-card-name")?.textContent || "";
-    if (mentionsName(display,body.name,body.name)) named.add(username);
-    for (const node of profile.querySelectorAll(".profile-layout, .profile-layout *, [data-bio], [data-about], [itemprop]")) {
-      for (const token of node.classList) {
-        if (/^[a-z-]{3,55}$/.test(token) && fields.size < 50) fields.add(token);
-      }
-      for (const attr of node.getAttributeNames()) {
-        if (/^data-[a-z-]{3,35}$/.test(attr) && fields.size < 55) fields.add(attr);
-      }
-    }
+    if (mentionsName(display, body.name, body.name)) named.add(username);
     const sections = profile.querySelectorAll(
       '[itemprop="description"], [class*="profile-description"], [class*="profile-card-bio"], [class*="member-profile-about"], [class*="profile-card-about"], [class*="profile-user-bio"], [data-cy="user-bio"], .profile-bio, .member-bio, .profile-about, .profile-card-about, [class*="profile-bio"], [class*="about-me"], [class*="profile-about"], [class*="member-about"], [data-cy="member-bio"], [data-cy="profile-bio"], [data-cy="profile-about"]',
     );
-    const bio = [...sections].map((section) => section.textContent || "").join(" ");
-    const meta = profile.querySelector('meta[name="description"]')?.getAttribute("content") || "";
-    if (mentionsName(meta,body.name,body.name)) named.add(username);
-    if (partialClue(username,display,body.name)) clues.add(username);
-    for (const script of profile.querySelectorAll("script:not([src])")) {
-      const keys = (script.textContent || "").matchAll(/["'](bio|aboutMe|about_me|about|biography|profileBio|profile_bio|description)["']\s*:/gi);
-      for(const match of keys) fields.add("json-"+match[1]);
+    const bios = [...sections].map((section) => section.textContent || "");
+    // A profile can also publish a Person entity. Never mistake the site's
+    // generic WebPage description or a news/article author for the player's bio.
+    for (const script of profile.querySelectorAll('script[type="application/ld+json"]')) {
+      let schema;
+      try {
+        schema = JSON.parse(script.textContent || "");
+      } catch {
+        continue;
+      }
+      const entities = Array.isArray(schema)
+        ? schema
+        : Array.isArray(schema?.["@graph"])
+          ? schema["@graph"]
+          : [schema];
+      for (const entity of entities) {
+        const person = entity?.["@type"] === "ProfilePage" ? entity.mainEntity : entity;
+        if (person?.["@type"] !== "Person") continue;
+        if (
+          person.url &&
+          typeof person.url === "string" &&
+          !person.url
+            .toLowerCase()
+            .split(/[?#]/)[0]
+            .replace(/\/$/, "")
+            .endsWith("/member/" + username)
+        )
+          continue;
+        if (typeof person.name === "string" && mentionsName(person.name, body.name, body.name))
+          named.add(username);
+        if (
+          typeof person.description === "string" &&
+          !/^discover the online chess profile/i.test(person.description)
+        )
+          bios.push(person.description);
+      }
     }
-    if (!bio.trim()) continue;
+    const meta = profile.querySelector('meta[name="description"]')?.getAttribute("content") || "";
+    if (mentionsName(meta, body.name, body.name)) named.add(username);
+    if (partialClue(username, display, body.name)) clues.add(username);
+    if (!bios.some((bio) => bio.trim())) continue;
     checked++;
-    if (mentionsName(bio, body.name, body.name)) matches.add(username);
-    else if (partialClue(username, bio, body.name)) clues.add(username);
+    if (bios.some((bio) => mentionsName(bio, body.name, body.name))) matches.add(username);
+    else if (bios.some((bio) => partialClue(username, bio, body.name))) clues.add(username);
   }
   return Response.json(
     {
-      searches, profiles, directorySize: directory.size, fields: [...fields],
+      searches,
+      profiles,
+      directorySize: directory.size,
       checked,
       issues: [...errors],
-      unavailable: !checked && (!searches || candidates.length > 0),
+      unavailable: !checked && (!profiles || errors.size > 0 || signal.aborted),
       candidates: candidates
         .filter((id) => matches.has(id) || clues.has(id) || handles.has(id) || named.has(id))
         .map((username) => ({

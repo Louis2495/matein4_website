@@ -64,3 +64,83 @@ Deno.test("a failed directory request still checks known profiles independently"
     globalThis.fetch = saved;
   }
 });
+
+Deno.test("a long initial list does not crowd out username and public name matches", async () => {
+  const saved = globalThis.fetch;
+  try {
+    globalThis.fetch = async (input) => {
+      const { pathname, searchParams } = new URL(String(input));
+      if (pathname === "/robots.txt") return new Response("User-agent: *\nAllow: /");
+      const list =
+        searchParams.get("keyword") === "John Adams"
+          ? Array.from(
+              { length: 14 },
+              (_, i) => `<li><a href="/member/player${i}">player${i}</a></li>`,
+            ).join("") + '<li><a href="/member/BlueKnight">BlueKnight</a> John Adams</li>'
+          : '<li><a href="/member/JAdams2001">JAdams2001</a></li>';
+      const html =
+        pathname === "/members/search"
+          ? "<main>" + list + "</main>"
+          : pathname === "/member/jadams2001"
+            ? '<div class="profile-card-name">John</div>'
+            : '<div class="profile-card-name"></div>';
+      return new Response(html, { headers: { "content-type": "text/html" } });
+    };
+    const result = await detective(
+      new Request("https://test.example/detective", {
+        method: "POST",
+        headers: { origin: "https://matein4.com" },
+        body: JSON.stringify({ name: "John Adams", handles: [] }),
+      }),
+    );
+    const data = await result.json();
+    if (
+      !data.candidates.some(
+        (c: { username: string; directoryMatch: boolean }) =>
+          c.username === "blueknight" && c.directoryMatch,
+      ) ||
+      !data.candidates.some(
+        (c: { username: string; partial: boolean }) => c.username === "jadams2001" && c.partial,
+      ) ||
+      data.checked !== 0 ||
+      data.profiles !== 9
+    )
+      throw Error(JSON.stringify(data));
+  } finally {
+    globalThis.fetch = saved;
+  }
+});
+
+Deno.test("only public Person descriptions can supply structured bio matches", async () => {
+  const saved = globalThis.fetch;
+  try {
+    globalThis.fetch = async (input) => {
+      const { pathname } = new URL(String(input));
+      if (pathname === "/robots.txt") return new Response("User-agent: *\nAllow: /");
+      const html =
+        pathname === "/members/search"
+          ? '<main><a href="/member/pawn42">pawn42</a><a href="/member/randomname">randomname</a></main>'
+          : `<script type="application/ld+json">${JSON.stringify(
+              pathname === "/member/pawn42"
+                ? {
+                    "@type": "ProfilePage",
+                    mainEntity: { "@type": "Person", description: "Hi, I am John Adams." },
+                  }
+                : { "@type": "WebPage", description: "Article by John Adams." },
+            )}</script>`;
+      return new Response(html, { headers: { "content-type": "text/html" } });
+    };
+    const result = await detective(
+      new Request("https://test.example/detective", {
+        method: "POST",
+        headers: { origin: "https://matein4.com" },
+        body: JSON.stringify({ name: "John Adams", handles: [] }),
+      }),
+    );
+    const data = await result.json();
+    if (data.checked !== 1 || data.candidates.length !== 1 || !data.candidates[0].bioMatch)
+      throw Error(JSON.stringify(data));
+  } finally {
+    globalThis.fetch = saved;
+  }
+});

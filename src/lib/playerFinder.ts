@@ -37,6 +37,7 @@ export type Findings = {
   clubs: Record<string, Club[]>;
   unavailable: string[];
   directoryFallback?: boolean;
+  bioCoverage?: { profiles: number; checked: number };
 };
 
 // Keep explicitly delimited family names intact, including multi-word surnames.
@@ -257,28 +258,25 @@ export async function findPlayer(
     return lichessCache.get(id);
   }
   const knownName = (candidate: string) => [full, short].some((n) => sameName(candidate, n));
+  type ProfileClues = { bioMatch?: boolean; partial?: boolean; directoryMatch?: boolean };
   function consider(
     site: Platform,
     username: string,
     display?: string,
     bio?: string,
-    bioMatch = false,
-    partial = false,
-    directoryMatch = false,
+    clues: ProfileClues = {},
   ) {
-    const evidence =
-      display && knownName(display)
-        ? "Matching public name"
-        : bioMatch || (bio && mentionsName(bio, full, short))
-          ? "Name mentioned in public bio"
-          : directoryMatch
-            ? "Name in Chess.com member listing"
-            : partial || partialClue(username, [display, bio].filter(Boolean).join(" "), short)
-              ? "Name clues in username and profile"
-              : (!display || !display.trim().includes(" ")) && resemblesHandle(username, bases)
-                ? "Similar username"
-                : "";
-    if (!evidence) return;
+    let evidence: string;
+    if (display && knownName(display)) evidence = "Matching public name";
+    else if (clues.bioMatch || (bio && mentionsName(bio, full, short)))
+      evidence = "Name mentioned in public bio";
+    else if (display && mentionsName(display, full, short)) evidence = "Name in public profile";
+    else if (clues.directoryMatch) evidence = "Name in Chess.com member listing";
+    else if (clues.partial || partialClue(username, [display, bio].filter(Boolean).join(" "), short))
+      evidence = "Name clues in username and profile";
+    else if ((!display || !display.trim().includes(" ")) && resemblesHandle(username, bases))
+      evidence = "Similar username";
+    else return;
     add([
       {
         site,
@@ -289,23 +287,16 @@ export async function findPlayer(
       },
     ]);
   }
-  async function chess(
-    handle = key(name).replaceAll(" ", ""),
-    bioMatch = false,
-    partial = false,
-    directoryMatch = false,
-  ) {
+  async function chess(handle = key(name).replaceAll(" ", ""), clues: ProfileClues = {}) {
     if (!/^[a-z0-9_-]{2,30}$/i.test(handle)) return;
     const result = await chessProfile(handle);
-    if (result || bioMatch || partial || directoryMatch)
+    if (result || clues.bioMatch || clues.partial || clues.directoryMatch)
       consider(
         "Chess.com",
         result?.username || handle,
         result?.name,
         result?.bio || result?.about,
-        bioMatch,
-        partial,
-        directoryMatch,
+        clues,
       );
   }
   async function checkLichess(handle: string) {
@@ -514,15 +505,16 @@ export async function findPlayer(
         });
         if (!response.ok) throw Error();
         const info: {
-          candidates: {
-            username: string;
-            bioMatch: boolean;
-            partial?: boolean;
-            directoryMatch?: boolean;
-          }[];
+          candidates: (ProfileClues & { username: string })[];
           searches?: number;
+          checked?: number;
+          profiles?: number;
           unavailable: boolean;
         } = await response.json();
+        if (typeof info.profiles === "number" && typeof info.checked === "number") {
+          data.bioCoverage = { profiles: info.profiles, checked: info.checked };
+          publish();
+        }
         if (info.searches && failedCountries.length) {
           data.unavailable = data.unavailable.filter(
             (s) => !failedCountries.some((code) => s === "Chess.com directory (" + code + ")"),
@@ -530,8 +522,7 @@ export async function findPlayer(
           data.directoryFallback = true;
           publish();
         }
-        for (const c of info.candidates.slice(0, 12))
-          await chess(c.username, c.bioMatch === true, c.partial === true, c.directoryMatch === true);
+        for (const c of info.candidates.slice(0, 12)) await chess(c.username, c);
         if (info.unavailable) throw Error();
       } catch {
         data.unavailable = [...data.unavailable, "Chess.com bio search"];
