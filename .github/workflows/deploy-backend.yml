@@ -52,6 +52,8 @@ jobs:
           supabase db push --linked --yes
       - name: Deploy game validation
         run: supabase functions deploy chess --project-ref "$SUPABASE_PROJECT_REF" --use-docker --no-verify-jwt --yes
+      - name: Deploy public chess profile lookup
+        run: supabase functions deploy detective --project-ref "$SUPABASE_PROJECT_REF" --use-docker --no-verify-jwt --yes
       - name: Verify deployed services
         run: node scripts/check-online-backend.mjs
       - name: Deployment summary
