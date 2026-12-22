@@ -4063,16 +4063,18 @@ select.theme-select {
 .move-quality svg { width:72%; height:72%; flex:none; }
 .quality-book { --quality:#418df9; }
 .quality-brilliant { --quality:#00b9ad; }
-.quality-best { --quality:#f5a811; }
+.quality-best { --quality:#31bd68; }
 .quality-great { --quality:#965bf3; }
-.quality-good { --quality:#31bd68; }
-.quality-inaccuracy { --quality:#e95198; }
+.quality-good { --quality:#e95198; }
+.quality-inaccuracy { --quality:#ffda58; }
+.quality-inaccuracy svg { filter:drop-shadow(0 1px 1px #a46100ab); }
 .quality-mistake { --quality:#ff802a; }
-.quality-blunder { --quality:#f53f56; }
+.quality-blunder { --quality:#cf2139; }
+.quality-blunder svg { width:79%; height:79%; }
 .game-review-layout .board-navigation { width:var(--actual-board-width,calc(100% - var(--review-rail))); margin:8px 0 0 var(--review-rail); }
 .game-review-layout .side-panels { gap:14px; }
 .review-graph-card h2 { font-size:.9rem; margin-bottom:12px; }
-.review-summary { display:grid; grid-template-columns:minmax(0, 5fr) minmax(0, 6fr); gap:8px; }
+.review-summary { display:grid; grid-template-columns:minmax(164px, 11fr) minmax(0,9fr); gap:10px; }
 .review-summary > .card { min-width:0; padding:10px; }
 .review-summary h2 { font-size:.9rem; margin:0 0 8px; }
 .review-move-breakdown { width:100%; border-collapse:collapse; font-size:.75rem; }

@@ -52,7 +52,14 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
    }));
  expect(roundWhiteBadges).toBe(true);
  await expect(page.locator('.review-graph-card').getByLabel('Move breakdown')).toHaveCount(0);
- await expect(page.locator('.review-lines .engine-line')).toHaveCount(2);
+ const line = page.locator('.review-lines .engine-line');
+ await expect(line).toHaveCount(1);
+ const summaryBox = (await page.locator('.review-count-card').boundingBox())!;
+ const lineBox = (await line.boundingBox())!;
+ expect(lineBox.x).toBeGreaterThan(summaryBox.x + summaryBox.width);
+ expect(lineBox.width).toBeLessThan(summaryBox.width);
+ expect(lineBox.height).toBeCloseTo(summaryBox.height, 0);
+ await expect(breakdown.locator('.quality-blunder circle')).toHaveCount(2);
  await expect(page.locator('.review-highlight-card')).toHaveCount(0);
  const board=(await page.locator('.game-review-layout .board').boundingBox())!,bar=(await page.locator('.review-board-eval .eval-meter').boundingBox())!;expect(bar.x+bar.width).toBeLessThan(board.x);expect(Math.abs(bar.height-board.height)).toBeLessThan(1);
  const score = page.locator('.review-score');
@@ -211,7 +218,7 @@ test('Review explores, revisits and removes alternate moves without editing the 
   await expect(current).toContainText('c5');
   await expect(page.locator('.review-score')).toHaveText(/^[+-]/);
   const lines = page.locator('.review-lines .pv-heading > span');
-  await expect(lines).toHaveText([/^[A-Za-z]/,/^[A-Za-z]/],{timeout:15000});
+  await expect(lines).toHaveText([/^[A-Za-z]/],{timeout:15000});
   const after = new Chess(positions[1]);
   after.move('c5');
   for (const san of await lines.allTextContents()) expect(after.moves()).toContain(san);

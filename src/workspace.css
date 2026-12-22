@@ -566,25 +566,22 @@
 .game-review-layout .board-navigation { padding-block:0; }
 .game-review-layout .board-navigation .icon-btn { height:34px; min-height:0; padding:4px; width:18%; }
 .game-review-layout .side-panels { container:review / inline-size; }
-.game-review-layout .review-summary { grid-template-columns: minmax(164px, 2fr) minmax(0,3fr); align-items:start; }
-.review-summary .review-count-card { padding:9px 7px; }
-.review-lines .engine-lines { grid-auto-columns:minmax(0,1fr); gap:0 6px; }
-.review-lines .variation-moves { font-size:.78rem; }
-.review-lines .variation-moves :is(th,td) { padding:3px 1px; }
-.review-lines .variation-moves tr > :nth-child(2) { padding-right:2px; }
-.review-lines .variation-moves tr > :nth-child(3) { padding-left:2px; }
+.review-summary .review-count-card { padding:10px; }
+.review-lines .engine-lines {
+  height:100%; grid-auto-columns:minmax(0,1fr); grid-template-rows:auto 1fr; align-items:stretch;
+}
+.review-lines .variation-moves { font-size:.82rem; align-self:start; }
+.review-lines .variation-moves :is(th,td) { padding:3px 2px; }
 .review-lines .variation-moves thead th { white-space:nowrap; }
+@container variations (max-width:135px) {
+  .review-lines .variation-moves { font-size:.75rem; }
+  .review-lines .variation-moves th:first-child { display:none; }
+}
 .review-lines > p { color:var(--muted); text-align:center; }
 .game-review-layout .review-performance .caption { margin-top:6px; font-size:.78rem; }
 .game-review-layout .review-graph-card h2 { margin-bottom:3px; }
 .game-review-layout .evaluation-graph svg { max-height:98px; }
-@container review (max-width:359px) {
-  .game-review-layout .review-summary { grid-template-columns:minmax(0,1fr); }
-  .review-lines { grid-row:1; }
-}
 @container review (max-width:430px) {
-  .review-lines .variation-moves { font-size:.71rem; }
-  .review-lines .variation-moves th:first-child { display:none; }
   .game-review-layout .review-player-metric dt { font-size:.73rem; }
 }
 .review-notation-card .clear-review {
@@ -639,11 +636,13 @@
 @media(max-width:1000px) {
   .app .workspace .game-review-layout.chess-layout { grid-template-columns:minmax(0,1fr); gap:12px; }
   .game-review-layout > .board-column { order:-3; }
-  .game-review-layout > .side-panels, .game-review-layout .review-summary { display:contents; }
-  .game-review-layout .review-lines { order:-2; }
+  .game-review-layout > .side-panels { display:contents; }
+  .game-review-layout .review-summary { order:-2; }
   .game-review-layout .review-notation-card { order:-1; max-height:32dvh; }
-  .game-review-layout .review-count-card { padding:12px; }
-  .game-review-layout .review-move-breakdown { font-size:.9rem; }
+}
+@media(max-width:389px) {
+  .game-review-layout .review-summary { gap:6px; }
+  .game-review-layout .review-count-card { padding:8px 5px; }
 }
 @media(max-width:760px) {
   .app .workspace:has(.game-review-layout) { padding-top:6px; }

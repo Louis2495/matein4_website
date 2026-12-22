@@ -19,7 +19,14 @@ const symbols = {
     <path d="M20 6v16" stroke="currentColor" strokeWidth="8" />
     <circle cx="20" cy="32" r="4" />
   </>,
-  blunder: <path d="M9 9 31 31M9 31 31 9" stroke="currentColor" strokeWidth="7.5" />,
+  blunder: <>
+    {[10, 30].map(x => (
+      <g key={x} transform={`translate(${x} 0)`}>
+        <path d="M-5.5 13C-5.5 3 5.5 3 5.5 13C5.5 18 0 19 0 23" fill="none" stroke="currentColor" strokeWidth="5.6" />
+        <circle cy="31" r="3.3" />
+      </g>
+    ))}
+  </>,
 };
 
 export function MoveBadge({ label, decorative = false }: { label: string; decorative?: boolean }) {

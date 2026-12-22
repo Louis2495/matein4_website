@@ -399,7 +399,7 @@ function GameViewer({ game }: { game: SavedGame }) {
     if (board.isCheckmate()) return {score: board.turn() === "w" ? -100000 : 100000, label: "Mate"};
     if (board.isDraw()) return {score: 0, label: "Draw"};
   }, [standard, fen]);
-  const liveEngine = useEngine(fen, standard && !terminal, 2, visiblePlies);
+  const liveEngine = useEngine(fen, standard && !terminal, 1, visiblePlies);
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(()=>{if(!game.special && game.moves.length > 0 && (rows.some(r=>r.afterScore===undefined) || game.moves.length>rows.length)) void review();},[game.id]);
   async function review() {
@@ -698,9 +698,9 @@ function GameViewer({ game }: { game: SavedGame }) {
                 <h2>Summary</h2>
                 <MoveBreakdown white={sideRows("w")} black={sideRows("b")} />
               </Card>
-              <section className="review-lines" data-lines="2" aria-label="Analysis">
+              <section className="review-lines" aria-label="Analysis">
                 {terminal ? <p>{terminal.label}</p> :
-                  <EngineLines fen={fen} lines={liveEngine.lines} lineCount={2} />}
+                  <EngineLines fen={fen} lines={liveEngine.lines} lineCount={1} />}
               </section>
             </div>
           </>}
