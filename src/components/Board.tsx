@@ -389,7 +389,8 @@ export function Board({
         gesture.target = rect.width;
       }
       const column=el.closest<HTMLElement>(".board-column,.master-replay");
-      if(column)column.style.setProperty("--board-center-y",`${rect.top-column.getBoundingClientRect().top+rect.height/2}px`);
+      const inset = column ? rect.top - column.getBoundingClientRect().top : 0;
+      column?.style.setProperty("--board-center-y", `${inset + rect.height / 2}px`);
       el.parentElement?.style.setProperty("--board-top-offset", `${el.offsetTop}px`);
       el.closest<HTMLElement>(".board-column,.master-replay")
         ?.style.setProperty("--actual-board-width", `${rect.width}px`);
@@ -403,7 +404,13 @@ export function Board({
       if(archive)archive.style.setProperty("--replay-board-top",`${rect.top-archive.getBoundingClientRect().top}px`);
       // Leave room for material and replay controls; use document position so
       // scrolling never changes the board size while someone is using it.
-      const top = rect.top + window.scrollY;
+      // Measure from the uncentered grid so moving the board doesn't change its size limit.
+      const puzzleLayout = !compact && column?.parentElement?.matches(".puzzle-layout") ? column.parentElement : null;
+      const top = (puzzleLayout ? puzzleLayout.getBoundingClientRect().top + inset : rect.top) + window.scrollY;
+      if (puzzleLayout) {
+        const space = Math.max(0, (window.innerHeight - rect.height) / 2 - top);
+        puzzleLayout.style.setProperty("--puzzle-top-space", `${space}px`);
+      }
       let reserve = 90;
       if (el.closest(".game-review-layout")) {
         reserve = window.innerWidth <= 800 ? 123 : 112;
@@ -434,7 +441,7 @@ export function Board({
           // Center the actual board in the page, including the space occupied
           // by the sidebar, and keep the right controls independent of it.
           const gap = 24;
-          const preferredBoardWidth = requestedBoardSize.current ?? heightLimit;
+          const preferredBoardWidth = Math.min(requestedBoardSize.current ?? heightLimit, heightLimit);
           const panelWidth = Math.max(layout.classList.contains("daily-puzzle-layout") ? 240 : 150, (availableWidth - preferredBoardWidth - gap * 2) / 2);
           const layoutRect=layout.getBoundingClientRect();
           const pageCenter=document.documentElement.clientWidth/2;
@@ -453,10 +460,10 @@ export function Board({
         const layout = column.parentElement;
         if (layout?.matches(".chess-layout")) {
           const bounds = layout.getBoundingClientRect();
-          layout.style.setProperty("--board-layout-top", `${rect.top - bounds.top}px`);
+          layout.style.setProperty("--board-layout-top", `${puzzleLayout ? inset : rect.top - bounds.top}px`);
           if (layout.matches(".analysis-layout")) layout.style.setProperty("--analysis-board-height", `${rect.height}px`);
           if (layout.matches(".puzzle-layout")) {
-            const bottomSpace = window.innerWidth <= 760 ? 72 : 20;
+            const bottomSpace = window.innerWidth <= 1000 ? 8 : 20;
             const height = Math.max(0, window.innerHeight - bounds.top - window.scrollY - bottomSpace);
             layout.style.setProperty("--puzzle-available-height", `${Math.floor(height)}px`);
           }

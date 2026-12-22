@@ -5330,7 +5330,8 @@ html { scrollbar-gutter:stable; }
   }
   .variants-hub.setup-active .online-variant-gallery {
     margin-block-start:auto;
-    max-height:calc(100cqh - var(--variant-setup-space) - 20px);
+    /* Allow the team setup controls to wrap with wider system fonts. */
+    max-height:calc(100cqh - var(--variant-setup-space) - 44px);
   }
   .variants-hub.setup-active .variant-gallery button {
     container-type:inline-size;
