@@ -13,7 +13,7 @@ test('sidebar keeps links reachable at short and tall screen sizes',async({page}
   if (height >= 900) expect(await sidebar.evaluate(el=>el.scrollHeight-el.clientHeight)).toBeLessThanOrEqual(1);
  }
 });
-test('computer Play keeps the settings compact with Start game immediately below', async ({ page }) => {
+test('computer Play separates Start game from the compact settings', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('novachess-appearance-v2',
     JSON.stringify({ theme: 'Amber', accent: '#e8b953', buttonColor: '#e8b953' })));
   await page.goto('/#play');
@@ -42,8 +42,10 @@ test('computer Play keeps the settings compact with Start game immediately below
   const start = await page.getByRole('button', { name: 'Start game', exact: true }).boundingBox();
   const controls = await settings.boundingBox();
   expect(controls!.width).toBeLessThanOrEqual(340);
-  expect(start!.y - controls!.y - controls!.height).toBeGreaterThan(0);
-  expect(start!.y - controls!.y - controls!.height).toBeLessThan(48);
+  const gap = start!.y - controls!.y - controls!.height;
+  const narrow = page.viewportSize()!.width <= 760;
+  expect(gap).toBeGreaterThanOrEqual(narrow ? 48 : 32);
+  expect(gap).toBeLessThan(narrow ? 56 : 44);
   const startCenter = (start!.y + start!.height / 2) / page.viewportSize()!.height;
   expect(start!.height).toBeGreaterThanOrEqual(44);
   expect(startCenter).toBeLessThan(0.85);
