@@ -143,7 +143,7 @@ test("vertical top lines share space with notation, including Black-to-play posi
     expect(await positions()).toEqual(original);
     const compact = (await panel.boundingBox())!;
     const notation = (await page.locator(".analysis-notation").boundingBox())!;
-    expect(notation.width).toBeLessThanOrEqual(160);
+    expect(notation.width).toBeLessThanOrEqual(isMobile ? 160 : 224);
     expect(notation.x + notation.width).toBeCloseTo(side.x + side.width, 0);
     const table = (await lines.first().boundingBox())!;
     const box = (await page.locator(".engine-line").first().boundingBox())!;
@@ -151,6 +151,9 @@ test("vertical top lines share space with notation, including Black-to-play posi
     expect(box.width - table.width).toBeLessThanOrEqual(10);
     if (!isMobile) {
       const insights = (await page.locator(".positional-insights").boundingBox())!;
+      expect(notation.width).toBeGreaterThan(160);
+      expect(box.x).toBeCloseTo(insights.x, 0);
+      expect(insights.height).toBeCloseTo(initial.height * 1.5 / 8, 0);
       expect(notation.x).toBeGreaterThan(compact.x + compact.width);
       expect(notation.y).toBeCloseTo(initial.y, 0);
       expect(notation.y + notation.height).toBeCloseTo(initial.y + initial.height, 0);
