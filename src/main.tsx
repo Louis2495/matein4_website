@@ -81,7 +81,7 @@ const mainNav = [
   { id: "puzzles", label: "Puzzles", icon: Puzzle },
   { id: "learn", label: "Learn", icon: BookOpen },
   { id: "research", label: "Research", icon: Telescope },
-  { id: "player-finder", label: "Player Finder", icon: UserRoundSearch },
+  { id: "detective", label: "Detective", icon: UserRoundSearch },
   { id: "library", label: "Library", icon: LibraryBig },
   { id: "stats", label: "Stats", icon: ChartNoAxesCombined },
   { id: "players", label: "Players", icon: Users },
@@ -99,7 +99,8 @@ function route() {
     ? location.pathname.slice(base.length).replace(/(?:^|\/)index\.html$/, "").replace(/\/$/, "")
     : "";
   const publicRoute = Object.hasOwn(seoPages, pathname) ? pathname : "";
-  const [tab, ...rest] = (location.hash.slice(1) || publicRoute).split("/");
+  const [routeName, ...rest] = (location.hash.slice(1) || publicRoute).split("/");
+  const tab = routeName === "player-finder" ? "detective" : routeName;
   let detail = "";
   try {
     detail = decodeURIComponent(rest.join("/"));
@@ -217,7 +218,7 @@ function App() {
     });
   }, []);
   useEffect(() => {
-    if (locationState.tab === "player-finder") setFinderVisited(true);
+    if (locationState.tab === "detective") setFinderVisited(true);
     if (locationState.tab === "research") setResearchVisited(true);
   }, [locationState.tab]);
   function toggleFocus() {
@@ -571,7 +572,7 @@ function App() {
       <Puzzles />
     ) : tab === "learn" ? (
       <Learn />
-    ) : tab === "research" || tab === "player-finder" ? null : tab === "signin" ? <SignIn/> : tab === "profile" ? (
+    ) : tab === "research" || tab === "detective" ? null : tab === "signin" ? <SignIn/> : tab === "profile" ? (
       <ProfilePage />
     ) : tab === "library" ? (
       <LibraryPage />
@@ -710,8 +711,8 @@ function App() {
                 <div key={`${tab}:${detail}`}>{page}</div>
               </Suspense>
             </div>
-            {(finderVisited || tab === "player-finder") && (
-              <div key="finder-view" hidden={tab !== "player-finder"}>
+            {(finderVisited || tab === "detective") && (
+              <div key="finder-view" hidden={tab !== "detective"}>
                 <Suspense fallback={<Loading />}>
                   <PlayerFinder open={account => {
                     setSelection({ ...account });
@@ -794,8 +795,8 @@ function App() {
               </p>
               <p>
                 Game explorer requests games from the selected provider.
-                Player finder sends searches to Lichess, Chess.com and Wikimedia
-                to check public chess records. Search links open external sites.
+                Detective sends searches to Lichess, Chess.com and Wikimedia
+                to check public chess records. Supabase checks candidate Chess.com bios for name matches. Search links open external sites.
                 A shared position link contains its
                 position; game files contain the moves and player information
                 you export.

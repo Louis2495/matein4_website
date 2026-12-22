@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUpRight, Search, LoaderCircle, ArrowRight, GraduationCap } from "lucide-react";
+import { ArrowUpRight, Search, X, LoaderCircle, ArrowRight, GraduationCap } from "lucide-react";
 import { Button } from "../components/UI";
 import { findPlayer, pairingNames, profileUrl, type Account, type Findings } from "../lib/playerFinder";
+import { countries, countryCode, matchesFilter, type Filters } from "../lib/detectiveFilters";
 import "./playerFinder.css";
 
 function Link({ href, children }: { href: string; children: ReactNode }) {
@@ -12,9 +13,13 @@ function Link({ href, children }: { href: string; children: ReactNode }) {
     </a>
   );
 }
-const search = (q: string) => "https://www.google.com/search?q=" + encodeURIComponent(q);
+const emptyFilters: Filters = { countries: [], min: "", max: "" };
+const countryName = (code: string) => countries.find((c) => c.code === countryCode(code))?.name || code;
+const project = import.meta.env.VITE_SUPABASE_URL;
+const bioEndpoint = project ? project.replace(/\/$/, "") + "/functions/v1/detective" : "";
 
 export default function PlayerFinder({ open }: { open: (account: Account) => void }) {
+  const [filters, setFilters] = useState<Filters>(emptyFilters);
   const [input, setInput] = useState("");
   const [name, setName] = useState("");
   const [data, setData] = useState<Findings>();
@@ -36,7 +41,7 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
     setData(undefined);
     setBusy(true);
     try {
-      await findPlayer(input, controller.signal, setData);
+      await findPlayer(input, controller.signal, setData, filters.countries, bioEndpoint);
     } catch {
       if (!controller.signal.aborted)
         setError("A directory returned an unexpected response. Try the search links below.");
@@ -48,13 +53,22 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
     return items.map((account) => (
       <div className="finder-account" key={account.site + account.username}>
         <div>
-          <small>{account.site}</small>
+          <small>
+            {[account.site, account.country && countryName(account.country)].filter(Boolean).join(" · ")}
+          </small>
           <Link href={profileUrl(account.site, account.username)}>{account.username}</Link>
           {account.source === profileUrl(account.site, account.username) ? (
             <small>{account.evidence}</small>
           ) : (
             <small>
               <Link href={account.source}>{account.evidence}</Link>
+            </small>
+          )}
+          {account.ratings && (
+            <small>
+              {Object.entries(account.ratings)
+                .map(([speed, value]) => speed + " " + value)
+                .join(" · ")}
             </small>
           )}
         </div>
@@ -64,12 +78,27 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
       </div>
     ));
   }
-  const count =
-    (data?.accounts.length || 0) + (data?.publications.reduce((n, p) => n + p.accounts.length, 0) || 0);
+  const filtering = Boolean(filters.countries.length || filters.min || filters.max);
+  const records =
+    data?.records.filter((r) =>
+      matchesFilter(filters, r.federation, { standard: r.standard, rapid: r.rapid, blitz: r.blitz }),
+    ) || [];
+  const visible = (a: Account) => matchesFilter(filters, a.country, a.ratings);
+  const direct = data?.accounts.filter((a) => !a.possible && visible(a)) || [];
+  const possible = data?.accounts.filter((a) => a.possible && visible(a)) || [];
+  const publications = (data?.publications || []).flatMap((p) => {
+    const fide = p.fide && records.some((r) => String(r.id) === p.fide);
+    const accounts = p.accounts.filter(
+      (a) => visible(a) || (fide && !a.country && !Object.keys(a.ratings || {}).length),
+    );
+    return !filtering || fide || accounts.length ? [{ ...p, accounts }] : [];
+  });
+  const count = direct.length + possible.length + publications.reduce((n, p) => n + p.accounts.length, 0);
+  const encoded = encodeURIComponent(name);
   return (
     <section className="player-finder" aria-labelledby="finder-title">
-      <h1 id="finder-title">Player Finder</h1>
-      <p>Paste a name from your pairing sheet in either order. Middle names and initials are welcome.</p>
+      <h1 id="finder-title">Detective</h1>
+
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -91,24 +120,81 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
         <Button type="submit" disabled={!input.trim() || (busy && pairingNames(input).full === name)}>
           <Search size={17} /> Search
         </Button>
+        <div className="detective-filters">
+          <label>
+            Countries
+            <select
+              aria-label="Countries"
+              value=""
+              onChange={(e) => {
+                const code = e.target.value;
+                if (code) setFilters({ ...filters, countries: [...filters.countries, code] });
+              }}
+            >
+              <option value="">{filters.countries.length ? "Add country" : "All countries"}</option>
+              {countries.map(({ code, name }) => (
+                <option key={code} value={code} disabled={filters.countries.includes(code)}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Min rating
+            <input
+              type="number"
+              inputMode="numeric"
+              min="0"
+              max="5000"
+              placeholder="Any"
+              value={filters.min}
+              onChange={(e) => setFilters({ ...filters, min: e.target.value })}
+            />
+          </label>
+          <label>
+            Max rating
+            <input
+              type="number"
+              inputMode="numeric"
+              min={filters.min || 0}
+              max="5000"
+              placeholder="Any"
+              value={filters.max}
+              onChange={(e) => setFilters({ ...filters, max: e.target.value })}
+            />
+          </label>
+        </div>
+        {filtering && (
+          <div className="detective-selected">
+            {filters.countries.map((code) => (
+              <button
+                key={code}
+                type="button"
+                aria-label={"Remove " + countryName(code)}
+                onClick={() =>
+                  setFilters({ ...filters, countries: filters.countries.filter((c) => c !== code) })
+                }
+              >
+                {countryName(code)} <X size={14} />
+              </button>
+            ))}
+            <button type="button" className="text-link" onClick={() => setFilters(emptyFilters)}>
+              Reset filters
+            </button>
+          </div>
+        )}
       </form>
-      <small>
-        Searches Lichess, Chess.com and Wikimedia. Results stay in this tab until you clear them or
-        reload.
-      </small>
-      {name && (
+      {busy && (
         <button
-          className="text-link finder-clear"
+          className="text-link"
           onClick={() => {
             current.current?.abort();
-            setInput("");
+            setBusy(false);
             setName("");
             setData(undefined);
-            setBusy(false);
-            setError("");
           }}
         >
-          {busy ? "Cancel search" : "Clear results"}
+          Cancel search
         </button>
       )}
       {error && <p role="alert">{error}</p>}
@@ -123,29 +209,27 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
               </>
             ) : count ? (
               "Possible matches. Check the source and federation before using a username."
+            ) : filtering ? (
+              "No usernames match these filters. Profiles missing the selected country or rating are hidden."
             ) : data?.unavailable.length ? (
               "No username could be confirmed from the available sources."
             ) : (
               "No public username match found. A player may use an unrelated handle."
             )}
           </p>
-          {!!data?.unavailable.length && (
-            <p>Unavailable for this search — {data.unavailable.join(", ")}.</p>
-          )}
-          {!!data?.accounts.length && (
+          {!!data?.unavailable.length && <p>Unavailable for this search — {data.unavailable.join(", ")}.</p>}
+          {!!direct.length && (
             <article>
               <h4>Public profile matches</h4>
-              {accounts(data.accounts)}
+              {accounts(direct)}
             </article>
           )}
-          {data?.publications.map((p) => (
+          {publications.map((p) => (
             <article key={p.source}>
               <h4>{p.name}</h4>
               <div className="finder-links">
                 <Link href={p.source}>Wikidata</Link>
-                {p.fide && (
-                  <Link href={"https://ratings.fide.com/profile/" + p.fide}>FIDE {p.fide}</Link>
-                )}
+                {p.fide && <Link href={"https://ratings.fide.com/profile/" + p.fide}>FIDE {p.fide}</Link>}
                 {p.records.map((r) => (
                   <Link key={r.url} href={r.url}>
                     {r.label}
@@ -160,24 +244,38 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
                     <GraduationCap size={18} /> {school}
                   </h4>
                   <small>Listed education · Club links don’t imply membership.</small>
-                  {data.clubs[school]?.map((team) => (
+                  {data?.clubs[school]?.map((team) => (
                     <div className="finder-links" key={team.url}>
                       <Link href={team.url}>{team.name}</Link>
                       {team.invite && <Link href={team.invite}>Club Discord</Link>}
                     </div>
                   ))}
                   <div className="finder-links">
-                    <Link href={search('"' + school + '" chess club')}>Find chess club</Link>
-                    <Link href={search('"' + school + '" chess club Discord')}>Search for Discord</Link>
+                    <Link href={"https://lichess.org/team/search?text=" + encodeURIComponent(school)}>
+                      Lichess teams
+                    </Link>
+                    <Link href={"https://www.chess.com/clubs/search?keyword=" + encodeURIComponent(school)}>
+                      Chess.com clubs
+                    </Link>
                   </div>
                 </div>
               ))}
             </article>
           ))}
-          {!!data?.records.length && (
+          {!!possible.length && (
+            <article>
+              <h4>Possible matches</h4>
+              <p>
+                These accounts have a similar handle or mention the name. Check the profile before relying on
+                a match.
+              </p>
+              {accounts(possible)}
+            </article>
+          )}
+          {!!records.length && (
             <article>
               <h4>FIDE records</h4>
-              {data.records.map((r) => (
+              {records.slice(0, 10).map((r) => (
                 <div className="finder-record" key={r.id}>
                   <div>
                     <Link href={"https://ratings.fide.com/profile/" + r.id}>
@@ -202,21 +300,16 @@ export default function PlayerFinder({ open }: { open: (account: Account) => voi
           )}
           <article>
             <h4>Check other sources</h4>
-            <p>
-              Search Google for “{name}” on each site. Compare federation IDs and event results to
-              distinguish players who share a name.
-            </p>
             <div className="finder-links">
               {[
-                ["Chess.com", "site:chess.com/member/"],
-                ["Lichess", "site:lichess.org/@/"],
-                ["FIDE", "site:ratings.fide.com/profile/"],
-                ["US Chess", "site:uschess.org"],
-                ["Tournament results", "site:chess-results.com"],
-                ["University chess", "chess university team roster"],
-                ["LinkedIn", "site:linkedin.com/in/ chess"],
-              ].map(([label, scope]) => (
-                <Link key={label} href={search('"' + name + '" ' + scope)}>
+                ["Chess.com", "https://www.chess.com/members/search?keyword=" + encoded],
+                ["Lichess", "https://lichess.org/fide?q=" + encoded],
+                ["FIDE", "https://ratings.fide.com/search.phtml?search=" + encoded],
+                ["US Chess", "https://ratings.uschess.org/player/"],
+                ["Tournament results", "https://chess-results.com/SpielerSuche.aspx?lan=1"],
+                ["LinkedIn", "https://www.linkedin.com/search/results/people/?keywords=" + encoded],
+              ].map(([label, url]) => (
+                <Link key={label} href={url}>
                   {label}
                 </Link>
               ))}

@@ -9,7 +9,7 @@ export type Tab =
   | "variants"
   | "community"
   | "research"
-  | "player-finder"
+  | "detective"
   | "signin"
   | "profile"
   | "controls"

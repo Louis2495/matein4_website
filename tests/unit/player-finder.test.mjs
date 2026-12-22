@@ -121,3 +121,55 @@ test("unmatched middle names retry with the whole family name and retain the ful
   assert.equal(data.accounts[0].username, "AnaDeLaCruz");
   assert.equal(data.records[0].id, 123);
 });
+
+import { usernameBases, resemblesHandle, mentionsName } from "../../src/lib/detectiveNames.ts";
+import { matchesFilter } from "../../src/lib/detectiveFilters.ts";
+
+test("initial and family name accept numbers without treating a substring as a match", () => {
+  const bases = usernameBases(pairingNames("Adams, John").short);
+  assert.ok(resemblesHandle("JAdams2001", bases));
+  assert.ok(resemblesHandle("John_Adams", bases));
+  assert.equal(resemblesHandle("JAdamson", bases), false);
+  assert.ok(mentionsName("Member: Adams, John. Welcome!", "John Adams", "John Adams"));
+  assert.equal(mentionsName("John Adamson", "John Adams", "John Adams"), false);
+});
+
+test("range is inclusive for any actual playing rating and country filters include FIDE aliases", () => {
+  const options = { countries: ["US", "DE"], min: "1700", max: "1800" };
+  assert.ok(matchesFilter(options, "GER", { rapid: 1800, blitz: 1230 }));
+  assert.ok(matchesFilter(options, "USA", { standard: 1700 }));
+  assert.equal(matchesFilter(options, "CA", { rapid: 1800 }), false);
+  assert.equal(matchesFilter(options, "US", {}), false);
+  assert.equal(matchesFilter(options, undefined, { rapid: 1790 }), false);
+});
+
+test("Chess.com directory and candidate bio matches are marked possible", async (t) => {
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url.includes("wikidata")) return Response.json({ search: [] });
+    if (url.includes("lichess.org")) return Response.json([]);
+    if (url.endsWith("/US/players")) return Response.json({ players: ["JAdams2001", "Unrelated"] });
+    if (url.endsWith("/jadams2001"))
+      return Response.json({ username: "JAdams2001", country: "https://api.chess.com/pub/country/US" });
+    if (url.endsWith("/stats")) return Response.json({ chess_rapid: { last: { rating: 1777 } } });
+    if (url.endsWith("/detective")) {
+      assert.ok(JSON.parse(options.body).handles.includes("JAdams2001"));
+      return Response.json({ candidates: [{ username: "SomeChessFan", bioMatch: true }] });
+    }
+    if (url.endsWith("/somechessfan")) return Response.json({ username: "SomeChessFan" });
+    return new Response(null, { status: 404 });
+  });
+  let data;
+  await findPlayer(
+    "Adams, John",
+    new AbortController().signal,
+    (v) => (data = v),
+    ["US"],
+    "https://example.org/detective",
+  );
+  assert.deepEqual(
+    data.accounts.map((a) => a.evidence),
+    ["Similar username", "Name mentioned in public bio"],
+  );
+  assert.equal(data.accounts[0].ratings.rapid, 1777);
+  assert.ok(data.accounts.every((a) => a.possible));
+});
