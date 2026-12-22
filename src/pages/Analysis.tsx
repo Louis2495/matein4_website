@@ -225,7 +225,7 @@ export default function Analysis() {
                 data-end={(white < 0) !== flipped ? "top" : "bottom"}
                 data-side={white < 0 ? "black" : "white"}
               >
-                {evaluationLabel}
+                {evaluationLabel.replace(/[+-]/g, "")}
               </strong>
             </div>
 

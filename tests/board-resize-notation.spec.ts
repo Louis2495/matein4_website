@@ -177,7 +177,17 @@ test("vertical top lines share space with notation, including Black-to-play posi
     await page.setViewportSize({ width: 1920, height: 900 });
     const insights = (await page.locator(".positional-insights").boundingBox())!;
     const last = (await page.locator(".engine-line").last().boundingBox())!;
-    expect(insights.width).toBeLessThanOrEqual(408);
+    const wideBoard = (await board.boundingBox())!;
+    const meter = (await page.locator(".analysis-layout .eval-meter").boundingBox())!;
+    const nav = (await page.locator("#site-sidebar").boundingBox())!;
+    const wideNotation = (await page.locator(".analysis-notation").boundingBox())!;
+    expect(meter.x - nav.x - nav.width).toBeCloseTo(96 * 2 / 2.54, 0);
+    expect(1920 - wideNotation.x - wideNotation.width).toBeCloseTo(96 * 2 / 2.54, 0);
+    expect(insights.width).toBeGreaterThan(408);
+    const gap = insights.x - wideBoard.x - wideBoard.width;
+    expect(gap).toBeGreaterThan(15);
+    expect(gap).toBeCloseTo(wideNotation.x - last.x - last.width, 0);
+    await expect(lines.first().getByRole("columnheader", { name: "#" })).toBeVisible();
     expect(last.x + last.width).toBeCloseTo(insights.x + insights.width, 0);
   }
 });

@@ -15,7 +15,9 @@ test('evaluation waits for deeper estimates and its bar exactly matches the boar
  await page.route('**/engine/stockfish-19-lite-single.js',r=>r.fulfill({contentType:'application/javascript',body:`onmessage=({data})=>{if(data==='uci')postMessage('uciok');if(data==='isready')postMessage('readyok');if(data.startsWith('go ')){postMessage('info depth 3 score cp 900 pv h1g1');setTimeout(()=>postMessage('info depth 14 score cp 125 pv h1g1'),650);}};`}));
  await page.goto('/#analysis/'+encodeURIComponent('fen:7k/8/8/8/8/8/P7/7K w - - 0 1'));const readout=page.locator('.evaluation-readout');await expect(readout).not.toContainText('9.00');await expect(readout).toContainText('1.25');
  const label = page.locator(".analysis-layout .eval-meter .analysis-score");
- await expect(label).toHaveText("+1.25");
+ await expect(label).toHaveText("1.25");
+ await expect(label).toHaveCSS("writing-mode", "horizontal-tb");
+ await expect(label).toHaveCSS("transform", "none");
  for(let i=0;i<2;i++){
    await expect(label).toHaveAttribute("data-end", i ? "top" : "bottom");
    const bounds = (await label.boundingBox())!;

@@ -21,7 +21,7 @@ import { useApp } from "../../lib/context";
 import { useData, initialFen, uid, download } from "../../lib/store";
 import { useEngine, useSettledEvaluation, scoreLabel, sanLine } from "../../lib/engine";
 import { useControl } from "../../lib/controls";
-import type { OpeningPositionMatch } from "../../lib/openingPositionSearch";
+import { positionKey, type OpeningPositionMatch } from "../../lib/openingPositionSearch";
 import type { Opening } from "../../lib/types";
 import { Board } from "../../components/Board";
 import {
@@ -162,7 +162,7 @@ function LessonWorkspace({
         if (!board.history().length) throw new Error("No moves to search");
       }
       const next = board.fen();
-      if (next !== positionFen) {
+      if (positionKey(next) !== positionKey(positionFen)) {
         setPositionMatches(null);
         setPositionFen(next);
         setNextMoveFilter(null);

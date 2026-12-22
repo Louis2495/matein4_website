@@ -537,6 +537,9 @@ export function Board({
             "--dark-square": appearance.dark,
           } as React.CSSProperties
         }
+        onPointerDownCapture={(e) => {
+          if (e.button === 0 && currentMarks.length) updateMarks([]);
+        }}
         onContextMenu={(e) => {
           e.preventDefault();
           if (cancelDrag() || canceledRight.current) {

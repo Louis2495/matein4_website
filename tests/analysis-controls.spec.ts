@@ -116,3 +116,38 @@ test("knight annotations turn at a right angle and Library has no repertoire sec
     page.getByText(/0 lines · 0 due|No saved lines|Opening repertoire/),
   ).toHaveCount(0);
 });
+
+test("left press anywhere clears all drawn annotations without consuming the move", async ({ page }) => {
+  await page.goto("/#analysis");
+  const board = page.locator(".analysis-layout .board");
+  const arrows = board.locator(".board-marks g");
+  const marks = board.locator("[data-annotation]");
+  const center = async (name: string) => {
+    const box = (await square(page, name).boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+
+  for (const target of ["d4", "e7", "e2"]) {
+    await square(page, "d4").click({ button: "right" });
+    await square(page, "e2").click({ button: "right", modifiers: ["Shift"] });
+    for (const [from, to] of [["e2", "e4"], ["g1", "f3"]]) {
+      const start = await center(from);
+      const end = await center(to);
+      await page.mouse.move(start.x, start.y);
+      await page.mouse.down({ button: "right" });
+      await page.mouse.move(end.x, end.y, { steps: 3 });
+      await page.mouse.up({ button: "right" });
+    }
+    await expect(arrows).toHaveCount(2);
+    await expect(marks).toHaveCount(2);
+    const point = await center(target);
+    await page.mouse.move(point.x, point.y);
+    await page.mouse.down();
+    await expect(arrows).toHaveCount(0);
+    await expect(marks).toHaveCount(0);
+    await page.mouse.up();
+  }
+  await expect(square(page, "e2")).toHaveAttribute("aria-pressed", "true");
+  await square(page, "e4").click();
+  await expect(page.getByLabel("Game notation", { exact: true })).toContainText("e4");
+});
