@@ -572,7 +572,7 @@ test("opening, trap, and endgame boards are large and fit the viewport", async (
       const square = bounds.width / 8;
       const [left, right] = route === "endgames" ? [3, 2] : [2, 1];
       return Math.max(Math.abs(bounds.x - workspace.x - square * left),
-        Math.abs(panel.x - bounds.x - bounds.width - square * right));
+        Math.abs(panel.x - bounds.x - bounds.width - square * right + (route === "endgames" ? 60 : 0)));
     }).toBeLessThanOrEqual(mobile ? 2 : 24);
     await expect.poll(async () => (await board.boundingBox())!.width).toBeGreaterThan(mobile ? 195 : 500);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);

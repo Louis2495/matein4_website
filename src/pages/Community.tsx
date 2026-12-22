@@ -385,8 +385,9 @@ export default function Community({presetMode = "standard", presetVariant = "che
     if (!state) return;
     const human = previous && last ? (last.white === uid ? "w" : "b") : me?.team || "w";
     const id = `online-${room.id}-${previous && last ? last.id : state.gameKey || "game"}`;
+    const played = previous && last ? uid === last.white || uid === last.black : !!me?.team;
     const game: SavedGame = {
-      id, kind:"game", origin:"novachess", title:room.name, created:Date.now(),
+      id, kind:"game", origin: played ? "novachess" : "archive", title:room.name, created:Date.now(),
       initial:state.initial || state.positions[0] || state.fen,
       variant:room.variant, moves:state.moves, notation:state.notation, positions:state.positions,
       result:previous && last ? last.result : state.result, human, folder:"Games",

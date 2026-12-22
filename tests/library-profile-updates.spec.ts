@@ -10,7 +10,7 @@ function line(moves: string[]) {
   }
   return { initial: positions[0], moves, positions, notation };
 }
-test("Library separates recorded games, branching training studies and Matein4 history", async ({
+test("Library groups online and computer games separately from archived games and training studies", async ({
   page,
 }) => {
   const main = line(["e2e4", "e7e5", "g1f3", "b8c6"]),
@@ -45,6 +45,14 @@ test("Library separates recorded games, branching training studies and Matein4 h
       },
       {
         ...common,
+        id: "online-match",
+        title: "Online match",
+        kind: "game",
+        origin: "novachess",
+        opponent: "Club player",
+      },
+      {
+        ...common,
         id: "played",
         title: "Matein4 game",
         kind: "game",
@@ -60,21 +68,15 @@ test("Library separates recorded games, branching training studies and Matein4 h
   ).toBeVisible();
   await expect(page.getByText(/games and studies/)).toHaveCount(0);
   const sections = page.getByRole("group", { name: "Library sections" });
+  await expect(sections.getByRole("button")).toHaveText(["All", "Games", "Studies"]);
+  const titles = page.locator(".saved-game-card h3");
+  await expect(titles).toHaveCount(4);
   await sections.getByRole("button", { name: "Games", exact: true }).click();
-  await expect(page.locator(".saved-game-card")).toHaveCount(1);
-  await expect(page.locator(".saved-game-card")).toContainText("Master game");
-  await expect(page.getByRole("button", { name: "Train lines" })).toHaveCount(
-    0,
-  );
-  await sections
-    .getByRole("button", { name: "Matein4", exact: true })
-    .click();
-  await expect(page.locator(".saved-game-card")).toHaveCount(1);
-  await expect(page.locator(".saved-game-card")).toContainText(
-    "Matein4 game",
-  );
+  await expect(titles).toHaveText(["Online match", "Matein4 game"]);
+  await expect(page.getByRole("button", { name: "Train lines" })).toHaveCount(0);
   await sections.getByRole("button", { name: "Studies", exact: true }).click();
-  await expect(page.locator(".saved-game-card")).toContainText("2 lines");
+  await expect(titles).toHaveText(["Training study", "Master game"]);
+  await expect(page.locator(".saved-game-card").first()).toContainText("2 lines");
   await page.getByRole("button", { name: "Train lines", exact: true }).click();
   await page
     .getByRole("group", { name: "Study line", exact: true })

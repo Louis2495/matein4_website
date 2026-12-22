@@ -132,7 +132,7 @@ export default function LibraryPage() {
           role="group"
           aria-label="Library sections"
         >
-          {["All", "Studies", "Games", "Matein4"].map((value) => (
+          {["All", "Games", "Studies"].map((value) => (
             <button
               key={value}
               aria-pressed={category === value}

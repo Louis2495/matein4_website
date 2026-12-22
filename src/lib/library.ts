@@ -10,6 +10,7 @@ export function isMatein4Game(g: SavedGame) {
     ? g.origin === "novachess"
     : !isStudy(g) &&
         !!(
+          g.id.startsWith("online-") ||
           g.special ||
           g.opponent === "Computer" ||
           g.opponentChoice ||
@@ -17,11 +18,7 @@ export function isMatein4Game(g: SavedGame) {
         );
 }
 export function libraryKind(g: SavedGame) {
-  return isStudy(g)
-    ? "Studies"
-    : isMatein4Game(g)
-      ? "Matein4"
-      : "Games";
+  return isMatein4Game(g) && !isStudy(g) ? "Games" : "Studies";
 }
 
 // SAN numbering starts at the initial FEN, including studies starting on Black's turn.

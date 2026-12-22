@@ -4915,7 +4915,7 @@ html { scrollbar-gutter:stable; }
 @container library-page (max-width:620px) {
   .library-header-row { margin-bottom:18px; }
   .library-toolbar { gap:12px; margin-bottom:16px; }
-  .library-categories { width:100%; display:grid; grid-template-columns:.7fr repeat(3,1fr); }
+  .library-categories { width:100%; display:grid; grid-template-columns:repeat(3,1fr); }
   .library-categories button { padding:8px 2px; font-size:clamp(.75rem,3.6vw,.92rem); }
   .library-search { width:100%; }
 }
@@ -6030,6 +6030,13 @@ html { scrollbar-gutter:stable; }
 .viewport-lesson .lesson-sidebar .lesson-compact-controls { display:block; }
 .viewport-lesson .lesson-compact-controls > p { margin:5px 0 0; }
 .endgame-lesson-panels { display:flex; flex-direction:column; gap:12px; overflow:auto; }
+@media (min-width:1001px) {
+  .workspace .viewport-lesson.endgame-lesson {
+    --panel-shift:clamp(0px, calc(var(--lesson-right-gap) - 20px), 1.6cm);
+    grid-template-columns:var(--lesson-left-gap) minmax(0, var(--lesson-board-track))
+      calc(var(--lesson-right-gap) - var(--panel-shift)) minmax(0, 1fr) var(--panel-shift);
+  }
+}
 .endgame-lesson .lesson-board-slot { align-items:flex-start; }
 .endgame-lesson-panels > .opening-list { position:static; min-height:0; overflow:auto; }
 .endgame-lesson-panels > .opening-list .scroll-list { max-height:none; }
