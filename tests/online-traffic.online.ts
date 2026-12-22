@@ -288,7 +288,7 @@ test('online clocks align right, identities align left and actions sit in the ri
  await expect(page.getByRole('button',{name:'Invite friends',exact:true})).toHaveCount(0);
 });
 
-test('Variants centers friend and launch controls with the opponent toggle on the right', async ({ page }) => {
+test('Variants groups friend and launch controls above the gallery with the toggle on the right', async ({ page }) => {
   await connected(page);
   await page.goto('/#variants');
   const hub = page.locator('.variants-hub');
@@ -296,42 +296,39 @@ test('Variants centers friend and launch controls with the opponent toggle on th
   const friend = page.getByRole('button', { name: 'Play a Friend', exact: true });
   await page.getByRole('button', { name: 'Atomic', exact: true }).click();
   await expect(friend).toBeEnabled();
-  for (const [width, height] of [[1440, 900], [1280, 720], [390, 664]]) {
+  for (const [width, height] of [[1440, 900], [1280, 720], [390, 664], [320, 600]]) {
     await page.setViewportSize({ width, height });
     const [area, toggle, action] = (await Promise.all([
       hub.boundingBox(), opponent.boundingBox(), friend.boundingBox(),
     ])).map(box => box!);
     expect(Math.abs(area.x + area.width - toggle.x - toggle.width)).toBeLessThan(2);
-    expect(Math.abs(action.x + action.width / 2 - area.x - area.width / 2)).toBeLessThan(2);
     const gallery = page.getByRole('group', { name: 'Online variants', exact: true });
-    const cards = (await gallery.boundingBox())!;
+    const bar = hub.locator('.variant-bar');
+    const bounds = (await bar.boundingBox())!;
+    expect(action.x).toBeGreaterThan(bounds.x);
+    expect(action.x+action.width).toBeLessThan(bounds.x+bounds.width);
     await gallery.getByRole('button', { name: 'Team Chess', exact: true }).click();
     const team = page.getByRole('button', { name: 'Start Team Chess', exact: true });
-    await expect(team).toBeVisible();
+    await team.scrollIntoViewIfNeeded();
+    await expect(team).toBeInViewport();
+    await expect(bar.getByRole('heading')).toHaveText('Team Chess');
+    await bar.locator(':scope > .field').getByRole('button',{name:'Computer',exact:true}).click();
+    const rating = bar.locator('.team-rating-input');
+    await expect(rating).toBeVisible();
+    expect((await rating.boundingBox())!.width).toBeGreaterThan(78);
     const after = (await gallery.boundingBox())!;
     const launch = (await team.boundingBox())!;
-    if(width>760) expect(Math.abs(after.y-cards.y)).toBeLessThan(1);
-    expect(Math.abs(after.height-cards.height)).toBeLessThan(1);
-    const teamSettings = (await hub.locator('.quick-online-play > .field').boundingBox())!;
-    const teamToggle = (await opponent.boundingBox())!;
-    if(width>1000)expect(Math.abs(teamSettings.y-teamToggle.y)).toBeLessThan(1);
-    expect(teamToggle.y).toBeLessThan(toggle.y);
-    await hub.locator('.quick-online-play > .field').getByRole('button',{name:'Computer',exact:true}).click();
-    if(width>760) {
-      expect(await gallery.boundingBox()).toEqual(after);
-      expect(await page.evaluate(()=>document.documentElement.scrollHeight-window.innerHeight)).toBeLessThanOrEqual(1);
-    } else {
-      await expect(team).toBeInViewport();
-      expect(await gallery.evaluate(el => el.scrollHeight-el.clientHeight)).toBeLessThanOrEqual(1);
-    }
-    expect(Math.abs(launch.x + launch.width / 2 - area.x - area.width / 2)).toBeLessThan(2);
-    if(width<=760) await gallery.getByRole("button").last().scrollIntoViewIfNeeded();
+    expect(after.x).toBeCloseTo(area.x,0);
+    expect(after.width).toBeCloseTo(area.width,0);
+    expect(launch.y+launch.height).toBeLessThan(after.y);
+    expect(await bar.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+    if(width>760) expect(await page.evaluate(()=>document.documentElement.scrollHeight-window.innerHeight)).toBeLessThanOrEqual(1);
+    else await gallery.getByRole("button").last().scrollIntoViewIfNeeded();
     await expect(gallery.getByRole("button").last()).toBeInViewport({ratio:1});
-    expect(launch.y + launch.height).toBeLessThan(after.y);
     await gallery.getByRole('button', { name: 'Throne', exact: true }).click();
     await expect(friend).toHaveCount(0);
-    if(width>760) expect(Math.abs((await gallery.boundingBox())!.y-cards.y)).toBeLessThan(1);
-    else await expect(opponent).not.toBeInViewport();
+    await expect(bar.getByRole('heading')).toHaveText('Throne');
+    if(width<=760) await expect(opponent).not.toBeInViewport();
 
     await gallery.getByRole('button', { name: 'Atomic', exact: true }).click();
   }

@@ -5207,132 +5207,112 @@ html { scrollbar-gutter:stable; }
 .board-square.light.selected:after { background:#e5b62f70; }
 .selected-friend-opponent { display:flex; flex-direction:column; align-items:center; gap:8px; color:var(--text); text-align:center; }
 
-.workspace-shell:has(.variants-hub.setup-active) {
-  height:100dvh;
-}
+/* The heading, selection and cards share one pair of edges in both modes. */
 .workspace-shell:has(.variants-hub.setup-active) > .workspace {
-  display:block; min-height:0; max-width:none; box-sizing:border-box;
-  --variants-top-inset:clamp(24px,calc(20dvh - 84px),96px);
-  --team-top-offset:0px;
-  padding:calc(var(--variants-top-inset) - var(--team-top-offset)) clamp(18px,5vw,84px) clamp(8px,1.8dvh,16px);
+  display:block; max-width:none; padding:0 clamp(16px,3.5vw,60px);
 }
-.workspace-shell:has(.variants-hub.setup-active[data-online-variant="team"]) > .workspace {
-  --team-top-offset:calc(var(--variants-top-inset) / 2);
-}
-.workspace:has(.variants-hub.setup-active) > div:first-child,
-.workspace:has(.variants-hub.setup-active) > div:first-child > div {
-  height:100%;
-}
-.workspace:has(.variants-hub.setup-active) .variants-hub.setup-active {
-  --variant-section-gap:clamp(12px,3.6dvh,36px);
-  /* Reserve one wrapped invite line in both grids to keep card sizes equal. */
-  --variant-message-gap:calc(8px + 1.5rem);
-  --variant-setup-space:calc(148px + 2 * var(--variant-section-gap) + var(--variant-message-gap) + var(--team-top-offset));
-  display:flex; flex-direction:column; align-items:center; gap:var(--variant-section-gap);
-  width:100%; height:100%; min-height:0;
-  container-type:size;
+.variants-hub.setup-active {
+  --variant-gap:clamp(10px,1.6dvh,18px);
+  display:flex; flex-direction:column; justify-content:center;
+  width:min(100%,1080px); margin-inline:auto; gap:var(--variant-gap);
+  height:100dvh; padding-block:clamp(14px,3dvh,40px); box-sizing:border-box;
 }
 .variants-hub.setup-active > .play-hub-heading {
-  position:absolute; inset-block-start:0; inset-inline-end:0; z-index:3; margin:0;
+  justify-content:space-between; gap:8px; margin:0;
+}
+.variants-hub.setup-active .play-hub-heading h1 {
+  font-size:clamp(1.5rem,2.3vw,2.1rem); line-height:1.15; letter-spacing:-.03em;
+}
+.variants-hub .play-opponent-toggle { border-radius:13px; gap:2px; }
+.variants-hub .play-opponent-toggle button {
+  padding:8px 17px; border-radius:9px; font-size:.94rem; font-weight:700;
 }
 .variants-hub.setup-active > .game-setup-page { display:contents; }
-.variants-hub.setup-active > .quick-online-play,
 .variants-hub.setup-active .setup-launch {
-  flex:none; order:-2; width:min(38%,440px); max-width:none; margin:0;
-  padding:0; border:0; background:none; box-shadow:none;
+  display:block; margin:0; padding:0; border:0; box-shadow:none; width:100%; max-width:none;
 }
-.variants-hub.setup-active .setup-launch .play-feature-copy { padding:0; }
-.variants-hub.setup-active :is(.quick-online-play,.setup-launch) .new-game-primary {
-  width:100%; max-width:none; min-height:clamp(34px,6dvh,58px); margin:0;
-  padding:6px; font-size:clamp(.9rem,2.5dvh,1.45rem); letter-spacing:normal;
+.variants-hub.setup-active .variant-bar {
+  display:flex; align-items:center; gap:12px; flex:none; width:100%; max-width:none;
+  margin:0; padding:14px 16px; min-height:94px; text-align:left;
+  border:1px solid var(--border); border-radius:16px; background:var(--panel); box-shadow:none;
 }
-.variants-hub.setup-active > .quick-online-play:has(+ .online-variant-gallery) {
-  display:flex; flex-direction:column; justify-content:flex-start; gap:clamp(8px,1.6dvh,16px);
+.variant-bar .selected-variant { flex:1; min-width:0; }
+.variant-bar .selected-variant h2 { margin:0; font-size:1.17rem; line-height:1.25; }
+.variant-bar .selected-variant p { margin:4px 0 0; color:var(--muted); font-size:.9rem; line-height:1.35; }
+.variant-bar .variant-sign-in { margin:0; font-size:.82rem; }
+.variants-hub .variant-bar :is(.btn,.resume-game-button) {
+  margin:0; padding:8px 14px; min-height:44px; font-size:.92rem; border-radius:11px;
+  justify-content:center; white-space:normal; line-height:1.2; gap:6px;
 }
-.variants-hub.setup-active > .quick-online-play > :is(.field,.caption) { margin:0; }
-.variants-hub.setup-active > .quick-online-play > .caption { font-size:clamp(.68rem,1.6dvh,.87rem); }
-.variants-hub.setup-active > .friend-settings-slot { flex:none; order:-1; width:min(100%,220px); }
-.variants-hub.setup-active > .variant-sign-in { flex:none; order:-1; margin:0; }
-/* Base both galleries on the wider grid and the taller setup controls. */
+.variants-hub .variant-bar .new-game-primary {
+  width:auto; height:auto; max-width:none; min-width:clamp(138px,14vw,200px); font-size:1rem; letter-spacing:normal;
+}
+.variant-bar .speedrun-setup { margin:0; padding:0; max-width:200px; }
+.variant-bar .speedrun-setup .field {
+  display:flex; flex-direction:row; align-items:center; gap:8px; margin:0;
+}
+.variant-bar .speedrun-setup input { width:6em; min-width:0; padding:8px; }
+.variant-bar .friend-selection-field { max-width:190px; }
+.variant-bar :is(.field,.team-computer-rating) { margin:0; gap:4px; }
+.variants-hub .variant-bar:has(.team-friend-settings) {
+  display:grid; grid-template-columns:minmax(0,1fr) auto auto;
+}
+.variant-bar:has(.team-friend-settings) .selected-variant { grid-row:1 / span 2; }
+.variant-bar:has(.team-friend-settings) > .field { grid-column:2; }
+.variant-bar:has(.team-friend-settings) .team-friend-settings { grid-column:2; grid-row:2; }
+.variant-bar:has(.team-friend-settings) .new-game-primary { grid-column:3; grid-row:2; }
+.variant-bar:has(.team-friend-settings):not(:has(> .field)) :is(.new-game-primary,.team-friend-settings,.selected-variant) { grid-row:1; }
+.variants-hub .variant-bar .segmented-control button { min-height:32px; padding:5px 10px; }
 .variants-hub.setup-active .variant-gallery {
-  --variant-gallery-gap:clamp(9px,2.3dvh,24px);
-  --variant-gallery-rows:3;
-  --variant-fit-rows:3;
-  --variant-card-height:min(170px,max(0px,calc((100cqh - var(--variant-setup-space) - var(--computer-top-shift,0px) + var(--variant-gallery-gap)) / var(--variant-fit-rows) - var(--variant-gallery-gap))));
-  flex:1 1 0; min-height:0; width:min(100%,calc((960px + var(--variant-gallery-gap)) * 7 / 6 - var(--variant-gallery-gap))); margin:0;
-  --variant-gallery-height:calc(var(--variant-gallery-rows) * var(--variant-card-height) + (var(--variant-gallery-rows) - 1) * var(--variant-gallery-gap));
-  max-height:var(--variant-gallery-height);
+  display:grid; flex:1 1 0; min-height:0; max-height:550px; width:100%; margin:0;
   grid-template-columns:repeat(7,minmax(0,1fr)); grid-auto-rows:minmax(0,1fr);
-  gap:var(--variant-gallery-gap);
+  gap:clamp(8px,1.1vw,16px);
 }
-.variants-hub.setup-active .computer-variant-gallery {
-  width:min(960px,calc((100% + var(--variant-gallery-gap)) * 6 / 7 - var(--variant-gallery-gap)));
-  grid-template-columns:repeat(6,minmax(0,1fr));
-}
-/* Reserve the same gallery position as the launch, message, and friend controls change. */
-.variants-hub.setup-active .online-variant-gallery {
-  margin-block-start:auto;
-  margin-block-end:max(0px,calc(100cqh - var(--variant-setup-space) - var(--variant-gallery-height)));
-}
-.workspace:has(.variants-hub.setup-active) .variants-hub.setup-active[data-online-variant="team"] {
-  row-gap:calc(var(--variant-section-gap) / 2);
-}
-.variants-hub[data-online-variant="team"] > .quick-online-play:has(+ .online-variant-gallery) { gap:6px; }
-.variants-hub[data-online-variant="team"] .quick-online-play > .field {
-  gap:4px;
-}
-.variants-hub[data-online-variant="team"] .quick-online-play > .field .segmented-control button {
-  min-height:32px;
-  padding-block:5px;
-}
+.variants-hub.setup-active .computer-variant-gallery { grid-template-columns:repeat(6,minmax(0,1fr)); }
 .variants-hub.setup-active .variant-gallery button {
   container-type:size; justify-content:center; min-height:0; min-width:0;
-  padding:1px clamp(5px,1vw,10px); gap:3px; line-height:1.1; text-align:center;
-  border-radius:clamp(6px,1.4dvh,14px); font-size:clamp(.63rem,1.65dvh,.85rem);
-  overflow-wrap:anywhere;
+  padding:6px 4px; gap:6px; line-height:1.15; text-align:center; font-weight:700;
+  border-radius:14px; font-size:clamp(.75rem,1.65dvh,.93rem); text-wrap:balance;
+}
+.variants-hub.setup-active .variant-gallery button > span:last-child {
+  display:grid; align-items:center; min-height:2.3em;
+}
+.variants-hub.setup-active .variant-gallery button[aria-pressed="true"] {
+  background:var(--accent-soft); border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent);
 }
 .variants-hub.setup-active .variant-gallery :is(.variant-picture,.multiplayer-picture,.speedrun-picture) {
-  width:min(100cqw,max(0px,calc(100cqh - 2.3em - 3px)),128px);
+  width:min(100cqw,max(0px,calc(100cqh - 2.3em - 6px)),126px);
   height:auto; aspect-ratio:1;
 }
-.variants-hub.setup-active :is(.speedrun-setup,.game-settings-card) {
-  flex:none; width:min(100%,440px); max-height:34dvh; overflow:auto; margin:0;
-  padding:0 12px; text-align:center;
-}
-.variants-hub.setup-active .speedrun-setup > .caption { margin:4px 0; }
-.variants-hub.setup-active .speedrun-setup > .field { margin:4px 0; }
-.variants-hub.setup-active .game-settings-card > .options-toggle { padding:6px 0; }
-.variants-hub.setup-active .resume-game-button { margin-top:4px; padding:4px 8px; }
 @media(max-width:1000px) {
-  .workspace:has(.variants-hub.setup-active) .variants-hub.setup-active { --variant-setup-space:calc(174px + 3 * var(--variant-section-gap) + var(--variant-message-gap) + var(--team-top-offset)); }
-  .variants-hub.setup-active > .play-hub-heading {
-    position:static; order:-3; align-self:flex-end;
-  }
-  .variants-hub.setup-active > .play-hub-heading .play-opponent-toggle button { padding:6px 10px; }
-  .variants-hub.setup-active > .quick-online-play,
-  .variants-hub.setup-active .setup-launch { width:min(75%,440px); }
+  .variants-hub .play-opponent-toggle button { padding:7px 10px; font-size:.86rem; }
+  .variants-hub.setup-active .variant-bar { padding:10px 12px; gap:8px; }
+  .variants-hub .variant-bar .btn { padding-inline:9px; font-size:.85rem; }
+  .variants-hub .variant-bar .new-game-primary { min-width:110px; }
 }
-/* Keep the controls in reach and let the artwork set the row height on phones. */
 @media(max-width:760px), (max-height:480px) {
-  .workspace-shell:has(.variants-hub.setup-active) > .workspace {
-    --variants-top-inset:clamp(12px,2dvh,20px);
-    padding-bottom:max(12px,env(safe-area-inset-bottom));
+  .workspace-shell:has(.variants-hub.setup-active) > .workspace { min-height:0; }
+  .variants-hub.setup-active {
+    height:auto; padding-block:12px max(20px,env(safe-area-inset-bottom)); gap:12px;
   }
-  .workspace:has(.variants-hub.setup-active) .variants-hub.setup-active {
-    --variant-section-gap:clamp(8px,1.6dvh,14px);
+  .variants-hub.setup-active .variant-bar,
+  .variants-hub .variant-bar:has(.team-friend-settings) {
+    display:flex; flex-wrap:wrap; padding:12px; gap:10px;
   }
+  .variant-bar .selected-variant { flex-basis:100%; display:grid; align-content:center; min-height:64px; }
+  .variant-bar .selected-variant p { font-size:.85rem; }
+  .variant-bar .variant-sign-in { flex-basis:100%; margin-top:-5px; }
+  .variant-bar .speedrun-setup, .variant-bar .team-friend-settings { flex-basis:100%; max-width:none; }
+  .variants-hub .variant-bar > :is(.btn,.resume-game-button,.friend-game-settings:not(.team-friend-settings)) {
+    flex:1 1 110px; min-width:0;
+  }
+  .variants-hub .variant-bar .new-game-primary { font-size:.94rem; }
+  .variant-bar .variant-options svg { display:none; }
   .variants-hub.setup-active .variant-gallery {
     --art-size:clamp(92px,27vw,116px);
-    width:100%; max-height:none; margin:0;
-    overflow-y:auto; overscroll-behavior-y:contain;
+    flex:none; max-height:none;
     grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));
-    grid-auto-rows:max-content;
-    gap:10px; padding:2px;
-  }
-  .variants-hub.setup-active .online-variant-gallery {
-    margin-block-start:auto;
-    /* Allow the team setup controls to wrap with wider system fonts. */
-    max-height:calc(100cqh - var(--variant-setup-space) - 44px);
+    grid-auto-rows:max-content; gap:10px;
   }
   .variants-hub.setup-active .variant-gallery button {
     container-type:inline-size;
@@ -5340,36 +5320,13 @@ html { scrollbar-gutter:stable; }
     font-size:clamp(.875rem,3.9vw,1rem); font-weight:700;
     line-height:1.2; overflow-wrap:normal; text-wrap:balance;
   }
-  .variants-hub.setup-active .variant-gallery button > span:last-child {
-    display:grid; align-items:center; min-height:2.4em;
-  }
+
   .variants-hub.setup-active .variant-gallery :is(.variant-picture,.multiplayer-picture,.speedrun-picture) {
     width:min(100%,var(--art-size));
   }
 }
 @media(max-height:480px) {
-  .variants-hub.setup-active .variant-gallery {
-    --art-size:88px;
-    min-height:160px;
-    overscroll-behavior-y:auto;
-  }
-}
-
-/* Let the page scroll as a single unit on phones, including landscape. */
-@media(max-width:760px), (max-width:1000px) and (max-height:480px) {
-  .workspace-shell:has(.variants-hub.setup-active),
-  .workspace:has(.variants-hub.setup-active) > div:first-child,
-  .workspace:has(.variants-hub.setup-active) > div:first-child > div {
-    height:auto;
-  }
-  .workspace:has(.variants-hub.setup-active) .variants-hub.setup-active {
-    height:auto; container-type:normal;
-  }
-  /* Keep one- and two-line descriptions from shifting the selected card. */
-  .variants-hub.setup-active > .quick-online-play > .caption { min-height:2lh; }
-  .variants-hub.setup-active .variant-gallery {
-    flex:none; max-height:none; margin:0; overflow:visible;
-  }
+  .variants-hub.setup-active .variant-gallery { --art-size:88px; }
 }
 
 .friend-settings-slot { order:3; width:276px; max-width:100%; }
@@ -5624,9 +5581,6 @@ html { scrollbar-gutter:stable; }
 }
 .variant-dialog-options > .caption { margin:0; }
 
-.variants-hub.setup-active > .friend-settings-slot:has(.team-friend-settings) {
-  width:min(100%,400px);
-}
 .team-friend-settings {
   display:flex;
   align-items:center;
@@ -5636,80 +5590,24 @@ html { scrollbar-gutter:stable; }
   flex:1 1 0;
   min-width:0;
 }
-.team-friend-settings > .btn { padding-inline:8px; }
-
-.workspace-shell:has(.variants-hub.setup-active.computer-opponent) > .workspace {
-  --computer-top-shift:min(18px,calc(var(--variants-top-inset) - 8px));
-  padding-top:calc(var(--variants-top-inset) - var(--computer-top-shift));
+.variants-hub .variant-bar .team-friend-settings > .btn { padding-inline:6px; }
+@media(min-width:1001px) {
+  .variant-bar .team-friend-settings { min-width:320px; }
 }
-.variants-hub.setup-active .variant-settings-footer {
-  flex:none;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:8px;
-  width:min(100%,560px);
-  height:68px;
+@media(max-width:1000px) {
+  .variant-bar .team-friend-settings .btn svg { display:none; }
 }
-.variants-hub.setup-active .variant-settings-footer > .card {
-  flex:0 1 260px;
-  min-width:0;
-  height:100%;
-  padding-inline:clamp(8px,2vw,18px);
-  display:flex;
-  align-items:center;
-}
-.variants-hub.setup-active .variant-settings-footer .options-toggle {
-  height:100%;
-  min-height:0;
-  gap:6px;
-}
-.variants-hub.setup-active .variant-settings-footer .options-toggle > svg {
-  flex:none;
-  transform:none;
-}
-.variants-hub.setup-active .variant-settings-footer .speedrun-setup > .field {
-  display:flex;
-  flex-direction:row;
-  align-items:center;
-  justify-content:space-between;
-  width:100%;
-  margin:0;
-  gap:8px;
-}
-.variants-hub.setup-active .variant-settings-footer .speedrun-setup input {
-  min-width:0;
-  width:5.5em;
-  flex-shrink:0;
-  padding-inline:6px;
-}
-@media(max-width:360px) {
-  .variants-hub.setup-active .variant-settings-footer .speedrun-setup > .field {
-    flex-direction:column;
-    justify-content:center;
-    gap:2px;
-  }
-  .variants-hub.setup-active .variant-settings-footer .speedrun-setup input {
-    min-height:0;
-    padding-block:3px;
-  }
+@media(max-width:760px) {
+  .variants-hub .variant-bar > :is(.field,.team-computer-rating) { flex:1 1 200px; min-width:0; }
+  .variant-bar .speedrun-setup .field { justify-content:space-between; }
 }
 
-.variants-hub.setup-active[data-online-variant="team"] > .quick-online-play:has(.team-rating-input) {
-  display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-  width:min(75%,440px);
-  column-gap:8px;
-}
-.variants-hub[data-online-variant="team"] .quick-online-play:has(.team-rating-input) > :not(.field,.team-computer-rating) {
-  grid-column:1 / -1;
-}
 .variants-hub[data-online-variant="team"] .quick-online-play .team-computer-rating { flex-wrap:nowrap; gap:4px; }
 .variants-hub[data-online-variant="team"] .quick-online-play .team-computer-rating .field { flex:1; min-width:0; }
-.variants-hub[data-online-variant="team"] .quick-online-play .team-computer-rating .btn { min-height:32px; padding:3px 5px; font-size:.65rem; line-height:1.1; white-space:normal; }
+.variants-hub[data-online-variant="team"] .quick-online-play .team-computer-rating .btn { min-height:42px; padding:3px 5px; font-size:.75rem; line-height:1.1; white-space:normal; }
 .variants-hub[data-online-variant="team"] .team-rating-input {
   min-width:0;
-  height:32px;
+  height:42px;
   min-height:0;
   padding-block:4px;
 }
@@ -5719,7 +5617,7 @@ html { scrollbar-gutter:stable; }
   white-space:nowrap;
 }
 .variants-hub[data-online-variant="team"] .field:has(.team-rating-input) > span {
-  font-size:clamp(.6rem,2.4vw,.78rem);
+  font-size:.78rem;
   white-space:nowrap;
 }
 

@@ -1,3 +1,4 @@
+import VariantSummary from "../components/VariantSummary";
 import GameBoard from "../components/GameBoard";
 import { resolvePlayColor } from "../lib/playColor";
 import {SavedBoardPlayer} from "../components/BoardPlayer";
@@ -701,10 +702,11 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
       {variantsOnly && speedrunMode && speedrunEloField}
     </div>
   );
+  const selectedVariant = variantsOnly && computerVariants.find(v => v.id === (speedrunMode ? "speedrun" : variant));
   const startButton = <Button className="new-game-primary" disabled={!ff} onClick={start}>Start game</Button>;
   return (
     <>
-      <h1 className="sr-only">{playing ? "Chess game" : "New game"}</h1>
+      {(!variantsOnly || playing) && <h1 className="sr-only">{playing ? "Chess game" : "New game"}</h1>}
       {error && (
         <div className="error-banner" role="alert">
           {error}
@@ -723,8 +725,14 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
             aria-label="New game"
             aria-hidden={variantsOnly && options ? true : undefined}
           >
-            <div className="play-feature-copy">
-              {variantsOnly && startButton}
+            <div className={variantsOnly ? "variant-bar" : "play-feature-copy"}>
+              {selectedVariant && <VariantSummary name={selectedVariant.name}
+                description={speedrunMode ? "Beat the computer as fast as possible." : selectedVariant.description} />}
+              {variantsOnly && speedrunMode && <div className="speedrun-setup">{speedrunEloField}</div>}
+              {variantsOnly && <button className="btn secondary variant-options" aria-expanded={options} aria-haspopup="dialog"
+                onClick={() => setOptions(true)}>
+                Game options <ChevronRight size={16} aria-hidden="true" />
+              </button>}
               {canResume && game && (
                 <button
                   className="resume-link resume-game-button"
@@ -741,7 +749,7 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
                   Resume saved game
                 </button>
               )}
-              {!variantsOnly && startButton}
+              {startButton}
             </div>
           </section>
           {variantsOnly && <div
@@ -761,18 +769,6 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
             ))}
 
           </div>}
-          {variantsOnly && (
-            <div className="variant-settings-footer">
-              {speedrunMode && <Card className="speedrun-setup" aria-hidden={options || undefined}>{speedrunEloField}</Card>}
-              <Card className="game-settings-card">
-                <button className="options-toggle" aria-expanded={options} aria-haspopup="dialog"
-                  onClick={() => setOptions(!options)}>
-                  Game options
-                  <ChevronRight size={19} aria-hidden="true" />
-                </button>
-              </Card>
-            </div>
-          )}
           {variantsOnly && options && (
             <Modal title="Game options" onClose={() => setOptions(false)}>
               {gameOptions}

@@ -61,7 +61,7 @@ test('time control labels use compact chess notation and main boards stay inside
   expect(rect.x).toBeGreaterThanOrEqual(0);expect(rect.x+rect.width).toBeLessThanOrEqual(viewport.width);expect(rect.y+rect.height).toBeLessThanOrEqual(viewport.height);
  }
 });
-test('Variants centers its setup and scrolls with the page on phones',async({page,isMobile})=>{
+test('Variants aligns the heading, controls and cards and scrolls with the page on phones',async({page,isMobile})=>{
  await page.setViewportSize(isMobile ? {width:390,height:664} : {width:1280,height:720});
  await page.goto('/#variants');
  const workspace=page.locator('#workspace');
@@ -77,11 +77,19 @@ test('Variants centers its setup and scrolls with the page on phones',async({pag
   const [frame,cards,action,toggleBox]=(await Promise.all([workspace.boundingBox(),gallery.boundingBox(),launch.boundingBox(),toggle.boundingBox()])).map(box=>box!);
   const center=frame.x+frame.width/2;
   expect(Math.abs(cards.x+cards.width/2-center)).toBeLessThan(1);
-  expect(Math.abs(action.x+action.width/2-center)).toBeLessThan(1);
+  const title=(await page.getByRole('heading',{name:'Variants',exact:true}).boundingBox())!;
+  const bar=(await page.locator('.variant-bar').boundingBox())!;
+  expect(title.x).toBeCloseTo(cards.x,0);
+  expect(toggleBox.x+toggleBox.width).toBeCloseTo(cards.x+cards.width,0);
+  expect(bar.x).toBeCloseTo(cards.x,0);
+  expect(bar.width).toBeCloseTo(cards.width,0);
+  expect(action.x+action.width).toBeLessThan(bar.x+bar.width);
+  expect(cards.y-bar.y-bar.height).toBeGreaterThanOrEqual(8);
+  expect(cards.y-bar.y-bar.height).toBeLessThanOrEqual(20);
   expect(cards.x-frame.x).toBeGreaterThan(10);
-  expect(toggleBox.x).toBeGreaterThan(center);
+  expect(toggleBox.x).toBeGreaterThan(title.x+title.width);
   expect(action.y+action.height).toBeLessThan(cards.y);
-  if(page.viewportSize()!.width>1000)expect(Math.abs(action.y-toggleBox.y)).toBeLessThan(1);
+  expect(title.y+title.height/2).toBeCloseTo(toggleBox.y+toggleBox.height/2,0);
   if(isMobile) {
    expect(await page.evaluate(()=>window.scrollY)).toBeGreaterThan(0);
    await expect(launch).not.toBeInViewport();
@@ -89,20 +97,19 @@ test('Variants centers its setup and scrolls with the page on phones',async({pag
  }
  await expect(page.getByRole('group',{name:'Online variants',exact:true}).getByRole('button')).toHaveCount(21);
  await check('Online variants','Join queue');
- const onlineCard=(await page.locator('.online-variant-gallery > button').first().boundingBox())!;
+ const onlineWidth=(await page.locator('.online-variant-gallery').boundingBox())!.width;
  await toggle.getByRole('button',{name:'Computer',exact:true}).click();
  await check('Choose variant','Start game');
- const computerCard=(await page.locator('.computer-variant-gallery > button').first().boundingBox())!;
- expect(Math.abs(onlineCard.width-computerCard.width)).toBeLessThan(1);
- expect(Math.abs(onlineCard.height-computerCard.height)).toBeLessThan(1);
  const gallery = page.locator('.computer-variant-gallery');
+ expect((await gallery.boundingBox())!.width).toBeCloseTo(onlineWidth,0);
  const position = () => gallery.evaluate(el => ({top:el.offsetTop,height:el.offsetHeight,width:el.offsetWidth}));
  const initialPosition = await position();
  const otherVariant = gallery.getByRole('button').nth(1);
  await otherVariant.click();
  expect(await position()).toEqual(initialPosition);
  await gallery.getByRole('button',{name:'Speedrun',exact:true}).click();
- expect(await position()).toEqual(initialPosition);
+ await expect(page.locator('.selected-variant h2')).toHaveText('Speedrun');
+ if(!isMobile) expect(await position()).toEqual(initialPosition);
  if(isMobile) await page.getByRole('spinbutton',{name:'Computer Rating'}).scrollIntoViewIfNeeded();
  await expect(page.getByRole('spinbutton',{name:'Computer Rating'})).toBeInViewport({ratio:1});
  await check('Choose variant','Start game');

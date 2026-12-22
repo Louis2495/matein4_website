@@ -1,3 +1,4 @@
+import VariantSummary from "../components/VariantSummary";
 import GameBoard from "../components/GameBoard";
 import { clampTeamComputerRating, teamComputerDefaultRating, teamComputerMaxRating, teamComputerMinRating, teamComputerRatingStep } from "../lib/teamComputer";
 import { restoreReviewHistory } from "../lib/gameReview";
@@ -414,11 +415,12 @@ export default function Community({presetMode = "standard", presetVariant = "che
     : mode === "team" ? "Invite friends to your side. Share moves and arrows."
     : variant === "speedrun" ? "Beat the computer as fast as possible"
     : variantList.find(v => v.id === variant)?.description;
+  const variantsSetup = tab === "variants" && !room;
   const supportsFriendGame = mode !== "throne" && mode !== "vote" && variant !== "speedrun";
   const friendSettings = !room && supportsFriendGame ? <div className={`friend-game-settings${supportsTeammates ? " team-friend-settings" : ""}`}>{selectedFriend ? <div className="friend-selection-field"><input aria-label="Selected friend" readOnly value={screenName(selectedFriend)}/><button type="button" aria-label="Remove selected friend" disabled={busy} onClick={()=>setSelectedFriend(null)}><X size={14}/></button></div> : <Button className="secondary invite-friends-option" disabled={busy || !online || !uid || (mode==="team" && bot)} onClick={()=>setChoosingFriend(true)}><Users size={16}/>Play a Friend</Button>}{supportsTeammates && <Button className="secondary" disabled={busy || !online || !uid} onClick={()=>setChoosingTeammates(true)}><Users size={16}/>{inviteFriendsLabel}{teammates.length ? ` (${teammates.length})` : ""}</Button>}</div> : null;
   return (
     <>
-      {friendSettingsHost ? createPortal(friendSettings,friendSettingsHost) : friendSettings}
+      {!variantsSetup && (friendSettingsHost ? createPortal(friendSettings,friendSettingsHost) : friendSettings)}
       {choosingTeammates && <FriendPicker busy={busy} submitError={teammateError} onClose={()=>{setChoosingTeammates(false);setTeammateError("");}}
         teammates={{initial:room ? [] : teammates, excluded:room ? [...room.members.map(member=>member.id),room.settings.invitedFriend ?? ""] : [selectedFriend?.id ?? ""],
           limit:teammateSlots, allowEmpty:!room, action:room ? (bughouse ? "Send invitation" : "Send invitations") : (bughouse ? "Save teammate" : "Save teammates"),onConfirm:players=>void chooseTeammates(players)}} />}
@@ -427,7 +429,9 @@ export default function Community({presetMode = "standard", presetVariant = "che
       {room && <div className="online-game-heading"><div className="online-game-title">{['throne','vote','team'].includes(room.mode)?<MultiplayerPicture mode={room.mode}/> : room.variant==='speedrun'?<img className="speedrun-picture" src={`${base}variants/speedrun.webp`} alt=""/>:<VariantIcon id={room.variant} size={68}/>}<h1>{variantTitle}</h1></div></div>}
       {!online || !uid ? (
         <>
-          <Card className="quick-online-play">
+          <Card className={variantsSetup ? "quick-online-play variant-bar" : "quick-online-play"}>
+            {variantsSetup && <VariantSummary name={name} description={selectedDescription} />}
+            {variantsSetup && !online && <p className="caption variant-sign-in">Online play is unavailable.</p>}
             {online ? (
               <Button className="new-game-primary sign-in-action" onClick={() => navigate("signin")}>
                 Sign in to play online
@@ -437,10 +441,10 @@ export default function Community({presetMode = "standard", presetVariant = "che
                 {mode === "throne" ? "Join queue" : mode === "vote" ? "Join Vote Chess" : mode === "team" ? "Start Team Chess" : "Start"}
               </Button>
             )}
-            {selectedDescription && <p className="caption">{selectedDescription}</p>}
+            {!variantsSetup && selectedDescription && <p className="caption">{selectedDescription}</p>}
           </Card>
           {children}
-          {!online && <p className="caption variant-sign-in">Online play is unavailable.</p>}
+          {!variantsSetup && !online && <p className="caption variant-sign-in">Online play is unavailable.</p>}
         </>
       ) : (
         <>
@@ -690,7 +694,8 @@ export default function Community({presetMode = "standard", presetVariant = "che
               </div>
             </div>
           ) : (
-            <Card className="quick-online-play">
+            <Card className={variantsSetup ? "quick-online-play variant-bar" : "quick-online-play"}>
+              {variantsSetup && <VariantSummary name={name} description={selectedDescription} />}
               {mode === "team" && <Field label="Opponent"><ChoiceSelect value={bot?"bot":"friends"} onChange={e=>{setBot(e.target.value==="bot");if(e.target.value==="bot")setSelectedFriend(null);}}><option value="friends">Another team</option><option value="bot">Computer</option></ChoiceSelect></Field>}
               {mode === "team" && bot && <div className="team-computer-rating"><Field label="Computer rating">
                 <input className="team-rating-input" aria-describedby="team-rating-note" type="number" min={teamComputerMinRating} max={teamComputerMaxRating} step={teamComputerRatingStep}
@@ -701,6 +706,7 @@ export default function Community({presetMode = "standard", presetVariant = "che
                   onClick={() => setBotRating(String(teamComputerMaxRating))}>Max strength</Button>
               </div>}
               {mode === "team" && bot && <p className="sr-only" id="team-rating-note">Computer ratings are approximate.</p>}
+              {variantsSetup && friendSettings}
               <Button className="new-game-primary" disabled={busy} onClick={async()=>{
                 if(selectedFriend){await challengeFriend(selectedFriend.id);return;}
                 setBusy(true);setError("");
@@ -726,7 +732,7 @@ export default function Community({presetMode = "standard", presetVariant = "che
                 }catch(e){setError((e as Error).message);}finally{setBusy(false);}
               }}>{busy ? "Connecting…" : mode === "throne" ? "Join queue" : mode === "vote" ? "Join Vote Chess" : mode === "team" ? "Start Team Chess" : "Start"}</Button>
 
-              {selectedDescription && <p className="caption">{selectedDescription}</p>}
+              {!variantsSetup && selectedDescription && <p className="caption">{selectedDescription}</p>}
             </Card>
           )}
           {!room && children}
