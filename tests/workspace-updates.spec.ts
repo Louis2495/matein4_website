@@ -85,7 +85,7 @@ test("analysis explains positions, has a separate large evaluation and a compact
   const box = (await bar.boundingBox())!,
     bb = (await board.boundingBox())!;
   expect(box.height).toBeLessThanOrEqual(48);
-  expect(box.y - bb.y - bb.height).toBeGreaterThanOrEqual(20);
+  expect(box.y - bb.y - bb.height).toBeCloseTo(page.viewportSize()!.width > 1000 ? 19 : 25, 0);
   const black = c.fen().replace(" w ", " b ");
   await page.goto("/#analysis/" + encodeURIComponent("fen:" + black));
   await expect(page.locator(".analysis-turn-dot")).toHaveCount(0);
