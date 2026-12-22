@@ -35,17 +35,22 @@ const sections = [
   ["Audio", Volume2],
   ["Moves", Move],
 ] as const;
-export default function Appearance({ onClose, embedded = false }: { onClose: () => void; embedded?: boolean }) {
+export default function Appearance({
+  onClose,
+  embedded = false,
+}: {
+  onClose: () => void;
+  embedded?: boolean;
+}) {
   const { appearance: a, setAppearance: set, notify } = useApp();
   const [tab, setTab] = useState("Colors"),
-    [presets, setPresets] = usePersistent<
-      { name: string; settings: AppearanceType }[]
-    >("novachess-presets-v2", []),
+    [presets, setPresets] = usePersistent<{ name: string; settings: AppearanceType }[]>(
+      "novachess-presets-v2",
+      [],
+    ),
     [name, setName] = useState("");
-  const change = <K extends keyof AppearanceType>(
-    key: K,
-    value: AppearanceType[K],
-  ) => set((v) => ({ ...v, [key]: value, ...(key === "font" ? { fontCustomized: true } : {}) }));
+  const change = <K extends keyof AppearanceType>(key: K, value: AppearanceType[K]) =>
+    set((v) => ({ ...v, [key]: value, ...(key === "font" ? { fontCustomized: true } : {}) }));
   function color(
     label: string,
     key:
@@ -63,11 +68,7 @@ export default function Appearance({ onClose, embedded = false }: { onClose: () 
         <span>{label}</span>
         <span>
           <code>{a[key]}</code>
-          <input
-            type="color"
-            value={a[key]}
-            onChange={(e) => change(key, e.target.value)}
-          />
+          <input type="color" value={a[key]} onChange={(e) => change(key, e.target.value)} />
         </span>
       </label>
     );
@@ -111,35 +112,35 @@ export default function Appearance({ onClose, embedded = false }: { onClose: () 
       </label>
     );
   }
+  const preview = (
+    <div className="appearance-preview">
+      <Board fen={initialFen} disabled compact />
+      <div>
+        <span className="eyebrow">LIVE PREVIEW</span>
+        <h3>{a.theme}</h3>
+        <p>All changes save automatically.</p>
+      </div>
+    </div>
+  );
   const content = (
     <>
       <div className="appearance-layout">
         <div
-          className="appearance-sections"
-          role="tablist"
-          aria-label="Appearance sections"
+          className={embedded ? "appearance-rail" : undefined}
+          style={embedded ? undefined : { display: "contents" }}
         >
-          {sections.map(([label, Icon]) => (
-            <button
-              role="tab"
-              aria-selected={tab === label}
-              key={label}
-              onClick={() => setTab(label)}
-            >
-              <Icon size={17} />
-              {label}
-            </button>
-          ))}
+          <div className="appearance-sections" role="tablist" aria-label="Appearance sections">
+            {sections.map(([label, Icon]) => (
+              <button role="tab" aria-selected={tab === label} key={label} onClick={() => setTab(label)}>
+                <Icon size={17} />
+                {label}
+              </button>
+            ))}
+          </div>
+          {embedded && preview}
         </div>
         <div className="appearance-controls">
-          <div className="appearance-preview">
-            <Board fen={initialFen} disabled compact />
-            <div>
-              <span className="eyebrow">LIVE PREVIEW</span>
-              <h3>{a.theme}</h3>
-              <p>All changes save automatically.</p>
-            </div>
-          </div>
+          {!embedded && preview}
           {tab === "Colors" && (
             <>
               <h3>App themes</h3>
@@ -171,8 +172,7 @@ export default function Appearance({ onClose, embedded = false }: { onClose: () 
               {color("Secondary text", "mutedColor")}
               {color("Panels", "panelColor")}
               <p className="caption">
-                Button text adjusts for contrast. Custom text colors are yours
-                to control.
+                Button text adjusts for contrast. Custom text colors are yours to control.
               </p>
             </>
           )}
@@ -196,10 +196,7 @@ export default function Appearance({ onClose, embedded = false }: { onClose: () 
               </Field>
               {a.background === "Flag" && (
                 <Field label="Country flag">
-                  <ChoiceSelect
-                    value={a.flag || "US"}
-                    onChange={(e) => change("flag", e.target.value)}
-                  >
+                  <ChoiceSelect value={a.flag || "US"} onChange={(e) => change("flag", e.target.value)}>
                     {regions.map((r) => (
                       <option key={r.code} value={r.code}>
                         {r.name}
@@ -235,11 +232,7 @@ export default function Appearance({ onClose, embedded = false }: { onClose: () 
               </label>
               {a.customBackground && (
                 <>
-                  <img
-                    className="background-thumbnail"
-                    src={a.customBackground}
-                    alt="Your background"
-                  />
+                  <img className="background-thumbnail" src={a.customBackground} alt="Your background" />
                   <Button
                     className="secondary"
                     onClick={() =>
@@ -315,14 +308,13 @@ export default function Appearance({ onClose, embedded = false }: { onClose: () 
           {tab === "Layout" && (
             <>
               <Field label="Font">
-                <ChoiceSelect
-                  value={a.font}
-                  onChange={(e) => change("font", e.target.value)}
-                >
+                <ChoiceSelect value={a.font} onChange={(e) => change("font", e.target.value)}>
                   {[
                     "Nunito",
                     "DM Sans",
-                    "Charlesworth", "Nunito Sans", "Manrope",
+                    "Charlesworth",
+                    "Nunito Sans",
+                    "Manrope",
                     "Georgia",
                     "system-ui",
                     "monospace",
@@ -334,10 +326,7 @@ export default function Appearance({ onClose, embedded = false }: { onClose: () 
               {slider("Text size", "fontSize", 12, 18)}
               {slider("Corner radius", "radius", 0, 32)}
               <Field label="Spacing">
-                <ChoiceSelect
-                  value={a.density}
-                  onChange={(e) => change("density", e.target.value)}
-                >
+                <ChoiceSelect value={a.density} onChange={(e) => change("density", e.target.value)}>
                   <option>Compact</option>
                   <option>Comfortable</option>
                   <option>Spacious</option>
@@ -353,11 +342,7 @@ export default function Appearance({ onClose, embedded = false }: { onClose: () 
           )}
           {tab === "Audio" && (
             <>
-              <Toggle
-                label="Move sounds"
-                checked={a.sound}
-                onChange={(v) => change("sound", v)}
-              />
+              <Toggle label="Move sounds" checked={a.sound} onChange={(v) => change("sound", v)} />
               <Toggle
                 label="Piano music"
                 description="The app’s Field and Burgmüller recordings."
@@ -366,12 +351,11 @@ export default function Appearance({ onClose, embedded = false }: { onClose: () 
               />
               {slider("Volume", "volume", 0, 1, 0.05)}
               <p className="caption">
-                Audio starts only after you enable it. No audio is loaded until
-                then.
+                Audio starts only after you enable it. No audio is loaded until then.
               </p>
               <p className="caption">
-                Field, Nocturne No. 5 · Burgmüller, Consolation and Douce
-                plainte. Matein4 synthesized performance, CC BY-SA 4.0.{" "}
+                Field, Nocturne No. 5 · Burgmüller, Consolation and Douce plainte. Matein4 synthesized
+                performance, CC BY-SA 4.0.{" "}
                 <a
                   className="external"
                   href="./licenses/Piano-provenance.md"
@@ -385,11 +369,7 @@ export default function Appearance({ onClose, embedded = false }: { onClose: () 
           )}
           {tab === "Moves" && (
             <>
-              <Toggle
-                label="Premoves"
-                checked={a.premoves}
-                onChange={(v) => change("premoves", v)}
-              />
+              <Toggle label="Premoves" checked={a.premoves} onChange={(v) => change("premoves", v)} />
               <Toggle
                 label="Auto-queen"
                 checked={a.autoQueen}
@@ -452,11 +432,7 @@ export default function Appearance({ onClose, embedded = false }: { onClose: () 
                 onClick={() =>
                   download(
                     "novachess-appearance.json",
-                    JSON.stringify(
-                      { type: "novachess-appearance", settings: a },
-                      null,
-                      2,
-                    ),
+                    JSON.stringify({ type: "novachess-appearance", settings: a }, null, 2),
                   )
                 }
               >
@@ -467,7 +443,23 @@ export default function Appearance({ onClose, embedded = false }: { onClose: () 
             <Button
               className="text-button"
               onClick={() => {
-                set(defaults);
+                set((v) => ({
+                  ...defaults,
+                  controls: v.controls,
+                  markColors: v.markColors,
+                  flag: v.flag,
+                  sound: v.sound,
+                  music: v.music,
+                  customMoveSound: v.customMoveSound,
+                  volume: v.volume,
+                  autoQueen: v.autoQueen,
+                  confirmResign: v.confirmResign,
+                  premoves: v.premoves,
+                  multiPV: v.multiPV,
+                  searchTime: v.searchTime,
+                  showMemes: v.showMemes,
+                  legalMoves: v.legalMoves,
+                }));
                 notify("Default dark appearance restored.");
               }}
             >
@@ -479,5 +471,13 @@ export default function Appearance({ onClose, embedded = false }: { onClose: () 
       </div>
     </>
   );
-  return embedded ? <section className="appearance-inline" aria-label="Appearance">{content}</section> : <Modal title="Appearance" onClose={onClose} wide>{content}</Modal>;
+  return embedded ? (
+    <section className="appearance-inline" aria-label="Appearance">
+      {content}
+    </section>
+  ) : (
+    <Modal title="Appearance" onClose={onClose} wide>
+      {content}
+    </Modal>
+  );
 }

@@ -15,7 +15,7 @@ export default function AdminAccounts(){
 function GrantAdmin(){
  const [email,setEmail]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
  return <form className="admin-grant" onSubmit={async e=>{e.preventDefault();setBusy(true);setMessage('');setError('');try{const {data,error}=await online!.rpc('grant_site_admin',{p_email:email.trim()});if(error)throw error;setMessage(`Administrator access granted to ${data.email}. They can sign out and back in to see Admin.`);setEmail('');}catch(e){setError((e as Error).message);}finally{setBusy(false);}}}>
- <h3>Add an administrator</h3><label className="field"><input aria-label="Administrator email" type="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} autoComplete="off"/></label><Button disabled={busy}>{busy?'Granting…':'Grant admin access'}</Button>
+ <h3>Add an administrator</h3><label className="field"><input aria-label="Administrator email" placeholder="Email of an existing account" type="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} autoComplete="off"/></label><Button disabled={busy}>{busy?'Granting…':'Grant admin access'}</Button>
  {message && <p role="status">{message}</p>}{error && <p role="alert" className="auth-error">{error}</p>}
  </form>;
 }
@@ -122,14 +122,21 @@ function AccountList(){
   return()=>{active=false;window.clearInterval(timer);};
  },[accountIds]);
  return <>
+  <div className="admin-quick-settings">
+  <GlobalChatControl/>
   {owner && <Button className="secondary admin-analytics-toggle" aria-expanded={analyticsOpen}
     onClick={()=>setAnalyticsOpen(value=>!value)}>{analyticsOpen ? "Hide website analytics" : "Website analytics"}</Button>}
+  </div>
   {owner && analyticsOpen && <SiteAnalytics />}
+  <div className="admin-tools">
+    {owner && <GrantAdmin/>}
+    <ReservedUsernames/>
+  </div>
   <Card className="admin-accounts"><div className="card-heading"><h2>Accounts</h2><span className="pill">{total}</span></div>
   <p className="admin-presence-counts" aria-label="Account activity totals"><span>{counts?.online ?? "—"} online</span><span>{counts?.offline ?? "—"} offline</span></p>
-  <GlobalChatControl/>{owner && <GrantAdmin/>}<ReservedUsernames/><form className="admin-account-search" onSubmit={e=>{e.preventDefault();setPage(0);setQuery(search.trim());}}><Field label="Search accounts"><input type="search" value={search} maxLength={100} onChange={e=>setSearch(e.target.value)} placeholder="Screen name, username or email"/></Field><Button>Search</Button></form>
+  <form className="admin-account-search" onSubmit={e=>{e.preventDefault();setPage(0);setQuery(search.trim());}}><Field label="Search accounts"><input type="search" value={search} maxLength={100} onChange={e=>setSearch(e.target.value)} placeholder="Screen name, username or email"/></Field><Button>Search</Button></form>
   {error && <p role="alert" className="auth-error">{error}</p>}{message && <p role="status">{message}</p>}
-  {loading?<p role="status">Loading accounts…</p>:<div className="admin-account-table"><table><thead><tr><th>Screen name</th><th>Username</th><th>Email</th><th>Joined</th><th>Last sign-in</th><th>Provider</th><th>Password</th></tr></thead><tbody>{users.map(user=><tr key={user.id}><td><span className="admin-account-name"><span className={`account-status-dot ${onlineIds===null?'unknown':onlineIds.has(user.id)?'online':'offline'}`} role="img" aria-label={onlineIds===null?'Status unavailable':onlineIds.has(user.id)?'Online':'Offline'} title={onlineIds===null?'Status unavailable':onlineIds.has(user.id)?'Online':'Offline'}/><span>{screenName(user)}</span></span></td><td>{isGeneratedUsername(user.username)?'—':user.username||'—'}</td><td>{user.email||'—'}{user.email && !user.email_confirmed_at && <small>Not confirmed</small>}</td><td>{date(user.created_at)}</td><td>{date(user.last_sign_in_at)}</td><td>{user.provider}</td><td><div className="admin-password-actions"><Button className="secondary" disabled={!user.email || !!resetting} aria-label={`Send password reset to ${screenName(user,user.email||"Player")}`} onClick={async()=>{
+  {loading?<p role="status">Loading accounts…</p>:<div className="admin-account-table"><table><thead><tr><th>Screen name</th><th>Username</th><th>Email</th><th>Joined</th><th>Last sign-in</th><th>Provider</th><th>Password</th></tr></thead><tbody>{users.map(user=><tr key={user.id}><td data-label="Screen name"><span className="admin-account-name"><span className={`account-status-dot ${onlineIds===null?'unknown':onlineIds.has(user.id)?'online':'offline'}`} role="img" aria-label={onlineIds===null?'Status unavailable':onlineIds.has(user.id)?'Online':'Offline'} title={onlineIds===null?'Status unavailable':onlineIds.has(user.id)?'Online':'Offline'}/><span>{screenName(user)}</span></span></td><td data-label="Username">{isGeneratedUsername(user.username)?'—':user.username||'—'}</td><td data-label="Email">{user.email||'—'}{user.email && !user.email_confirmed_at && <small>Not confirmed</small>}</td><td data-label="Joined">{date(user.created_at)}</td><td data-label="Last sign-in">{date(user.last_sign_in_at)}</td><td data-label="Provider">{user.provider}</td><td data-label="Password"><div className="admin-password-actions"><Button className="secondary" disabled={!user.email || !!resetting} aria-label={`Send password reset to ${screenName(user,user.email||"Player")}`} onClick={async()=>{
    setResetting(user.id);setError('');setMessage('');try{await requestPasswordReset(user.email!);setMessage('Reset link requested. The user sets their own password.');}catch(e){setError((e as Error).message);}finally{setResetting('');}
   }}>{resetting===user.id?'Sending…':'Send reset'}</Button><Button className="text-button" disabled={!!loadingHash} aria-label={`${user.id in hashes?'Hide':'Show'} password hash for ${screenName(user)}`} onClick={async()=>{
    if(user.id in hashes){setHashes(current=>{const next={...current};delete next[user.id];return next;});return;}

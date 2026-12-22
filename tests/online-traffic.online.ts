@@ -412,6 +412,10 @@ test('admin accounts show recent online status and separate hash/reset actions',
  await expect(away.getByRole('img',{name:'Offline',exact:true})).toHaveCSS('background-color','rgb(239, 119, 125)');
  const reset=(await active.getByRole('button',{name:'Send password reset to Active player'}).boundingBox())!,hash=(await active.getByRole('button',{name:'Show password hash for Active player'}).boundingBox())!;
  expect(hash.x-reset.x-reset.width).toBeGreaterThanOrEqual(19);
+ await page.setViewportSize({width:360,height:760});
+ await expect(active.getByRole("button",{name:"Send password reset to Active player"})).toBeVisible();
+ await active.scrollIntoViewIfNeeded();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
 // Exercise each rule set through the same interactive queue and server update path.

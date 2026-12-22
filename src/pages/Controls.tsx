@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { RotateCcw, Keyboard } from "lucide-react";
+import { RotateCcw, Keyboard, MousePointer2 } from "lucide-react";
 import { annotationColors } from "../lib/store";
 import { useApp } from "../lib/context";
 import { defaultControls, resolveControls } from "../lib/controls";
@@ -31,14 +31,17 @@ export default function Controls({ embedded = false }: { embedded?: boolean }) {
           <h2>Keyboard</h2>
           <Keyboard size={22} />
         </div>
+        <p className="caption">Select a shortcut and press a new key. Backspace clears it.</p>
         {Object.entries(labels).map(([key, label]) => (
           <div className="control-row" key={key}>
             <span>{label}</span>
             <button
               className="key-binding"
+              onBlur={() => setCapture("")}
               onClick={() => setCapture(key)}
               onKeyDown={(e) => {
                 if (capture !== key) return;
+                if (e.key === "Tab") return;
                 e.preventDefault();
                 e.stopPropagation();
                 if (e.key === "Backspace" || e.key === "Delete") {
@@ -49,14 +52,11 @@ export default function Controls({ embedded = false }: { embedded?: boolean }) {
                   setCapture("");
                   return;
                 }
-                if (["Control", "Shift", "Alt", "Meta", "Tab"].includes(e.key))
-                  return;
+                if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return;
                 if (
                   Object.entries(keys).some(
                     ([k, v]) =>
-                      k !== key &&
-                      !k.startsWith("mark") &&
-                      v.toLowerCase() === e.key.toLowerCase(),
+                      k !== key && !k.startsWith("mark") && v.toLowerCase() === e.key.toLowerCase(),
                   )
                 ) {
                   notify("That key is already assigned.");
@@ -79,11 +79,15 @@ export default function Controls({ embedded = false }: { embedded?: boolean }) {
         ))}
       </Card>
       <Card className="controls-card">
+        <div className="card-heading">
+          <h2>Right-click annotations</h2>
+          <MousePointer2 size={20} />
+        </div>
         <div className="control-row">
           <span>Cancel premoves</span>
           <kbd>Right click</kbd>
         </div>
-        <h2>Right-click annotations</h2>
+
         {[
           ["mark", "green", "Square / arrow"],
           ["markBlue", "blue", "Blue"],
@@ -125,9 +129,7 @@ export default function Controls({ embedded = false }: { embedded?: boolean }) {
                   controls: {
                     ...keys,
                     [key]: v,
-                    ...(conflicting
-                      ? { [conflicting]: keys[key as keyof typeof keys] }
-                      : {}),
+                    ...(conflicting ? { [conflicting]: keys[key as keyof typeof keys] } : {}),
                   },
                 }));
               }}
@@ -139,24 +141,22 @@ export default function Controls({ embedded = false }: { embedded?: boolean }) {
             </ChoiceSelect>
           </div>
         ))}
-        <p className="caption">
-          Click a square to mark it. Drag to draw an arrow.
-        </p>
+        <p className="caption">Right-click a square to mark it. Hold and drag to draw an arrow.</p>
+        <Button
+          className="secondary"
+          onClick={() => {
+            setAppearance((a) => ({
+              ...a,
+              controls: defaultControls,
+              markColors: undefined,
+            }));
+            setCapture("");
+          }}
+        >
+          <RotateCcw size={16} />
+          Reset controls
+        </Button>
       </Card>
-      <Button
-        className="secondary"
-        onClick={() => {
-          setAppearance((a) => ({
-            ...a,
-            controls: defaultControls,
-            markColors: undefined,
-          }));
-          setCapture("");
-        }}
-      >
-        <RotateCcw size={16} />
-        Reset controls
-      </Button>
     </>
   );
 }

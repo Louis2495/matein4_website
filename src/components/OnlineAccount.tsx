@@ -38,7 +38,7 @@ export default function OnlineAccount() {
     <Button className={!reset && mode === "signin" ? "sign-in-action" : undefined} disabled={busy || avatarBusy}>{busy?'Saving…':'Save profile'}</Button>
   </form>
  </Card>;
- if(session && !reset && mode!=='forgot')return <Card><div className="card-heading"><h2>Account</h2><span className="pill">Connected</span></div><p className="caption">{session.user.email}</p><div className="button-row"><Button className="secondary" onClick={()=>online!.auth.signOut()}>Sign out</Button><DeleteAccount key={session.user.id} /></div><BlockedPlayers key={session.user.id} userId={session.user.id} /></Card>;
+ if(session && !reset && mode!=='forgot')return <Card className="connected-account"><div className="card-heading"><h2>Account</h2><span className="pill">Connected</span></div><p className="caption">{session.user.email}</p><div className="button-row"><Button className="secondary" onClick={()=>online!.auth.signOut()}>Sign out</Button><DeleteAccount key={session.user.id} /></div><BlockedPlayers key={session.user.id} userId={session.user.id} /></Card>;
  return <Card className="account-form">
   <Heading>{reset?'Reset password':mode==='signup'?'Create account':mode==='forgot'?'Forgot password':'Sign in'}</Heading>
   {!reset && mode==='signup' && <p className="caption">Play online, add friends and challenge them to a game.</p>}
