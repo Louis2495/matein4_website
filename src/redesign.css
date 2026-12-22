@@ -4914,8 +4914,8 @@ html { scrollbar-gutter:stable; }
 .research-panels .research-fields > .field { width:100%; min-width:0; height:auto; }
 .research-panels .research-fields > .btn { width:100%; }
 @media(min-width:1001px) {
- .workspace .research-layout { grid-template-columns:minmax(0,calc(var(--auto-board-limit,var(--board-max)) + 29px)) minmax(310px,1fr); }
- .manual-boards .workspace .research-layout { grid-template-columns:minmax(0,calc(var(--board-max) + 29px)) minmax(310px,1fr); }
+ .workspace .research-layout { grid-template-columns:minmax(0,calc(var(--auto-board-limit,var(--board-max)) + 29px)) 320px; justify-content:center; }
+ .manual-boards .workspace .research-layout { grid-template-columns:minmax(0,calc(var(--board-max) + 29px)) 320px; }
 }
 
 /* Balanced desktop workspaces with room around the complete composition. */
@@ -4941,9 +4941,6 @@ html { scrollbar-gutter:stable; }
 @media(max-width:600px) { .library-header-row { align-items:flex-start; gap:10px; } .library-header-row .library-categories { flex:1; } }
 
 .workspace .page-title.page-title-empty { margin:0; height:0; min-height:0; }
-@media(min-width:1001px) {
- .research-layout:not(:has(.material-top)) { margin-top:-22px; }
-}
 @media(max-width:1000px) {
  .workspace:has(> [data-research-view]:not([hidden])) { padding-bottom:100px; }
 }
@@ -5549,6 +5546,8 @@ html { scrollbar-gutter:stable; }
 @media(min-width:1001px) {
  .workspace .research-layout.research-loaded,
  .manual-boards .workspace .research-layout.research-loaded { grid-template-columns:minmax(0,1fr) minmax(220px,280px) minmax(220px,280px); column-gap:20px; }
+ /* Changing the number of continuations must not recenter the board vertically. */
+ .workspace:has(> [data-research-view]:not([hidden]) .research-loaded) { justify-content:flex-start; }
  .research-loaded > .research-panels { display:contents; }
  .research-loaded .research-results { grid-column:2; grid-row:1; min-width:0; margin-top:var(--research-board-inset,22px); }
  .research-loaded .research-form { grid-column:3; grid-row:1; min-width:0; margin-top:var(--research-board-inset,22px); }

@@ -10,3 +10,25 @@ test('loaded research gives the board the left column and resizes without shrink
  const after=(await board.boundingBox())!.width;expect(before-after).toBeGreaterThan(24);expect(before-after).toBeLessThan(36);
  await handle.press('ArrowRight');await expect.poll(async()=>(await board.boundingBox())!.width).toBeCloseTo(after+20,0);
 });
+
+test("Research keeps the board still when Black wins a pawn and the move is undone", async ({ page, isMobile }) => {
+  await page.goto("/#research");
+  const board = page.locator(".research-layout .board");
+  await expect(board).toBeVisible();
+  if (!isMobile) {
+    const form = (await page.locator(".research-form").boundingBox())!;
+    expect(form.width).toBeLessThanOrEqual(320);
+  }
+  for (const square of ["e2", "e4", "d7", "d5", "g1", "f3", "d5"]) {
+    await board.locator(`[aria-label^="${square},"]`).click();
+  }
+  const position = () => board.evaluate(el => el.getBoundingClientRect().top + window.scrollY);
+  const before = await position();
+  await board.locator('[aria-label^="e4,"]').click();
+  const advantage = page.locator(".research-layout .material-top");
+  await expect(advantage).toContainText("+1");
+  expect(await position()).toBeCloseTo(before, 0);
+  await page.locator(".research-layout").getByRole("button", { name: "Back", exact: true }).click();
+  await expect(advantage).toHaveCount(0);
+  expect(await position()).toBeCloseTo(before, 0);
+});
