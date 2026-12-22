@@ -182,3 +182,52 @@ Deno.test(
     }
   },
 );
+
+Deno.test(
+  "name-only web results discover unrelated handles when the member directory is empty",
+  async () => {
+    const saved = globalThis.fetch;
+    const handle = "n" + crypto.randomUUID().slice(0, 9);
+    const person = "Jordan Taylor";
+    try {
+      globalThis.fetch = async (input) => {
+        const url = new URL(String(input));
+        if (url.hostname === "api.mwmbl.org") {
+          if (!url.searchParams.get("q")?.includes(person)) throw Error("Expected full name");
+          return Response.json({
+            results: [
+              { url: "https://www.chess.com/member/" + handle, content: "Chess player" },
+              { url: "https://lichess.org/@/QuietRook", content: person + " plays here" },
+              { url: "https://chess.com.evil.test/member/other", content: person },
+              { url: "https://www.chess.com/member/other/blog", content: person },
+            ],
+          });
+        }
+        if (url.pathname === "/robots.txt") return new Response("User-agent: *\nAllow: /");
+        const html =
+          url.pathname === "/member/" + handle
+            ? `<div class="profile-about">${person}</div>`
+            : "<main></main>";
+        return new Response(html, { headers: { "content-type": "text/html" } });
+      };
+      const res = await detective(
+        new Request("https://example.org/detective", {
+          method: "POST",
+          headers: { origin: "https://matein4.com" },
+          body: JSON.stringify({ name: person, handles: [] }),
+        }),
+      );
+      const data = await res.json();
+      if (
+        data.indexedProfiles !== 2 ||
+        data.candidates[0]?.username !== handle ||
+        !data.candidates[0]?.bioMatch ||
+        !data.lichess[0]?.excerpt ||
+        data.lichess[0]?.username !== "quietrook"
+      )
+        throw Error(JSON.stringify(data));
+    } finally {
+      globalThis.fetch = saved;
+    }
+  },
+);

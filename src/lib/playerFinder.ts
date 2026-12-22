@@ -38,6 +38,7 @@ export type Findings = {
   unavailable: string[];
   directoryFallback?: boolean;
   bioCoverage?: { profiles: number; checked: number };
+  webSearches?: number;
   apiBios?: { chess: number; lichess: number };
 };
 
@@ -271,7 +272,12 @@ export async function findPlayer(
     return lichessCache.get(id);
   }
   const knownName = (candidate: string) => [full, short].some((n) => sameName(candidate, n));
-  type ProfileClues = { bioMatch?: boolean; partial?: boolean; directoryMatch?: boolean };
+  type ProfileClues = {
+    excerpt?: boolean;
+    bioMatch?: boolean;
+    partial?: boolean;
+    directoryMatch?: boolean;
+  };
   function consider(
     site: Platform,
     username: string,
@@ -285,6 +291,7 @@ export async function findPlayer(
       evidence = "Name mentioned in public bio";
     else if (display && mentionsName(display, full, short)) evidence = "Name in public profile";
     else if (clues.directoryMatch) evidence = "Name in Chess.com member listing";
+    else if (clues.excerpt) evidence = "Name in search excerpt · Mwmbl";
     else if (clues.partial || partialClue(username, [display, bio].filter(Boolean).join(" "), short))
       evidence = "Name clues in username and profile";
     else if ((!display || !display.trim().includes(" ")) && resemblesHandle(username, bases))
@@ -303,7 +310,7 @@ export async function findPlayer(
   async function chess(handle = key(name).replaceAll(" ", ""), clues: ProfileClues = {}) {
     if (!/^[a-z0-9_-]{2,30}$/i.test(handle)) return;
     const result = await chessProfile(handle);
-    if (result || clues.bioMatch || clues.partial || clues.directoryMatch)
+    if (result || clues.excerpt || clues.bioMatch || clues.partial || clues.directoryMatch)
       consider(
         "Chess.com",
         result?.username || handle,
@@ -312,12 +319,12 @@ export async function findPlayer(
         clues,
       );
   }
-  async function checkLichess(handle: string) {
+  async function checkLichess(handle: string, excerpt = false) {
     if (!/^[a-z][a-z0-9_-]{1,29}$/i.test(handle)) return;
     const result = await lichessProfile(handle);
     if (!result) return;
     const profile = result.profile;
-    consider("Lichess", result.username, profile?.realName, profile?.bio);
+    consider("Lichess", result.username, profile?.realName, profile?.bio, { excerpt });
     if (
       (profile?.realName && knownName(profile.realName)) ||
       (profile?.bio && mentionsName(profile.bio, full, short))
@@ -531,6 +538,8 @@ export async function findPlayer(
         const info: {
           candidates: (ProfileClues & { username: string })[];
           lookups?: string[];
+          webSearches?: number;
+          lichess?: { username: string; excerpt: boolean }[];
           searches?: number;
           checked?: number;
           profiles?: number;
@@ -547,7 +556,15 @@ export async function findPlayer(
           data.directoryFallback = true;
           publish();
         }
-        for (const c of info.candidates.slice(0, 12)) await chess(c.username, c);
+        data.webSearches = info.webSearches;
+        await Promise.all([
+          (async () => {
+            for (const c of info.candidates.slice(0, 12)) await chess(c.username, c);
+          })(),
+          (async () => {
+            for (const c of (info.lichess || []).slice(0, 6)) await checkLichess(c.username, c.excerpt);
+          })(),
+        ]);
         // Public API names and bios may be available even when the profile
         // HTML is only a JavaScript shell. Never display an unchecked lead.
         for (const handle of (info.lookups || []).slice(0, 12)) {

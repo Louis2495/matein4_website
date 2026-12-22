@@ -1,3 +1,4 @@
+import { profileSearch } from "./profileSearch.ts";
 import { DOMParser } from "npm:linkedom@0.18.12";
 import parseRobots from "npm:robots-parser@3.0.1";
 import {
@@ -95,6 +96,7 @@ export async function detective(req: Request) {
   const biosRead = new Set<string>();
   let searches = 0;
   const signal = AbortSignal.any([req.signal, AbortSignal.timeout(12000)]);
+  const webResults = profileSearch(full, body.name, signal);
   const errors = new Set<string>();
   async function lookup(path: string) {
     if (signal.aborted || errors.has("page 429")) return null;
@@ -155,11 +157,16 @@ export async function detective(req: Request) {
       if (directory.size >= 60) break;
     }
   }
+  const web = await webResults;
+  const indexed = web.chess.map((hit) => hit.username);
+  const excerpts = new Set(web.chess.filter((hit) => hit.excerpt).map((hit) => hit.username));
   // Interleave exact-name directory hits and username guesses. Otherwise a
   // popular surname can consume the entire page budget before any bio check.
   const candidates = [
     ...new Set([
       ...matches,
+      ...excerpts,
+      ...indexed,
       ...named,
       ...Array.from(byName).slice(0, 4),
       ...handles,
@@ -228,19 +235,33 @@ export async function detective(req: Request) {
       searches,
       profiles,
       directorySize: directory.size,
-      lookups: [...byName]
-        .filter((id) => !matches.has(id) && !named.has(id) && !handles.has(id) && !clues.has(id))
+      webSearches: web.completed,
+      indexedProfiles: web.lichess.length + web.chess.length,
+      lichess: web.lichess,
+      lookups: [...new Set([...indexed, ...byName])]
+        .filter(
+          (id) =>
+            !excerpts.has(id) &&
+            !matches.has(id) &&
+            !named.has(id) &&
+            !handles.has(id) &&
+            !clues.has(id),
+        )
         .slice(0, 12),
       checked: biosRead.size,
       issues: [...errors],
       unavailable: !biosRead.size && (!profiles || errors.size > 0 || signal.aborted),
       candidates: candidates
-        .filter((id) => matches.has(id) || clues.has(id) || handles.has(id) || named.has(id))
+        .filter(
+          (id) =>
+            matches.has(id) || excerpts.has(id) || clues.has(id) || handles.has(id) || named.has(id),
+        )
         .sort((a, b) => Number(matches.has(b)) - Number(matches.has(a)))
         .slice(0, 12)
         .map((username) => ({
           username,
           bioMatch: matches.has(username),
+          excerpt: excerpts.has(username),
           partial: clues.has(username),
           directoryMatch: named.has(username),
         })),
