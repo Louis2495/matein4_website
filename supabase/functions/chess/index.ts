@@ -4,7 +4,7 @@ import {onlineEngine} from "./engine.ts";
 import {freshOnline,applyOnline,onlineVariantIds,specialVariants} from "../../../src/lib/onlineVariants.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 import { Chess } from "npm:chess.js@1.4.0";
-import { clampTeamComputerRating } from "../../../src/lib/teamComputer.ts";
+import { clampTeamComputerRating, queueBotThinkMs } from "../../../src/lib/teamComputer.ts";
 import {
   newSpecial,
   specialApply,
@@ -238,6 +238,7 @@ Deno.serve(async (req) => {
       return json(data);
     }
     if (action === "join") {
+      if (r.mode === "standard" && !me && (r.settings.bot || (body.matchmaking && status !== "waiting"))) throw Error("The opponent seat is taken.");
       if(r.settings.invitedFriend && r.settings.invitedFriend!==uid && !me)throw Error("This game is reserved for an invited friend.");
       if (me && r.mode !== "throne") return json(r);
       if (
@@ -363,14 +364,38 @@ Deno.serve(async (req) => {
       state.result === "*" &&
       state.fen.split(" ")[1] === "b"
     ) {
-      const replyAt = performance.now() + 1000;
       const rating = clampTeamComputerRating(r.settings.botRating);
+      const botClock = r.mode === "standard" ? state.clock : null;
+      let delay = 1000;
+      if (botClock) {
+        const board = new Chess(state.fen);
+        const options = board.moves({verbose:true});
+        const lastTarget = state.moves.at(-1)?.slice(2,4);
+        delay = queueBotThinkMs({
+          legal:options.length, captures:options.filter(m => m.captured).length,
+          check:board.inCheck(), recapture:options.some(m => m.captured && m.to === lastTarget),
+          ply:state.moves.length, remaining:botClock.remaining.b,
+          increment:botClock.incrementMs || 0, rating,
+        });
+      }
+      const replyAt = performance.now() + delay;
       const move = await teamComputerMove(state.fen, state.moves, rating);
       if (move) {
         // Search time counts toward the pause. The board already previews the human move.
         const remaining = Math.ceil(replyAt - performance.now());
         if (remaining > 0) await new Promise(resolve => setTimeout(resolve, remaining));
-        state = standardApply(state, move);
+        const now = Date.now();
+        const left = botClock && botClock.remaining.b - Math.max(0,now - botClock.startedAt);
+        if (botClock && left <= 0) {
+          const board = new Chess(state.fen);
+          const material = board.board().flat().some(p => p?.color === "w" && p.type !== "k");
+          state = {...state, result:material && !board.isInsufficientMaterial() ? "1-0" : "1/2-1/2",
+            clock:{...botClock,remaining:{...botClock.remaining,b:0},startedAt:null}};
+        } else {
+          state = standardApply(state, move);
+          if (botClock) state.clock = {...botClock, remaining:{...botClock.remaining,
+            b:left+(botClock.incrementMs || 0)}, startedAt:now};
+        }
       }
     }
     if(state.result!=="*" && state.clock)state={...state,clock:{...state.clock,startedAt:null}};

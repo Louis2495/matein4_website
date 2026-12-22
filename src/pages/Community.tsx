@@ -56,7 +56,7 @@ type Room = {
   deadline: string | null;
   revision: number;
   marks: BoardMark[];
-  settings: { bot: boolean; botRating?: number; invitedFriend?: string };
+  settings: { botAt?:number; bot: boolean; botRating?: number; invitedFriend?: string };
 };
 type Profile = { id: string; username: string;screen_name?:string; rating?:number };
 export default function Community({presetMode = "standard", presetVariant = "chess", timeControlSeconds = 180, incrementSeconds = 0, children, friendSettingsHost}: {presetMode?: string; presetVariant?: string; timeControlSeconds?:number; incrementSeconds?:number; children?:ReactNode; friendSettingsHost?:HTMLElement|null}) {
@@ -238,6 +238,49 @@ export default function Community({presetMode = "standard", presetVariant = "che
       if(requestId.current===ownRequest){submitted.current=null;pending.current=false;pendingPrediction.current=false;setPrediction(null);setBusy(false);}
     }
   }
+  const [humanOnly,setHumanOnly] = useState("");
+  const botAt = room?.status === "waiting" && room.host === uid && room.mode === "standard" &&
+    room.variant === "chess" && !room.settings.invitedFriend && humanOnly !== room.id
+    ? room.settings.botAt : undefined;
+  useEffect(() => {
+    const client = online;
+    if (!client || !roomId || !botAt) return;
+    let disposed = false, retries = 0;
+    let timer: number;
+    async function claim() {
+      if (disposed || pending.current) return;
+      const {data,error} = await client!.rpc("claim_queue_bot",{p_room:roomId});
+      if (disposed) return;
+      if (error) {
+        if (++retries < 3) timer = window.setTimeout(claim, 1000);
+        else setHumanOnly(roomId);
+      } else if (typeof data === "number" && data > 0) {
+        timer = window.setTimeout(claim, data);
+      } else {
+        if (data !== 0) setHumanOnly(roomId);
+        await load();
+      }
+    }
+    timer = window.setTimeout(claim, Math.max(0,Math.min(5000,botAt-onlineNow())));
+    return () => { disposed = true; window.clearTimeout(timer); };
+  },[roomId,botAt,load]);
+  const waitingForPerson = !!roomId && room?.id === roomId && room.host === uid && room.status === "waiting" &&
+    room.mode === "standard" && room.variant === "chess" && !room.settings.invitedFriend && !botAt;
+  useEffect(() => {
+    const client = online;
+    if (!waitingForPerson || !client) return;
+    const renew = async () => {
+      if (document.visibilityState !== "hidden") await client.rpc("wait_for_human",{p_room:roomId});
+    };
+    void renew();
+    const timer = window.setInterval(renew,20000);
+    document.addEventListener("visibilitychange",renew);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange",renew);
+    };
+  },[waitingForPerson,roomId]);
+  const computerName = room?.mode === "standard" ? "Matein4 Bot" : "Computer";
   const me = room?.members.find((m) => m.id === uid),
     position = room?.variant === "bughouse" && me?.board === 1 ? room.state.partner : room?.state,
     turn = position?.fen.split(" ")[1],
@@ -319,10 +362,10 @@ export default function Community({presetMode = "standard", presetVariant = "che
       variant:room.variant, moves:state.moves, notation:state.notation, positions:state.positions,
       result:previous && last ? last.result : state.result, human, folder:"Games",
       whiteName:room.members.filter(m=>m.team==='w').map(m=>username(m.id)).join(", "),
-      blackName:room.settings.bot ? "Computer" : room.members.filter(m=>m.team==='b').map(m=>username(m.id)).join(", "),
+      blackName:room.settings.bot ? computerName : room.members.filter(m=>m.team==='b').map(m=>username(m.id)).join(", "),
       humanRating:profiles.find(p=>p.id===uid)?.rating,
       opponentRating:room.settings.bot ? clampTeamComputerRating(room.settings.botRating) : profiles.find(p=>room.members.some(m=>m.id===p.id && m.team && m.team!==human))?.rating,
-      opponent:room.settings.bot ? "Computer" : room.members.filter(m => m.team && m.team !== human).map(m => username(m.id)).join(", "),
+      opponent:room.settings.bot ? computerName : room.members.filter(m => m.team && m.team !== human).map(m => username(m.id)).join(", "),
       ...(specialVariants.includes(room.variant) && "blocked" in state ? {special:state} : {}),
     };
     return restoreReviewHistory(game);
@@ -363,7 +406,7 @@ export default function Community({presetMode = "standard", presetVariant = "che
       <div className="online-player-identity">{members.map(member => {
         const profile = profiles.find(p => p.id === member.id);
         return <div key={member.id}><b><GameScore result={position?.result} side={side}/> {username(member.id)}</b><span className="caption">{profile?.rating ?? "—"}</span></div>;
-      })}{side === "b" && room.settings.bot && <div><b>Computer</b><span className="caption">{clampTeamComputerRating(room.settings.botRating) === teamComputerMaxRating ? "Max strength" : clampTeamComputerRating(room.settings.botRating)}</span></div>}
+      })}{side === "b" && room.settings.bot && <div><b>{computerName}</b><span className="caption">{clampTeamComputerRating(room.settings.botRating) === teamComputerMaxRating ? "Max strength" : clampTeamComputerRating(room.settings.botRating)}</span></div>}
       {!members.length && !(side === "b" && room.settings.bot) && <b>Waiting for opponent</b>}</div>
     </div>;
   }
@@ -596,6 +639,10 @@ export default function Community({presetMode = "standard", presetVariant = "che
                         ? "Game finished"
                         : room.mode === "vote" ? "Voting open" : "Playing"}
                   </h2>
+                  {botAt && <p className="caption">An unrated bot may join after 2–5 seconds.{" "}
+                    <button className="text-link" onClick={() => setHumanOnly(room.id)}>Wait for a person</button>
+                  </p>}
+                  {room.mode === "standard" && room.settings.bot && <p className="caption">Unrated · Bot opponent</p>}
                   {room.mode !== "standard" && <div className="team-rosters">
                     {["w", "b"].map((team) => (
                       <div key={team}>
@@ -618,7 +665,7 @@ export default function Community({presetMode = "standard", presetVariant = "che
                   {canInviteTeammates && <Button className="secondary" disabled={busy} onClick={()=>setChoosingTeammates(true)}>
                     <Users size={16}/>{inviteFriendsLabel}
                   </Button>}
-                  {!me && (
+                  {!me && !(room.mode === "standard" && room.settings.bot) && (
                     <Button disabled={busy} onClick={() => void act("join", room?.mode === "team" ? { team: inviteTeam } : {})}>
                       Join{room.mode === "throne" ? " the queue" : ""}
                       <ArrowRight size={16} />
@@ -723,11 +770,20 @@ export default function Community({presetMode = "standard", presetVariant = "che
                   }
                   const listing=online!.from("room_lobby").select("id,name,mode,variant,status,member_count,updated_at,time_control,increment_seconds").eq("mode",mode).eq("variant",variant).order("status",{ascending:true}).order("updated_at",{ascending:true}).limit(40);
                   if(mode==="standard")listing.eq("status","waiting").lt("member_count",variant==="bughouse"?4:2);
-                  if(mode==="standard" && variant==="chess")listing.eq("time_control",timeControlSeconds).eq("increment_seconds",incrementSeconds);
+                  if(mode==="standard" && variant==="chess")listing.eq("time_control",timeControlSeconds).eq("increment_seconds",incrementSeconds)
+                    .gte("updated_at",new Date(onlineNow()-45000).toISOString());
                   const {data,error}=await listing;
                   if(error)throw error;
                   const available=(data||[]).filter(r=>mode!=="standard" || variant!=="chess" || (r.time_control===timeControlSeconds && r.increment_seconds===incrementSeconds)).find(r=>mode === "throne" || (mode === "standard" && r.status === "waiting" && r.member_count < (variant === "bughouse" ? 4 : 2)));
-                  if(available && !teammates.length) await act("join",{room:available.id});
+                  if (available && mode === "standard" && variant === "chess" && !teammates.length) {
+                    try {
+                      await act("join",{room:available.id, matchmaking:true},true);
+                    } catch (error) {
+                      // Another player or a bot took this seat after the lobby query.
+                      if (!/seat is taken|Position changed|game request was canceled/.test((error as Error).message)) throw error;
+                      await act("create",{mode,name,timeControlSeconds,incrementSeconds,variant,bot:false});
+                    }
+                  } else if(available && !teammates.length) await act("join",{room:available.id});
                   else await act("create",{mode,name,timeControlSeconds,incrementSeconds,variant,bot:false,...(supportsTeammates && teammates.length ? {teammates:teammates.map(player=>player.id)} : {})});
                 }catch(e){setError((e as Error).message);}finally{setBusy(false);}
               }}>{busy ? "Connecting…" : mode === "throne" ? "Join queue" : mode === "vote" ? "Join Vote Chess" : mode === "team" ? "Start Team Chess" : "Start"}</Button>

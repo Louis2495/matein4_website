@@ -199,6 +199,7 @@ before(async () => {
     "202611180026_player_safety.sql",
   ]) await pg.exec(readFileSync(`supabase/migrations/${file}`, "utf8"));
 
+  await pg.exec(readFileSync("supabase/migrations/202611180030_queue_bots.sql", "utf8"));
   let source = readFileSync("supabase/functions/chess/index.ts", "utf8");
   source = source
     .replace('"./team-engine.ts"',JSON.stringify(pathToFileURL(resolve("supabase/functions/chess/team-engine.ts")).href))
@@ -265,6 +266,53 @@ test("Edge Function rejects unauthenticated requests and validates standard move
   const stale = await command(users[1], game, "move", { move: "e7e5" });
   assert.equal(stale.status, 400);
 });
+test("public bots respect the wait, human seats, admin switch and unrated clock", async () => {
+  const actor = id => pg.query("select set_config('request.jwt.claim.sub', $1, false)",[id]);
+  const claim = async game => (await pg.query("select public.claim_queue_bot($1) as result",[game.id])).rows[0].result;
+  const ready = game => pg.query("update rooms set settings=settings||'{\"botAt\":1}'::jsonb where id=$1",[game.id]);
+  const options = {variant:"chess",timeControlSeconds:180,incrementSeconds:2};
+  const {ratings} = (await pg.query("select ratings from queue_bot_settings")).rows[0];
+  assert.equal(ratings.length,18);
+  ratings.forEach((rating,i) => assert.ok(Math.abs(400+i*100-rating)<=22 && rating%100!==0));
+  const game = await room("standard",options);
+  const wait = game.settings.botAt - Date.parse(game.created_at);
+  assert.ok(wait >= 1999 && wait <= 5100, String(wait));
+  await actor(users[1]);
+  assert.equal(await claim(game),-1);
+  await assert.rejects(pg.query("select public.set_queue_bots_enabled(false)"), /Administrator/);
+  await actor(users[0]);
+  assert.ok(await claim(game)>0);
+  await ready(game);
+  await pg.exec("select public.set_queue_bots_enabled(false)");
+  assert.equal(await claim(game),-1);
+  const disabled = await room("standard",options);
+  assert.equal(disabled.settings.botAt,undefined);
+  await pg.exec("select public.set_queue_bots_enabled(true)");
+  const optedOut = await room("standard",options);
+  await ready(optedOut);
+  await pg.query("select public.wait_for_human($1)",[optedOut.id]);
+  assert.equal(await claim(optedOut),-1);
+  assert.equal((await command(users[1],optedOut,"join")).data.status,"playing");
+  const human = await room("standard",options);
+  assert.equal((await command(users[1],human,"join")).status,200);
+  await ready(human);
+  assert.equal(await claim(human),-1);
+  assert.equal(await claim(game),0);
+  assert.equal(await claim(game),-1);
+  const paired = (await pg.query("select * from rooms where id=$1",[game.id])).rows[0];
+  assert.equal(paired.status,"playing");
+  assert.ok(paired.settings.bot && ratings.includes(paired.settings.botRating));
+  assert.equal((await command(users[1],paired,"join")).status,400);
+  const reply = await command(users[0],paired,"move",{move:"e2e4"});
+  assert.equal(reply.status,200,JSON.stringify(reply.data));
+  assert.equal(reply.data.state.moves.length,2);
+  assert.ok(reply.data.state.clock.remaining.b < 182000);
+  assert.ok(reply.data.state.clock.startedAt>paired.state.clock.startedAt);
+  assert.equal((await command(users[0],reply.data,"resign")).status,200);
+  assert.equal((await pg.query("select count(*)::int n from rated_games where room_id=$1",[game.id])).rows[0].n,0);
+  await actor("");
+});
+
 test("Throne keeps the winner and advances the queue, including the finish action", async () => {
   let game = await room("throne");
   game = (await command(users[1], game, "join")).data;

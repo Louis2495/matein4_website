@@ -33,6 +33,31 @@ function NavigationControls() {
     {navigation.error && <p role="alert" className="auth-error">{navigation.error}</p>}
   </section>;
 }
+function QueueBotControl() {
+  const [enabled,setEnabled] = useState<boolean | null>(null);
+  const [saving,setSaving] = useState(false);
+  const [error,setError] = useState("");
+  useEffect(() => {
+    void online!.rpc("queue_bots_enabled").then(({data,error}) => {
+      if (error) setError(error.message);
+      else setEnabled(data === true);
+    });
+  }, []);
+  return <section className="admin-grant" aria-label="Matchmaking">
+    <fieldset disabled={saving || enabled === null}>
+      <Toggle label="Online matchmaking bots" checked={enabled === true} onChange={async value => {
+        setSaving(true);
+        setError("");
+        const {error} = await online!.rpc("set_queue_bots_enabled",{p_enabled:value});
+        if (error) setError(error.message);
+        else setEnabled(value);
+        setSaving(false);
+      }}/>
+    </fieldset>
+    <p className="caption">After 2–5 seconds without a match, a bot can join public standard games. Bot games are unrated. Turning this off lets current games finish.</p>
+    {error && <p role="alert" className="auth-error">{error}</p>}
+  </section>;
+}
 function GlobalChatControl() {
   const enabled = useGlobalChatSetting();
   const [saving, setSaving] = useState(false);
@@ -138,6 +163,7 @@ function AccountList(){
  return <>
   <div className="admin-quick-settings">
   <GlobalChatControl/>
+  <QueueBotControl/>
   {owner && <Button className="secondary admin-analytics-toggle" aria-expanded={analyticsOpen}
     onClick={()=>setAnalyticsOpen(value=>!value)}>{analyticsOpen ? "Hide website analytics" : "Website analytics"}</Button>}
   </div>

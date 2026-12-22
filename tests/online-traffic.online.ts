@@ -943,3 +943,68 @@ test('Profile tabs stay mounted and aligned while switching sections as an admin
     }
   }
 });
+
+test("a public wait becomes a clearly marked unrated bot game", async ({page}) => {
+  const {room} = await connected(page);
+  room.host = uid;
+  room.status = "waiting";
+  room.members = room.members.slice(0,1);
+  room.settings.botAt = Date.now()+3500;
+  let claimed = 0;
+  await page.route("**/rpc/claim_queue_bot", async route => {
+    expect(route.request().postDataJSON().p_room).toBe(roomId);
+    claimed++;
+    room.status = "playing";
+    room.revision++;
+    room.settings = {bot:true,botRating:1217};
+    await route.fulfill({json:0});
+  });
+  await page.goto("/#play/online/"+roomId);
+  await expect(page.getByRole("button",{name:"Wait for a person"})).toBeVisible();
+  await expect(page.getByText("Unrated · Bot opponent")).toBeVisible({timeout:8000});
+  await expect(page.locator(".player-top")).toContainText("Matein4 Bot");
+  await expect(page.locator(".player-top")).toContainText("1217");
+  expect(claimed).toBe(1);
+});
+
+test("admin can disable matchmaking bots across reloads", async ({page}) => {
+  await connected(page);
+  let enabled = true;
+  await page.route("**/rpc/is_site_admin", r=>r.fulfill({json:true}));
+  await page.route("**/rpc/queue_bots_enabled", r=>r.fulfill({json:enabled}));
+  await page.route("**/rpc/set_queue_bots_enabled", r=>{
+    enabled=r.request().postDataJSON().p_enabled;
+    return r.fulfill({status:204});
+  });
+  await page.goto("/#profile/admin");
+  const toggle = page.getByRole("checkbox",{name:"Online matchmaking bots"});
+  await expect(toggle).toBeChecked();
+  await toggle.click();
+  await expect.poll(()=>enabled).toBe(false);
+  await page.reload();
+  await expect(toggle).toBeEnabled();
+  await expect(toggle).not.toBeChecked();
+});
+
+test("waiting for a person keeps the seat open across a reload", async ({page}) => {
+  const {room} = await connected(page);
+  room.host = uid;
+  room.status = "waiting";
+  room.members = room.members.slice(0,1);
+  room.settings.botAt = Date.now()+5000;
+  let claims = 0;
+  await page.route("**/rpc/claim_queue_bot", r=>{claims++;return r.fulfill({json:0});});
+  await page.route("**/rpc/wait_for_human", r=>{
+    delete room.settings.botAt;
+    room.revision++;
+    return r.fulfill({status:204});
+  });
+  await page.goto("/#play/online/"+roomId);
+  const wait = page.getByRole("button",{name:"Wait for a person"});
+  await wait.click();
+  await expect.poll(()=>room.settings.botAt).toBeUndefined();
+  await page.reload();
+  await expect(page.getByText("Waiting for players")).toBeVisible();
+  await expect(wait).toHaveCount(0);
+  expect(claims).toBe(0);
+});

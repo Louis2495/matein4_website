@@ -1,6 +1,6 @@
 project_id = "novachess"
 [functions.chess]
-static_files = ["./functions/chess/vendor/ffish.wasm"]
+static_files = ["./functions/chess/vendor/ffish.wasm", "./functions/chess/vendor/team-stockfish.wasm"]
 verify_jwt = false
 import_map = "./functions/chess/deno.json"
 
