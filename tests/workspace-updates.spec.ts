@@ -71,10 +71,10 @@ test("analysis explains positions, has a separate large evaluation and a compact
       .locator(".evaluation-readout")
       .evaluate((e) => parseFloat(getComputedStyle(e).fontSize)),
   ).toBeGreaterThan(25);
-  const study = page.locator(".side-panels>.card").filter({
+  const study = page.locator(".side-panels").filter({
     has: page.getByRole("heading", { name: "Top lines", exact: true }),
   });
-  await expect(study.locator(".card-heading svg")).toHaveCount(0);
+  await expect(study.locator(".line-controls")).toBeVisible();
   await expect(
     study.getByRole("button", { name: "Set up a position", exact: true }),
   ).toHaveCount(0);

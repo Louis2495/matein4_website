@@ -24,7 +24,7 @@ import {
   fairy,
   makeBoard,
   legal,
-  variantList, variantRank,
+  variantList, computerVariants,
   chess960,
   squares,
   promotedAt,
@@ -618,7 +618,7 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
           value={speedrunMode?"speedrun":variant}
           onChange={(e) => {setVariant(e.target.value==="speedrun"?"chess":e.target.value);setSpeedrunMode(e.target.value==="speedrun");}}
         >
-          {[...variantList.filter(v=>v.id!=="chess"),{id:"speedrun",name:"Speedrun",description:""}].sort((a,b)=>variantRank(a.id)-variantRank(b.id)).map((v) => (
+          {computerVariants.map((v) => (
             <option key={v.id} value={v.id}>
               {v.name}
             </option>
@@ -645,9 +645,9 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
       <ChoiceSelect aria-label="Your color" className="play-color-choice"
         value={colorChoice} onChange={e => setColorChoice(e.target.value)}>
         {[["random", "Random"], ["w", "White"], ["b", "Black"]].map(([value, label]) => (
-          <option key={value} value={value}>
+          <option key={value} value={value} title={label}>
             {colorChoice === value && <Check size={15} strokeWidth={2.6} aria-hidden="true" />}
-            {label}
+            <span className={`side-swatch ${value}`} aria-hidden="true" />
           </option>
         ))}
       </ChoiceSelect>
@@ -749,7 +749,7 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
             role="group"
             aria-label="Choose variant"
           >
-            {[...variantList.filter(v=>v.id!=="chess"),{id:"speedrun",name:"Speedrun",description:""}].sort((a,b)=>variantRank(a.id)-variantRank(b.id)).map((v) => (
+            {computerVariants.map((v) => (
               <button
                 key={v.id}
                 aria-pressed={v.id==="speedrun"?speedrunMode:!speedrunMode && variant === v.id}

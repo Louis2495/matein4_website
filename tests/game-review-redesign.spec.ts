@@ -154,3 +154,26 @@ test('game review runs real Stockfish when WASM is served as binary', async ({ p
     return controls.y + controls.height <= viewportBottom;
   }).toBe(true);
 });
+
+test('saved reviews show both second-move king advances as Brilliant', async ({page}) => {
+ const board = new Chess(), positions = [board.fen()];
+ const notation = ['e4','e5','Ke2','Ke7','Ke1','Ke8','Ke2','Ke7'];
+ const moves = notation.map(san => {
+   const move = board.move(san);
+   positions.push(board.fen());
+   return move.from + move.to;
+ });
+ const review = notation.map((move,ply) => ({
+   move,ply,label:'Mistake',loss:130,score:0,afterScore:0,best:moves[ply],concept:'Opening play'
+ }));
+ const game = {id:'kings',title:'King moves',initial:positions[0],positions,notation,moves,review,
+   variant:'chess',human:'w',result:'*',created:Date.now(),folder:'Games',kind:'game'};
+ await page.addInitScript(game => localStorage.setItem('novachess-library-v2',JSON.stringify({games:[game]})),game);
+ await page.goto('/#library/kings');
+ const badges = page.locator('.review-notation .quality-brilliant');
+ await expect(badges).toHaveCount(2);
+ await expect(page.locator('.review-notation tbody tr').nth(1).getByRole('img',{name:'Brilliant'})).toHaveCount(2);
+ await expect(page.locator('.review-move-breakdown > div').filter({hasText:'Brilliant'}).locator('dd')).toHaveText('2');
+ await badges.first().click();
+ await expect(page.locator('.board-move-badge .quality-brilliant')).toBeVisible();
+});

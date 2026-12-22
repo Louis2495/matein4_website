@@ -139,7 +139,7 @@ Backend/migration changes on `main` automatically run **Set up multiplayer**. Yo
 
 You can share the public project URL and publishable key with the maintainer to check browser configuration. Keep deployment credentials in GitHub Actions secrets. After launch, the live two-account check and actual usage monitoring are still necessary; the repository tests use controlled backend/WebSocket fixtures and cannot certify a project that has not been created.
 
-All computer variants are also listed under Variants → Online, after Throne, Vote Chess and Team Chess. Bughouse waits for four players and assigns a board/color to each; captured pieces go to the teammate on the other board. Online Speedrun times each player’s own turns and does not add records to the computer-Elo speedrun chart. Blindfold text alone accepts typed moves. The setup workflow pins Supabase CLI 2.72.9 and uses Docker bundling so the authoritative Fairy-Stockfish WASM is included as a static file; npm ci prepares those files automatically. No local working-directory or hosting setting changes are needed.
+Variants → Online lists all computer variants alongside Throne, Vote Chess and Team Chess in alphabetical order. Bughouse waits for four players and assigns a board/color to each; captured pieces go to the teammate on the other board. Online Speedrun times each player’s own turns and does not add records to the computer-Elo speedrun chart. Blindfold text alone accepts typed moves. The setup workflow pins Supabase CLI 2.72.9 and uses Docker bundling so the authoritative Fairy-Stockfish WASM is included as a static file; npm ci prepares those files automatically. No local working-directory or hosting setting changes are needed.
 
 ## Live play, clocks and Throne
 

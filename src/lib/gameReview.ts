@@ -3,11 +3,18 @@ import type { ReviewRow, SavedGame } from "./types";
 export function classifyMove(best: boolean, loss: number, book: boolean) {
   return book && loss < 30 ? "Book" : best ? "Best" : loss < 15 ? "Great" : loss < 40 ? "Good" : loss < 100 ? "Inaccuracy" : loss < 250 ? "Mistake" : "Blunder";
 }
+// Use the position's fullmove number so games starting from a FEN work too.
+export function reviewLabel(before: string | undefined, san: string, engineLabel: string) {
+  if (/^Ke[27][+#]?$/.test(san) && before?.split(" ")[5] === "2") return "Brilliant";
+  return engineLabel;
+}
 export function reviewQuality(label: string) {
   const key = label.toLowerCase();
+  if (key === "brilliant") return "brilliant";
   return key === "book" ? "book" : key.includes("blunder") ? "blunder" : key.includes("mistake") ? "mistake" : key.includes("inaccuracy") ? "inaccuracy" : key.includes("best") || key.includes("top") ? "best" : (key === "excellent" || key === "great") ? "great" : "good";
 }
 const highlightPriority = {
+  brilliant: 7,
   best: 6,
   great: 5,
   good: 4,
@@ -24,9 +31,8 @@ export function reviewHighlights(rows: ReviewRow[], game: SavedGame) {
   for (const row of rows) {
     const side = game.positions[row.ply]?.split(" ")[1];
     if (!side || (game.origin === "novachess" && side !== game.human)) continue;
-    if (row.loss > (worst?.loss ?? 0)) worst = row;
-
     const quality = reviewQuality(row.label);
+    if (quality !== "brilliant" && row.loss > (worst?.loss ?? 0)) worst = row;
     const gain = ((row.afterScore ?? row.score) - row.score) * (side === "w" ? 1 : -1);
     const tacticalBonus = row.move.endsWith("#") ? 40 : /[x+=]/.test(row.move) ? 20 : 0;
     const rank = highlightPriority[quality] * 1000 + Math.max(-400, Math.min(400, gain)) + tacticalBonus;

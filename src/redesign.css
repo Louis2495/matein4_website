@@ -4065,6 +4065,7 @@ select.theme-select {
 }
 .move-quality svg { width:70%; height:70%; stroke-width:2.35; }
 .quality-book { --quality:#dbc0a1; }
+.quality-brilliant { --quality:#74d9e6; font-weight:800; }
 .quality-best { --quality:#f1ce79; }
 .quality-great { --quality:#bdb2f4; }
 .quality-good { --quality:#93c2e6; }

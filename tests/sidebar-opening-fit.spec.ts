@@ -26,9 +26,13 @@ test('computer Play keeps the settings compact with Start game immediately below
   await expect(rated).toHaveCSS('color', 'rgb(16, 22, 16)');
   await expect(settings.locator('.opponent-choices label:has(input:checked) small')).toHaveCSS('color', 'rgb(16, 22, 16)');
   const sides = settings.getByRole('group', {name:'Your color'}).getByRole('button');
-  await expect(sides).toHaveText(['Random', 'White', 'Black']);
+  await expect(sides).toHaveText(['', '', '']);
+  for(const [i,name] of ['Random','White','Black'].entries()){
+    await expect(sides.nth(i)).toHaveAccessibleName(name);
+    await expect(sides.nth(i).locator('.side-swatch')).toBeVisible();
+  }
   await expect(sides.first()).toHaveAttribute('aria-pressed','true');
-  await expect(sides.first()).toHaveCSS('color', 'rgb(16, 22, 16)');
+  await expect(sides.first()).toHaveCSS('background-color', 'rgb(199, 180, 154)');
   await sides.first().press('ArrowRight');
   await expect(sides.nth(1)).toHaveAttribute('aria-pressed','true');
   await expect(sides.nth(1).locator('svg')).toBeVisible();
@@ -64,6 +68,8 @@ test('Variants centers its setup and fits all cards without page scrolling',asyn
   const gallery=page.getByRole('group',{name:galleryName,exact:true});
   const launch=page.getByRole('button',{name:launchName,exact:true});
   await expect(gallery.getByRole('button').last()).toBeInViewport({ratio:1});
+  const names=await gallery.getByRole('button').allTextContents();
+  expect(names).toEqual([...names].sort((a,b)=>a.localeCompare(b,'en')));
   await expect(launch).toBeVisible();
   const [frame,cards,action,toggleBox]=(await Promise.all([workspace.boundingBox(),gallery.boundingBox(),launch.boundingBox(),toggle.boundingBox()])).map(box=>box!);
   const center=frame.x+frame.width/2;

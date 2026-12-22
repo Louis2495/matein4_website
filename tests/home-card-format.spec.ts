@@ -47,17 +47,14 @@ test('Home completion shows the solved state and recent games show stacked playe
  for(const [width,height] of [[1440,1000],[1280,700],[1024,768],[390,844],[320,640]]){
   await page.setViewportSize({width,height});
   const [first,second,third]=await entries.evaluateAll(cards=>cards.map(card=>card.getBoundingClientRect()));
-  if(width>=1024){
-   expect(first.y).toBe(third.y);
-   expect(second.left).toBeGreaterThan(first.right);
-   expect(third.left).toBeGreaterThan(second.right);
-  }else{
-   expect(second.top).toBeGreaterThan(first.bottom);
-   expect(third.top).toBeGreaterThan(second.bottom);
-  }
+  expect((await page.locator('.home-recent').boundingBox())!.y).toBeGreaterThanOrEqual(height);
+  expect(second.top).toBeGreaterThanOrEqual(first.bottom);
+  expect(third.top).toBeGreaterThanOrEqual(second.bottom);
+  expect(first.x).toBe(third.x);
   expect(await entries.evaluateAll(cards=>cards.every(card=>card.scrollWidth<=card.clientWidth))).toBe(true);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
  }
+ await entries.first().scrollIntoViewIfNeeded();
  await entries.first().getByRole('slider').focus();const preview=page.locator('.recent-game-preview');await expect(preview).toBeVisible();
  expect(await preview.evaluate(el=>!!el.closest('.home-recent-list,.home-recent'))).toBe(false);
  const popup=(await preview.boundingBox())!;expect(popup.x).toBeGreaterThanOrEqual(0);expect(popup.y).toBeGreaterThanOrEqual(0);expect(popup.x+popup.width).toBeLessThanOrEqual(page.viewportSize()!.width);expect(popup.y+popup.height).toBeLessThanOrEqual(page.viewportSize()!.height);
@@ -66,19 +63,10 @@ test('Home completion shows the solved state and recent games show stacked playe
  await expect(page).toHaveURL(/#library\/0$/);
 });
 
-test('Home offers analysis and opens Vote Chess from the entire tile',async({page})=>{
+test('Home omits analysis, opening lessons and vote chess shortcuts',async({page})=>{
  await page.goto('/');
- await page.getByRole('button',{name:'Analyze',exact:true}).click();
- await expect(page.locator('.analysis-layout .board')).toBeVisible();
- await page.goBack();
  await expect(page.locator('.daily-position .board')).toBeVisible();
- await expect(page.getByRole('region',{name:'Next up'})).toHaveCount(0);
- await expect(page.getByText('Featured variant',{exact:true})).toHaveCount(0);
- await expect(page.locator('.home-links > button')).toHaveCount(3);
- const vote=page.getByRole('button',{name:/^Vote Chess/});
- await expect(vote.locator('img')).toHaveCount(0);
- await vote.click({position:{x:5,y:5}});
- await expect(page.getByRole('group',{name:'Online variants'}).getByRole('button',{name:'Vote Chess',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('.chess-home').getByRole('button',{name:/^(Analyze|Opening lessons|Vote Chess)$/})).toHaveCount(0);
 });
 
 test('Home links to the most recently played variant',async({page})=>{
@@ -97,10 +85,9 @@ test('Home links to the most recently played variant',async({page})=>{
  await page.goto('/');
  const vote=page.getByRole('button',{name:/^Vote Chess/});
  const recent=page.getByRole('button',{name:/^Atomic/});
- await expect(vote).toBeVisible();
+ await expect(vote).toHaveCount(0);
  await expect(recent).toHaveText("Atomic");
  await expect(recent.locator('img')).toHaveCount(0);
- expect((await vote.boundingBox())!.height).toBeCloseTo((await recent.boundingBox())!.height,0);
  await recent.focus();
  await page.keyboard.press('Enter');
  await expect(page.getByRole('group',{name:'Choose variant'}).getByRole('button',{name:'Atomic',exact:true})).toHaveAttribute('aria-pressed','true');

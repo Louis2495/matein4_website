@@ -1,9 +1,10 @@
 import { BookOpenText, Check, Star, Sparkles, CircleHelp, TriangleAlert, X } from "lucide-react";
 import { reviewQuality } from "../lib/gameReview";
 import type { ReviewRow } from "../lib/types";
-const moveLabels = ["Book", "Best", "Great", "Good", "Inaccuracy", "Mistake", "Blunder"] as const;
+const moveLabels = ["Book", "Brilliant", "Best", "Great", "Good", "Inaccuracy", "Mistake", "Blunder"] as const;
 const moveSymbols = {
   book: <BookOpenText aria-hidden="true" />,
+  brilliant: <strong aria-hidden="true">!!</strong>,
   best: <Star fill="currentColor" aria-hidden="true" />,
   great: <Sparkles aria-hidden="true" />,
   good: <Check aria-hidden="true" />,
@@ -23,10 +24,10 @@ export function MoveBadge({ label, decorative = false }: { label: string; decora
 }
 
 export function MoveBreakdown({ rows }: { rows: ReviewRow[] }) {
-  const counts = { book: 0, best: 0, great: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 };
+  const counts = { book: 0, brilliant: 0, best: 0, great: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 };
   for (const row of rows) counts[reviewQuality(row.label)]++;
   return <dl className="review-move-breakdown" aria-label="Move breakdown">
-    {moveLabels.map(label => <div key={label}>
+    {moveLabels.filter(label => label !== "Brilliant" || counts.brilliant > 0).map(label => <div key={label}>
       <dt><MoveBadge label={label} decorative /><span>{label}</span></dt>
       <dd>{counts[reviewQuality(label)]}</dd>
     </div>)}

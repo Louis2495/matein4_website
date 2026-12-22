@@ -5,7 +5,7 @@ import { variantList } from "../lib/variants";
 import { duration } from "../lib/speedrun";
 import DailyMeme from "../components/DailyMeme";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, BookOpen, ChevronRight, Dices, RotateCcw, Search, Swords, Users } from "lucide-react";
+import { ArrowRight, ChevronRight, Dices, RotateCcw, Swords } from "lucide-react";
 import { online, useOnlineSession } from "../lib/online";
 import { useApp } from "../lib/context";
 import { useData, today, emptyLibrary } from "../lib/store";
@@ -65,51 +65,50 @@ export default function HomePage() {
   const showMemes = appearance.showMemes && !("Matein4Native" in window);
   return (
     <div className="chess-home">
-      <section className="home-start" aria-label="New game">
-        <h1>{welcome}</h1>
-        <div className="home-actions">
-          <Button onClick={() => navigate("play")}><Swords size={20}/> New game</Button>
-          {resumable && (
-            <Button className="secondary" onClick={() => navigate(library.activeGame?.variant !== "chess" || library.activeGame?.speedrun ? "variants" : "play", "resume")}>
-              <RotateCcw size={17}/> Resume saved game
-            </Button>
+      <div className="home-intro">
+        <section className="home-start" aria-label="New game">
+          <h1>{welcome}</h1>
+          <div className="home-actions">
+            <Button onClick={() => navigate("play")}><Swords size={20}/> New game</Button>
+            {resumable && (
+              <Button className="secondary" onClick={() => navigate(library.activeGame?.variant !== "chess" || library.activeGame?.speedrun ? "variants" : "play", "resume")}>
+                <RotateCcw size={17}/> Resume saved game
+              </Button>
+            )}
+          </div>
+        </section>
+        <section
+          className={`daily-position${daily ? " is-completed" : ""}`}
+          aria-labelledby="daily-title"
+          role="link"
+          tabIndex={0}
+          onClick={() => navigate("puzzles", "daily")}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              navigate("puzzles", "daily");
+            }
+          }}
+        >
+          <div className="home-line">
+            <h2 id="daily-title">Daily puzzle</h2>
+            {fen && <span className="move-side"><i className={fen.split(" ")[1]} />{fen.split(" ")[1] === "b" ? "Black" : "White"} to move</span>}
+          </div>
+          <div className="daily-board-preview" inert>
+            {fen && <Board fen={fen} flipped={fen.split(" ")[1] === "b"} disabled compact />}
+          </div>
+          <span className="solve-link">{daily ? "View solved puzzle" : "Solve puzzle"} <ArrowRight size={16}/></span>
+        </section>
+        <div className="home-links">
+          {lastPlayed && recentVariant && (
+            <button onClick={() => navigate("variants", `choose/${lastPlayed.online ? "online/" : ""}${lastPlayed.id}`)}>
+              <Dices/>{recentVariant}<ChevronRight/>
+            </button>
+          )}
+          {online && ready && !session && (
+            <p><button className="text-link" onClick={() => navigate("signin", "signup")}>Create a free account</button> to play with friends.</p>
           )}
         </div>
-      </section>
-      <section
-        className={`daily-position${daily ? " is-completed" : ""}`}
-        aria-labelledby="daily-title"
-        role="link"
-        tabIndex={0}
-        onClick={() => navigate("puzzles", "daily")}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            navigate("puzzles", "daily");
-          }
-        }}
-      >
-        <div className="home-line">
-          <h2 id="daily-title">Daily puzzle</h2>
-          {fen && <span className="move-side"><i className={fen.split(" ")[1]} />{fen.split(" ")[1] === "b" ? "Black" : "White"} to move</span>}
-        </div>
-        <div className="daily-board-preview" inert>
-          {fen && <Board fen={fen} flipped={fen.split(" ")[1] === "b"} disabled compact />}
-        </div>
-        <span className="solve-link">{daily ? "View solved puzzle" : "Solve puzzle"} <ArrowRight size={16}/></span>
-      </section>
-      <div className="home-links">
-        <button onClick={() => navigate("analysis")}><Search/>Analyze<ChevronRight/></button>
-        <button onClick={() => navigate("learn", "lessons")}><BookOpen/>Opening lessons<ChevronRight/></button>
-        <button onClick={() => navigate("variants", "choose/vote")}><Users/>Vote Chess<ChevronRight/></button>
-        {lastPlayed && recentVariant && (
-          <button onClick={() => navigate("variants", `choose/${lastPlayed.online ? "online/" : ""}${lastPlayed.id}`)}>
-            <Dices/>{recentVariant}<ChevronRight/>
-          </button>
-        )}
-        {online && ready && !session && (
-          <p><button className="text-link" onClick={() => navigate("signin", "signup")}>Create a free account</button> to play with friends.</p>
-        )}
       </div>
       {recent.length > 0 && (
         <section className="game-history home-recent" aria-labelledby="recent-games-title">
@@ -120,9 +119,9 @@ export default function HomePage() {
               <ArrowRight size={14} />
             </button>
           </div>
-          <div className="home-recent-list">{recent.map((g) => (
+          <ol className="home-recent-list">{recent.map((g) => (
             <RecentGame key={g.id} game={g} open={() => navigate("library", g.id)} />
-          ))}</div>
+          ))}</ol>
         </section>
       )}
       {showMemes && <div className="home-more"><DailyMeme/></div>}
@@ -146,7 +145,7 @@ function RecentGame({ game: g, open }: { game: SavedGame; open: () => void }) {
   const moves = Math.ceil(g.moves.length / 2);
   const playedAt = new Date(g.created);
   const variant = g.speedrun ? "Speedrun" : variantList.find(v => v.id === g.variant)?.name || g.title;
-  return <div className={`recent-game-entry result-${result}`}>
+  return <li className={`recent-game-entry result-${result}`}>
     <button className="recent-game-row" onClick={open}>
       <span className="recent-heading">
         <span className="recent-result">{outcome}</span>
@@ -186,7 +185,7 @@ function RecentGame({ game: g, open }: { game: SavedGame; open: () => void }) {
           setPreview(Math.max(0, Math.min(positions.length - 1, Math.round((e.clientX-r.left)/r.width*(positions.length-1))))); }} />
       {preview !== null && <RecentGamePreview game={g} anchor={scrubberRef.current} fen={positions[preview] || g.initial} flipped={g.human === "b"}/>}
     </div>
-  </div>;
+  </li>;
 }
 
 function RecentGamePreview({game,anchor,fen,flipped}:{game:SavedGame;anchor:HTMLElement|null;fen:string;flipped:boolean}) {

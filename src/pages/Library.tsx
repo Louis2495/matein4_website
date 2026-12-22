@@ -2,7 +2,7 @@ import { resolvePlayColor } from "../lib/playColor";
 import {SavedBoardPlayer} from "../components/BoardPlayer";
 import {screenName} from "../lib/screenName";
 import { cachedReview, cacheReview } from "../lib/reviewCache";
-import { classifyMove, performanceRating, restoreReviewHistory, reviewHighlights } from "../lib/gameReview";
+import { classifyMove, performanceRating, restoreReviewHistory, reviewHighlights, reviewLabel } from "../lib/gameReview";
 import { MoveBadge, EvaluationGraph, MoveBreakdown } from "../components/ReviewVisuals";
 import { isStudy, libraryKind } from "../lib/library";
 import { RepertoireTrainer } from "./learn/Repertoire";
@@ -402,7 +402,10 @@ function GameViewer({ game }: { game: SavedGame }) {
   });
   const controller = useRef<AbortController | null>(null);
   const standard = ["chess", "blind", "blindtext"].includes(game.variant),
-    rows = game.review || [];
+    rows = (game.review || []).map(row => {
+      const label = reviewLabel(game.positions[row.ply], row.move, row.label);
+      return label === row.label ? row : { ...row, label };
+    });
   const liveEngine = useEngine(
     game.positions[cursor] || game.initial,
     standard && !reviewing,
@@ -548,7 +551,7 @@ function GameViewer({ game }: { game: SavedGame }) {
           best,
           score,
           loss,
-          label,
+          label: reviewLabel(before, game.notation[i], label),
           concept,
           expected,
         };

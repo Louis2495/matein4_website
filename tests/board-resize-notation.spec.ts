@@ -118,16 +118,23 @@ test("vertical top lines share space with notation, including Black-to-play posi
   const board = page.locator(".analysis-layout .board");
   const initial = (await board.boundingBox())!;
   const panel = page.locator(".engine-top-lines");
-  const fullWidth = (await panel.boundingBox())!.width;
-  for (const count of [2, 1]) {
-    await page.getByRole("group", { name: "Number of engine lines" })
-      .getByRole("button", { name: String(count), exact: true }).click();
+  const selector = page.getByRole("group", { name: "Number of engine lines" });
+  const positions = () => selector.getByRole("button").evaluateAll(buttons => buttons.map(button => {
+    const rect = button.getBoundingClientRect();
+    return [rect.x + window.scrollX, rect.y + window.scrollY];
+  }));
+  const original = await positions();
+  const side = (await page.locator(".analysis-layout .side-panels").boundingBox())!;
+  for (const count of [2, 1, 3]) {
+    await selector.getByRole("button", { name: String(count), exact: true }).click();
     await expect(lines).toHaveCount(count);
+    expect(await positions()).toEqual(original);
     const compact = (await panel.boundingBox())!;
     const notation = (await page.locator(".analysis-notation").boundingBox())!;
+    expect(notation.width).toBeLessThanOrEqual(160);
+    expect(notation.x + notation.width).toBeCloseTo(side.x + side.width, 0);
     expect((await lines.first().boundingBox())!.width).toBeLessThanOrEqual(160);
-    if (count === 1 || fullWidth > 365) {
-      expect(compact.width).toBeLessThan(fullWidth * .6);
+    if (count === 1 || side.width > (count === 2 ? 355 : 475)) {
       expect(notation.x).toBeGreaterThan(compact.x + compact.width);
       expect(notation.y).toBeCloseTo(compact.y, 0);
     }

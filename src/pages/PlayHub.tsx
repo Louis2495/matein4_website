@@ -3,7 +3,7 @@ import { useApp } from "../lib/context";
 import { online as backend } from "../lib/online";
 import Play from "./Play";
 import Community from "./Community";
-import {variantList,variantRank} from "../lib/variantCatalog";
+import {computerVariants} from "../lib/variantCatalog";
 import {base} from "../lib/store";
 import {clampSpeedrunRating} from "../lib/speedrun";
 import VariantIcon from "../components/VariantIcon";
@@ -11,9 +11,8 @@ import MultiplayerPicture from "../components/MultiplayerPicture";
 
 const onlineVariants = [
   ["throne", "Throne"], ["vote", "Vote Chess"], ["team", "Team Chess"],
-  ...variantList.filter(v=>v.id!=="chess").map(v=>[v.id,v.name]),
-  ["speedrun","Speedrun"],
-].sort((a,b)=>variantRank(a[0])-variantRank(b[0]));
+  ...computerVariants.map(v=>[v.id,v.name]),
+].sort((a,b)=>a[1].localeCompare(b[1], "en"));
 const teamModes = ["throne", "vote", "team"];
 export default function PlayHub({ variants = false }: { variants?: boolean }) {
   const { detail, library, navigate } = useApp();

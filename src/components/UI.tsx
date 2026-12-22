@@ -78,7 +78,7 @@ export function ChoiceSelect({
 }: Omit<React.SelectHTMLAttributes<HTMLSelectElement>, "onChange"> & {
   onChange?: (event: ChoiceChange) => void;
 }) {
-  const options: { value: string; label: ReactNode; disabled?: boolean }[] = [];
+  const options: { value: string; label: ReactNode; title?: string; disabled?: boolean }[] = [];
   const text = (nodes: ReactNode): string =>
     Children.toArray(nodes)
       .map((n) =>
@@ -90,6 +90,7 @@ export function ChoiceSelect({
       if (
         !isValidElement<{
           children?: ReactNode;
+          title?: string;
           value?: string | number;
           disabled?: boolean;
         }>(node)
@@ -99,6 +100,7 @@ export function ChoiceSelect({
         options.push({
           value: String(node.props.value ?? text(node.props.children)),
           label: node.props.children,
+          title: node.props.title,
           disabled: node.props.disabled,
         });
       else if (node.type === Fragment || node.type === "optgroup")
@@ -130,6 +132,7 @@ export function ChoiceSelect({
       {options.map((option, index) => (
         <button
           key={option.value}
+          title={option.title}
           type="button"
           disabled={props.disabled || option.disabled}
           aria-pressed={selected === option.value}

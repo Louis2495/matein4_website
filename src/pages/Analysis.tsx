@@ -289,21 +289,21 @@ export default function Analysis() {
         </div>
           </div>
           {engine.error && <p className="error" role="alert">{engine.error}</p>}
+          <div className="line-controls">
+            <h2>Top lines</h2>
+            <ChoiceSelect
+              aria-label="Number of engine lines"
+              value={lineCount}
+              onChange={(e) => setLineCount(+e.target.value)}
+            >
+              {[1, 2, 3].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </ChoiceSelect>
+          </div>
           <Card className="engine-top-lines">
-            <div className="card-heading">
-              <h2>Top lines</h2>
-              <ChoiceSelect
-                aria-label="Number of engine lines"
-                value={lineCount}
-                onChange={(e) => setLineCount(+e.target.value)}
-              >
-                {[1, 2, 3].map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </ChoiceSelect>
-            </div>
             <div className="engine-lines" style={{ gridTemplateColumns: `repeat(${lineCount}, minmax(0, 1fr))` }}>
               {Array.from({ length: lineCount }, (_, i) => {
                 const line = engine.lines[i];
