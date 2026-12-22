@@ -189,6 +189,7 @@ export type Library = {
   activeGame: SavedGame | null;
   lastPlayedVariant?: { id: string; online: boolean };
   localRating: number;
+  localRatedGames?: number;
   analysis: SavedGame | null;
 };
 export type Navigate = (tab: Tab, detail?: string) => void;

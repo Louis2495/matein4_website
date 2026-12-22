@@ -43,6 +43,7 @@ test("a custom 1023 computer game keeps its setting through play and review", as
   const settings = (await card.locator(".play-rating-mode").boundingBox())!;
   const start = page.getByRole("button", { name:"Start game", exact:true });
   expect((await start.boundingBox())!.y - settings.y - settings.height).toBeGreaterThan(28);
+  await page.getByLabel("Your starting rating").fill("1023");
   await page.getByLabel("Custom", {exact:true}).check();
   await page.getByLabel("Rating", {exact:true}).fill("1023");
   await page.getByRole("group",{name:"Your color"}).getByRole("button",{name:"Black",exact:true}).click();
@@ -54,6 +55,10 @@ test("a custom 1023 computer game keeps its setting through play and review", as
   const board = page.locator(".play-match .board");
   for (const square of ["e7","e5"]) await board.getByRole("button", {name:new RegExp("^"+square+",")}).click();
   await page.getByRole("button",{name:"Resign",exact:true}).click();
+  await expect.poll(() => page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem("novachess-library-v2") || "{}");
+    return [saved.activeGame?.humanRating, saved.localRating, saved.localRatedGames];
+  })).toEqual([1023,923,1]);
   await page.getByRole("button",{name:"Game review",exact:true}).click();
   await expect(page.locator(".review-player-metric.white dd").first()).toHaveText("1023");
   await expect(page.locator(".review-player-metric.black dt").first()).toHaveText("Estimated rating");

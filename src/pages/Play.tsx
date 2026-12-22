@@ -1,3 +1,4 @@
+import { localRatingUpdate, ratedGameCount } from "../lib/localRating";
 import VariantSummary from "../components/VariantSummary";
 import GameBoard from "../components/GameBoard";
 import { resolvePlayColor } from "../lib/playColor";
@@ -132,6 +133,7 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
     [colorChoice, setColorChoice] = useState("random"),
     [choice, setChoice] = useState("Current rating"),
     [rating, setRating] = useState(1200),
+    [startingRating, setStartingRating] = useState(""),
     [rated, setRated] = useState(true),
     [options, setOptions] = useState(false),
     [drawPending, setDrawPending] = useState(false),
@@ -182,22 +184,13 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
       games: existing
         ? l.games.map((v) => (v.id === g.id ? g : v))
         : [g, ...l.games],
-      localRating:
-        g.rated && !existing && g.result !== "*"
-          ? Math.max(
-              100,
-              l.localRating +
-                32 *
-                  ((g.result === "1/2-1/2"
-                    ? 0.5
-                    : g.result === (g.human === "w" ? "1-0" : "0-1")
-                      ? 1
-                      : 0) -
-                    0.5),
-            )
-          : l.localRating,
+      ...(!existing ? localRatingUpdate(l, g) : {}),
     };
   }
+  const canSetRating = !variantsOnly && rated && !ratedGameCount(library);
+  const playerRating = canSetRating && startingRating ? Number(startingRating) : library.localRating;
+  const invalidRating = canSetRating && !!startingRating &&
+    (!Number.isInteger(playerRating) || playerRating < 100 || playerRating > 3200);
   function start() {
     const human = resolvePlayColor(colorChoice);
     if (["dropping", "chaos", "random"].includes(variant)) {
@@ -271,9 +264,9 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
       kind: "game",
       origin: "novachess",
       opponent: "Computer",
-      humanRating: library.localRating,
+      humanRating: playerRating,
       opponentChoice: choice,
-      botRating: speedrunMode ? clampSpeedrunRating(speedrunRating) : choice === "Current rating" ? library.localRating : rating,
+      botRating: speedrunMode ? clampSpeedrunRating(speedrunRating) : choice === "Current rating" ? playerRating : rating,
       speedrun: speedrunMode ? {elapsedMs:0,turnStartedAt:human === "w" ? Date.now() : null} : undefined,
       rated: !speedrunMode && rated && variant === "chess",
     };
@@ -298,6 +291,7 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
             ]
           : l.games,
       activeGame: g,
+      localRating: playerRating,
     }));
     setPlaying(true);
     setFlipped(human === "b");
@@ -654,6 +648,13 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
       </ChoiceSelect>
       {!speedrunMode && !["dropping", "chaos", "random"].includes(variant) && (
         <>
+          {canSetRating && <label className="starting-rating">
+            <span>Your starting rating<small>Early games adjust it faster.</small></span>
+            <input type="number" min={100} max={3200} placeholder={String(library.localRating)}
+              aria-label="Your starting rating" aria-invalid={invalidRating}
+              value={startingRating} onChange={e => setStartingRating(e.target.value)} />
+            {invalidRating && <small role="alert">Enter a whole number from 100 to 3200.</small>}
+          </label>}
           <div className="opponent-choices">
             {["Current rating", "Custom"].map((v) => (
               <label key={v}>
@@ -666,7 +667,7 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
                 <span>
                   {v}
                   {v === "Current rating" && (
-                    <small>{Math.round(library.localRating)}</small>
+                    <small>{invalidRating ? "—" : playerRating}</small>
                   )}
                 </span>
               </label>
@@ -703,7 +704,7 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
     </div>
   );
   const selectedVariant = variantsOnly && computerVariants.find(v => v.id === (speedrunMode ? "speedrun" : variant));
-  const startButton = <Button className="new-game-primary" disabled={!ff} onClick={start}>Start game</Button>;
+  const startButton = <Button className="new-game-primary" disabled={!ff || invalidRating} onClick={start}>Start game</Button>;
   return (
     <>
       {(!variantsOnly || playing) && <h1 className="sr-only">{playing ? "Chess game" : "New game"}</h1>}

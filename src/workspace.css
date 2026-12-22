@@ -311,7 +311,7 @@
   padding: 0;
 }
 .learn-landing > h1 {
-  margin-bottom: 1.53cm;
+  margin-block: .6cm .93cm;
   font-weight: 700;
   letter-spacing: -.04em;
 }
@@ -914,3 +914,12 @@
   position:relative;
   top:-.2cm;
 }
+
+.standard-game-settings .starting-rating {
+  margin-top:14px;
+  display:grid; grid-template-columns:1fr 90px; gap:4px 10px; align-items:center;
+  text-align:left; font-size:.9rem; font-weight:700;
+}
+.starting-rating input { width:100%; text-align:center; }
+.starting-rating small { display:block; color:var(--muted); font-weight:500; }
+.starting-rating [role="alert"] { grid-column:1/-1; }
