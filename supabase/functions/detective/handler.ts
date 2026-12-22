@@ -1,3 +1,4 @@
+import type { createBioSearch } from "./lichess.ts";
 import { publicRatings } from "../../../src/lib/detectiveRatings.ts";
 import { profileSearch } from "./profileSearch.ts";
 import { DOMParser } from "npm:linkedom@0.18.12";
@@ -80,7 +81,7 @@ async function page(path: string, signal: AbortSignal) {
 
 // No general proxy, stored searches or raw biographies. Only check public directory
 // results and a few name-derived profile paths for this single query.
-export async function detective(req: Request) {
+export async function detective(req: Request, search?: ReturnType<typeof createBioSearch>) {
   const origin = req.headers.get("origin") || "";
   if (!/^https:\/\/(?:www\.)?matein4\.com$/.test(origin)) return new Response(null, { status: 403 });
   const cors = {
@@ -129,6 +130,13 @@ export async function detective(req: Request) {
   let searches = 0;
   const signal = AbortSignal.any([req.signal, AbortSignal.timeout(12000)]);
   const webResults = profileSearch(full, body.name, signal);
+  const live = webResults.then((web) => {
+    const leads = [
+      ...web.lichess.map((c) => c.username),
+      ...(Array.isArray(body.lichess) ? body.lichess.slice(0, 16) : []),
+    ];
+    return search?.(full, body.name, leads, signal);
+  }).catch(() => null);
   const errors = new Set<string>();
   async function lookup(path: string) {
     if (signal.aborted || errors.has("page 429")) return null;
@@ -267,6 +275,9 @@ export async function detective(req: Request) {
     if (bios.some((bio) => mentionsName(bio, full, body.name))) matches.add(username);
     else if (bios.some((bio) => partialClue(username, bio, body.name))) clues.add(username);
   }
+  const verified = await live;
+  const lichess = new Map(web.lichess.map((hit) => [hit.username, hit]));
+  for (const username of verified?.matches ?? []) lichess.set(username, { username, excerpt: false });
   return Response.json(
     {
       searches,
@@ -274,7 +285,11 @@ export async function detective(req: Request) {
       directorySize: directory.size,
       webSearches: web.completed,
       indexedProfiles: web.lichess.length + web.chess.length,
-      lichess: web.lichess,
+      lichess: [...lichess.values()],
+      lichessIndex: verified
+        ? { checked: verified.checked, profiles: verified.profiles, rediscovered: verified.rediscovered }
+        : undefined,
+      lichessUnavailable: verified === null,
       lookups: [...new Set([...indexed, ...byName])]
         .filter(
           (id) =>

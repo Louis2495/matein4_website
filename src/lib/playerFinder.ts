@@ -498,9 +498,10 @@ export async function findPlayer(
   await enrichFound();
   // Look up actual usernames from directories. Do not enumerate numeric suffixes.
   const discovered = new Set<string>();
+  const directoryLeads = new Set<string>();
   async function moreLichess() {
     for (const prefix of new Set([short, ...bases.slice(0, 2)])) {
-      if ((!handleQuery && prefix.length < 4) || signal.aborted) continue;
+      if (prefix.length < 4 || signal.aborted) continue;
       const names = await read<string[]>(
         "Lichess",
         "https://lichess.org/api/player/autocomplete?names=true&term=" + encodeURIComponent(prefix),
@@ -510,6 +511,7 @@ export async function findPlayer(
       // still have an exact full name in the public Lichess bio.
       const ids = names.filter((id) => typeof id === "string" && /^[a-z][a-z0-9_-]{1,29}$/i.test(id));
       ids.sort((a, b) => Number(resemblesHandle(b, bases)) - Number(resemblesHandle(a, bases)));
+      for (const id of ids.slice(0, 10)) directoryLeads.add(id.toLowerCase());
       for (const id of ids.slice(0, 4)) discovered.add(id.toLowerCase());
     }
     for (const id of discovered) await checkLichess(id);
@@ -550,10 +552,16 @@ export async function findPlayer(
         const handles = [...chessCache.values()]
           .flatMap((p) => (p && resemblesHandle(p.username, bases) ? [p.username] : []))
           .slice(0, 4);
+        const lichess = [
+          ...new Set([
+            ...[...lichessCache].filter(([, profile]) => profile?.profile?.bio).map(([id]) => id),
+            ...directoryLeads,
+          ]),
+        ].slice(0, 16);
         const response = await fetch(bioEndpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: short, full, handles }),
+          body: JSON.stringify({ name: short, full, handles, ...(lichess.length ? { lichess } : {}) }),
           credentials: "omit",
           referrerPolicy: "no-referrer",
           signal: AbortSignal.any([signal, AbortSignal.timeout(14500)]),
@@ -563,6 +571,7 @@ export async function findPlayer(
           candidates: (ProfileClues & { username: string })[];
           lookups?: string[];
           webSearches?: number;
+          lichessUnavailable?: boolean;
           lichess?: { username: string; excerpt: boolean }[];
           searches?: number;
           checked?: number;
@@ -581,12 +590,13 @@ export async function findPlayer(
           publish();
         }
         data.webSearches = info.webSearches;
+        if (info.lichessUnavailable) data.unavailable = [...data.unavailable, "Lichess bio index"];
         await Promise.all([
           (async () => {
             for (const c of info.candidates.slice(0, 12)) await chess(c.username, c);
           })(),
           (async () => {
-            for (const c of (info.lichess || []).slice(0, 6)) await checkLichess(c.username, c.excerpt);
+            for (const c of (info.lichess || []).slice(0, 30)) await checkLichess(c.username, c.excerpt);
           })(),
         ]);
         await enrichFound();

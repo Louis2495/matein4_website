@@ -254,8 +254,7 @@ export default function PlayerFinder() {
               {data.bioCoverage?.checked || data.apiBios.chess || data.apiBios.lichess
                 ? `Public bios read · Chess.com pages ${data.bioCoverage?.checked ?? 0} · Chess.com API ${data.apiBios.chess} · Lichess ${data.apiBios.lichess}`
                 : "No readable bios were returned for the profiles checked."}{" "}
-              Only public profiles returned by the directories and web index can be checked. Recent bio
-              edits may be missing.
+              Lichess bio search covers profiles Detective has encountered. Coverage is incomplete.
               {data.webSearches === 0 && " The public web index was unavailable."}
             </small>
           )}

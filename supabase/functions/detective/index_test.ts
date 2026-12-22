@@ -308,3 +308,58 @@ Deno.test("ratings fallback validates handles and returns only played ratings", 
     globalThis.fetch = saved;
   }
 });
+
+import { createBioSearch } from "./lichess.ts";
+
+Deno.test(
+  "unrelated Lichess handles require a current bio match across independent searches",
+  async () => {
+    const saved = globalThis.fetch;
+    const username = "z" + crypto.randomUUID().slice(0, 9);
+    const other = "q_" + crypto.randomUUID().slice(0, 6);
+    let bio = "I'm Zoë Rivera. Also @" + other;
+    const rows = new Map<string, string[]>();
+    const search = createBioSearch(
+      {
+        async lookup(words) {
+          return [...rows]
+            .filter(([, stored]) => words.every((word) => stored.includes(word)))
+            .map(([id]) => id);
+        },
+        async refresh(entries) {
+          for (const entry of entries) {
+            if (entry.words.some((word) => !/^[0-9a-f]{32}$/.test(word)))
+              throw Error("Stored unprotected text");
+            rows.set(entry.username, entry.words);
+          }
+        },
+      },
+      "test-only",
+    );
+    try {
+      globalThis.fetch = async (input, init) => {
+        if (String(input) !== "https://lichess.org/api/users?profile=true" || init?.body !== username)
+          throw Error("Unexpected lookup");
+        return Response.json([
+          { username, profile: { bio } },
+          { username: "unrequested", profile: { bio } },
+        ]);
+      };
+      const signal = new AbortController().signal;
+      const first = await search(username, username, [username, "../unsafe"], signal);
+      if (first.checked !== 1 || first.matches.length || rows.size !== 1)
+        throw Error("Incorrect initial lookup");
+      for (const term of ["Zoe Rivera", other]) {
+        const later = await search(term, term, [], signal);
+        if (later.rediscovered !== 1 || later.matches[0] !== username) throw Error("Missed live bio");
+      }
+      bio = "I play blitz";
+      const edited = await search(other, other, [], signal);
+      if (edited.matches.length || edited.profiles !== 1) throw Error("Returned outdated bio");
+      if ((await search(other, other, [], signal)).profiles !== 0)
+        throw Error("Failed to refresh stale words");
+    } finally {
+      globalThis.fetch = saved;
+    }
+  },
+);

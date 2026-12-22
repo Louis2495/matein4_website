@@ -42,6 +42,8 @@ if (!process.env.EXPECTED) {
     unrelatedHandles: hits.filter((a) => !a.username.toLowerCase().includes(full.toLowerCase())).length,
     webSearches: service.webSearches,
     indexedProfiles: service.indexedProfiles,
+    lichessIndex: service.lichessIndex,
+    lichessUnavailable: service.lichessUnavailable,
     htmlBios: service.checked,
     apiBios: found.apiBios,
     unavailable: found.unavailable,
