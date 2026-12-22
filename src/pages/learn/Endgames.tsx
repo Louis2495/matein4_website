@@ -155,7 +155,7 @@ function EndgameTrainer({ exercises }: { exercises: Endgame[] }) {
             fen={demo ? fen : premove.preview}
             materialFen={fen}
             onCancelPremoves={premove.cancelOnRightClick}
-            premoveDestinations={premove.destinations}
+            premoveHighlights={premove.highlights}
             legalMoves={c.turn() === exercise.side ? undefined : premove.options}
             flipped={exercise.side === "b"}
             disabled={

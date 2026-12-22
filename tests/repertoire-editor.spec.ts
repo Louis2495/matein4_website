@@ -403,3 +403,12 @@ test("a whole opening can be moved to a folder alongside newly built lines", asy
   await expect(page.locator(".repertoire-line")).toHaveCount(2);
   await expect(folder).toHaveAttribute("aria-pressed","true");
 });
+
+test("category training stays in the selected opening and skips placeholders", async ({page}) => {
+  await openSavedRepertoire(page);
+  await expect(page.getByRole("button",{ name:"Train Empty category" })).toBeDisabled();
+  await page.getByText("French",{exact:true}).click();
+  await page.getByRole("button",{ name:"Train French" }).click();
+  await expect(page.getByRole("heading",{name:"Exchange"})).toBeVisible();
+  await expect(page.getByText(/Line 1 of 1/)).toBeVisible();
+});

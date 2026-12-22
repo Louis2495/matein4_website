@@ -110,3 +110,18 @@ test("a prospective pawn capture leaves adjacent pieces alone until en passant i
   const ep = previewPremoves("7k/8/8/3pP3/8/8/8/7K w - d6 0 1", ["e5d6"], "w");
   assert.equal(new Chess(ep).get("d5"), undefined);
 });
+
+test("premove highlights count distinct queued moves through each square", () => {
+  const highlights = new Map();
+  previewPremoves("7k/8/8/8/8/8/8/6NK b - - 0 1", ["g1f3","f3g5","g5f3"], "w", "chess", highlights);
+  assert.deepEqual([...highlights].map(([square, entry]) => [square, entry.count]), [["g1",1],["f3",3],["g5",2]]);
+  for (const move of ["e1g1", "e1h1"]) {
+    highlights.clear();
+    previewPremoves("7k/8/8/8/8/8/8/4K2R b K - 0 1", [move], "w", "chess", highlights);
+    assert.deepEqual([...highlights.keys()].sort(), ["e1","f1","g1","h1"]);
+  }
+  highlights.clear();
+  previewPremoves("7k/8/8/8/3*4/8/4P3/7K b - - 0 1", ["e2e4,e2"], "w", "duck", highlights);
+  assert.deepEqual([...highlights.keys()].sort(), ["d4","e2","e4"]);
+  assert.equal(highlights.get("e2").count, 1);
+});

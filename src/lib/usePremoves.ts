@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "./context";
-import { previewPremoves, premoveOptions, type PremoveSide } from "./premoves";
+import { previewPremoves, premoveOptions, type PremoveHighlight, type PremoveSide } from "./premoves";
 export function usePremoves({
   fen,
   side,
@@ -79,10 +79,10 @@ export function usePremoves({
       });
   }, [allowed, turn, side, fen, legal, queue]);
   const pending = sent?.fen === fen ? [sent.move, ...queue] : queue,
-    destinations = new Set<string>(),
+    highlights = new Map<string, PremoveHighlight>(),
     preview =
       allowed && (pending.length || turn !== side)
-        ? previewPremoves(fen, pending, side, variant, destinations)
+        ? previewPremoves(fen, pending, side, variant, highlights)
         : fen;
   return {
     queue,
@@ -103,7 +103,7 @@ export function usePremoves({
       setQueue((q) => (q.length < 32 ? [...q, m] : q));
     },
     preview,
-    destinations,
+    highlights,
     options: premoveOptions(preview, side, chaos, blocked, variant, ignoreOccupancy),
     clear: () => {
       setQueue([]);

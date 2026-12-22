@@ -155,7 +155,7 @@ export default function SpecialPlay({
               onReview={() => navigate("library", saved.id)} onNewGame={onBack}/>}
             materialFen={state.fen}
             onCancelPremoves={premove.cancelOnRightClick}
-            premoveDestinations={premove.destinations}
+            premoveHighlights={premove.highlights}
             flipped={boardFlipped} onFlip={()=>setBoardFlipped(v=>!v)}
             legalMoves={turn === side ? legal : premove.options}
             blocked={state.blocked}

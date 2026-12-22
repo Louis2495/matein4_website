@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { useApp } from "../lib/context";
 import { base, pieceUrl, boardSizeKey, annotationColors } from "../lib/store";
+import type { PremoveHighlight } from "../lib/premoves";
 import { squares } from "../lib/variants";
 import { defaultControls, useControl } from "../lib/controls";
 export function Piece({ symbol, style }: { symbol: string; style?: string }) {
@@ -57,7 +58,7 @@ export function Board({
   marks: externalMarks,
   onCancel,
   onCancelPremoves,
-  premoveDestinations,
+  premoveHighlights,
   onFlip,
   materialFen,
   evaluation,
@@ -94,7 +95,7 @@ export function Board({
   onMarksChange?: (marks: BoardMark[]) => void;
   onCancel?: () => void;
   onCancelPremoves?: (latestOnly?: boolean) => boolean;
-  premoveDestinations?: ReadonlySet<string>;
+  premoveHighlights?: ReadonlyMap<string, PremoveHighlight>;
   onFlip?: () => void;
   materialFen?: string;
   evaluation?: { label: string; whitePercent: number };
@@ -638,7 +639,7 @@ export function Board({
               piece = cells[square],
               fogged = visible && !visible.has(square),
               concealed = hidden || fogged,
-              queued = !concealed && premoveDestinations?.has(square),
+              queued = !concealed && premoveHighlights?.get(square),
               squareMark = [...guides, ...currentMarks].reverse().find(m => m.from === square && m.to === square),
               isDark = (file.charCodeAt(0) - 97 + 8 - Number(rank)) % 2 === 1;
             return (
@@ -649,7 +650,8 @@ export function Board({
                 data-annotation={squareMark?.color}
                 style={squareMark && !fogged && !blocked.includes(square) ? { background: squareMark.color } : undefined}
                 aria-pressed={active === square}
-                aria-description={queued ? "Queued premove destination" : undefined}
+                aria-description={queued ? queued.count > 1 ? `Used by ${queued.count} queued premoves`
+                  : queued.destination ? "Queued premove destination" : "Queued premove origin" : undefined}
                 aria-disabled={
                   blocked.includes(square) || (disabled && !onSquare)
                 }
@@ -748,7 +750,9 @@ export function Board({
                   }
                 }}
               >
-                {queued && <span className="board-premove-marker" aria-hidden="true" />}
+                {queued && <span className="board-premove-marker" aria-hidden="true"
+                  data-count={queued.count}
+                  style={{ backgroundColor: `hsl(116 60% ${77 - 8 * Math.log2(queued.count)}%)` }} />}
                 {badge?.square === square && <span className="board-move-badge">{badge.content}</span>}
                 {!concealed && piece && <Piece symbol={piece} />}{" "}
                 {!fogged && appearance.coordinates && col === 0 && (

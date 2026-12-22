@@ -39,12 +39,19 @@ function encode(
   const pocket = fields[0].match(/\[.*\]/)?.[0] || "";
   return [board + pocket, side, ...fields.slice(2)].join(" ");
 }
+export type PremoveHighlight = {
+  count: number;
+  origin: boolean;
+  destination: boolean;
+  lastIndex: number;
+};
+
 export function previewPremoves(
   fen: string,
   moves: string[],
   side: PremoveSide,
   variant = "chess",
-  destinations?: Set<string>,
+  highlights?: Map<string, PremoveHighlight>,
 ) {
   const p = squares(fen),
     fields = fen.split(" ");
@@ -57,22 +64,32 @@ export function previewPremoves(
     else if(ch!=="/")squareIndex+=/\d/.test(ch)?Number(ch):1;
   }
   const pocketPiece = (piece: string) => side === "w" ? piece.toUpperCase() : piece.toLowerCase();
-  for (const move of moves) {
+  // Castling and duck moves can touch the same square twice in one turn.
+  function mark(square: string, index: number, role: "origin" | "destination") {
+    if (!highlights) return;
+    const entry = highlights.get(square) ?? { count: 0, origin: false, destination: false, lastIndex: -1 };
+    if (entry.lastIndex !== index) entry.count++;
+    entry.lastIndex = index;
+    entry[role] = true;
+    highlights.set(square, entry);
+  }
+  for (const [index, move] of moves.entries()) {
     const main = move.split(",")[0];
     if (main.includes("@")) {
       const to = main.slice(-2);
       if (p[to]) continue;
-      const piece = pocketPiece(main[0]), index = pocket.indexOf(piece);
-      if (index < 0) continue;
-      pocket = pocket.slice(0,index) + pocket.slice(index+1);
+      const piece = pocketPiece(main[0]), pocketIndex = pocket.indexOf(piece);
+      if (pocketIndex < 0) continue;
+      pocket = pocket.slice(0,pocketIndex) + pocket.slice(pocketIndex+1);
       p[to] = piece;
-      destinations?.add(to);
+      mark(to, index, "destination");
     } else {
       const from = main.slice(0, 2),
         to = main.slice(2, 4),
         piece = p[from];
       if (!piece || (piece === piece.toUpperCase() ? "w" : "b") !== side)
         continue;
+      mark(from, index, "origin");
       if (
         piece.toLowerCase() === "k" &&
         from[1] === (side === "w" ? "1" : "8") &&
@@ -87,8 +104,9 @@ export function previewPremoves(
         delete p[to];
         p[kingTo] = piece;
         p[rookTo] = rook;
-        destinations?.add(kingTo);
-        destinations?.add(rookTo);
+        mark(to, index, "origin");
+        mark(kingTo, index, "destination");
+        mark(rookTo, index, "destination");
         continue;
       }
       // A queued diagonal move onto an empty square can be an ordinary
@@ -111,7 +129,7 @@ export function previewPremoves(
           ? main[4].toUpperCase()
           : main[4].toLowerCase()
         : piece;
-      destinations?.add(to);
+      mark(to, index, "destination");
       if (
         piece.toLowerCase() === "k" &&
         Math.abs(from.charCodeAt(0) - to.charCodeAt(0)) === 2
@@ -120,14 +138,18 @@ export function previewPremoves(
           target = (to[0] === "g" ? "f" : "d") + from[1];
         p[target] = p[rook];
         delete p[rook];
-        destinations?.add(target);
+        mark(rook, index, "origin");
+        mark(target, index, "destination");
       }
     }
     if (move.includes(",")) {
-      for (const s of Object.keys(p)) if (p[s] === "*") delete p[s];
+      for (const s of Object.keys(p)) if (p[s] === "*") {
+        mark(s, index, "origin");
+        delete p[s];
+      }
       const duckTo = move.slice(-2);
       p[duckTo] = "*";
-      destinations?.add(duckTo);
+      mark(duckTo, index, "destination");
     }
   }
   if (hasPockets) fields[0] = fields[0].replace(/\[[^\]]*\]/, "["+pocket+"]");

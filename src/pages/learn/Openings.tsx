@@ -710,7 +710,7 @@ function LessonWorkspace({
                 whitePercent: 50 + Math.tanh((evaluation?.score ?? 0) / 450) * 46,
               } : undefined}
               onCancelPremoves={premove.cancelOnRightClick}
-              premoveDestinations={premove.destinations}
+              premoveHighlights={premove.highlights}
               legalMoves={
                 practice && c.turn() !== side ? premove.options : undefined
               }

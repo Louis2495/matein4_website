@@ -336,7 +336,7 @@ function PuzzleTrainer({ puzzles }: { puzzles: PuzzleData[] }) {
               fen={reviewFen ?? premove.preview}
               materialFen={reviewFen ?? fen}
               onCancelPremoves={premove.cancelOnRightClick}
-              premoveDestinations={reviewing ? undefined : premove.destinations}
+              premoveHighlights={reviewing ? undefined : premove.highlights}
               legalMoves={reviewing || c.turn() === learner ? undefined : premove.options}
               onMove={(from, to, promotion) =>
                 reviewing || c.turn() === learner

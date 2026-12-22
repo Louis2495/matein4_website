@@ -5790,8 +5790,12 @@ html { scrollbar-gutter:stable; }
 .repertoire-family-title { display:grid; gap:4px; min-width:0; overflow-wrap:anywhere; }
 .repertoire-family-name { color:var(--text); font-size:1.22rem; font-weight:850; }
 .repertoire-family-title small { color:var(--muted); font-size:.76rem; font-weight:600; }
-.repertoire-section-action {
+.repertoire-category-train {
   margin-inline-start:auto;
+  min-height:34px;
+  padding:6px 12px;
+}
+.repertoire-section-action {
   padding:4px 9px;
   border:1px solid var(--border-strong);
   border-radius:7px;
@@ -5985,11 +5989,8 @@ html { scrollbar-gutter:stable; }
 
 .board-premove-marker {
   position:absolute;
-  z-index:2;
-  inset:3px;
-  border:2px dashed #d5c5ff;
-  box-shadow:inset 0 0 0 1px #4b2ca3, 0 0 0 1px #4b2ca3;
-  border-radius:5px;
+  inset:0;
+  z-index:0;
   pointer-events:none;
 }
 

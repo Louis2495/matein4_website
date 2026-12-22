@@ -822,7 +822,7 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
                   onReview={() => navigate("library", game.id)} onNewGame={newGame}/>}
               materialFen={valid.fen}
                 onCancelPremoves={premove.cancelOnRightClick}
-                premoveDestinations={premove.destinations}
+                premoveHighlights={premove.highlights}
                 onMove={play}
                 legalMoves={premoveLegal}
                 onSquare={

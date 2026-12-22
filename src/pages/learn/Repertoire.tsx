@@ -120,6 +120,7 @@ function RepertoireLines({ onTrain, onTrainAll, onAdd, folder, setFolder }: {
   const visible = here.map(group => ({
     ...group,
     empty: !group.lines.length,
+    trainable: group.lines.filter(line => line.moves.length > 0),
     lines: group.lines.filter(line =>
       matchesColor(line) && matchesSearch(group.family, categoryName(group.family), line.name)),
   })).filter(group => group.lines.length ||
@@ -254,7 +255,7 @@ function RepertoireLines({ onTrain, onTrainAll, onAdd, folder, setFolder }: {
         </Card>
       ) : visible.length ? (
         <div className="repertoire-families">
-          {visible.map(({ family, lines }) => (
+          {visible.map(({ family, lines, trainable }) => (
             <section key={family} {...cards.card({family})} className="opening-family" aria-label={categoryName(family)}>
               <details open>
                 <summary className="repertoire-family-heading">
@@ -262,6 +263,14 @@ function RepertoireLines({ onTrain, onTrainAll, onAdd, folder, setFolder }: {
                     <span className="repertoire-family-name">{categoryName(family)}</span>
                     <small>{lines.length ? `${lines.length} ${lines.length === 1 ? "line" : "lines"}` : "Empty"}</small>
                   </span>
+                  <Button className="repertoire-category-train" aria-label={`Train ${categoryName(family)}`}
+                    disabled={!trainable.length}
+                    onClick={event => {
+                      event.preventDefault();
+                      onTrainAll(trainable);
+                    }}>
+                    <GraduationCap size={16} /> Train
+                  </Button>
                   <span className="repertoire-section-action" aria-hidden="true"><span>Show lines</span><span>Hide lines</span></span>
                   {cards.more({family})}
                 </summary>
@@ -688,7 +697,7 @@ export function RepertoireTrainer({
           fen={premove.preview}
           materialFen={fen}
           onCancelPremoves={premove.cancelOnRightClick}
-          premoveDestinations={premove.destinations}
+          premoveHighlights={premove.highlights}
           disabled={done || (!yourTurn && !appearance.premoves)}
           legalMoves={yourTurn ? legalMoves : premove.options}
           flipped={line.side === "b"}

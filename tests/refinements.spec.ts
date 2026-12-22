@@ -173,11 +173,17 @@ test("puzzles show a clean rating, readable themes and a Hint button that matche
 test("consecutive premoves preview a piece through three moves and execute in order", async ({
   page,
 }) => {
-  // Deterministic legal replies keep the knight available while exercising the queue.
+  // Hold replies until all three premoves are visible, even on slower CI runners.
+  let release!: () => void;
+  const ready = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/release-premoves", async route => {
+    await ready;
+    await route.fulfill({ body: "ok" });
+  });
   await page.route("**/engine/stockfish-19-lite-single.js", (r) =>
     r.fulfill({
       contentType: "application/javascript",
-      body: `let fen='';self.onmessage=({data})=>{if(data==='uci')postMessage('uciok');else if(data==='isready')postMessage('readyok');else if(data.startsWith('position fen '))fen=data.slice(13);else if(data.startsWith('go ')){const ranks=fen.split(' ')[0].split('/');const move=ranks[1].startsWith('p')?'a7a6':ranks[2].startsWith('p')?'a6a5':'b7b6';setTimeout(()=>postMessage('bestmove '+move),2200);}};`,
+      body: `let fen='';self.onmessage=({data})=>{if(data==='uci')postMessage('uciok');else if(data==='isready')postMessage('readyok');else if(data.startsWith('position fen '))fen=data.slice(13);else if(data.startsWith('go ')){const ranks=fen.split(' ')[0].split('/');const move=ranks[1].startsWith('p')?'a7a6':ranks[2].startsWith('p')?'a6a5':'b7b6';fetch('/release-premoves').then(()=>postMessage('bestmove '+move));}};`,
     }),
   );
   await page.goto("/#play");await page.getByRole("button",{name:"Computer",exact:true}).click();
@@ -188,6 +194,19 @@ test("consecutive premoves preview a piece through three moves and execute in or
   await move(page, "f3g5");
   await move(page, "g5f3");
   await expect(page.locator(".premove-queue")).toContainText("g5f3");
+  const tints = await page.locator(".board-premove-marker").evaluateAll(markers => markers.map(marker => {
+    const square = marker.parentElement!;
+    return {
+      square: square.getAttribute("aria-label")!.slice(0,2),
+      count: marker.getAttribute("data-count"),
+      full: marker.clientWidth === square.clientWidth && marker.clientHeight === square.clientHeight,
+      green: Number(getComputedStyle(marker).backgroundColor.split(",")[1]),
+    };
+  }));
+  release();
+  expect(tints.every(tint => tint.full)).toBe(true);
+  tints.sort((a,b) => b.green - a.green);
+  expect(tints.map(tint => [tint.square,tint.count])).toEqual([["g1","1"],["g5","2"],["f3","3"]]);
   await expect(sq(page, "f3")).toHaveAttribute("aria-label", /white knight/);
   await expect
     .poll(
