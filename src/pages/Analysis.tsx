@@ -82,13 +82,19 @@ export default function Analysis() {
         ).split(" ")[1] === "b",
     ),
     [editing, setEditing] = useState(false),
-    [branches, setBranches] = useState<Line[]>(source?.branches || []),
+    [branches, setBranches] = useState<Line[]>(detail.startsWith("fen:") ? [] : source?.branches || []),
+    [activeBranch, setActiveBranch] = useState(-1),
     [name, setName] = useState(source?.title || "Analysis"),
     [sharing, setSharing] = useState(false),
     [saving, setSaving] = useState(false),
     [notationOpen, setNotationOpen] = useState(true),
     [lineCount, setLineCount] = useState(3),
     [exporting, setExporting] = useState(false);
+  // The board follows the selected line. The saved study and notation keep
+  // the original main line even while a variation is being explored.
+  const selected = branches[activeBranch];
+  const path = selected ?? {initial, positions, moves, notation};
+  const inVariation = selected && cursor > variationStart(moves, selected.moves);
   const notationRef = useRef<HTMLDivElement>(null);
   const [followNotation, setFollowNotation] = useState(true);
   useLayoutEffect(() => {
@@ -98,7 +104,7 @@ export default function Analysis() {
       return;
     }
     const current =
-      list?.querySelector<HTMLElement>("button.current")?.parentElement;
+      list?.querySelector<HTMLElement>("button.current");
     if (!followNotation || !list || !current) return;
     const revealMove = () => {
       const row = current.getBoundingClientRect();
@@ -111,8 +117,8 @@ export default function Analysis() {
     const observer = new ResizeObserver(revealMove);
     observer.observe(list);
     return () => observer.disconnect();
-  }, [cursor, notation.length, followNotation, notationOpen, lineCount]);
-  const fen = positions[cursor] || initial,
+  }, [cursor, activeBranch, branches, notation.length, followNotation, notationOpen, lineCount]);
+  const fen = path.positions[cursor] || path.initial,
     engine = useEngine(fen, true, lineCount, visiblePlies);
   const c = new Chess(fen);
   useEffect(() => {
@@ -136,35 +142,44 @@ export default function Analysis() {
     }));
   }, [initial, moves, notation, positions, name, branches]);
   useControl("next", () =>
-    setCursor((n) => Math.min(positions.length - 1, n + 1)),
+    setCursor((n) => Math.min(path.positions.length - 1, n + 1)),
   );
   useControl("previous", () => setCursor((n) => Math.max(0, n - 1)));
   useControl("first", () => setCursor(0));
-  useControl("last", () => setCursor(positions.length - 1));
+  useControl("last", () => setCursor(path.positions.length - 1));
   function play(from: string, to: string, promotion?: string) {
     try {
       const ch = new Chess(fen),
         m = ch.move({ from, to, promotion: promotion || "q" });
       const uci = m.from + m.to + (m.promotion || "");
-      if (moves[cursor] === uci) {
-        setCursor(cursor + 1);
-        if (appearance.sound) window.dispatchEvent(new Event("chess-move"));
-        return;
+      const prefix = path.moves.slice(0, cursor);
+      const follows = (line: string[]) => line[cursor] === uci &&
+        prefix.every((move, i) => line[i] === move);
+      // Replaying a known continuation selects it without creating a duplicate.
+      const lines = [moves, ...branches.map(branch => branch.moves)];
+      const existing = path.moves[cursor] === uci ? activeBranch + 1 : lines.findIndex(follows);
+      if (existing >= 0) {
+        setActiveBranch(existing - 1);
+      } else if (cursor === path.moves.length && !selected) {
+        setPositions([...positions, ch.fen()]);
+        setMoves([...moves, uci]);
+        setNotation([...notation, m.san]);
+      } else {
+        const next = {
+          initial: path.initial,
+          positions: [...path.positions.slice(0, cursor + 1), ch.fen()],
+          moves: [...prefix, uci],
+          notation: [...path.notation.slice(0, cursor), m.san],
+        };
+        if (selected && cursor === selected.moves.length) {
+          setBranches(prev => prev.map((line, i) =>
+            i === activeBranch ? {...line, ...next} : line));
+        } else {
+          const name = variationMoves(next.initial, next.notation, cursor)[0];
+          setBranches(prev => [...prev, {...next, name}]);
+          setActiveBranch(branches.length);
+        }
       }
-      if (cursor < moves.length)
-        setBranches((b) => [
-          ...b,
-          {
-            name: variationMoves(initial, notation, cursor)[0],
-            initial,
-            moves,
-            notation,
-            positions,
-          },
-        ]);
-      setPositions([...positions.slice(0, cursor + 1), ch.fen()]);
-      setMoves([...moves.slice(0, cursor), uci]);
-      setNotation([...notation.slice(0, cursor), m.san]);
       setCursor(cursor + 1);
       if (appearance.sound) window.dispatchEvent(new Event("chess-move"));
     } catch {}
@@ -177,10 +192,11 @@ export default function Analysis() {
     setNotation([]);
     setCursor(0);
     setBranches([]);
+    setActiveBranch(-1);
   }
   function pgn() {
-    const ch = new Chess(initial);
-    for (const m of moves.slice(0, cursor)) ch.move(m);
+    const ch = new Chess(path.initial);
+    for (const m of path.moves.slice(0, cursor)) ch.move(m);
     return ch.pgn();
   }
   function save() {
@@ -224,18 +240,20 @@ export default function Analysis() {
     return rows;
   }, [branches, moves, offset, rowCount]);
 
-  function switchLine(index: number, ply: number) {
-    const branch = branches[index];
-    const name = variationMoves(initial, notation, variationStart(branch.moves, moves))[0];
-    setBranches(prev => prev.map((line, i) => i === index
-      ? {name, initial, moves, notation, positions}
-      : line));
-    setInitial(branch.initial);
-    setMoves(branch.moves);
-    setNotation(branch.notation);
-    setPositions(branch.positions);
+  function selectMove(index: number, ply: number) {
+    setActiveBranch(index);
     setCursor(ply + 1);
     setFollowNotation(true);
+  }
+
+  function deleteVariation(index: number) {
+    if (activeBranch === index) {
+      setCursor(Math.min(cursor, variationStart(moves, branches[index].moves)));
+      setActiveBranch(-1);
+    } else if (activeBranch > index) {
+      setActiveBranch(activeBranch - 1);
+    }
+    setBranches(prev => prev.filter((_, i) => i !== index));
   }
 
   const insights = positionInsights(fen, engine.lines[0]);
@@ -271,8 +289,8 @@ export default function Analysis() {
               highlights={
                 cursor
                   ? [
-                      moves[cursor - 1].slice(0, 2),
-                      moves[cursor - 1].slice(2, 4),
+                      path.moves[cursor - 1].slice(0, 2),
+                      path.moves[cursor - 1].slice(2, 4),
                     ]
                   : []
               }
@@ -294,19 +312,19 @@ export default function Analysis() {
               <ChevronLeft size={20} />
             </IconButton>
             <span>
-              {Math.ceil(cursor / 2)} / {Math.ceil(moves.length / 2)}
+              {Math.ceil(cursor / 2)} / {Math.ceil(path.moves.length / 2)}
             </span>
             <IconButton
               label="Next position"
-              disabled={cursor === moves.length}
+              disabled={cursor === path.moves.length}
               onClick={() => setCursor(cursor + 1)}
             >
               <ChevronRight size={20} />
             </IconButton>
             <IconButton
               label="Last position"
-              disabled={cursor === moves.length}
-              onClick={() => setCursor(moves.length)}
+              disabled={cursor === path.moves.length}
+              onClick={() => setCursor(path.moves.length)}
             >
               <ChevronsRight size={18} />
             </IconButton>
@@ -425,11 +443,8 @@ export default function Analysis() {
                         <button
                           key={k}
                           disabled={!notation[ply]}
-                          className={ply >= 0 && cursor === ply + 1 ? "current" : ""}
-                          onClick={() => {
-                            setCursor(ply + 1);
-                            setFollowNotation(true);
-                          }}
+                          className={!inVariation && ply >= 0 && cursor === ply + 1 ? "current" : ""}
+                          onClick={() => selectMove(-1, ply)}
                         >
                           {notation[ply] || "—"}
                         </button>
@@ -445,13 +460,20 @@ export default function Analysis() {
                           <div key={index}>
                             <div className="variation-sequence">
                               {line.map((move, i) => (
-                                <button key={i} onClick={() => switchLine(index, ply + i)}>
-                                  {move}
-                                </button>
+                                <Fragment key={i}>
+                                  {i > 0 && " "}
+                                  <button
+                                    aria-label={move}
+                                    className={activeBranch === index && cursor === ply + i + 1 ? "current" : ""}
+                                    onClick={() => selectMove(index, ply + i)}
+                                  >
+                                    {move}
+                                  </button>
+                                </Fragment>
                               ))}
                             </div>
                             <IconButton label={`Delete variation ${line[0]}`}
-                              onClick={() => setBranches(prev => prev.filter((_, n) => n !== index))}>
+                              onClick={() => deleteVariation(index)}>
                               <Trash2 size={14} />
                             </IconButton>
                           </div>
@@ -574,7 +596,7 @@ export default function Analysis() {
                 setExporting(true);
                 try {
                   await exportGIF(
-                    positions.slice(0, cursor + 1),
+                    path.positions.slice(0, cursor + 1),
                     appearance,
                     flipped,
                   );

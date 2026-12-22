@@ -159,18 +159,28 @@ test("analysis runs real Stockfish, supports moves, branches, FEN, PGN and image
   await uiMove(page, "d2d4");
   const branch = page.locator(".analysis-notation .branch-list");
   await expect(branch).not.toContainText("Branch 1");
-  await expect(branch).toContainText("1. e4");
+  const main = page.locator(".notation-table > div button:enabled");
+  await expect(main).toHaveText(["e4"]);
+  await expect(branch.locator(".current")).toHaveText("1. d4");
   await expect(page.locator(".engine-top-lines .branch-list")).toHaveCount(0);
-  await branch.getByRole("button", { name: "1. e4", exact: true }).click();
+  await uiMove(page, "d7d5");
+  await uiMove(page, "c2c4");
+  await expect(branch.locator(".variation-sequence")).toHaveText("1. d4 d5 2. c4");
+  await expect(branch.locator(".variation-sequence")).toHaveCSS("column-gap", "6px");
+  await main.click();
   await expect(page.locator(".notation-table .current")).toHaveText("e4");
   await branch.getByRole("button", { name: "1. d4", exact: true }).click();
-  await expect(page.locator(".notation-table .current")).toHaveText("d4");
+  await expect(branch.locator(".current")).toHaveText("1. d4");
+  await expect(main).toHaveText(["e4"]);
   await page.getByRole("button", { name: "Save study", exact: true }).click();
   await page
     .getByRole("dialog", { name: "Save study" })
     .getByRole("button", { name: "Save", exact: true })
     .click();
-  expect((await stored(page)).games).toHaveLength(1);
+  const saved = (await stored(page)).games;
+  expect(saved).toHaveLength(1);
+  expect(saved[0].notation).toEqual(["e4"]);
+  expect(saved[0].branches[0].notation).toEqual(["d4", "d5", "c4"]);
   await expect(
     page.getByRole("button", { name: "Download PGN", exact: true }),
   ).toHaveCount(0);
@@ -195,6 +205,36 @@ test("analysis runs real Stockfish, supports moves, branches, FEN, PGN and image
   await expect(
     page.getByRole("button", { name: /Import|FEN \/ PGN/ }),
   ).toHaveCount(0);
+  await page.goto("/#library");
+  await page.getByRole("button", {name: "Open study", exact: true}).click();
+  await expect(main).toHaveText(["e4"]);
+  await expect(branch.locator(".variation-sequence")).toHaveText("1. d4 d5 2. c4");
+});
+
+test("Analysis keeps a Black variation separate after replay and reload", async ({page}) => {
+  await page.goto("/#analysis");
+  const navigation = page.locator(".analysis-navigation");
+  await expect(navigation).toBeVisible();
+  expect((await navigation.boundingBox())!.height).toBeCloseTo(44 * .9, 1);
+  for (const move of ["e2e4", "e7e5", "g1f3"]) await uiMove(page, move);
+  const main = page.locator(".notation-table > div button:enabled");
+  await main.first().click();
+  await uiMove(page, "c7c5");
+  await uiMove(page, "g1f3");
+  const variation = page.locator(".variation-sequence");
+  await expect(variation).toHaveText("1... c5 2. Nf3");
+  await main.first().click();
+  await uiMove(page, "c7c5");
+  await expect(variation).toHaveCount(1);
+  await page.getByRole("button", {name:"Next position",exact:true}).click();
+  await expect(variation.locator(".current")).toHaveText("2. Nf3");
+  await page.reload();
+  await expect(main).toHaveText(["e4", "e5", "Nf3"]);
+  await variation.getByRole("button", {name:"1... c5"}).click();
+  await page.getByRole("button", {name:"Delete variation 1... c5"}).click();
+  await expect(variation).toHaveCount(0);
+  await expect(main).toHaveText(["e4", "e5", "Nf3"]);
+  await expect(page.locator(".notation-table .current")).toHaveText("e4");
 });
 
 test("position editor validates kings, applies a position and underpromotion is available", async ({
