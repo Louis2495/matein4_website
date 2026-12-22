@@ -101,11 +101,17 @@ export default function Analysis() {
     const current =
       list?.querySelector<HTMLElement>("button.current")?.parentElement;
     if (!followNotation || !list || !current) return;
-    const row = current.getBoundingClientRect(),
-      box = list.getBoundingClientRect();
-    if (row.top < box.top + 35 || row.bottom > box.bottom)
-      list.scrollTop +=
-        row.top - box.top - list.clientHeight / 2 + row.height / 2;
+    const revealMove = () => {
+      const row = current.getBoundingClientRect();
+      const box = list.getBoundingClientRect();
+      if (row.top < box.top + 35 || row.bottom > box.bottom)
+        list.scrollTop +=
+          row.top - box.top - list.clientHeight / 2 + row.height / 2;
+    };
+    revealMove();
+    const observer = new ResizeObserver(revealMove);
+    observer.observe(list);
+    return () => observer.disconnect();
   }, [cursor, notation.length, followNotation, notationOpen, lineCount]);
   const fen = positions[cursor] || initial,
     engine = useEngine(fen, true, lineCount);
@@ -288,8 +294,8 @@ export default function Analysis() {
           <button aria-label="Share position" title="Share" onClick={() => setSharing(true)}><Share2 size={18} /></button>
           <button aria-label="Reset" title="Reset" onClick={() => reset(initialFen)}><RotateCcw size={18} /></button>
         </div>
-          </div>
           {engine.error && <p className="error" role="alert">{engine.error}</p>}
+          </div>
           <div className="line-controls">
             <h2>Top lines</h2>
             <ChoiceSelect

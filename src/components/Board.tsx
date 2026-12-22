@@ -454,6 +454,7 @@ export function Board({
         if (layout?.matches(".chess-layout")) {
           const bounds = layout.getBoundingClientRect();
           layout.style.setProperty("--board-layout-top", `${rect.top - bounds.top}px`);
+          if (layout.matches(".analysis-layout")) layout.style.setProperty("--analysis-board-height", `${rect.height}px`);
           if (layout.matches(".puzzle-layout")) {
             const bottomSpace = window.innerWidth <= 760 ? 72 : 20;
             const height = Math.max(0, window.innerHeight - bounds.top - window.scrollY - bottomSpace);

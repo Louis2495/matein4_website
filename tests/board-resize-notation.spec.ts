@@ -30,7 +30,12 @@ test("Analysis fills available space while staying inside the screen and support
   await expect
     .poll(async () => (await board.boundingBox())!.width)
     .toBeGreaterThan(small + 10);
-  const saved = (await board.boundingBox())!.width;
+  const resized = (await board.boundingBox())!;
+  const saved = resized.width;
+  if (page.viewportSize()!.width > 1000) {
+    await expect.poll(async () => (await page.locator(".analysis-notation").boundingBox())!.height)
+      .toBeCloseTo(resized.height, 0);
+  }
   await page.reload();
   await expect
     .poll(async () => (await board.boundingBox())!.width)
@@ -111,6 +116,13 @@ test("vertical top lines share space with notation, including Black-to-play posi
   await expect(lines.first().getByRole("columnheader", { name: "Black" })).toBeVisible();
   await expect(lines.first().locator("tbody tr").first().locator("td")).toHaveText(["—", "e5"]);
   await expect(lines.first().locator("tbody tr").nth(1).locator("td")).toHaveText(["Nf3", "Nc6"]);
+  const boxes = await page.locator(".analysis-layout .engine-line").evaluateAll(elements =>
+    elements.map(el => el.getBoundingClientRect().toJSON())
+  );
+  expect(boxes).toHaveLength(3);
+  for (let i = 1; i < boxes.length; i++) {
+    expect(boxes[i].left - boxes[i - 1].right).toBeGreaterThanOrEqual(6);
+  }
   const first = (await lines.first().boundingBox())!;
   const second = (await lines.nth(1).boundingBox())!;
   expect(second.x).toBeGreaterThan(first.x + first.width);
@@ -134,7 +146,13 @@ test("vertical top lines share space with notation, including Black-to-play posi
     expect(notation.width).toBeLessThanOrEqual(160);
     expect(notation.x + notation.width).toBeCloseTo(side.x + side.width, 0);
     expect((await lines.first().boundingBox())!.width).toBeLessThanOrEqual(160);
-    if (count === 1 || side.width > (count === 2 ? 355 : 475)) {
+    if (!isMobile) {
+      const insights = (await page.locator(".positional-insights").boundingBox())!;
+      expect(notation.x).toBeGreaterThan(compact.x + compact.width);
+      expect(notation.y).toBeCloseTo(initial.y, 0);
+      expect(notation.y + notation.height).toBeCloseTo(initial.y + initial.height, 0);
+      expect(insights.y + insights.height).toBeCloseTo(initial.y + initial.height, 0);
+    } else if (count === 1 || side.width > (count === 2 ? 355 : 475)) {
       expect(notation.x).toBeGreaterThan(compact.x + compact.width);
       expect(notation.y).toBeCloseTo(compact.y, 0);
     }
