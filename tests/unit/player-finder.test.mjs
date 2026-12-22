@@ -202,3 +202,24 @@ test("Last, First retains public bio evidence when a country list and profile AP
     "Name clues in username and profile",
   );
 });
+
+test("a name in a member listing is a lead even if the username is unrelated", async (t) => {
+  t.mock.method(globalThis, "fetch", async (url) =>
+    url.endsWith("/detective")
+      ? Response.json({
+          searches: 1,
+          candidates: [{ username: "RookFan", directoryMatch: true, bioMatch: false }],
+        })
+      : new Response(null, { status: 404 }),
+  );
+  let data;
+  await findPlayer(
+    "Adams, John",
+    new AbortController().signal,
+    (v) => (data = v),
+    [],
+    "https://example.org/detective",
+  );
+  assert.equal(data.accounts[0].evidence, "Name in Chess.com member listing");
+  assert.equal(data.accounts[0].possible, true);
+});

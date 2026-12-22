@@ -126,16 +126,27 @@ export async function detective(req: Request) {
     const profile = await lookup("/member/" + username);
     if (!profile) continue;
     profiles++;
-    // Track known template markers only, never profile text or user attributes.
-    for (const node of profile.querySelectorAll("[class]")) {
+    const display = profile.querySelector(".profile-card-name")?.textContent || "";
+    if (mentionsName(display,body.name,body.name)) named.add(username);
+    for (const node of profile.querySelectorAll(".profile-layout, .profile-layout *, [data-bio], [data-about], [itemprop]")) {
       for (const token of node.classList) {
-        if (/^[a-z-]{0,30}(?:about|bio|description|profile|user-content)[a-z-]{0,30}$/.test(token) && fields.size < 40) fields.add(token);
+        if (/^[a-z-]{3,55}$/.test(token) && fields.size < 50) fields.add(token);
+      }
+      for (const attr of node.getAttributeNames()) {
+        if (/^data-[a-z-]{3,35}$/.test(attr) && fields.size < 55) fields.add(attr);
       }
     }
     const sections = profile.querySelectorAll(
       '[itemprop="description"], [class*="profile-description"], [class*="profile-card-bio"], [class*="member-profile-about"], [class*="profile-card-about"], [class*="profile-user-bio"], [data-cy="user-bio"], .profile-bio, .member-bio, .profile-about, .profile-card-about, [class*="profile-bio"], [class*="about-me"], [class*="profile-about"], [class*="member-about"], [data-cy="member-bio"], [data-cy="profile-bio"], [data-cy="profile-about"]',
     );
     const bio = [...sections].map((section) => section.textContent || "").join(" ");
+    const meta = profile.querySelector('meta[name="description"]')?.getAttribute("content") || "";
+    if (mentionsName(meta,body.name,body.name)) named.add(username);
+    if (partialClue(username,display,body.name)) clues.add(username);
+    for (const script of profile.querySelectorAll("script:not([src])")) {
+      const keys = (script.textContent || "").matchAll(/["'](bio|aboutMe|about_me|about|biography|profileBio|profile_bio|description)["']\s*:/gi);
+      for(const match of keys) fields.add("json-"+match[1]);
+    }
     if (!bio.trim()) continue;
     checked++;
     if (mentionsName(bio, body.name, body.name)) matches.add(username);
