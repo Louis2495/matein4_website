@@ -582,8 +582,8 @@
 .review-summary .review-count-card { padding:10px; display:flex; flex-direction:column; }
 .review-count-card .review-move-breakdown { flex:1; height:100%; }
 .review-lines { position:relative; min-width:0; }
-.review-lines .engine-line { padding-block:20px 60px; }
-.review-lines .variation-moves { height:100%; }
+.review-lines .engine-line { padding-block:10px 60px; }
+.review-lines .pv-heading { margin-bottom:16px; }
 .review-lines > p {
   display:grid; place-items:center; height:100%; margin:0; padding-bottom:42px;
   border:1px solid var(--border); border-radius:var(--radius); background:var(--panel);
@@ -687,13 +687,15 @@
     .game-review-layout .evaluation-graph svg { height:clamp(42px,100cqh - 520px,90px); }
     .game-review-layout .review-panels > .card { padding:6px; }
   }
+  @container review (height < 465px) {
+    .review-lines .variation-moves :is(th,td) { padding-block:1px; }
+  }
   @container review (height < 590px) {
     .review-panels { grid-template-columns:1.55fr 1fr; grid-template-rows:auto 1fr; }
     .review-panels .review-summary { grid-column:1/-1; min-height:auto; }
     .game-review-layout .review-player-metrics { row-gap:2px; }
     .game-review-layout .review-performance .caption { font-size:.68rem; margin-top:3px; }
     .game-review-layout .review-player-metric { grid-template-columns:1fr; grid-template-rows:subgrid; grid-row:span 4; padding:3px; row-gap:1px; text-align:center; }
-    .review-lines .variation-moves :is(th,td) { padding-block:1px; }
     .game-review-layout .review-player-metric dd { font-size:.8rem; line-height:1.15; text-align:center; }
     .game-review-layout .review-player-metric dd:first-of-type { font-size:.9rem; }
     .game-review-layout .review-player-metric dt { font-size:.68rem; }

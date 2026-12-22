@@ -4031,11 +4031,11 @@ select.theme-select {
   background:var(--quality); line-height:1;
 }
 .move-quality svg { width:66%; height:66%; flex:none; }
-.quality-book { --quality:#626873; }
+.quality-book { --quality:#f782b7; }
 .quality-brilliant { --quality:#19cdbc; }
 .quality-best { --quality:#31bd68; }
 .quality-great { --quality:#3179df; }
-.quality-good { --quality:#f782b7; }
+.quality-good { --quality:#94d568; }
 .quality-inaccuracy { --quality:#ffda58; }
 .move-quality.quality-inaccuracy svg { filter:drop-shadow(0 1px 1px #a46100ab); }
 .quality-mistake { --quality:#ff802a; }
