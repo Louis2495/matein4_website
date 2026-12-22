@@ -798,10 +798,12 @@ option {
   gap: 9px;
 }
 .eval-meter {
+  --eval-black: #191614;
+  --eval-white: #f1e8de;
   width: 20px;
   position: relative;
   flex-shrink: 0;
-  background: #191614;
+  background: var(--eval-black);
   border: 1px solid #ffffff25;
   border-radius: 4px;
   overflow: hidden;
@@ -810,9 +812,17 @@ option {
   justify-content: flex-end;
 }
 .eval-meter > div {
-  background: #f1e8de;
+  background: var(--eval-white);
   width: 100%;
   transition: height 0.4s;
+}
+.eval-meter > [data-side="white"] {
+  color: #000;
+  background: var(--eval-white);
+}
+.eval-meter > [data-side="black"] {
+  color: #fff;
+  background: var(--eval-black);
 }
 .eval-meter > span {
   position: absolute;

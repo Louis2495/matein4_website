@@ -65,6 +65,8 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  const score = page.locator('.review-score');
  await page.locator('.review-notation td button').nth(2).click();
  await expect(score).toHaveText('-0.70');
+ await expect(score).toHaveCSS('color', 'rgb(255, 255, 255)');
+ await expect(score).toHaveCSS('background-color', 'rgb(25, 22, 20)');
  const reviewBoard = page.locator('.game-review-layout .board');
  await reviewBoard.locator('.board-square').first().press('ArrowLeft');
  await expect(page.locator('.review-notation .current > span:last-child')).toHaveText('e5');
@@ -73,6 +75,7 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  await expect(score).toHaveAttribute('data-end', 'top');
  await page.keyboard.press('f');
  await expect(score).toHaveAttribute('data-end', 'bottom');
+ await expect(score).toHaveCSS('color', 'rgb(255, 255, 255)');
  await page.getByRole('button',{name:'Share',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Share game',exact:true});await expect(dialog.getByRole('button',{name:'Download PGN',exact:true})).toBeVisible();await expect(dialog.getByRole('button',{name:'Game GIF',exact:true})).toBeVisible();
  const download=page.waitForEvent('download');await dialog.getByRole('button',{name:'Download PGN',exact:true}).click();expect((await download).suggestedFilename()).toMatch(/\.pgn$/);
 });

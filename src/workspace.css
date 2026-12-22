@@ -539,17 +539,17 @@
 
 :is(.analysis-score,.review-score) {
   position:absolute; left:0; right:0; padding-block:5px;
-  font-size:11px; font-weight:850; text-align:center;
+  font-size:11px; font-weight:900; text-align:center;
+  font-family:"Nunito Sans", sans-serif;
   line-height:1; font-variant-numeric:tabular-nums;
 }
-.evaluation-readout, .eval-result > strong, :is(.analysis-layout,.review-lines) .pv-heading > *, .analysis-score, .review-score,
+.evaluation-readout, .eval-result > strong, :is(.analysis-layout,.review-lines) .pv-heading > *,
 .opening-training-engine .card-heading strong, .opening-training-engine li strong {
   font-family:"Nunito Sans", sans-serif;
   font-weight:900;
   font-variant-numeric:tabular-nums;
   color:#9ddcff;
 }
-:is(.analysis-score,.review-score) { background:#191614; }
 :is(.analysis-score,.review-score)[data-end="top"] { top:0; }
 :is(.analysis-score,.review-score)[data-end="bottom"] { bottom:0; }
 .analysis-score {

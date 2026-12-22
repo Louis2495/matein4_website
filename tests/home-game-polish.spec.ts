@@ -20,6 +20,8 @@ test('evaluation waits for deeper estimates and its bar exactly matches the boar
  await expect(label).toHaveCSS("transform", "none");
  for(let i=0;i<2;i++){
    await expect(label).toHaveAttribute("data-end", i ? "top" : "bottom");
+   await expect(label).toHaveCSS("color", "rgb(0, 0, 0)");
+   await expect(label).toHaveCSS("background-color", "rgb(241, 232, 222)");
    const bounds = (await label.boundingBox())!;
    const board=(await page.locator('.analysis-layout .board').boundingBox())!,bar=(await page.locator('.analysis-layout .eval-meter').boundingBox())!;expect(bounds.x).toBeGreaterThanOrEqual(bar.x);
    expect(bounds.x + bounds.width).toBeLessThanOrEqual(bar.x + bar.width);
