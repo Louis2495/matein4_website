@@ -42,9 +42,7 @@ export type Endgame = {
   demo?: string[];
   checkpoints?: Record<number, string>;
 };
-export type ReviewStyle = "Pop" | "Sticker" | "Neon" | "Classic";
 export type Appearance = {
-  reviewSymbols?: Partial<Record<ReturnType<typeof import("./gameReview").reviewQuality>, ReviewStyle>>;
   controls?: Record<string, string>;
   markColors?: { green: string; blue: string; red: string; gold: string };
   flag?: string;

@@ -30,7 +30,10 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  await expect(page.getByRole("heading",{name:"Summary",exact:true})).toBeVisible();
  const breakdown = page.getByLabel('Move breakdown', { exact: true });
  await expect(breakdown.locator('tbody th > span:last-child')).toHaveText(['Book','Brilliant','Best','Great','Good','Inaccuracy','Mistake','Blunder']);
- await expect(breakdown.locator('.move-quality svg')).toHaveCount(7);
+ await expect(breakdown.locator('.move-quality svg')).toHaveCount(8);
+ const symbols = await breakdown.locator('.move-quality').evaluateAll(badges =>
+   badges.map(el => getComputedStyle(el).backgroundColor));
+ expect(new Set(symbols).size).toBe(8);
  const badgeLabels = await page.locator('.review-notation .move-quality').evaluateAll(badges => badges.map(badge => badge.getAttribute('aria-label')));
  for (const label of ['Book','Brilliant','Best','Great','Good','Inaccuracy','Mistake','Blunder']) {
   await expect(breakdown.locator('tbody tr').filter({ has: page.getByText(label, { exact: true }) }).locator('td'))
@@ -42,6 +45,12 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  }
  const batch=await page.evaluate(()=>(window as any).__engineWorkers.filter((w:any)=>w.commands.filter((s:string)=>s.startsWith('go ')&&!s.includes('infinite')).length>1));expect(batch).toHaveLength(1);
  await page.locator('.review-notation td button').first().click();await expect(page.locator('.board-move-badge .move-quality')).toHaveAttribute('aria-label','Book');await expect(page.locator('.board-move-badge .quality-book svg')).toBeVisible();
+ const roundWhiteBadges = await page.locator('.game-review-layout .move-quality').evaluateAll(badges =>
+   badges.every(el => {
+     const style = getComputedStyle(el);
+     return style.borderRadius === '50%' && style.width === style.height && style.color === 'rgb(255, 255, 255)';
+   }));
+ expect(roundWhiteBadges).toBe(true);
  await expect(page.locator('.review-graph-card').getByLabel('Move breakdown')).toHaveCount(0);
  await expect(page.locator('.review-lines .engine-line')).toHaveCount(2);
  await expect(page.locator('.review-highlight-card')).toHaveCount(0);

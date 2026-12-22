@@ -26,7 +26,6 @@ import {
 import { regions } from "../lib/regions";
 import type { Appearance as AppearanceType } from "../lib/types";
 import { ChoiceSelect, Modal, Button, Field, Toggle } from "./UI";
-import { ReviewSymbolPicker } from "./ReviewSymbols";
 import { Board, Piece } from "./Board";
 const sections = [
   ["Colors", Palette],
@@ -370,7 +369,6 @@ export default function Appearance({
           )}
           {tab === "Moves" && (
             <>
-              <ReviewSymbolPicker />
               <Toggle label="Premoves" checked={a.premoves} onChange={(v) => change("premoves", v)} />
               <Toggle
                 label="Auto-queen"

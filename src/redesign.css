@@ -4057,18 +4057,18 @@ select.theme-select {
 .board-move-badge { position:absolute; top:2px; right:2px; z-index:5; pointer-events:none; }
 .move-quality {
   display:inline-flex; align-items:center; justify-content:center; flex:none;
-  width:22px; height:22px; border-radius:32%; color:#211b19;
+  width:22px; height:22px; border-radius:50%; color:#fff;
   background:var(--quality); line-height:1;
 }
-.move-quality svg { width:72%; height:72%; stroke-width:2.6; }
-.quality-book { --quality:#edcfaa; }
-.quality-brilliant { --quality:#50e1e0; font-weight:900; }
-.quality-best { --quality:#ffcf52; }
-.quality-great { --quality:#c6a3ff; }
-.quality-good { --quality:#86dca7; }
-.quality-inaccuracy { --quality:#8dc8ff; }
-.quality-mistake { --quality:#ffa363; }
-.quality-blunder { --quality:#ff707d; }
+.move-quality svg { width:72%; height:72%; flex:none; }
+.quality-book { --quality:#418df9; }
+.quality-brilliant { --quality:#00b9ad; }
+.quality-best { --quality:#f5a811; }
+.quality-great { --quality:#965bf3; }
+.quality-good { --quality:#31bd68; }
+.quality-inaccuracy { --quality:#e95198; }
+.quality-mistake { --quality:#ff802a; }
+.quality-blunder { --quality:#f53f56; }
 .game-review-layout .board-navigation { width:var(--actual-board-width,calc(100% - var(--review-rail))); margin:8px 0 0 var(--review-rail); }
 .game-review-layout .side-panels { gap:14px; }
 .review-graph-card h2 { font-size:.9rem; margin-bottom:12px; }
@@ -4099,7 +4099,6 @@ select.theme-select {
 .review-notation-card { box-sizing:border-box; width:100%; max-height:440px; overflow:auto; }
 .review-board-eval:has(.material-top) > .eval-meter { margin-top:29px; }
 .review-board-eval:has(.board + .material-imbalance) > .eval-meter { margin-bottom:29px; }
-.move-quality svg { flex:none; }
 
 .analysis-layout > .board-column > .analysis-notation { margin-left:29px; margin-top:14px; width:var(--actual-board-width,calc(100% - 29px)); max-width:calc(100% - 29px); }
 .analysis-tools-menu > button { width:40px; height:40px; padding:10px; flex:none; }
