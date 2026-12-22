@@ -119,7 +119,7 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
   const [ff, setFF] = useState<FairyStockfish | null>(null),
     [error, setError] = useState(""),
     [playing, setPlaying] = useState(detail === "resume"),
-    [variant, setVariant] = useState(variantsOnly && initialVariant !== "speedrun" ? initialVariant ?? variantList.find(v=>v.id!=="chess")!.id : "chess"),
+    [variant, setVariant] = useState(variantsOnly && initialVariant !== "speedrun" ? initialVariant ?? computerVariants[0].id : "chess"),
     [speedrunMode, setSpeedrunMode] = useState(speedrunElo !== undefined || initialVariant === "speedrun"),
     [speedrunRating, setSpeedrunRating] = useState(speedrunElo ?? 1000),
     [clockNow, setClockNow] = useState(Date.now()),

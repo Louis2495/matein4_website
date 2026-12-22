@@ -5193,10 +5193,12 @@ html { scrollbar-gutter:stable; }
   --variant-gap:clamp(10px,1.6dvh,18px);
   display:flex; flex-direction:column; justify-content:center;
   width:min(100%,1080px); margin-inline:auto; gap:var(--variant-gap);
-  height:100dvh; padding-block:clamp(14px,3dvh,40px); box-sizing:border-box;
+  /* Offset the extra gaps above the cards so the full gallery stays centered. */
+  height:100dvh; box-sizing:border-box;
+  padding-block:12px calc(12px + clamp(0px, 100dvh - 824px, 2cm));
 }
 .variants-hub.setup-active > .play-hub-heading {
-  justify-content:space-between; gap:8px; margin:0;
+  justify-content:space-between; gap:8px; margin:0 0 .5cm;
 }
 .variants-hub.setup-active .play-hub-heading h1 {
   font-size:clamp(1.5rem,2.3vw,2.1rem); line-height:1.15; letter-spacing:-.03em;
@@ -5242,7 +5244,7 @@ html { scrollbar-gutter:stable; }
 .variant-bar:has(.team-friend-settings):not(:has(> .field)) :is(.new-game-primary,.team-friend-settings,.selected-variant) { grid-row:1; }
 .variants-hub .variant-bar .segmented-control button { min-height:32px; padding:5px 10px; }
 .variants-hub.setup-active .variant-gallery {
-  display:grid; flex:1 1 0; min-height:0; max-height:550px; width:100%; margin:0;
+  display:grid; flex:1 1 0; min-height:0; max-height:550px; width:100%; margin:clamp(12px, 100dvh - 640px, 1.5cm) 0 0;
   grid-template-columns:repeat(7,minmax(0,1fr)); grid-auto-rows:minmax(0,1fr);
   gap:clamp(8px,1.1vw,16px);
 }
@@ -5271,7 +5273,7 @@ html { scrollbar-gutter:stable; }
 @media(max-width:760px), (max-height:480px) {
   .workspace-shell:has(.variants-hub.setup-active) > .workspace { min-height:0; }
   .variants-hub.setup-active {
-    height:auto; padding-block:12px max(20px,env(safe-area-inset-bottom)); gap:12px;
+    height:auto; padding-block:4px max(20px,env(safe-area-inset-bottom)); gap:12px;
   }
   .variants-hub.setup-active .variant-bar,
   .variants-hub .variant-bar:has(.team-friend-settings) {

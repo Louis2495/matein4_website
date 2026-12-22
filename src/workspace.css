@@ -670,7 +670,7 @@
   max-width:43rem;
 }
 .analysis-layout > .side-panels[data-lines] > * { grid-column:1/-1; }
-.analysis-layout .line-controls { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+.analysis-layout .line-controls { margin-top:2cm; display:flex; align-items:center; justify-content:space-between; gap:14px; }
 .analysis-layout .line-controls h2 { margin:0; font-size:1.06rem; font-weight:750; }
 .analysis-layout .line-controls .choice-select { width:108px; flex:none; }
 .analysis-layout .line-controls .choice-select button { flex:1; padding:5px; min-width:0; min-height:30px; }
@@ -751,6 +751,8 @@
     align-content:stretch;
     row-gap:clamp(8px,1.5vh,16px);
   }
+  /* Keep room for the moves when the board is short or manually resized. */
+  .analysis-layout .line-controls { margin-top:clamp(0px, 81.25cqh - 382px, 2cm); }
   .analysis-layout > .side-panels[data-lines] > * { grid-column:1; }
   .analysis-layout .analysis-summary-row .error { grid-column:1/-1; }
   .analysis-layout .side-panels[data-lines] > .analysis-notation {

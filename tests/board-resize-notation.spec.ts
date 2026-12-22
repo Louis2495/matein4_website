@@ -143,6 +143,9 @@ test("vertical top lines share space with notation, including Black-to-play posi
   const board = page.locator(".analysis-layout .board");
   const initial = (await board.boundingBox())!;
   const panel = page.locator(".engine-top-lines");
+  const summary = (await page.locator(".analysis-summary-row").boundingBox())!;
+  const controls = (await page.locator(".analysis-layout .line-controls").boundingBox())!;
+  if (isMobile || initial.height >= 565) expect(controls.y - summary.y - summary.height).toBeGreaterThan(74);
   const selector = page.getByRole("group", { name: "Number of engine lines" });
   const positions = () => selector.getByRole("button").evaluateAll(buttons => buttons.map(button => {
     const rect = button.getBoundingClientRect();

@@ -25,7 +25,7 @@ export default function PlayHub({ variants = false }: { variants?: boolean }) {
   const selectedVariant = onlineVariants.find(([id]) => id === choice?.[2])?.[0];
   const onlineOnly = selectedVariant && teamModes.includes(selectedVariant);
   const [opponent, setOpponent] = useState((!variants && !backend) || (selectedVariant && !onlineOnly && !choice?.[1]) ? "computer" : "online"),
-    [mode, setMode] = useState(selectedVariant ?? "throne"),
+    [mode, setMode] = useState(selectedVariant ?? onlineVariants[0][0]),
     [playing, setPlaying] = useState(false),[timeControl,setTimeControl]=useState("180:0");
   const [friendSettingsHost,setFriendSettingsHost]=useState<HTMLDivElement|null>(null);
   // Community remounts on selection. Keep the chosen card in view.

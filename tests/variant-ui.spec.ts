@@ -21,7 +21,7 @@ test("Variants has distinct artwork and keeps Standard in Play", async ({
   const labels = await cards.allTextContents();
   expect(labels).toEqual([...labels].sort((a,b) => a.localeCompare(b, "en")));
   expect(labels).toEqual(expect.arrayContaining(["Speedrun","Bughouse"]));
-  await expect(page.locator(".variant-gallery").getByRole("button",{name:"Dropping Squares",exact:true})).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".variant-gallery").getByRole("button",{name:"3-Check",exact:true})).toHaveAttribute("aria-pressed", "true");
   const first = (await cards.nth(0).boundingBox())!, second = (await cards.nth(1).boundingBox())!;
   expect(Math.abs(first.y-second.y)).toBeLessThan(1);
   expect(Math.abs(first.width-second.width)).toBeLessThan(1);

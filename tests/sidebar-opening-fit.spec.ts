@@ -84,8 +84,10 @@ test('Variants aligns the heading, controls and cards and scrolls with the page 
   expect(bar.x).toBeCloseTo(cards.x,0);
   expect(bar.width).toBeCloseTo(cards.width,0);
   expect(action.x+action.width).toBeLessThan(bar.x+bar.width);
-  expect(cards.y-bar.y-bar.height).toBeGreaterThanOrEqual(8);
-  expect(cards.y-bar.y-bar.height).toBeLessThanOrEqual(20);
+  expect(bar.y-toggleBox.y-toggleBox.height).toBeGreaterThanOrEqual(27);
+  const cardGap = cards.y-bar.y-bar.height;
+  expect(cardGap).toBeGreaterThan(page.viewportSize()!.height >= 700 ? 62 : 18);
+  expect(cardGap).toBeLessThan(77);
   expect(cards.x-frame.x).toBeGreaterThan(10);
   expect(toggleBox.x).toBeGreaterThan(title.x+title.width);
   expect(action.y+action.height).toBeLessThan(cards.y);
@@ -96,7 +98,8 @@ test('Variants aligns the heading, controls and cards and scrolls with the page 
   } else expect(await page.evaluate(()=>document.documentElement.scrollHeight-window.innerHeight)).toBeLessThanOrEqual(1);
  }
  await expect(page.getByRole('group',{name:'Online variants',exact:true}).getByRole('button')).toHaveCount(21);
- await check('Online variants','Join queue');
+ await expect(page.locator('.selected-variant h2')).toHaveText('3-Check');
+ await check('Online variants','Start');
  const onlineWidth=(await page.locator('.online-variant-gallery').boundingBox())!.width;
  await toggle.getByRole('button',{name:'Computer',exact:true}).click();
  await check('Choose variant','Start game');
