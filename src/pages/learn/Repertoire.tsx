@@ -10,15 +10,11 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import {
   Plus,
-  Trash2,
   GraduationCap,
   RotateCcw,
   Lightbulb,
   Download,
   ArrowLeft,
-  ArrowUp,
-  ArrowDown,
-  GripVertical,
   Pencil,
   Share2,
 } from "lucide-react";
@@ -64,7 +60,7 @@ export default function Repertoire() {
   return <RepertoireLines folder={folder} setFolder={setFolder} onTrain={setTraining} onTrainAll={setTrainingPlan} onAdd={add} />;
 }
 
-type CategoryEdit = { family: string; draft: string };
+type CategoryEdit = { family?: string; draft: string };
 
 function RepertoireLines({ onTrain, onTrainAll, onAdd, folder, setFolder }: {
   folder: string; setFolder: (id: string) => void;
@@ -75,7 +71,6 @@ function RepertoireLines({ onTrain, onTrainAll, onAdd, folder, setFolder }: {
   const { library, setLibrary, navigate, notify } = useApp();
   const { data: openings } = useData<Opening[]>("openings");
   const categories = library.repertoireCategories;
-  const [managing, setManaging] = useState(false);
   const [edit, setEdit] = useState<CategoryEdit | null>(null);
   const [sharing, setSharing] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -126,43 +121,55 @@ function RepertoireLines({ onTrain, onTrainAll, onAdd, folder, setFolder }: {
   })).filter(group => group.lines.length ||
     (group.empty && matchesSearch(group.family, categoryName(group.family))));
 
-  function saveRename() {
-    if (!edit) return;
-    const { family, draft } = edit;
-    const name = draft.trim();
-    if (!name) return;
-    setFolder(categories?.locations?.[family] ?? "");
+  const categoryDraft = edit?.draft.trim() ?? "";
+  const duplicate = !!edit && here.some(group => group.family !== edit.family &&
+    categoryName(group.family).toLowerCase() === categoryDraft.toLowerCase());
+
+  function saveCategory() {
+    if (!edit || !categoryDraft || duplicate) return;
+    const family = edit.family ?? uid();
     updateCategories(current => ({
-      ...current, names: { ...current.names, [family]: name },
+      ...current,
+      names: { ...current.names, [family]: categoryDraft },
+      ...(!edit.family && {
+        added: [...(current.added ?? []), family],
+        locations: { ...current.locations, [family]: folder },
+      }),
     }));
-    // Manage lists every category, even ones hidden by the browse filters.
-    const lines = groups.find(group => group.family === family)?.lines ?? [];
-    const matching = lines.filter(matchesColor);
-    if (lines.length && !matching.length) setColor("all");
-    const candidates = matching.length ? matching : lines;
-    if (!matchesSearch(family, name) && !candidates.some(line => matchesSearch(family, name, line.name)))
+    const lines = here.find(group => group.family === family)?.lines ?? [];
+    if (!matchesSearch(family, categoryDraft) &&
+        !lines.some(line => matchesColor(line) && matchesSearch(family, categoryDraft, line.name))) {
       setQuery("");
+    }
     setEdit(null);
   }
   return (
-    <div className="repertoire-page" {...(!managing && cards.container)}>
+    <div className="repertoire-page" {...cards.container}>
       {cards.dialogs}
+      {edit && <Modal title={edit.family ? "Rename category" : "Add opening category"} onClose={() => setEdit(null)}>
+        <form onSubmit={event => { event.preventDefault(); saveCategory(); }}>
+          <Field label="Category name">
+            <input autoFocus required maxLength={80} placeholder="e.g. Sicilian Defense"
+              value={edit.draft} onChange={event => setEdit({ ...edit, draft: event.target.value })} />
+          </Field>
+          {duplicate && <p role="alert">This folder already has a category with that name.</p>}
+          <div className="button-row">
+            <Button type="button" className="secondary" onClick={() => setEdit(null)}>Cancel</Button>
+            <Button type="submit" disabled={!categoryDraft || duplicate}>{edit.family ? "Save" : "Create"}</Button>
+          </div>
+        </form>
+      </Modal>}
       <div className="repertoire-controls">
         <div className="section-toolbar repertoire-toolbar">
-          <h2 className="repertoire-heading">Your repertoire <span>{library.repertoire.length} {library.repertoire.length === 1 ? "variation" : "variations"}</span></h2>
+          <h2 className="repertoire-heading">Your repertoire</h2>
           <div className="button-row">
-            {!managing && cards.create}
+            {cards.create}
+            <Button className="secondary" aria-haspopup="dialog" onClick={() => setEdit({ draft: "" })}>
+              <Plus size={16} /> Add category
+            </Button>
             <Button className="secondary" aria-haspopup="dialog" onClick={() => setShowSuggestions(true)}>Suggestions</Button>
             {library.repertoire.some(line => line.moves.length > 0) && <Button className="secondary" onClick={() => setSharing(true)}>
               <Share2 size={16} /> Share
-            </Button>}
-            {(groups.length > 0 || managing) && <Button className="secondary"
-              disabled={!!edit && !edit.draft.trim()}
-              onClick={() => {
-                if (managing) saveRename();
-                setManaging(!managing);
-              }}>
-              {managing ? "Done" : "Manage"}
             </Button>}
             <Button className="secondary" onClick={() => navigate("learn", "repertoire:import")}>
               <Download size={16} /> Import
@@ -173,7 +180,7 @@ function RepertoireLines({ onTrain, onTrainAll, onAdd, folder, setFolder }: {
             </Button>}
           </div>
         </div>
-        {!managing && !!groups.length && <div className="repertoire-browse">
+        {!!groups.length && <div className="repertoire-browse">
           <div className="repertoire-color-toggle">
             <ChoiceSelect aria-label="Repertoire color" value={color} onChange={event => setColor(event.target.value)}>
               <option value="all">Both</option><option value="w">White</option><option value="b">Black</option>
@@ -214,23 +221,6 @@ function RepertoireLines({ onTrain, onTrainAll, onAdd, folder, setFolder }: {
           notify("Added to your repertoire.");
         }}
       />}
-      {managing ? (
-        <CategoryManager
-          families={groups.map(group => group.family)}
-          emptyFamilies={new Set(groups.filter(group => !group.lines.length).map(group => group.family))}
-          onRemove={family => updateCategories(current => ({
-            ...current, added: current.added?.filter(item => item !== family),
-          }))}
-          categoryName={categoryName}
-          onReorder={order => updateCategories(current => ({
-            ...current,
-            order: [...order, ...(current.order ?? []).filter(family => !order.includes(family))],
-          }))}
-          edit={edit}
-          setEdit={setEdit}
-          onRename={saveRename}
-        />
-      ) : <>
       {cards.navigation}
       {!here.length && (folder || categories?.folders?.length) ? (
         <div>
@@ -256,13 +246,18 @@ function RepertoireLines({ onTrain, onTrainAll, onAdd, folder, setFolder }: {
       ) : visible.length ? (
         <div className="repertoire-families">
           {visible.map(({ family, lines, trainable }) => (
-            <section key={family} {...cards.card({family})} className="opening-family" aria-label={categoryName(family)}>
+            <section key={family} {...cards.card({family})} className="opening-family" data-family={family} aria-label={categoryName(family)}>
               <details open>
                 <summary className="repertoire-family-heading">
+                  {cards.grip(family)}
                   <span className="repertoire-family-title">
                     <span className="repertoire-family-name">{categoryName(family)}</span>
                     <small>{lines.length ? `${lines.length} ${lines.length === 1 ? "line" : "lines"}` : "Empty"}</small>
                   </span>
+                  <IconButton label={`Rename ${categoryName(family)}`} onClick={event => {
+                    event.preventDefault();
+                    setEdit({ family, draft: categoryName(family) });
+                  }}><Pencil size={16} /></IconButton>
                   <Button className="repertoire-category-train" aria-label={`Train ${categoryName(family)}`}
                     disabled={!trainable.length}
                     onClick={event => {
@@ -315,97 +310,8 @@ function RepertoireLines({ onTrain, onTrainAll, onAdd, folder, setFolder }: {
           ))}
         </div>
       ) : <p className="muted">No repertoire lines match these filters.</p>}
-      </>}
     </div>
   );
-}
-
-function CategoryManager({ families, emptyFamilies, categoryName, onRemove, onReorder, edit, setEdit, onRename }: {
-  families: string[];
-  emptyFamilies: Set<string>;
-  onRemove: (family: string) => void;
-  categoryName: (family: string) => string;
-  onReorder: (order: string[]) => void;
-  edit: CategoryEdit | null;
-  setEdit: (edit: CategoryEdit | null) => void;
-  onRename: () => void;
-}) {
-  const [dragged, setDragged] = useState<string | null>(null);
-  const [target, setTarget] = useState<string | null>(null);
-  const [announcement, setAnnouncement] = useState("");
-
-  function move(family: string, index: number) {
-    const next = families.filter(item => item !== family);
-    next.splice(index, 0, family);
-    onReorder(next);
-    setAnnouncement(`${categoryName(family)} moved to position ${index + 1} of ${families.length}.`);
-  }
-
-  function clearDrag() {
-    setDragged(null);
-    setTarget(null);
-  }
-
-  return <section className="repertoire-category-manager" aria-label="Manage opening categories">
-    <p className="caption">Drag the grip or use the arrow buttons to reorder categories.</p>
-    <ul>
-      {families.map((family, index) => {
-        const name = categoryName(family);
-        return <li key={family} data-drop-target={target === family}
-          onDragOver={event => {
-            if (dragged === null) return;
-            event.preventDefault();
-            event.dataTransfer.dropEffect = "move";
-            setTarget(family === dragged ? null : family);
-          }}
-          onDrop={event => {
-            if (dragged === null) return;
-            event.preventDefault();
-            if (dragged !== family) move(dragged, index);
-            clearDrag();
-          }}>
-          <span className="repertoire-category-grip" draggable aria-hidden="true"
-            onDragStart={event => {
-              event.dataTransfer.setData("text/plain", family);
-              event.dataTransfer.effectAllowed = "move";
-              setDragged(family);
-            }}
-            onDragEnd={clearDrag}><GripVertical size={20} /></span>
-          {edit?.family === family ? (
-            <form onSubmit={event => {
-              event.preventDefault();
-              onRename();
-              setAnnouncement(`Category renamed to ${edit.draft.trim()}.`);
-            }}>
-              <input aria-label="Category name" value={edit.draft} onChange={event => setEdit({family, draft: event.target.value})}
-                autoFocus required maxLength={80} onKeyDown={event => {
-                  if (event.key === "Escape") setEdit(null);
-                }} />
-              <Button type="submit" disabled={!edit.draft.trim()}>Save</Button>
-              <Button type="button" className="secondary" onClick={() => setEdit(null)}>Cancel</Button>
-            </form>
-          ) : (
-            <>
-              <span className="repertoire-category-name">{name}</span>
-              <div className="button-row">
-                <IconButton label={`Rename ${name}`} onClick={() => {
-                  if (edit) onRename();
-                  setEdit({family, draft: name});
-                }}><Pencil size={16} /></IconButton>
-                <IconButton label={`Move ${name} up`} disabled={index === 0}
-                  onClick={() => move(family, index - 1)}><ArrowUp size={16} /></IconButton>
-                <IconButton label={`Move ${name} down`} disabled={index === families.length - 1}
-                  onClick={() => move(family, index + 1)}><ArrowDown size={16} /></IconButton>
-                {emptyFamilies.has(family) && <IconButton label={`Remove empty category ${name}`}
-                  onClick={() => onRemove(family)}><Trash2 size={16} /></IconButton>}
-              </div>
-            </>
-          )}
-        </li>;
-      })}
-    </ul>
-    <span className="sr-only" role="status">{announcement}</span>
-  </section>;
 }
 
 function RepertoireShare({ groups, onClose }: {

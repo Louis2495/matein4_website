@@ -150,21 +150,20 @@ test("opening categories can be dragged, moved with buttons, and renamed across 
   await page.goto("/#learn/repertoire");
   const headings = page.locator(".repertoire-family-name");
   await expect(headings).toHaveText(["French Defense", "Sicilian Defense"]);
-  await page.getByRole("button", { name: "Manage" }).click();
-  const manager = page.getByRole("region", { name: "Manage opening categories" });
-  const labels = manager.locator(".repertoire-category-name");
-  await manager.getByRole("button", { name: "Move Sicilian Defense up" }).click();
-  await expect(labels).toHaveText(["Sicilian Defense", "French Defense"]);
+  await expect(page.getByRole("button", {name:"Manage", exact:true})).toHaveCount(0);
+  await expect(page.locator(".repertoire-heading")).toHaveText("Your repertoire");
+  await page.getByRole("button", {name:"Actions for Sicilian Defense"}).click();
+  await page.getByRole("button", {name:"Move up", exact:true}).click();
+  await expect(headings).toHaveText(["Sicilian Defense", "French Defense"]);
   if (!(await page.evaluate(() => navigator.maxTouchPoints))) {
-    const rows = manager.getByRole("listitem");
-    await rows.first().locator(".repertoire-category-grip").dragTo(rows.last());
-    await expect(labels).toHaveText(["French Defense", "Sicilian Defense"]);
-    await manager.getByRole("button", { name: "Move French Defense down" }).click();
+    await page.locator(".repertoire-category-grip").first().dragTo(headings.last());
+    await expect(headings).toHaveText(["French Defense", "Sicilian Defense"]);
+    await page.getByRole("button", {name:"Actions for French Defense"}).click();
+    await page.getByRole("button", {name:"Move down", exact:true}).click();
   }
-  await manager.getByRole("button", { name: "Rename Sicilian Defense" }).click();
-  await manager.getByRole("textbox", { name: "Category name" }).fill("Tournament prep");
-  await manager.getByRole("button", { name: "Save", exact: true }).click();
-  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByRole("button", { name: "Rename Sicilian Defense" }).click();
+  await page.getByRole("textbox", { name: "Category name" }).fill("Tournament prep");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(headings).toHaveText(["Tournament prep", "French Defense"]);
   await page.reload();
   await expect(headings).toHaveText(["Tournament prep", "French Defense"]);
@@ -263,7 +262,7 @@ test("Train everything covers both colors and skips empty placeholders", async (
   await expect(page.getByRole("button", { name: "Train everything", exact: true })).toBeVisible();
 });
 
-test("Done saves the active category rename and reveals it even after filtering", async ({page}) => {
+test("Pencil saves category names and reveals the renamed category after filtering", async ({page}) => {
   await page.addInitScript(() => {
     const key = "novachess-library-v2";
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
@@ -274,22 +273,19 @@ test("Done saves the active category rename and reveals it even after filtering"
     }));
   });
   await page.goto("/#learn/repertoire");
-  const manage = page.getByRole("button", {name:"Manage",exact:true});
-  const done = page.getByRole("button", {name:"Done",exact:true});
+  const save = page.getByRole("button", {name:"Save",exact:true});
   const input = page.getByRole("textbox", {name:"Category name"});
   await page.getByRole("searchbox", {name:"Search repertoire"}).fill("Old prep");
-  await manage.click();
   await page.getByRole("button", {name:"Rename Old prep"}).click();
   await input.fill("  Weekend prep  ");
-  await done.click();
+  await save.click();
   const renamed = page.getByRole("region", {name:"Weekend prep"});
   await expect(renamed.getByRole("heading", {name:"Exchange"})).toBeVisible();
-  await manage.click();
   await page.getByRole("button", {name:"Rename Empty"}).click();
   await input.fill("  ");
-  await expect(done).toBeDisabled();
+  await expect(save).toBeDisabled();
   await input.fill("Next event");
-  await done.click();
+  await save.click();
   await expect(page.getByRole("region", {name:"Next event"})).toBeVisible();
   await page.reload();
   await expect(renamed.getByRole("heading", {name:"Exchange"})).toBeVisible();
@@ -411,4 +407,30 @@ test("category training stays in the selected opening and skips placeholders", a
   await page.getByRole("button",{ name:"Train French" }).click();
   await expect(page.getByRole("heading",{name:"Exchange"})).toBeVisible();
   await expect(page.getByText(/Line 1 of 1/)).toBeVisible();
+});
+
+test("add a named opening category to a folder and save its first line", async ({page}) => {
+  await page.goto("/#learn/repertoire");
+  const button = (name: string) => page.getByRole("button", {name, exact:true});
+  await button("Create folder").click();
+  await page.getByLabel("Folder name").fill("Classical");
+  await button("Create").click();
+  await button("Classical").click();
+  await button("Add category").click();
+  await page.getByLabel("Category name").fill("  My openings  ");
+  await button("Create").click();
+  await button("Add category").click();
+  await page.getByLabel("Category name").fill("my openings");
+  await expect(button("Create")).toBeDisabled();
+  await button("Cancel").click();
+  await button("Add line to My openings").click();
+  await page.getByLabel("Line name").fill("King pawn");
+  await move(page, "e2", "e4");
+  await button("Save line").click();
+  const category = page.getByRole("region", { name:"My openings", exact:true });
+  await expect(category.getByText("King pawn")).toBeVisible();
+  await page.reload();
+  await expect(category).toHaveCount(0);
+  await button("Classical").click();
+  await expect(category.getByText("King pawn")).toBeVisible();
 });

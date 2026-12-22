@@ -1,5 +1,5 @@
 import { useState, type HTMLAttributes } from "react";
-import { ClipboardPaste, Copy, Folder, FolderPlus, MoreHorizontal, Scissors, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, GripVertical, ClipboardPaste, Copy, Folder, FolderPlus, MoreHorizontal, Scissors, Trash2 } from "lucide-react";
 import { useApp } from "../../lib/context";
 import { uid } from "../../lib/store";
 import type { Repertoire } from "../../lib/types";
@@ -29,7 +29,26 @@ export function useRepertoireCards(groups: Group[], folder: string, openFolder: 
   const contents = (item: Item) => item.line ? [item.line] : groupFor(item)?.lines ?? [];
   const destination = (item?: Item): Target => ({ folder, family: item?.family });
 
+  function reorder(family: string, target: string) {
+    if (family === target) return;
+    const order = groups.map(group => group.family);
+    const start = order.indexOf(family), end = order.indexOf(target);
+    if (start < 0 || end < 0) return;
+    order.splice(start, 1);
+    order.splice(end, 0, family);
+    setLibrary(current => ({
+      ...current,
+      repertoireCategories: { ...current.repertoireCategories, order },
+    }));
+    setMenu(undefined);
+    notify(`Moved ${name(family)} ${start < end ? "below" : "above"} ${name(target)}.`);
+  }
+
   function transfer(item: Item, target: Target, copy: boolean) {
+    if (!item.line && !copy && target.family && (locations[item.family] ?? "") === target.folder) {
+      reorder(item.family, target.family);
+      return;
+    }
     const source = contents(item);
     const ids = new Set(source.map(line => line.id));
     const family = item.family;
@@ -50,13 +69,6 @@ export function useRepertoireCards(groups: Group[], folder: string, openFolder: 
         meta.added = [...meta.added ?? [], dest];
       }
       meta.locations = { ...meta.locations, [dest]: target.folder };
-      if (!item.line && !copy && target.family && target.family !== family) {
-        const order = groups.map(group => group.family);
-        const index = order.indexOf(target.family);
-        order.splice(order.indexOf(family), 1);
-        order.splice(index, 0, family);
-        meta.order = order;
-      }
       if (!copy) repertoire = repertoire.filter(line => !ids.has(line.id));
       if (item.line && target.before && (copy || target.before !== item.line.id)) {
         const order = (groups.find(group => group.family === dest)?.lines ?? []).map(line => line.id);
@@ -111,7 +123,7 @@ export function useRepertoireCards(groups: Group[], folder: string, openFolder: 
   }
   function showMenu(x: number, y: number, target: Target, item?: Item) {
     select(item);
-    setMenu({ x: Math.max(8, Math.min(x, innerWidth - 190)), y: Math.max(8, Math.min(y, innerHeight - 210)), target, item });
+    setMenu({ x: Math.max(8, Math.min(x, innerWidth - 190)), y: Math.max(8, Math.min(y, innerHeight - 290)), target, item });
   }
   function dropProps(target: Target, key: string): HTMLAttributes<HTMLElement> {
     return {
@@ -204,12 +216,42 @@ export function useRepertoireCards(groups: Group[], folder: string, openFolder: 
     </button>)}
     {clipboard && <Button className="secondary" onClick={() => paste({ folder })}><ClipboardPaste size={16} /> Paste {label(clipboard.item)}</Button>}
   </div>;
+  const grip = (family: string) => (
+    <span className="repertoire-category-grip" aria-hidden="true" title="Drag to reorder"
+      onClick={event => event.preventDefault()}
+      onPointerDown={event => {
+        if (event.pointerType !== "touch") return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={event => {
+        if (event.pointerType !== "touch" || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+        const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>(".opening-family");
+        setOver(target?.dataset.family);
+      }}
+      onPointerUp={event => {
+        if (event.pointerType !== "touch") return;
+        const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>(".opening-family");
+        if (target?.dataset.family) reorder(family, target.dataset.family);
+        setOver(undefined);
+      }}
+      onPointerCancel={() => setOver(undefined)}>
+      <GripVertical size={18} />
+    </span>
+  );
+  const siblings = groups.filter(group => (locations[group.family] ?? "") === folder);
+  const index = menu?.item && !menu.item.line ? siblings.findIndex(group => group.family === menu.item?.family) : -1;
   const dialogs = <>
     {menu && <div className="rep-menu-layer" onClick={() => setMenu(undefined)} onContextMenu={event => { event.preventDefault(); setMenu(undefined); }}>
       <div className="rep-menu" style={{ left: menu.x, top: menu.y }}>
         {menu.item && <>
           <button autoFocus onClick={() => store(menu.item!, false)}><Copy size={16} />Copy</button>
           <button onClick={() => store(menu.item!, true)}><Scissors size={16} />Cut</button>
+          {index > 0 && <button onClick={() => reorder(siblings[index].family, siblings[index - 1].family)}>
+            <ArrowUp size={16} />Move up
+          </button>}
+          {index >= 0 && index < siblings.length - 1 && <button onClick={() => reorder(siblings[index].family, siblings[index + 1].family)}>
+            <ArrowDown size={16} />Move down
+          </button>}
           <button onClick={() => requestDelete(menu.item!)}><Trash2 size={16} />Delete</button>
         </>}
         {clipboard && <button onClick={() => paste(menu.target)}><ClipboardPaste size={16} />Paste</button>}
@@ -238,5 +280,5 @@ export function useRepertoireCards(groups: Group[], folder: string, openFolder: 
       </div>
     </Modal>}
   </>;
-  return { card, more, container, create, navigation, dialogs };
+  return { card, grip, more, container, create, navigation, dialogs };
 }
