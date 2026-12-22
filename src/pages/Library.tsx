@@ -11,7 +11,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import {
   FolderOpen,
-  Plus,
+  FolderPlus,
+  LibraryBig,
+  Search,
   Download,
   Trash2,
   ChevronLeft,
@@ -118,55 +120,61 @@ export default function LibraryPage() {
   if (g) return <GameViewer key={g.id} game={restoreReviewHistory(g)} />;
   return (
     <div className="library-page">
-      <h1>Library</h1>
-      <div className="library-header-row">
-      <div
-        className="library-categories"
-        role="group"
-        aria-label="Library sections"
-      >
-        {["All", "Studies", "Games", "Matein4"].map((value) => (
-          <button
-            key={value}
-            aria-pressed={category === value}
-            onClick={() => {
-              setCategory(value);
-              setFolder("All");
-            }}
-          >
-            {value}
-          </button>
-        ))}
+      <header className="library-header-row">
+        <h1><LibraryBig aria-hidden="true" />Library</h1>
+        <Button className="secondary library-add-folder" onClick={() => setNewFolder(true)}>
+          <FolderPlus size={18}/>Folder
+        </Button>
+      </header>
+      <div className="library-toolbar">
+        <div
+          className="library-categories"
+          role="group"
+          aria-label="Library sections"
+        >
+          {["All", "Studies", "Games", "Matein4"].map((value) => (
+            <button
+              key={value}
+              aria-pressed={category === value}
+              onClick={() => {
+                setCategory(value);
+                setFolder("All");
+              }}
+            >
+              {value}
+            </button>
+          ))}
+        </div>
+        <label className="library-search">
+          <Search size={18} aria-hidden="true" />
+          <input
+            type="search"
+            aria-label="Search saved games"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search games and studies"
+          />
+        </label>
       </div>
-        <Button className="secondary library-add-folder" onClick={() => setNewFolder(true)}><Plus size={16}/>Folder</Button>
-      </div>
-      <div className="section-toolbar">
-        {library.folders.some((f) => !["Games", "Studies"].includes(f)) && (
-          <div className="folder-tabs">
-            {[
-              "All",
-              ...library.folders.filter(
-                (f) => !["Games", "Studies"].includes(f),
-              ),
-            ].map((f) => (
-              <button
-                key={f}
-                className={folder === f ? "active" : ""}
-                onClick={() => setFolder(f)}
-              >
-                <FolderOpen size={15} />
-                {f === "All" ? "All folders" : f}
-              </button>
-            ))}
-          </div>
-        )}
-        <input
-          aria-label="Search saved games"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search games"
-        />
-      </div>
+      {library.folders.some((f) => !["Games", "Studies"].includes(f)) && (
+        <div className="folder-tabs">
+          {[
+            "All",
+            ...library.folders.filter(
+              (f) => !["Games", "Studies"].includes(f),
+            ),
+          ].map((f) => (
+            <button
+              key={f}
+              className={folder === f ? "active" : ""}
+              onClick={() => setFolder(f)}
+            >
+              <FolderOpen size={15} />
+              {f === "All" ? "All folders" : f}
+            </button>
+          ))}
+        </div>
+      )}
       {games.length ? (
         <div className="saved-games-grid">
           {games.map((g) => (
@@ -192,7 +200,7 @@ export default function LibraryPage() {
                 </div>
                 <p className="caption">
                   {isStudy(g)
-                    ? `${1 + (g.branches?.length || 0)} lines`
+                    ? `${1 + (g.branches?.length || 0)} ${g.branches?.length ? "lines" : "line"}`
                     : libraryKind(g)}{" "}
                   · {Math.ceil(g.moves.length / 2)} {Math.ceil(g.moves.length / 2) === 1 ? "move" : "moves"}
                 </p>
@@ -237,11 +245,11 @@ export default function LibraryPage() {
           ))}
         </div>
       ) : (
-        <Card>
+        <Card className="library-empty">
           <Empty
-            icon={<FolderOpen size={35} />}
+            icon={<FolderOpen size={36} />}
             title="No games here"
-            description="Save an analysis study or finish a game."
+            description={query ? "Try a different title or check your filters." : "Finish a game or save a study to see it here."}
           />
         </Card>
       )}

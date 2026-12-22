@@ -310,12 +310,11 @@
   margin: 20px auto;
   padding: 0;
 }
-.learn-landing > h1, .library-page > h1 {
-  margin-bottom: 24px;
+.learn-landing > h1 {
+  margin-bottom: 1.53cm;
   font-weight: 700;
   letter-spacing: -.04em;
 }
-.learn-landing > h1 { margin-bottom: 1.53cm; }
 .learn-landing .learn-groups { width: 100%; gap: 32px; }
 .learn-landing .learn-group-title { font-size: 1.1rem; letter-spacing: 0; }
 .learn-landing .learn-group .learn-hub { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
