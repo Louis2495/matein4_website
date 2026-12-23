@@ -337,6 +337,17 @@
   .learn-landing .learn-group .learn-tile { padding: 12px; min-height: 90px; }
 }
 /* Registration and sign in */
+html:has(.auth-screen) { scrollbar-gutter:auto; }
+.auth-screen {
+  display:flex;
+  min-height:100vh;
+  min-height:100dvh;
+  padding:clamp(14px, 4vw, 32px);
+  box-sizing:border-box;
+}
+.auth-screen .sign-in-page { margin:auto; width:min(100%,460px); min-width:0; }
+.auth-screen .sign-in-page > .card { margin:0; width:100%; }
+.auth-screen .account-form input { font-size:max(16px, 1rem); }
 .sign-in-page .account-form { padding: clamp(20px, 3vw, 36px); }
 .sign-in-page .account-form h1 { font-weight: 700; font-size: 1.8rem; margin-bottom: 12px; }
 .sign-in-page .account-form form > .btn { width: 100%; margin-top: 12px; }

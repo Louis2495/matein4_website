@@ -67,11 +67,11 @@ test('chat applies incoming messages without reloading history or all user profi
  const env=await connected(page);await page.goto('/');await page.getByRole('button',{name:'Open global chat',exact:true}).click();await expect(page.getByText('Initial message',{exact:true})).toBeVisible();await expect.poll(()=>env.joins.length).toBe(1);await page.waitForTimeout(100);const history=env.requests.filter(u=>u.pathname.endsWith('/messages')).length,profiles=env.requests.filter(u=>u.pathname.endsWith('/profiles')).length;env.emit('messages',{id:2,user_id:peer,body:'One incremental message',created_at:new Date().toISOString()},'INSERT');await expect(page.getByText('One incremental message',{exact:true})).toBeVisible();expect(env.requests.filter(u=>u.pathname.endsWith('/messages')).length).toBe(history);expect(env.requests.filter(u=>u.pathname.endsWith('/profiles')).length).toBe(profiles);expect(env.requests.filter(u=>u.pathname.endsWith('/profiles')).every(u=>u.searchParams.has('id'))).toBe(true);
 });
 test('account shows only OAuth providers enabled in Supabase',async({page})=>{
- await connected(page);await page.goto('/#profile');await page.getByRole('button',{name:'Sign out',exact:true}).click();await expect(page.getByRole('button',{name:'Continue with Google',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Continue with GitHub',exact:true})).toHaveCount(0);
+ await connected(page);await page.goto('/#profile');await page.getByRole('button',{name:'Sign out',exact:true}).click();await page.locator('.profile-online').getByRole('button',{name:'Sign in',exact:true}).click();await expect(page.getByRole('button',{name:'Continue with Google',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Continue with GitHub',exact:true})).toHaveCount(0);
 });
 
 test('Google-only sign-in needs no email signup form or SMTP',async({page})=>{
- await connected(page);await page.route('**/auth/v1/settings',r=>r.fulfill({json:{external:{google:true,github:false,email:false}}}));await page.goto('/#profile');await page.getByRole('button',{name:'Sign out',exact:true}).click();await expect(page.getByRole('button',{name:'Continue with Google',exact:true})).toBeVisible();await expect(page.getByRole('textbox',{name:'Email',exact:true})).toHaveCount(0);await page.route('**/auth/v1/authorize*',r=>r.fulfill({contentType:'text/html',body:'OAuth redirect'}));const request=page.waitForRequest(r=>r.url().includes('/auth/v1/authorize'));await page.getByRole('button',{name:'Continue with Google',exact:true}).click();const url=new URL((await request).url());expect(url.searchParams.get('provider')).toBe('google');expect(url.searchParams.get('code_challenge')).toBeTruthy();
+ await connected(page);await page.route('**/auth/v1/settings',r=>r.fulfill({json:{external:{google:true,github:false,email:false}}}));await page.goto('/#profile');await page.getByRole('button',{name:'Sign out',exact:true}).click();await page.locator('.profile-online').getByRole('button',{name:'Sign in',exact:true}).click();await expect(page.getByRole('button',{name:'Continue with Google',exact:true})).toBeVisible();await expect(page.getByRole('textbox',{name:'Email',exact:true})).toHaveCount(0);await page.route('**/auth/v1/authorize*',r=>r.fulfill({contentType:'text/html',body:'OAuth redirect'}));const request=page.waitForRequest(r=>r.url().includes('/auth/v1/authorize'));await page.getByRole('button',{name:'Continue with Google',exact:true}).click();const url=new URL((await request).url());expect(url.searchParams.get('provider')).toBe('google');expect(url.searchParams.get('code_challenge')).toBeTruthy();
 });
 
 test('a message arriving during history loading survives the older snapshot response',async({page})=>{
@@ -1387,6 +1387,7 @@ test('account backups restore repertoire on a fresh browser and leave guest data
     await other.route('**/auth/v1/logout*',r=>r.fulfill({status:204}));
     await other.getByRole('button',{name:'Open profile'}).first().click();
     await other.getByRole('button',{name:'Sign out',exact:true}).click();
+    await other.locator('.profile-online').getByRole('button',{name:'Sign in',exact:true}).click();
     await expect(other.getByLabel('Email or username')).toBeVisible();
     expect(await other.evaluate(()=>localStorage.getItem('novachess-library-v2')??'')).not.toContain('My tournament lines');
   } finally { await other.close(); }
@@ -1420,6 +1421,7 @@ test("sign out clears the device even if the server is unavailable", async ({pag
   await page.route("**/auth/v1/logout*", route => route.fulfill({status: 503, json: {message: "Unavailable"}}));
   await page.goto("/#profile");
   await page.getByRole("button", {name:"Sign out", exact:true}).click();
+  await page.locator(".profile-online").getByRole("button",{name:"Sign in",exact:true}).click();
   await expect(page.getByLabel("Email or username")).toBeInViewport();
   await expect(page.getByText("Blocked players", {exact:true})).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem("sb-abcdefghijklmnopqrst-auth-token"))).toBeNull();
@@ -1466,4 +1468,24 @@ test("hosted verification returns the original browser to Home and handles other
   await expect(page).toHaveURL(/#home$/);
   await expect(page.locator(".home-intro")).toBeVisible();
   expect(exchanged).toBe(true);
+});
+
+test('sign-in card stands alone on desktop and mobile, including from Account', async ({page}) => {
+  await connected(page,false);
+  await page.goto('/#profile');
+  await expect(page.locator('.account-form')).toHaveCount(0);
+  await page.locator('.profile-online').getByRole('button',{name:'Sign in',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Continue with Google'})).toBeVisible();
+  await page.evaluate(()=>document.fonts.ready);
+  for (const [width,height] of [[1440,960],[390,844],[320,480]]) {
+    await page.setViewportSize({width,height});
+    await expect(page.locator('.sidebar,.topbar,.profile-settings,.site-background,#sidebar-chat')).toHaveCount(0);
+    const card=await page.locator('.account-form').boundingBox();
+    expect(Math.abs(card!.x+card!.width/2-width/2)).toBeLessThan(2);
+    if (height>600) expect(Math.abs(card!.y+card!.height/2-height/2)).toBeLessThan(2);
+    expect(card!.y).toBeGreaterThanOrEqual(0);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await page.getByRole('button',{name:'Forgot password?'}).click();
+  await expect(page.getByRole('button',{name:'Send reset link'})).toBeVisible();
 });

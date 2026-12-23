@@ -35,7 +35,7 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
   const [name, setName] = useState(screenName(library.profile, "")),
     [bio, setBio] = useState(library.profile.bio || ""),
     [country, setCountry] = useState(library.profile.country);
-  const { session } = useOnlineSession(),
+  const { session, ready: authReady } = useOnlineSession(),
     { isAdmin, ready, userId } = useSiteAdmin();
   useEffect(() => {
     if (!online || !session) return;
@@ -158,10 +158,18 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
         <Appearance embedded onClose={() => navigate("profile")} />
       ) : (
         <div className="profile-page-layout">
-          <div className="profile-online">
-            <OnlineAccount />
-            {session && backup && <AccountBackups />}
-          </div>
+          {online && authReady && (
+            <div className="profile-online">
+              {session ? (
+                <>
+                  <OnlineAccount />
+                  {backup && <AccountBackups />}
+                </>
+              ) : (
+                <Button onClick={() => navigate("signin")}>Sign in</Button>
+              )}
+            </div>
+          )}
           <Card className="profile-editor">
             <div className="profile-cover">
               <h2>Your profile</h2>

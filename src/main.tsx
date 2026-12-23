@@ -344,7 +344,7 @@ function App() {
   useEffect(() => {
     const storage = (e: Event) => notify((e as CustomEvent).detail);
     const key = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+      if (tab !== "signin" && (e.metaKey || e.ctrlKey) && e.key === "k") {
         e.preventDefault();
         setCommand((v) => !v);
       }
@@ -355,7 +355,7 @@ function App() {
       window.removeEventListener("storage-warning", storage);
       window.removeEventListener("keydown", key);
     };
-  }, []);
+  }, [tab]);
   useEffect(() => {
     let canceled = false;
     if (appearance.music) {
@@ -586,7 +586,7 @@ function App() {
       <Puzzles session={puzzleSession.current} />
     ) : tab === "learn" ? (
       <Learn />
-    ) : tab === "research" || tab === "detective" ? null : tab === "signin" ? <SignIn/> : tab === "profile" ? (
+    ) : tab === "research" || tab === "detective" || tab === "signin" ? null : tab === "profile" ? (
       <ProfilePage />
     ) : tab === "library" ? (
       <LibraryPage />
@@ -617,6 +617,13 @@ function App() {
         className={`app ${manualBoardSize ? "manual-boards" : ""} ${focusMode ? "focus-mode" : ""} ${appearance.animation ? "" : "no-motion"} bg-${appearance.background.toLowerCase()}`}
         style={style}
       >
+        {tab === "signin" ? (
+          <main className="auth-screen">
+            <Suspense fallback={<Loading />}>
+              <SignIn key={detail} />
+            </Suspense>
+          </main>
+        ) : <>
         <WorkspaceShortcuts
           toggleFocus={toggleFocus}
           exitFocus={() => setFocusMode(false)}
@@ -664,7 +671,7 @@ function App() {
             <div id="sidebar-chat" />
           </nav>
           <div className="sidebar-bottom">
-            {online && authReady && !session && tab !== "signin" && (
+            {online && authReady && !session && (
               <div className="guest-actions">
                 <button className="btn" onClick={() => navigate("signin", "signup")}>Create account</button>
                 <button className="sidebar-sign-in text-link" onClick={() => navigate("signin")}>Sign in</button>
@@ -717,7 +724,7 @@ function App() {
             </IconButton>
             <span className="mobile-wordmark"><img src={`${base}matein4-logo.png`} alt="" />Matein4</span>
             <div className="topbar-right">
-              {online && authReady && !session && tab !== "signin" && <button className="text-link" onClick={() => navigate("signin")}>Log In</button>}
+              {online && authReady && !session && <button className="text-link" onClick={() => navigate("signin")}>Log In</button>}
             </div>
           </header>
           <main id="workspace" tabIndex={-1} className="workspace">
@@ -852,6 +859,7 @@ function App() {
             </div>
           </Modal>
         )}
+        </>}
       </div>
     </AppContext.Provider>
   );
