@@ -51,7 +51,7 @@ test('computer Play separates Start game from the compact settings', async ({ pa
   expect(startCenter).toBeLessThan(0.85);
 });
 test('time control labels use compact chess notation and main boards stay inside the viewport',async({page})=>{
- await page.goto('/#play');await page.getByRole('button',{name:'Online',exact:true}).click();await expect(page.getByRole('group',{name:'Time control'}).getByRole('button')).toHaveText(['3','3|2','5','10']);
+ await page.goto('/#play');await page.getByRole('button',{name:'Online',exact:true}).click();await page.locator('.clock-trigger').click();await expect(page.getByRole('group',{name:'Blitz'}).getByRole('button')).toHaveText(['3','3|1','3|2','5','5|3','5|5']);
  await expect(page.getByText(/minutes per player/i)).toHaveCount(0);
  await page.getByRole('button',{name:'3|2',exact:true}).click();
  await expect(page.getByText(/minutes per player/i)).toHaveCount(0);

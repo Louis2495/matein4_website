@@ -1044,3 +1044,31 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 .challenge-list .challenge-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 76px; }
 .challenge-format { font-size:.9rem; }
 .challenge-format .caption { display:flex; gap:5px; align-items:center; }
+
+.clock-picker { order:1; width:100%; min-width:0; }
+.clock-trigger {
+  display:flex; align-items:center; gap:10px; margin:auto;
+  width:min(276px,100%); min-height:48px; padding:8px 16px;
+  background:var(--bg); border:1px solid var(--border); border-radius:12px;
+  font-variant-numeric:tabular-nums;
+}
+.clock-trigger strong { font-size:1.1rem; }
+.clock-trigger span { color:var(--muted); font-size:.93rem; }
+.clock-trigger svg:last-child { margin-left:auto; }
+.clock-trigger[aria-expanded=true] svg:last-child { transform:rotate(180deg); }
+.clock-options {
+  margin-top:10px; padding:12px; display:grid; gap:12px; text-align:left;
+  background:var(--bg); border:1px solid var(--border); border-radius:14px;
+}
+.clock-options span { color:var(--muted); font-size:.85rem; font-weight:600; }
+.clock-presets { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; margin-top:5px; }
+.clock-presets button {
+  min-height:40px; padding:0; border-radius:8px; background:var(--panel);
+  border:1px solid var(--border); font-size:.9rem; font-variant-numeric:tabular-nums;
+}
+.clock-presets button:hover, .clock-trigger:hover { border-color:var(--muted); }
+.clock-presets button[aria-pressed=true] { background:var(--button); color:var(--button-text); }
+@media(max-width:520px) {
+  .clock-options { max-height:52dvh; overflow:auto; }
+  .clock-presets { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}

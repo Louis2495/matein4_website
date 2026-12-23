@@ -101,7 +101,7 @@ export default function Lobby({ timeControl, variant }: { timeControl: string; v
             <span className="caption">{game.rating}</span></div>
           <div className="challenge-format">
             <strong>{variantName(game.variant)}</strong>
-            {game.seconds > 0 && <span className="caption"><Clock3 size={14}/>{game.seconds / 60} + {game.increment}</span>}
+            {game.seconds > 0 && <span className="caption"><Clock3 size={14}/>{game.seconds < 60 ? game.seconds + "s" : game.seconds / 60 + " + " + game.increment}</span>}
           </div>
           {game.host === uid ? <span>Waiting</span> :
             <Button disabled={busy || !!own} onClick={() => void play(game.id)}>Accept</Button>}

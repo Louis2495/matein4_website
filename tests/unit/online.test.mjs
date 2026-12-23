@@ -1,3 +1,4 @@
+import {timeControls} from "../../src/lib/timeControls.ts";
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
@@ -208,11 +209,13 @@ before(async () => {
   await pg.exec(readFileSync("supabase/migrations/202611180036_traffic_sources.sql", "utf8"));
   await pg.exec(readFileSync("supabase/migrations/202611180037_open_challenges.sql", "utf8"));
   await pg.exec(readFileSync("supabase/migrations/202611180038_lobby_variants.sql", "utf8"));
+  await pg.exec(readFileSync("supabase/migrations/202611180039_invitation_clock.sql", "utf8"));
   let source = readFileSync("supabase/functions/chess/index.ts", "utf8");
   source = source
     .replace('"./queue-timer.ts"',JSON.stringify(pathToFileURL(resolve("supabase/functions/chess/queue-timer.ts")).href))
     .replace('"./team-engine.ts"',JSON.stringify(pathToFileURL(resolve("supabase/functions/chess/team-engine.ts")).href))
     .replace('"./engine.ts"',JSON.stringify(pathToFileURL(resolve("supabase/functions/chess/engine.ts")).href))
+    .replace('"../../../src/lib/timeControls.ts"',JSON.stringify(pathToFileURL(resolve("src/lib/timeControls.ts")).href))
     .replace('"../../../src/lib/teamComputer.ts"',JSON.stringify(pathToFileURL(resolve("src/lib/teamComputer.ts")).href))
     .replace('"../../../src/lib/onlineVariants.ts"',JSON.stringify(pathToFileURL(resolve("src/lib/onlineVariants.ts")).href))
     .replace(
@@ -859,7 +862,12 @@ test('cached signed-claims authentication still respects Supabase account bans',
  const moved=await command(users[0],game,'move',{move:'e2e4'});assert.equal(moved.status,200,JSON.stringify(moved.data));
  assert.ok(moved.data.state.clock.remaining.w>180500 && moved.data.state.clock.remaining.w<=181000);
  assert.equal(moved.data.state.clock.remaining.b,180000);assert.equal(moved.data.state.clock.incrementMs,2000);
- for(const opts of [{timeControlSeconds:60},{timeControlSeconds:300,incrementSeconds:2},{timeControlSeconds:180,incrementSeconds:3}]){
+ for (const {seconds,increment} of timeControls) {
+   const match = await room("standard",{variant:"chess",timeControlSeconds:seconds,incrementSeconds:increment});
+   assert.deepEqual(match.state.clock.remaining,{w:seconds*1000,b:seconds*1000});
+   assert.equal(match.state.clock.incrementMs,increment*1000);
+ }
+ for(const opts of [{timeControlSeconds:61},{timeControlSeconds:300,incrementSeconds:-1},{timeControlSeconds:180,incrementSeconds:99}]){
  const rejected=await call(users[0],{action:'create',mode:'standard',variant:'chess',...opts});assert.notEqual(rejected.status,200);
  }
  });

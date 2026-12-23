@@ -1,3 +1,4 @@
+import TimeControlPicker, { lastOnlineClock } from "../components/TimeControlPicker";
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "../lib/context";
 import { online as backend } from "../lib/online";
@@ -27,7 +28,7 @@ export default function PlayHub({ variants = false }: { variants?: boolean }) {
   const onlineOnly = selectedVariant && teamModes.includes(selectedVariant);
   const [opponent, setOpponent] = useState((!variants && !backend) || (selectedVariant && !onlineOnly && !choice?.[1]) ? "computer" : "online"),
     [mode, setMode] = useState(selectedVariant ?? onlineVariants[0][0]),
-    [playing, setPlaying] = useState(false),[timeControl,setTimeControl]=useState("180:0");
+    [playing, setPlaying] = useState(false),[timeControl,setTimeControl]=useState(lastOnlineClock);
   const [friendSettingsHost,setFriendSettingsHost]=useState<HTMLDivElement|null>(null);
   // Community remounts on selection. Keep the chosen card in view.
   const galleryScroll = useRef(0);
@@ -42,7 +43,7 @@ export default function PlayHub({ variants = false }: { variants?: boolean }) {
   return <div data-online-variant={variants && online ? mode : undefined} className={`play-hub ${variants ? "variants-hub" : "standard-play-hub"} ${playing ? "match-active" : "setup-active"} ${online ? "online-opponent" : "computer-opponent"}`}>
     {!playing && <div className="play-hub-heading">
       {variants ? <h1>Variants</h1> : online ? <h1>New game</h1> : <div className="game-heading">New game</div>}
-      {!variants && online && (!lobby || !lobbyVariant || lobbyVariant === "chess") && <div className="time-control-toggle" role="group" aria-label="Time control">{[["180:0","3"],["180:2","3|2"],["300:0","5"],["600:0","10"]].map(([id,label])=><button key={id} aria-pressed={timeControl===id} onClick={()=>setTimeControl(id)}>{label}</button>)}</div>}
+      {!variants && online && (!lobby || !lobbyVariant || lobbyVariant === "chess") && <TimeControlPicker value={timeControl} onChange={setTimeControl}/>}
       <div className="play-opponent-toggle" role="group" aria-label="Opponent">
         {[["online", "Online"], ["computer", "Computer"]].map(([id, label]) =>
           <button key={id} aria-pressed={opponent === id} onClick={() => setOpponent(id)}>{label}</button>)}

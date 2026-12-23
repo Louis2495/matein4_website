@@ -1,3 +1,4 @@
+import { timeControls } from "../../../src/lib/timeControls.ts";
 declare const EdgeRuntime: {waitUntil(task:Promise<unknown>):void};
 import { runQueueTimer } from "./queue-timer.ts";
 import { teamComputerMove } from "./team-engine.ts";
@@ -122,10 +123,11 @@ Deno.serve(async (req) => {
       if(body.variant && !onlineVariantIds.includes(body.variant))throw Error("Unknown variant.");
       if (body.bot && variant !== "chess")
         throw Error("Online team bots currently use standard chess.");
-      if(body.mode==="standard" && variant==="chess" && body.timeControlSeconds!==undefined && ![180,300,600].includes(body.timeControlSeconds))throw Error("Choose 3, 5 or 10 minutes.");
-      const increment=body.incrementSeconds??0;
-      if(![0,2].includes(increment) || (increment===2 && body.timeControlSeconds!==180))throw Error("Choose a supported time control.");
-      const timed=body.mode==="standard" && variant==="chess" && [180,300,600].includes(body.timeControlSeconds);
+      const increment = body.incrementSeconds ?? 0;
+      const timed = body.mode === "standard" && variant === "chess" && body.timeControlSeconds !== undefined;
+      if (timed ? !timeControls.some(clock => clock.seconds === body.timeControlSeconds && clock.increment === increment)
+                : increment !== 0 && variant === "chess")
+        throw Error("Choose a supported time control.");
       if (body.lobby && (body.mode !== "standard" || variant === "bughouse" || body.friend || body.bot || body.teammates?.length))
         throw Error("Choose a two-player game for your open challenge.");
       if (body.lobby && variant === "chess" && !timed)

@@ -287,8 +287,8 @@ test('leaving the Throne variant sends Finish for the waiting champion', async (
  await page.evaluate(() => { location.hash = '#stats'; });
  await expect.poll(() => env.actions).toEqual([{action:'finish',room:roomId}]);
 });
-test('standard online games expose 3, 3+2, 5 and 10 minute controls',async({page})=>{
- const env=await connected(page);await page.route('**/rest/v1/room_lobby?*',r=>r.fulfill({json:[]}));await page.goto('/#play');const controls=page.getByRole('group',{name:'Time control',exact:true});await expect(controls.getByRole('button')).toHaveCount(4);await controls.getByRole('button',{name:'10',exact:true}).click();await page.getByRole('button',{name:'Start',exact:true}).click();await expect.poll(()=>env.actions.length).toBe(1);expect(env.actions[0].timeControlSeconds).toBe(600);
+test('standard online games offer grouped time controls',async({page})=>{
+ const env=await connected(page);await page.route('**/rest/v1/room_lobby?*',r=>r.fulfill({json:[]}));await page.goto('/#play');const controls=page.getByRole('group',{name:'Time control',exact:true});await controls.getByRole('button').click();await expect(controls.getByRole('group')).toHaveCount(4);await controls.getByRole('button',{name:'10',exact:true}).click();await page.getByRole('button',{name:'Start',exact:true}).click();await expect.poll(()=>env.actions.length).toBe(1);expect(env.actions[0].timeControlSeconds).toBe(600);
 });
 
 test('consecutive online premoves advance on verified updates while an older HTTP response is pending',async({page})=>{
@@ -309,7 +309,7 @@ test('an expired live clock waits for server confirmation before showing the res
 });
 
 test('3+2 matchmaking sends both the base time and increment',async({page})=>{
- const env=await connected(page);await page.route('**/rest/v1/room_lobby?*',r=>{env.requests.push(new URL(r.request().url()));return r.fulfill({json:[]});});await page.goto('/#play');await page.getByRole('button',{name:'3|2',exact:true}).click();await page.getByRole('button',{name:'Start',exact:true}).click();await expect.poll(()=>env.actions.length).toBe(1);expect(env.actions[0].timeControlSeconds).toBe(180);expect(env.actions[0].incrementSeconds).toBe(2);
+ const env=await connected(page);await page.route('**/rest/v1/room_lobby?*',r=>{env.requests.push(new URL(r.request().url()));return r.fulfill({json:[]});});await page.goto('/#play');await page.locator('.clock-trigger').click();await page.getByRole('button',{name:'3|2',exact:true}).click();await page.getByRole('button',{name:'Start',exact:true}).click();await expect.poll(()=>env.actions.length).toBe(1);expect(env.actions[0].timeControlSeconds).toBe(180);expect(env.actions[0].incrementSeconds).toBe(2);
  const lobby=env.requests.find(u=>u.pathname.endsWith('/room_lobby'))!;expect(lobby.searchParams.get('increment_seconds')).toBe('eq.2');
 });
 test('the owner can grant administrator access by email, while delegated admins cannot see that form',async({page})=>{
@@ -422,7 +422,7 @@ test('Variants groups friend and launch controls above the gallery with the togg
 });
 
 test('Play a Friend chooses an accepted friend and creates a reserved game without matchmaking',async({page})=>{
- const env=await connected(page);await page.route('**/rest/v1/rpc/player_directory',r=>r.fulfill({json:[{id:peer,screen_name:'Chess buddy',rating:1400,relationship:'friends',online:true}]}));await page.goto('/#play');const friendButton=page.getByRole('button',{name:'Play a Friend',exact:true}),start=page.getByRole('button',{name:'Start',exact:true});await expect(friendButton).toBeEnabled();await expect(start).toBeVisible();const f=(await friendButton.boundingBox())!,s=(await start.boundingBox())!;expect(f.y+f.height).toBeLessThan(s.y);await friendButton.click();await page.getByRole('dialog').getByRole('button',{name:/Chess buddy/}).click();await expect(page.getByRole('textbox',{name:'Selected friend',exact:true})).toHaveValue('Chess buddy');expect(env.actions).toHaveLength(0);await expect(page.locator('.play-hub-heading').getByRole('textbox',{name:'Selected friend',exact:true})).toBeVisible();await page.getByRole('button',{name:'Remove selected friend',exact:true}).click();await expect(friendButton).toBeVisible();await friendButton.click();await page.getByRole('dialog').getByRole('button',{name:/Chess buddy/}).click();await expect(page).toHaveURL(/#play$/);await page.getByRole('group',{name:'Time control',exact:true}).getByRole('button',{name:'5',exact:true}).click();await expect(page.getByRole('textbox',{name:'Selected friend',exact:true})).toHaveValue('Chess buddy');await start.click();
+ const env=await connected(page);await page.route('**/rest/v1/rpc/player_directory',r=>r.fulfill({json:[{id:peer,screen_name:'Chess buddy',rating:1400,relationship:'friends',online:true}]}));await page.goto('/#play');const friendButton=page.getByRole('button',{name:'Play a Friend',exact:true}),start=page.getByRole('button',{name:'Start',exact:true});await expect(friendButton).toBeEnabled();await expect(start).toBeVisible();const f=(await friendButton.boundingBox())!,s=(await start.boundingBox())!;expect(f.y+f.height).toBeLessThan(s.y);await friendButton.click();await page.getByRole('dialog').getByRole('button',{name:/Chess buddy/}).click();await expect(page.getByRole('textbox',{name:'Selected friend',exact:true})).toHaveValue('Chess buddy');expect(env.actions).toHaveLength(0);await expect(page.locator('.play-hub-heading').getByRole('textbox',{name:'Selected friend',exact:true})).toBeVisible();await page.getByRole('button',{name:'Remove selected friend',exact:true}).click();await expect(friendButton).toBeVisible();await friendButton.click();await page.getByRole('dialog').getByRole('button',{name:/Chess buddy/}).click();await expect(page).toHaveURL(/#play$/);await page.locator('.clock-trigger').click();await page.getByRole('group',{name:'Time control',exact:true}).getByRole('button',{name:'5',exact:true}).click();await expect(page.getByRole('textbox',{name:'Selected friend',exact:true})).toHaveValue('Chess buddy');await start.click();
  await expect(page).toHaveURL(/#play\/online(?:\/|%2F)/);expect(env.actions[0]).toMatchObject({action:'create',mode:'standard',variant:'chess',bot:false,friend:peer,timeControlSeconds:300});expect(env.requests.some(u=>u.pathname.endsWith('/room_lobby'))).toBe(false);
 });
 
@@ -554,8 +554,8 @@ test('Players directory searches, sends requests, accepts incoming requests and 
  relationship='incoming';await page.reload();await page.getByRole('button',{name:'Accept',exact:true}).click();await expect(page.getByRole('button',{name:'Remove friend',exact:true})).toBeVisible();await page.getByRole('button',{name:'Remove friend',exact:true}).click();await expect(page.getByText('No friends yet. Find someone in Everyone to send a request.',{exact:true})).toBeVisible();
 });
 test('game invitations can be accepted from another page',async({page})=>{
- const env=await connected(page);let pending=true;await page.route('**/rest/v1/rpc/friend_game_invitations',r=>r.fulfill({json:pending?[{id:'invite-test',room_id:roomId,screen_name:'Chess buddy',name:'Friendly game',variant:'chess',time_control:180}]:[]}));await page.route('**/rest/v1/rpc/respond_friend_game',async r=>{expect(r.request().postDataJSON()).toEqual({p_invite:'invite-test',p_accept:true});pending=false;await r.fulfill({json:null});});
- await page.goto('/#stats');await page.getByRole('button',{name:'Accept game',exact:true}).click();await expect(page).toHaveURL(/#play\/online(?:\/|%2F)/);expect(env.actions[0]).toMatchObject({action:'join',room:roomId});
+ const env=await connected(page);let pending=true;await page.route('**/rest/v1/rpc/friend_game_invitations',r=>r.fulfill({json:pending?[{id:'invite-test',room_id:roomId,screen_name:'Chess buddy',name:'Friendly game',variant:'chess',time_control:180,increment_seconds:2}]:[]}));await page.route('**/rest/v1/rpc/respond_friend_game',async r=>{expect(r.request().postDataJSON()).toEqual({p_invite:'invite-test',p_accept:true});pending=false;await r.fulfill({json:null});});
+ await page.goto('/#stats');await expect(page.locator('.friend-game-invite')).toContainText('3 min + 2s');await page.getByRole('button',{name:'Accept game',exact:true}).click();await expect(page).toHaveURL(/#play\/online(?:\/|%2F)/);expect(env.actions[0]).toMatchObject({action:'join',room:roomId});
 });
 
 test('Friends loads beyond fifty people without pagination controls',async({page})=>{
@@ -1276,12 +1276,13 @@ for (const [scenario, fen, move, reply, executes] of [
 test("Play ignores redundant new-game and unassigned keys and never loads setup as a room", async ({ page }) => {
   const env = await connected(page);
   await page.goto("/#play");
+  await page.locator(".clock-trigger").click();
   const five = page.getByRole("button", { name:"5", exact:true });
   await five.click();
   await page.keyboard.press("n");
   await page.keyboard.press("j");
   await expect(page).toHaveURL(/#play$/);
-  await expect(five).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".clock-trigger strong")).toHaveText("5");
   await page.goto("/#play/setup");
   await expect(page.getByRole("button", {name:"Start",exact:true})).toBeVisible();
   await page.goto("/#play/online/"+roomId);
@@ -1496,7 +1497,7 @@ test('Lobby posts a human challenge with the selected clock and lets the host ca
   await page.goto('/#play');
   await page.getByRole('button',{name:'Lobby',exact:true}).click();
   await expect(page.getByText(/No open challenges/)).toBeVisible();
-  await page.getByRole('button',{name:'3|2',exact:true}).click();
+  await page.locator('.clock-trigger').click();await page.getByRole('button',{name:'3|2',exact:true}).click();
   await page.getByRole('button',{name:'Post challenge'}).click();
   await expect(page.getByRole('button',{name:'Cancel challenge'})).toBeVisible();
   expect(env.actions[0]).toMatchObject({action:'create',lobby:true,bot:false,timeControlSeconds:180,incrementSeconds:2});
@@ -1544,4 +1545,24 @@ test('Search switches to Lobby where variants can be filtered, posted and cancel
   expect(env.actions[0]).toMatchObject({action:'create',variant:'atomic',lobby:true,bot:false});
   await page.getByRole('button',{name:'Cancel challenge'}).click();
   await expect(page).toHaveURL(/#play\/lobby/);
+});
+
+test('Mobile clock dropdown remembers the last preset across reloads and Lobby',async({page})=>{
+  const env=await connected(page);
+  await page.setViewportSize({width:360,height:720});
+  await page.goto('/#play');
+  const trigger=page.locator('.clock-trigger');
+  await trigger.click();
+  await expect(page.locator('.clock-presets button')).toHaveCount(24);
+  await page.getByRole('button',{name:'15|10',exact:true}).click();
+  await expect(trigger).toHaveAttribute('aria-expanded','false');
+  await page.reload();
+  await expect(trigger).toContainText('15|10');
+  await page.getByRole('button',{name:'Lobby',exact:true}).click();
+  await expect(trigger).toContainText('Rapid');
+  await trigger.click();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toHaveAttribute('aria-expanded','false');
+  await page.getByRole('button',{name:/Post challenge/}).click();
+  await expect.poll(()=>env.actions[0]).toMatchObject({timeControlSeconds:900,incrementSeconds:10});
 });
