@@ -42,6 +42,26 @@ export async function requestPasswordReset(email:string){
  const {error}=await online.auth.resetPasswordForEmail(email.trim(),{redirectTo:passwordResetRedirect()});
  if(error)throw error;
 }
+export async function signInWithIdentifier(identifier: string, password: string) {
+  if (!online) throw Error("Sign-in is unavailable.");
+  const login = identifier.trim();
+  if (/^[^@\s]+@[^@\s]+$/.test(login)) {
+    const { error } = await online.auth.signInWithPassword({ email: login, password });
+    if (error) throw error;
+    return;
+  }
+  const { data, error, response } = await online.functions.invoke("username-login", {
+    body: { username: login, password },
+  });
+  if (error || !data?.access_token || !data?.refresh_token) {
+    if (response?.status === 429) throw Error("Too many attempts. Please try again later.");
+    if (!response || response.status >= 500) throw Error("Username sign-in is unavailable. Try your email.");
+    throw Error("Check your username and password, or sign in with your email.");
+  }
+  const { error: sessionError } = await online.auth.setSession(data);
+  if (sessionError) throw sessionError;
+}
+
 export const oauthSignupIntent = "novachess-oauth-signup-intent";
 export const oauthProfilePending = "novachess-oauth-profile-pending";
 

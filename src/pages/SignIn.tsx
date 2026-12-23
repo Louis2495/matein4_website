@@ -10,7 +10,7 @@ export default function SignIn() {
   useEffect(() => {
     if (session && detail !== "forgot" && detail !== "setup" &&
         !recovery.active && !recovery.checking && !recovery.error) {
-      navigate("profile");
+      navigate("home");
     }
   }, [session?.user.id, detail, recovery.active, recovery.checking, recovery.error]);
   return <div className="sign-in-page"><OnlineAccount /></div>;

@@ -1262,3 +1262,38 @@ test("both players get a score after a bot wins", async ({page}) => {
   await expect(page.locator(".player-bottom .score-loss")).toHaveText("0");
   await expect(page.locator(".player-top .score-win")).toHaveText("1");
 });
+
+for (const login of ['gAmBiT king', 'chess@example.test']) {
+  test('sign in opens Home and keeps the saved name for ' + login, async ({ page }) => {
+    await connected(page, false);
+    const password = 'test-password-only';
+    const user = { id: uid, email:'chess@example.test', app_metadata:{provider:'email'}, user_metadata:{}, aud:'authenticated' };
+    const payload = Buffer.from(JSON.stringify({sub:uid,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})).toString('base64url');
+    const tokens = {access_token:'e30.'+payload+'.dGVzdA',refresh_token:'test-refresh'};
+    await page.route('**/auth/v1/user', r=>r.fulfill({json:user}));
+    await page.route('**/rest/v1/profiles?*', r=>r.fulfill({json:{id:uid,screen_name:'Gambit King',username:'player_generated',country:'US'}}));
+    const byEmail = login.includes('@');
+    const endpoint = byEmail ? '**/auth/v1/token*' : '**/functions/v1/username-login';
+    await page.route(endpoint, async r => {
+      const body = r.request().postDataJSON();
+      if (body.password !== password) return r.fulfill({status:401,json:{error:'Sign-in failed'}});
+      expect(body[byEmail ? 'email' : 'username']).toEqual(login);
+      await r.fulfill({json:byEmail ? {...tokens, user,token_type:'bearer',expires_in:3600} : tokens});
+    });
+    await page.goto('/#signin');
+    const field = page.getByLabel('Email or username',{exact:true});
+    await field.fill('  '+login+'  ');
+    const pw = page.getByLabel('Password',{exact:true});
+    const button = page.locator('.account-form form').getByRole('button',{name:'Sign in',exact:true});
+    if (!byEmail) {
+      await pw.fill('incorrect-password');
+      await button.click();
+      await expect(page.getByRole('alert')).toContainText('Check your username and password');
+    }
+    await pw.fill(password);
+    await button.click();
+    await expect(page).toHaveURL(/#home$/);
+    await page.goto('/#profile');
+    await expect(page.getByLabel('Screen name',{exact:true})).toHaveValue('Gambit King');
+  });
+}

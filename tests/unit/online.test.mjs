@@ -203,6 +203,7 @@ before(async () => {
   await pg.exec(readFileSync("supabase/migrations/202611180031_admin_analytics.sql", "utf8"));
   await pg.exec(readFileSync("supabase/migrations/202611180032_arizona_traffic.sql", "utf8"));
   await pg.exec(readFileSync("supabase/migrations/202611180033_traffic_regions.sql", "utf8"));
+  await pg.exec(readFileSync("supabase/migrations/202611180034_username_login.sql", "utf8"));
   let source = readFileSync("supabase/functions/chess/index.ts", "utf8");
   source = source
     .replace('"./queue-timer.ts"',JSON.stringify(pathToFileURL(resolve("supabase/functions/chess/queue-timer.ts")).href))
@@ -1278,4 +1279,31 @@ test("the server can start a timed bot game without a browser claim", async (t) 
   const paired = (await pg.query("select * from rooms where id=$1", [game.id])).rows[0];
   assert.equal(paired.status, "playing");
   assert.ok(paired.settings.bot);
+});
+
+test('case-insensitive login preserves spelling and restricts resolution to the service role', async () => {
+  const id = 'aaaabbbb-1234-4321-9876-abcdef123456';
+  const lookup = () => pg.query("select resolve_login_name('  gAMbit King  ') as account");
+  await pg.query("insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3)",
+    [id,'gambit@example.test',{screen_name:'Gambit King'}]);
+  try {
+    for (const role of ['anon','authenticated']) {
+      await pg.exec('set role '+role);
+      await assert.rejects(lookup, /permission denied/);
+      await pg.exec('reset role');
+    }
+    await assert.rejects(pg.query("update profiles set screen_name='GAMBIT KING' where id=$1",[users[1]]),/already taken/);
+    await pg.exec('set role service_role');
+    assert.deepEqual((await lookup()).rows[0].account,{id,email:'gambit@example.test'});
+    for(let i=1;i<10;i++) await lookup();
+    assert.equal((await lookup()).rows[0].account,null);
+    await pg.exec('reset role');
+    assert.equal((await pg.query('select screen_name from profiles where id=$1',[id])).rows[0].screen_name,'Gambit King');
+    await pg.query("update profiles set screen_name='New Gambit' where id=$1",[id]);
+    await pg.query('delete from username_login_limits where account=$1',[id]);
+    assert.equal((await lookup()).rows[0].account,null);
+  } finally {
+    await pg.exec('reset role');
+    await pg.query('delete from auth.users where id=$1',[id]);
+  }
 });

@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event.repository.has_pages == true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6

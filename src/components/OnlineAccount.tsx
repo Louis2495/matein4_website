@@ -2,7 +2,7 @@ import BlockedPlayers from "./BlockedPlayers";
 import DeleteAccount from "./DeleteAccount";
 import {isGeneratedUsername} from "../lib/screenName";
 import { useEffect, useState } from "react";
-import { online, useOnlineSession, onlineAuthOptions, useRecoveryState, finishPasswordRecovery, requestPasswordReset, oauthSignupIntent, oauthProfilePending } from "../lib/online";
+import { online, signInWithIdentifier, useOnlineSession, onlineAuthOptions, useRecoveryState, finishPasswordRecovery, requestPasswordReset, oauthSignupIntent, oauthProfilePending } from "../lib/online";
 import { useApp } from "../lib/context";
 import { Button, Card, Field } from "./UI";
 import PasswordField from './PasswordField';
@@ -14,7 +14,7 @@ export default function OnlineAccount() {
  const [mode,setMode]=useState<'signin'|'signup'|'forgot'>(detail==='forgot'?'forgot':detail==='signup'?'signup':'signin'),[email,setEmail]=useState(''),[name,setName]=useState(''),[password,setPassword]=useState(''),[confirm,setConfirm]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
  const [country,setCountry]=useState(''),[avatar,setAvatar]=useState(''),[avatarBusy,setAvatarBusy]=useState(false);
  useEffect(()=>{let active=true;void onlineAuthOptions().then(p=>{if(active){setProviders(p.providers as ("google"|"github")[]);setEmailEnabled(p.emailEnabled);}}).catch(()=>{});return()=>{active=false;};},[]);
- function changeMode(next:typeof mode){setMode(next);setPassword('');setConfirm('');setMessage('');setError('');}
+ function changeMode(next:typeof mode){if(next!=='signin' && !email.includes('@'))setEmail('');setMode(next);setPassword('');setConfirm('');setMessage('');setError('');}
  if(!online)return <Card className="online-unavailable"><Heading>Online play</Heading><p className="caption">Not connected yet.</p></Card>;
  const reset=recovery.active || recovery.checking || !!recovery.error || detail==='reset';
  if(reset && (!ready || recovery.checking))return <Card><p role="status">Checking reset link…</p></Card>;
@@ -46,7 +46,7 @@ export default function OnlineAccount() {
   {!reset && mode!=='forgot' && providers.length>0 && <div className="oauth-buttons">{providers.map(provider=><Button key={provider} className="secondary" disabled={busy} onClick={async()=>{
    setBusy(true);setError('');try{sessionStorage.setItem(oauthSignupIntent,String(Date.now()));const {error}=await online!.auth.signInWithOAuth({provider,options:{redirectTo:location.origin+location.pathname}});if(error)throw error;}catch(e){sessionStorage.removeItem(oauthSignupIntent);setError((e as Error).message || 'Sign-in could not start. Try again.');}finally{setBusy(false);}
   }}>Continue with {provider==='google'?'Google':'GitHub'}</Button>)}</div>}
-  {!reset && mode!=='forgot' && providers.length>0 && emailEnabled && <div className="auth-divider">or use email</div>}
+  {!reset && mode!=='forgot' && providers.length>0 && emailEnabled && <div className="auth-divider">{mode==='signin'?'or':'or use email'}</div>}
   {(emailEnabled || reset || mode==='forgot') && <>
    <form onSubmit={async e=>{
     e.preventDefault();setBusy(true);setError('');setMessage('');
@@ -55,7 +55,7 @@ export default function OnlineAccount() {
      if(!reset && mode==='signup' && (!country || !avatar))throw Error('Choose a country and profile picture.');
      if(!reset && mode==='signup'){
       const {data}=await online!.rpc('username_is_reserved',{p_name:name.trim()});
-      if(data===true)throw Error('That username is reserved. Choose a different name.');
+      if(data===true)throw Error('That username is unavailable. Choose a different name.');
      }
      if(reset){
       if(password!==confirm)throw Error('Passwords do not match.');
@@ -63,8 +63,11 @@ export default function OnlineAccount() {
       setPassword('');setConfirm('');finishPasswordRecovery();notify('Password updated.');navigate('profile');
      }else if(mode==='forgot'){
       await requestPasswordReset(email);setMessage('If this email has an account, a reset link is on its way.');
+     }else if(mode==='signin'){
+      await signInWithIdentifier(email,password);
+      if(tab!=='signin')navigate('home');
      }else{
-      const {data,error}=mode==='signup'?await online!.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:location.origin+location.pathname,data:{screen_name:name.trim(),country,avatar}}}):await online!.auth.signInWithPassword({email:email.trim(),password});
+      const {data,error}=await online!.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:location.origin+location.pathname,data:{screen_name:name.trim(),country,avatar}}});
       if(error)throw error;
       if(mode==='signup' && !data.session)setMessage('Check your email to confirm your account.');
      }
@@ -72,7 +75,7 @@ export default function OnlineAccount() {
    }}>
     {!reset && mode==='signup' && <Field label="Screen name"><input required minLength={2} maxLength={32} autoComplete="nickname" value={name} onChange={e=>setName(e.target.value)}/></Field>}
     {!reset && mode==='signup' && <SignupProfileFields country={country} avatar={avatar} onCountry={setCountry} onAvatar={setAvatar} onBusy={setAvatarBusy} onError={setError}/>}
-    {!reset && <Field label="Email"><input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></Field>}
+    {!reset && <Field label={mode==='signin'?'Email or username':'Email'}><input type={mode==='signin'?'text':'email'} required autoComplete={mode==='signin'?'username':'email'} autoCapitalize="none" autoCorrect="off" spellCheck={false} value={email} onChange={e=>setEmail(e.target.value)}/></Field>}
     {mode!=='forgot' || reset ? <PasswordField label={reset?'New password':'Password'} placeholder={mode==="signup" || reset ? "At least 8 characters" : undefined} required minLength={8} autoComplete={reset || mode==='signup'?'new-password':'current-password'} value={password} onChange={e=>setPassword(e.target.value)}/> : null}
     {reset && <PasswordField id="confirm-password" label="Confirm password" required minLength={8} autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)}/>}
     <Button disabled={busy || avatarBusy}>{busy?'Connecting…':reset?'Save password':mode==='forgot'?'Send reset link':mode==='signup'?'Create account':'Sign in'}</Button>
