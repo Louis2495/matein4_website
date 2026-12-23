@@ -207,6 +207,7 @@ before(async () => {
   await pg.exec(readFileSync("supabase/migrations/202611180035_account_backups.sql", "utf8"));
   await pg.exec(readFileSync("supabase/migrations/202611180036_traffic_sources.sql", "utf8"));
   await pg.exec(readFileSync("supabase/migrations/202611180037_open_challenges.sql", "utf8"));
+  await pg.exec(readFileSync("supabase/migrations/202611180038_lobby_variants.sql", "utf8"));
   let source = readFileSync("supabase/functions/chess/index.ts", "utf8");
   source = source
     .replace('"./queue-timer.ts"',JSON.stringify(pathToFileURL(resolve("supabase/functions/chess/queue-timer.ts")).href))
@@ -296,6 +297,19 @@ test("Lobby challenges stay human-only, expire and accept only one other player"
   assert.equal((await accept(users[1])).data.status,"playing");
   assert.equal((await open()).length,0);
   assert.equal((await accept(users[2])).status,400);
+});
+test("Variant lobby seats renew and open a playable two-player game", async () => {
+  const game = await room("standard",{variant:"atomic",lobby:true});
+  assert.equal(game.settings.botAt,undefined);
+  await pg.query("select set_config('request.jwt.claim.sub', $1, false)",[users[0]]);
+  await pg.query("update rooms set updated_at=now()-interval '1 minute' where id=$1",[game.id]);
+  await pg.query("select wait_for_human($1)",[game.id]);
+  const listing = await pg.query("select variant from open_challenges where id=$1",[game.id]);
+  assert.equal(listing.rows[0].variant,"atomic");
+  const joined = await command(users[1],game,"join",{lobby:true,matchmaking:true});
+  assert.equal(joined.data.status,"playing");
+  assert.equal((await command(users[0],joined.data,"move",{move:"e2e4"})).status,200);
+  assert.equal((await call(users[0],{action:"create",mode:"standard",variant:"bughouse",lobby:true})).status,400);
 });
 test("public bots respect the wait, human seats, admin switch and unrated clock", async () => {
   const actor = id => pg.query("select set_config('request.jwt.claim.sub', $1, false)",[id]);

@@ -1522,3 +1522,26 @@ test('Lobby accepts a specific challenge on mobile and handles a taken seat', as
   await expect(page).toHaveURL(new RegExp(roomId));
   expect(env.actions[0]).toMatchObject({action:'join',lobby:true,matchmaking:true,room:roomId});
 });
+
+test('Search switches to Lobby where variants can be filtered, posted and canceled', async ({page})=>{
+  const env=await connected(page);
+  Object.assign(env.room,{status:'waiting',variant:'atomic',host:uid,members:[{id:uid,team:'w'}],settings:{bot:false,lobby:true}});
+  await page.route('**/rest/v1/open_challenges?*',route=>route.fulfill({json:[
+    {id:roomId,host:peer,username:'KnightOwl',rating:1578,seconds:300,increment:0,variant:'chess'},
+    {id:roomId.replace('aaaaaaaa','bbbbbbbb'),host:peer,username:'Rook',rating:1620,seconds:0,increment:0,variant:'atomic'}
+  ]}));
+  await page.goto('/#play');
+  const tabs=page.getByRole('group',{name:'Online play'});
+  await expect(tabs.getByText('Search')).toHaveAttribute('aria-pressed','true');
+  await tabs.getByText('Lobby').click();
+  await expect(page.locator('.challenge-row')).toHaveCount(2);
+  await page.getByLabel('Lobby variant').selectOption('atomic');
+  await expect(page.locator('.challenge-row')).toHaveCount(1);
+  await expect(page.locator('.challenge-row')).toContainText('Atomic');
+  await expect(page.getByRole('group',{name:'Time control'})).toHaveCount(0);
+  await page.getByRole('button',{name:'Post challenge'}).click();
+  await expect(page).toHaveURL(/#variants\/online/);
+  expect(env.actions[0]).toMatchObject({action:'create',variant:'atomic',lobby:true,bot:false});
+  await page.getByRole('button',{name:'Cancel challenge'}).click();
+  await expect(page).toHaveURL(/#play\/lobby/);
+});

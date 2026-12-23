@@ -126,7 +126,9 @@ Deno.serve(async (req) => {
       const increment=body.incrementSeconds??0;
       if(![0,2].includes(increment) || (increment===2 && body.timeControlSeconds!==180))throw Error("Choose a supported time control.");
       const timed=body.mode==="standard" && variant==="chess" && [180,300,600].includes(body.timeControlSeconds);
-      if (body.lobby && (!timed || body.friend || body.bot || body.teammates?.length))
+      if (body.lobby && (body.mode !== "standard" || variant === "bughouse" || body.friend || body.bot || body.teammates?.length))
+        throw Error("Choose a two-player game for your open challenge.");
+      if (body.lobby && variant === "chess" && !timed)
         throw Error("Choose a time control for your open challenge.");
       const initial=await fresh(variant,Math.max(1,Math.min(4,+body.dropCount||2)));
       if(timed)initial.clock={incrementMs:increment*1000,remaining:{w:body.timeControlSeconds*1000,b:body.timeControlSeconds*1000},startedAt:null};

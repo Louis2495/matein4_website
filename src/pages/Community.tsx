@@ -220,7 +220,10 @@ export default function Community({presetMode = "standard", presetVariant = "che
         ...extra,
       });
       if (action === "cancel_friend_request" || action === "leave") {
-        if (routeRef.current === base?.id) navigate(base?.mode === "standard" && base.variant === "chess" ? "play" : "variants", base?.settings.lobby && base.status==="waiting" ? "lobby" : "");
+        if (routeRef.current === base?.id) {
+          if (base?.settings.lobby && base.status === "waiting") navigate("play", "lobby");
+          else navigate(base?.mode === "standard" && base.variant === "chess" ? "play" : "variants");
+        }
         return;
       }
       if (result.id) {
@@ -245,7 +248,7 @@ export default function Community({presetMode = "standard", presetVariant = "che
   const [humanOnly,setHumanOnly] = useState("");
   const [queueIssue,setQueueIssue] = useState("");
   const waitingHost = !!roomId && room?.id === roomId && room.host === uid && room.status === "waiting" &&
-    room.mode === "standard" && room.variant === "chess" && !room.settings.invitedFriend;
+    room.mode === "standard" && (room.variant === "chess" || !!room.settings.lobby) && !room.settings.invitedFriend;
   const botAt = waitingHost && humanOnly !== roomId ? room.settings.botAt : undefined;
   async function waitForPerson() {
     if (!online || !roomId) return;

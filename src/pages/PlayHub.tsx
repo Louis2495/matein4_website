@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useApp } from "../lib/context";
 import { online as backend } from "../lib/online";
 import Play from "./Play";
-import Lobby from "./Lobby";
+import Lobby, { lobbyVariants } from "./Lobby";
 import Community from "./Community";
 import {computerVariants} from "../lib/variantCatalog";
 import {base} from "../lib/store";
@@ -32,6 +32,7 @@ export default function PlayHub({ variants = false }: { variants?: boolean }) {
   // Community remounts on selection. Keep the chosen card in view.
   const galleryScroll = useRef(0);
   const online = opponent === "online";
+  const [lobbyVariant, setLobbyVariant] = useState("");
   const lobby = online && !variants && detail === "lobby";
   if (detail.startsWith("online/")) return <Community />;
   const speedrunMatch = /^speedrun\/(\d+)$/.exec(detail);
@@ -41,20 +42,24 @@ export default function PlayHub({ variants = false }: { variants?: boolean }) {
   return <div data-online-variant={variants && online ? mode : undefined} className={`play-hub ${variants ? "variants-hub" : "standard-play-hub"} ${playing ? "match-active" : "setup-active"} ${online ? "online-opponent" : "computer-opponent"}`}>
     {!playing && <div className="play-hub-heading">
       {variants ? <h1>Variants</h1> : online ? <h1>New game</h1> : <div className="game-heading">New game</div>}
-      {!variants && online && <div className="time-control-toggle" role="group" aria-label="Time control">{[["180:0","3"],["180:2","3|2"],["300:0","5"],["600:0","10"]].map(([id,label])=><button key={id} aria-pressed={timeControl===id} onClick={()=>setTimeControl(id)}>{label}</button>)}</div>}
+      {!variants && online && (!lobby || !lobbyVariant || lobbyVariant === "chess") && <div className="time-control-toggle" role="group" aria-label="Time control">{[["180:0","3"],["180:2","3|2"],["300:0","5"],["600:0","10"]].map(([id,label])=><button key={id} aria-pressed={timeControl===id} onClick={()=>setTimeControl(id)}>{label}</button>)}</div>}
       <div className="play-opponent-toggle" role="group" aria-label="Opponent">
         {[["online", "Online"], ["computer", "Computer"]].map(([id, label]) =>
           <button key={id} aria-pressed={opponent === id} onClick={() => setOpponent(id)}>{label}</button>)}
       </div>
       {online && !variants && <div className="online-modes" role="group" aria-label="Online play">
-        <button aria-pressed={!lobby} onClick={()=>navigate("play")}>Quick Play</button>
+        <button aria-pressed={!lobby} onClick={()=>navigate("play")}>Search</button>
         <button aria-pressed={lobby} onClick={()=>navigate("play","lobby")}>Lobby</button>
       </div>}
+      {lobby && <select className="lobby-variant" aria-label="Lobby variant" value={lobbyVariant} onChange={e=>setLobbyVariant(e.target.value)}>
+        <option value="">All variants</option>
+        {lobbyVariants.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}
+      </select>}
       {online && !variants && !lobby && <div className="friend-settings-slot" ref={setFriendSettingsHost}/>}
     </div>}
 
 
-    {lobby ? <Lobby timeControl={timeControl}/> : online ? <Community key={variants ? mode : "standard"}
+    {lobby ? <Lobby key={lobbyVariant} variant={lobbyVariant} timeControl={timeControl}/> : online ? <Community key={variants ? mode : "standard"}
       friendSettingsHost={friendSettingsHost}
       timeControlSeconds={+timeControl.split(":")[0]} incrementSeconds={+timeControl.split(":")[1]}
       presetMode={variants && teamModes.includes(mode) ? mode : "standard"}

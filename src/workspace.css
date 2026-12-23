@@ -1040,3 +1040,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 .challenge-row strong { display:block; overflow-wrap:anywhere; }
 .challenge-row > span { display:flex; align-items:center; justify-content:center; gap:5px; font-size:.9rem; }
 .challenge-row .btn { padding:8px; }
+.online-modes + .lobby-variant { width:min(276px,100%); padding:10px 12px; font-size:1rem; }
+.challenge-list .challenge-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 76px; }
+.challenge-format { font-size:.9rem; }
+.challenge-format .caption { display:flex; gap:5px; align-items:center; }
