@@ -1439,3 +1439,31 @@ test("account actions align and blocked players have the last card", async ({pag
     expect(bounds[0]).toEqual(bounds[1]);
   }
 });
+
+test("hosted verification returns the original browser to Home and handles other devices", async ({page}) => {
+  await connected(page,false);
+  await page.goto("/?code=already-confirmed");
+  await expect(page.getByText("Sign in to continue on this device.")).toBeVisible();
+  await expect(page).toHaveURL(/#signin\/continue$/);
+  await page.goto("/?error_code=otp_expired");
+  await expect(page.getByRole("button",{name:"Send new link"})).toBeVisible();
+  await page.goto("/#signin/signup");
+  const user={id:uid,email:"new@example.test",aud:"authenticated",app_metadata:{provider:"email"},user_metadata:{screen_name:"ClubPlayer"},created_at:new Date().toISOString()};
+  await page.route("**/auth/v1/signup*",r=>r.fulfill({json:user}));
+  await page.getByLabel("Screen name").fill("ClubPlayer");
+  await page.getByLabel("Email",{exact:true}).fill(user.email);
+  await page.getByLabel("Password",{exact:true}).fill("Fake-password-123");
+  await page.getByRole("button",{name:"Create account",exact:true}).click();
+  await expect(page.getByRole("heading",{name:"Check your email"})).toBeVisible();
+  const payload=Buffer.from(JSON.stringify({sub:uid,role:"authenticated",exp:Math.floor(Date.now()/1000)+3600})).toString("base64url");
+  let exchanged=false;
+  await page.route("**/auth/v1/token*",r=>{
+    const body=r.request().postDataJSON();
+    exchanged=!!body.code_verifier && body.auth_code==="one-use";
+    return r.fulfill({json:{access_token:`e30.${payload}.test`,refresh_token:"test-refresh",token_type:"bearer",expires_in:3600,user}});
+  });
+  await page.goto("/?code=one-use");
+  await expect(page).toHaveURL(/#home$/);
+  await expect(page.locator(".home-intro")).toBeVisible();
+  expect(exchanged).toBe(true);
+});

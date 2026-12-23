@@ -65,17 +65,27 @@ export async function signInWithIdentifier(identifier: string, password: string)
 // Consume the email link once, outside React's repeated mounts. The fragment
 // stays out of HTTP requests and is removed before any page tracking runs.
 function verifySignupLink() {
-  if (!location.hash.startsWith("#verify/")) return null;
+  if (!location.hash.startsWith("#verify/")) {
+    // Supabase's hosted confirmation emails redirect with a one-use code.
+    // Let the SDK exchange it first. Another browser won't have the verifier.
+    const hash = new URLSearchParams(location.hash.slice(1));
+    if (hash.get("error_code") === "otp_expired" || recoveryParams.get("error_code") === "otp_expired")
+      return Promise.resolve("#signin/verify");
+    if (!online || !recoveryParams.has("code")) return null;
+    return online.auth.getSession().then(({data}) =>
+      data.session ? "#home" : "#signin/continue"
+    ).catch(() => "#signin/continue");
+  }
   const token = location.hash.slice("#verify/".length);
   history.replaceState(null, "", location.pathname);
   const client = online;
-  if (!client || !token) return Promise.resolve(false);
+  if (!client || !token) return Promise.resolve("#signin/verify");
   return client.auth.getSession().then(async ({data}) => {
     // Never replace a signed-in player's session with a different account.
-    if (data.session) return true;
+    if (data.session) return "#home";
     const result = await client.auth.verifyOtp({token_hash: token, type: "signup"});
-    return !!result.data.session && !result.error;
-  }).catch(() => false);
+    return result.data.session && !result.error ? "#home" : "#signin/verify";
+  }).catch(() => "#signin/verify");
 }
 export const signupVerification = verifySignupLink();
 

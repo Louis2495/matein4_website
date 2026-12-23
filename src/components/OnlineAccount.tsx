@@ -35,7 +35,7 @@ export default function OnlineAccount() {
     [password, setPassword] = useState(""),
     [confirm, setConfirm] = useState(""),
     [busy, setBusy] = useState(false),
-    [message, setMessage] = useState(""),
+    [message, setMessage] = useState(detail === "continue" ? "Sign in to continue on this device." : ""),
     [error, setError] = useState("");
   const [verification, setVerification] = useState<
     "waiting" | "expired" | null

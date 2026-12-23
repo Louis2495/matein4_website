@@ -107,14 +107,14 @@ function Workspace() {
   useEffect(() => {
     if (!signupVerification) return;
     let active = true;
-    void signupVerification.then(verified => {
+    void signupVerification.then(destination => {
       if (!active) return;
-      history.replaceState(null, "", location.pathname + (verified ? "#home" : "#signin/verify"));
+      history.replaceState(null, "", location.pathname + destination);
       setVerifying(false);
     });
     return () => { active = false; };
   }, []);
-  if (verifying) return <p role="status" className="verification-progress">Verifying your email…</p>;
+  if (verifying) return <p role="status" className="verification-progress">Checking your link…</p>;
   if (online && !ready) return <Loading/>;
   return session ? <AccountWorkspace key={session.user.id} owner={session.user.id}/> : <App/>;
 }
