@@ -67,10 +67,14 @@ test('Variants balances the space above and below both setup modes',async({page,
  for(const mode of ['Online','Computer']){
   await page.getByRole('group',{name:'Opponent',exact:true}).getByRole('button',{name:mode,exact:true}).click();
   const hub=page.locator('.variants-hub.setup-active');
-  const frame=(await hub.boundingBox())!;
-  const heading=(await hub.locator('.play-hub-heading').boundingBox())!;
-  const cards=(await hub.locator('.variant-gallery').boundingBox())!;
-  expect(heading.y-frame.y).toBeCloseTo(frame.y+frame.height-cards.y-cards.height,0);
+  await expect(hub.getByRole('group',{name:mode==='Online'?'Online variants':'Choose variant',exact:true})).toBeVisible();
+  // Read all three rectangles in the same frame as the gallery changes modes.
+  await expect.poll(() => hub.evaluate(element => {
+    const frame=element.getBoundingClientRect();
+    const heading=element.querySelector('.play-hub-heading')!.getBoundingClientRect();
+    const cards=element.querySelector('.variant-gallery')!.getBoundingClientRect();
+    return (heading.top-frame.top)-(frame.bottom-cards.bottom);
+  })).toBeCloseTo(0,0);
  }
 });
 test('Variants aligns the heading, controls and cards and scrolls with the page on phones',async({page,isMobile})=>{

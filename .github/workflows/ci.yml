@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [build, online, 1, 2, 3, 4, 5, 6]
+        suite: [build, online-1, online-2, 1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -27,15 +27,39 @@ jobs:
       - name: Unit tests
         if: matrix.suite == 'build'
         run: npm run test:unit
-      - name: Install browser dependencies
+      - name: Restore Playwright headless browser
         if: matrix.suite != 'build'
-        run: npx playwright install --with-deps chromium
+        id: browser-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-shell-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+      - name: Prepare Chromium
+        if: matrix.suite != 'build'
+        run: |
+          # Check the pinned browser before paying for an apt update.
+          npx playwright install --only-shell chromium
+          smoke_test() {
+            node --input-type=module -e 'import { chromium } from "playwright"; const browser = await chromium.launch(); await browser.close();'
+          }
+          if ! smoke_test; then
+            npx playwright install-deps chromium
+            smoke_test
+          fi
+      - name: Save Chromium once for the whole matrix
+        if: matrix.suite == 'online-1' && steps.browser-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.browser-cache.outputs.cache-primary-key }}
       - name: Browser tests
-        if: matrix.suite != 'build' && matrix.suite != 'online'
+        if: matrix.suite != 'build' && !startsWith(matrix.suite, 'online-')
         run: npx playwright test --shard=${{ matrix.suite }}/6
       - name: Online browser tests
-        if: matrix.suite == 'online'
-        run: npm run test:online
+        if: startsWith(matrix.suite, 'online-')
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: npm run test:online -- --fully-parallel --shard="${SUITE#online-}/2"
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
