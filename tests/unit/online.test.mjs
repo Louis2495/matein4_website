@@ -111,7 +111,7 @@ const mockDb = {
         `select * from public.${name}(${keys.map((k, i) => k + "=> $" + (i + 1)).join(",")})`,
         args,
       );
-      return { data: name==="room_for_action"?r.rows[0].room_for_action:name==="active_online_account"?r.rows[0].active_online_account:name==="invite_team_friends"?r.rows[0].invite_team_friends:r.rows[0], error: null };
+      return { data: name==="players_have_block"?r.rows[0].players_have_block:name==="room_for_action"?r.rows[0].room_for_action:name==="active_online_account"?r.rows[0].active_online_account:name==="invite_team_friends"?r.rows[0].invite_team_friends:r.rows[0], error: null };
     } catch (e) {
       return { data: null, error: { message: e.message } };
     }
@@ -206,6 +206,7 @@ before(async () => {
   await pg.exec(readFileSync("supabase/migrations/202611180034_username_login.sql", "utf8"));
   await pg.exec(readFileSync("supabase/migrations/202611180035_account_backups.sql", "utf8"));
   await pg.exec(readFileSync("supabase/migrations/202611180036_traffic_sources.sql", "utf8"));
+  await pg.exec(readFileSync("supabase/migrations/202611180037_open_challenges.sql", "utf8"));
   let source = readFileSync("supabase/functions/chess/index.ts", "utf8");
   source = source
     .replace('"./queue-timer.ts"',JSON.stringify(pathToFileURL(resolve("supabase/functions/chess/queue-timer.ts")).href))
@@ -272,6 +273,29 @@ test("Edge Function rejects unauthenticated requests and validates standard move
   assert.deepEqual(r.data.state.moves, ["e2e4"]);
   const stale = await command(users[1], game, "move", { move: "e7e5" });
   assert.equal(stale.status, 400);
+});
+test("Lobby challenges stay human-only, expire and accept only one other player", async () => {
+  const options = {variant:"chess",timeControlSeconds:180,incrementSeconds:2,lobby:true};
+  const game = await room("standard",options);
+  const open = async () => (await pg.query("select * from open_challenges where id=$1",[game.id])).rows;
+  const accept = id => command(id,game,"join",{lobby:true,matchmaking:true});
+  await pg.query("select set_config('request.jwt.claim.sub', $1, false)",[users[1]]);
+  assert.equal(game.settings.botAt,undefined);
+  assert.equal((await pg.query("select * from room_lobby where id=$1",[game.id])).rows.length,0);
+  assert.equal((await open())[0].increment,2);
+  assert.equal((await accept(users[0])).status,400);
+  await pg.query("insert into player_blocks(blocker,blocked) values($1,$2)",[users[0],users[1]]);
+  assert.equal((await open()).length,0);
+  assert.equal((await accept(users[1])).status,400);
+  await pg.query("delete from player_blocks where blocker=$1 and blocked=$2",[users[0],users[1]]);
+  await pg.query("update rooms set updated_at=now()-interval '1 minute' where id=$1",[game.id]);
+  assert.equal((await open()).length,0);
+  assert.equal((await accept(users[1])).status,400);
+  await pg.query("select set_config('request.jwt.claim.sub', $1, false)",[users[0]]);
+  await pg.query("select wait_for_human($1)",[game.id]);
+  assert.equal((await accept(users[1])).data.status,"playing");
+  assert.equal((await open()).length,0);
+  assert.equal((await accept(users[2])).status,400);
 });
 test("public bots respect the wait, human seats, admin switch and unrated clock", async () => {
   const actor = id => pg.query("select set_config('request.jwt.claim.sub', $1, false)",[id]);

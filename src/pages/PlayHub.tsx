@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useApp } from "../lib/context";
 import { online as backend } from "../lib/online";
 import Play from "./Play";
+import Lobby from "./Lobby";
 import Community from "./Community";
 import {computerVariants} from "../lib/variantCatalog";
 import {base} from "../lib/store";
@@ -31,6 +32,7 @@ export default function PlayHub({ variants = false }: { variants?: boolean }) {
   // Community remounts on selection. Keep the chosen card in view.
   const galleryScroll = useRef(0);
   const online = opponent === "online";
+  const lobby = online && !variants && detail === "lobby";
   if (detail.startsWith("online/")) return <Community />;
   const speedrunMatch = /^speedrun\/(\d+)$/.exec(detail);
   if(variants && speedrunMatch)return <Play speedrunElo={clampSpeedrunRating(Number(speedrunMatch[1]))}/>;
@@ -44,11 +46,15 @@ export default function PlayHub({ variants = false }: { variants?: boolean }) {
         {[["online", "Online"], ["computer", "Computer"]].map(([id, label]) =>
           <button key={id} aria-pressed={opponent === id} onClick={() => setOpponent(id)}>{label}</button>)}
       </div>
-      {online && !variants && <div className="friend-settings-slot" ref={setFriendSettingsHost}/>}
+      {online && !variants && <div className="online-modes" role="group" aria-label="Online play">
+        <button aria-pressed={!lobby} onClick={()=>navigate("play")}>Quick Play</button>
+        <button aria-pressed={lobby} onClick={()=>navigate("play","lobby")}>Lobby</button>
+      </div>}
+      {online && !variants && !lobby && <div className="friend-settings-slot" ref={setFriendSettingsHost}/>}
     </div>}
 
 
-    {online ? <Community key={variants ? mode : "standard"}
+    {lobby ? <Lobby timeControl={timeControl}/> : online ? <Community key={variants ? mode : "standard"}
       friendSettingsHost={friendSettingsHost}
       timeControlSeconds={+timeControl.split(":")[0]} incrementSeconds={+timeControl.split(":")[1]}
       presetMode={variants && teamModes.includes(mode) ? mode : "standard"}

@@ -57,7 +57,7 @@ type Room = {
   deadline: string | null;
   revision: number;
   marks: BoardMark[];
-  settings: { botAt?:number; bot: boolean; botRating?: number; invitedFriend?: string };
+  settings: { lobby?:boolean; botAt?:number; bot: boolean; botRating?: number; invitedFriend?: string };
 };
 type Profile = { id: string; username: string;screen_name?:string; rating?:number };
 export default function Community({presetMode = "standard", presetVariant = "chess", timeControlSeconds = 180, incrementSeconds = 0, children, friendSettingsHost}: {presetMode?: string; presetVariant?: string; timeControlSeconds?:number; incrementSeconds?:number; children?:ReactNode; friendSettingsHost?:HTMLElement|null}) {
@@ -220,7 +220,7 @@ export default function Community({presetMode = "standard", presetVariant = "che
         ...extra,
       });
       if (action === "cancel_friend_request" || action === "leave") {
-        if (routeRef.current === base?.id) navigate(base?.mode === "standard" && base.variant === "chess" ? "play" : "variants");
+        if (routeRef.current === base?.id) navigate(base?.mode === "standard" && base.variant === "chess" ? "play" : "variants", base?.settings.lobby && base.status==="waiting" ? "lobby" : "");
         return;
       }
       if (result.id) {
@@ -668,7 +668,7 @@ export default function Community({presetMode = "standard", presetVariant = "che
                       onClick={() => void act(canLeave ? "leave" : "resign")}
                     >
                       {canLeave ? <LogOut size={16}/> : <Flag size={16}/>}
-                      {canLeave ? "Leave" : "Resign"}
+                      {room.settings.lobby && waitingHost ? "Cancel challenge" : canLeave ? "Leave" : "Resign"}
                     </Button>
                   )}
 
@@ -682,6 +682,7 @@ export default function Community({presetMode = "standard", presetVariant = "che
                         ? "Game finished"
                         : room.mode === "vote" ? "Voting open" : "Playing"}
                   </h2>
+                  {waitingHost && room.settings.lobby && <p className="caption">Your challenge is in the lobby. Keep this page open until someone accepts.</p>}
                   {waitingHost && queueIssue && <p role="status">{queueIssue}</p>}
                   {botAt && <p className="caption">An unrated bot may join after 2–5 seconds.{" "}
                     <button className="text-link" onClick={waitForPerson}>Wait for a person</button>

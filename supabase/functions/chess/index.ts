@@ -126,6 +126,8 @@ Deno.serve(async (req) => {
       const increment=body.incrementSeconds??0;
       if(![0,2].includes(increment) || (increment===2 && body.timeControlSeconds!==180))throw Error("Choose a supported time control.");
       const timed=body.mode==="standard" && variant==="chess" && [180,300,600].includes(body.timeControlSeconds);
+      if (body.lobby && (!timed || body.friend || body.bot || body.teammates?.length))
+        throw Error("Choose a time control for your open challenge.");
       const initial=await fresh(variant,Math.max(1,Math.min(4,+body.dropCount||2)));
       if(timed)initial.clock={incrementMs:increment*1000,remaining:{w:body.timeControlSeconds*1000,b:body.timeControlSeconds*1000},startedAt:null};
       const teamBot = body.mode === "team" && body.bot === true && !body.friend;
@@ -166,6 +168,7 @@ Deno.serve(async (req) => {
           members: [{ id: uid, team: "w", ...(variant === "bughouse" ? {board:0} : {}) }],
           settings: {
             bot: teamBot,
+            ...(body.lobby === true ? {lobby:true} : {}),
             ...botRating,
             dropCount: Math.max(1, Math.min(4, +body.dropCount || 2)),
             timeControlSeconds:timed?body.timeControlSeconds:0,
@@ -252,6 +255,13 @@ Deno.serve(async (req) => {
       return json(data);
     }
     if (action === "join") {
+      if (body.lobby && (!r.settings.lobby || me)) throw Error("Challenge unavailable.");
+      if (r.settings.lobby && !me) {
+        if (status !== "waiting" || members.length !== 1 || Date.parse(r.updated_at) < Date.now()-45000)
+          throw Error("This challenge is no longer open.");
+        const block = await db.rpc("players_have_block",{p_first:uid,p_second:r.host});
+        if (block.error || block.data !== false) throw Error("Challenge unavailable.");
+      }
       if (r.mode === "standard" && !me && (r.settings.bot || (body.matchmaking && status !== "waiting"))) throw Error("The opponent seat is taken.");
       if(r.settings.invitedFriend && r.settings.invitedFriend!==uid && !me)throw Error("This game is reserved for an invited friend.");
       if (me && r.mode !== "throne") return json(r);

@@ -1489,3 +1489,36 @@ test('sign-in card stands alone on desktop and mobile, including from Account', 
   await page.getByRole('button',{name:'Forgot password?'}).click();
   await expect(page.getByRole('button',{name:'Send reset link'})).toBeVisible();
 });
+
+test('Lobby posts a human challenge with the selected clock and lets the host cancel', async ({page})=>{
+  const env=await connected(page);
+  Object.assign(env.room,{status:'waiting',host:uid,members:[{id:uid,team:'w'}],settings:{bot:false,lobby:true}});
+  await page.goto('/#play');
+  await page.getByRole('button',{name:'Lobby',exact:true}).click();
+  await expect(page.getByText(/No open challenges/)).toBeVisible();
+  await page.getByRole('button',{name:'3|2',exact:true}).click();
+  await page.getByRole('button',{name:'Post challenge'}).click();
+  await expect(page.getByRole('button',{name:'Cancel challenge'})).toBeVisible();
+  expect(env.actions[0]).toMatchObject({action:'create',lobby:true,bot:false,timeControlSeconds:180,incrementSeconds:2});
+  await page.getByRole('button',{name:'Cancel challenge'}).click();
+  await expect(page.getByRole('button',{name:'Post challenge'})).toBeVisible();
+  expect(env.actions[1]).toMatchObject({action:'leave',room:roomId});
+});
+
+test('Lobby accepts a specific challenge on mobile and handles a taken seat', async ({page})=>{
+  const env=await connected(page);
+  await page.setViewportSize({width:360,height:740});
+  await page.route('**/rest/v1/open_challenges?*',route=>route.fulfill({json:[
+    {id:roomId,host:peer,username:'KnightOwl',rating:1578,seconds:300,increment:0}
+  ]}));
+  await page.goto('/#play/lobby');
+  await expect(page.getByText('KnightOwl')).toBeVisible();
+  await expect(page.getByText('5 + 0')).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.route('**/functions/v1/chess',route=>route.fulfill({json:{error:'The opponent seat is taken.'}}),{times:1});
+  await page.locator('.challenge-row button').click();
+  await expect(page.getByText(/That challenge closed/)).toBeVisible();
+  await page.locator('.challenge-row button').click();
+  await expect(page).toHaveURL(new RegExp(roomId));
+  expect(env.actions[0]).toMatchObject({action:'join',lobby:true,matchmaking:true,room:roomId});
+});
