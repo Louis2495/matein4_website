@@ -3,6 +3,7 @@
   container: settings / inline-size;
   width: min(100%, 1020px);
   margin: 0 auto 32px;
+  padding-top: 16px;
 }
 .profile-settings.admin-view {
   width: min(100%, 1300px);
@@ -231,9 +232,8 @@
 .profile-settings .preset-section h3 {
   margin: 0 0 12px;
 }
-.profile-settings .preset-section .button-row {
-  display: inline-flex;
-  margin: 10px 12px 0 0;
+.profile-settings .preset-section .text-button {
+  margin-top: 10px;
 }
 .profile-settings .preset-row {
   overflow-wrap: anywhere;

@@ -3,7 +3,6 @@ import {
   Palette,
   ImagePlus,
   RotateCcw,
-  Download,
   SlidersHorizontal,
   Square,
   Volume2,
@@ -17,7 +16,6 @@ import {
   pieceSets,
   backgrounds,
   defaults,
-  download,
   imageFile,
   usePersistent,
   initialFen,
@@ -426,20 +424,6 @@ export default function Appearance({
                 </button>
               </div>
             ))}
-            <div className="button-row">
-              <Button
-                className="secondary"
-                onClick={() =>
-                  download(
-                    "novachess-appearance.json",
-                    JSON.stringify({ type: "novachess-appearance", settings: a }, null, 2),
-                  )
-                }
-              >
-                <Download size={15} />
-                Export
-              </Button>
-            </div>
             <Button
               className="text-button"
               onClick={() => {
