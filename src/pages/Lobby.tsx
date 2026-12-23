@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Clock3 } from "lucide-react";
+import TimeCategoryIcon from "../components/TimeCategoryIcon";
+import { timeControls } from "../lib/timeControls";
 import { Button } from "../components/UI";
 import { useApp } from "../lib/context";
 import { online, onlineAction, useOnlineSession } from "../lib/online";
@@ -22,6 +23,14 @@ type Challenge = {
   seconds: number;
   increment: number;
 };
+
+function ChallengeClock({game}: {game: Challenge}) {
+  const clock = timeControls.find(c => c.seconds === game.seconds && c.increment === game.increment);
+  return <span className="caption" title={clock?.group}>
+    {clock && <TimeCategoryIcon group={clock.group} size={15}/>}
+    {game.seconds < 60 ? game.seconds + "s" : game.seconds / 60 + " + " + game.increment}
+  </span>;
+}
 
 export default function Lobby({ timeControl, variant }: { timeControl: string; variant: string }) {
   const { navigate } = useApp();
@@ -101,7 +110,7 @@ export default function Lobby({ timeControl, variant }: { timeControl: string; v
             <span className="caption">{game.rating}</span></div>
           <div className="challenge-format">
             <strong>{variantName(game.variant)}</strong>
-            {game.seconds > 0 && <span className="caption"><Clock3 size={14}/>{game.seconds < 60 ? game.seconds + "s" : game.seconds / 60 + " + " + game.increment}</span>}
+            {game.seconds > 0 && <ChallengeClock game={game}/>}
           </div>
           {game.host === uid ? <span>Waiting</span> :
             <Button disabled={busy || !!own} onClick={() => void play(game.id)}>Accept</Button>}

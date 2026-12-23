@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Clock3 } from "lucide-react";
+import { ChevronDown } from "lucide-react";
+import TimeCategoryIcon from "./TimeCategoryIcon";
 import { timeControls, timeGroups } from "../lib/timeControls";
 
 const storageKey = "matein4.lastOnlineClock";
@@ -47,11 +48,11 @@ export default function TimeControlPicker({value, onChange}: {value: string; onC
       }
     }}>
     <button ref={trigger} className="clock-trigger" aria-expanded={open} onClick={()=>setOpen(!open)}>
-      <Clock3 size={18}/><strong>{current.label}</strong><span>{current.group}</span><ChevronDown size={17}/>
+      <TimeCategoryIcon group={current.group} size={20}/><strong>{current.label}</strong><span>{current.group}</span><ChevronDown size={17}/>
     </button>
     {open && <div className="clock-options">
       {timeGroups.map(({name}) => <div key={name} role="group" aria-label={name}>
-        <span>{name}</span>
+        <span><TimeCategoryIcon group={name} size={16}/>{name}</span>
         <div className="clock-presets">
           {timeControls.filter(clock => clock.group === name).map(clock =>
             <button key={clock.id} aria-pressed={value === clock.id} onClick={()=>choose(clock.id)}>

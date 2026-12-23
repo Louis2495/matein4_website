@@ -162,3 +162,22 @@ test('research fields stay aligned in their column even with an injected autofil
  const fields=await page.locator('.research-fields > .field').evaluateAll(es=>es.map(e=>e.querySelector('input,.segmented-control')!.getBoundingClientRect().x));
  expect(Math.max(...fields)-Math.min(...fields)).toBeLessThan(1);
 });
+
+test('time presets display the category symbol in the menu and on selection', async ({page})=>{
+  await page.goto('/#play');
+  await page.getByRole('button',{name:'Online',exact:true}).click();
+  const trigger=page.locator('.clock-trigger');
+  const symbols=new Set<string>();
+  for(const name of ['Bullet','Blitz','Rapid','Standard']){
+    await trigger.click();
+    const row=page.getByRole('group',{name,exact:true});
+    const icon=row.locator('svg');
+    await expect(icon).toBeVisible();
+    const shape=await icon.innerHTML();
+    symbols.add(shape);
+    await row.getByRole('button').first().click();
+    await expect(trigger).toContainText(name);
+    expect(await trigger.locator('svg').first().innerHTML()).toEqual(shape);
+  }
+  expect(symbols.size).toBe(4);
+});

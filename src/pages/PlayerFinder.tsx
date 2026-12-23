@@ -1,3 +1,4 @@
+import { Bullet } from "../components/TimeCategoryIcon";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Clock3, Zap, ArrowUpRight, Search, X, LoaderCircle, GraduationCap } from "lucide-react";
 import { isHandleQuery } from "../lib/detectiveNames";
@@ -13,13 +14,6 @@ import {
 import { countries, countryCode, matchesFilter, type Filters } from "../lib/detectiveFilters";
 import "./playerFinder.css";
 
-function Bullet() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M5.4 13.2 13 5.6c2.4-2.4 5.5-3.1 8.3-3-0.1 3.4-0.9 6.2-3.1 8.4l-7.5 7.5zM2 16.6l2.1-2.1 5.3 5.3L7.3 22z" />
-    </svg>
-  );
-}
 const ratingIcons = { bullet: Bullet, blitz: Zap, rapid: Clock3 };
 
 function Link({ href, children }: { href: string; children: ReactNode }) {
