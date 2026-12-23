@@ -5,7 +5,7 @@ import { useSitePageTracking } from "./lib/siteAnalytics";
 import { useGameLibrary } from "./lib/gameLibrary";
 import {online} from "./lib/online";
 import {screenName} from "./lib/screenName";
-import {useOnlineSession,useRecoveryState,oauthSignupIntent,oauthProfilePending} from "./lib/online";
+import {useOnlineSession,useRecoveryState,signupVerification} from "./lib/online";
 import AccountPresence from "./components/AccountPresence";
 import FriendGameInvites from "./components/FriendGameInvites";
 import GlobalChat from "./components/GlobalChat";
@@ -103,6 +103,18 @@ function route() {
 }
 function Workspace() {
   const {session,ready} = useOnlineSession();
+  const [verifying, setVerifying] = useState(!!signupVerification);
+  useEffect(() => {
+    if (!signupVerification) return;
+    let active = true;
+    void signupVerification.then(verified => {
+      if (!active) return;
+      history.replaceState(null, "", location.pathname + (verified ? "#home" : "#signin/verify"));
+      setVerifying(false);
+    });
+    return () => { active = false; };
+  }, []);
+  if (verifying) return <p role="status" className="verification-progress">Verifying your email…</p>;
   if (online && !ready) return <Loading/>;
   return session ? <AccountWorkspace key={session.user.id} owner={session.user.id}/> : <App/>;
 }
@@ -315,20 +327,6 @@ function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [showMenu]);
   useEffect(()=>{if(recovery.active || recovery.checking || recovery.error)navigate("signin","reset");},[recovery.active,recovery.checking,recovery.error]);
-  useEffect(() => {
-    if (!authReady || !session || recovery.active || recovery.checking || recovery.error) return;
-    const { user } = session;
-    const started = Number(sessionStorage.getItem(oauthSignupIntent));
-    const provider = user.app_metadata.provider;
-    if (started) {
-      sessionStorage.removeItem(oauthSignupIntent);
-      if ((provider === "google" || provider === "github") && Date.now() - started < 3600000 &&
-          Date.parse(user.created_at) >= started - 30000)
-        sessionStorage.setItem(oauthProfilePending, user.id);
-    }
-    if (sessionStorage.getItem(oauthProfilePending) === user.id) navigate("signin", "setup");
-  }, [authReady, session?.user.id, recovery.active, recovery.checking, recovery.error]);
-
   useEffect(() => {
     const handler = () => setLocation(route());
     window.addEventListener("hashchange", handler);

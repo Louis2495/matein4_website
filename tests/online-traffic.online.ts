@@ -167,40 +167,80 @@ test('admin password hashes are not prefetched and hide on request',async({page}
  await page.goto('/#profile/admin');await expect(page.getByRole('columnheader',{name:'Screen name',exact:true})).toBeVisible();await expect(page.getByText('Fork Master',{exact:true})).toBeVisible();expect(reads).toBe(0);await expect(page.locator('body')).not.toContainText('player_internal');await page.getByRole('button',{name:'Show password hash for Fork Master',exact:true}).click();await expect(page.locator('.admin-password-hash')).toHaveText(hash);expect(reads).toBe(1);expect(await page.evaluate(()=>JSON.stringify(localStorage))).not.toContain(hash);await page.getByRole('button',{name:'Hide password hash for Fork Master',exact:true}).click();await expect(page.locator('.admin-password-hash')).toHaveCount(0);
 });
 
-test('signup sends name, country and a premade picture to the profile trigger',async({page})=>{
- await connected(page,false);let signup:any;await page.route('**/auth/v1/signup*',async r=>{signup=r.request().postDataJSON();await r.fulfill({json:{id:uid,email:'new@example.test',aud:'authenticated',app_metadata:{provider:'email'},user_metadata:{screen_name:'Queen Bee'},identities:[],created_at:new Date().toISOString()}});});await page.goto('/#signin');await page.getByRole('button',{name:'Create an account',exact:true}).click();await page.getByLabel('Screen name',{exact:true}).fill('Queen Bee');await page.getByLabel('Country of origin',{exact:true}).selectOption('CA');const pawn=page.getByRole('button',{name:'Clay mustache pawn',exact:true});await pawn.click();await expect(pawn).toHaveAttribute('aria-pressed','true');await page.getByLabel('Email',{exact:true}).fill('new@example.test');await page.getByLabel('Password',{exact:true}).fill('Fake-password-123');await page.getByRole('button',{name:'Create account',exact:true}).click();await expect(page.getByRole('status')).toContainText('Check your email');expect(signup.data).toMatchObject({screen_name:'Queen Bee',country:'CA',avatar:expect.stringMatching(/^data:image\/jpeg;base64,/)});
+test('signup only needs a screen name, email and password, then shows a clean inbox step',async({page})=>{
+  await connected(page,false);
+  await page.setViewportSize({width:375,height:740});
+  let signup:any;
+  await page.route('**/auth/v1/signup*',async r=>{
+    signup=r.request().postDataJSON();
+    await r.fulfill({json:{id:uid,email:'new@example.test',aud:'authenticated',app_metadata:{provider:'email'},user_metadata:{screen_name:'Queen Bee'},identities:[],created_at:new Date().toISOString()}});
+  });
+  await page.goto('/#signin/signup');
+  const card=page.locator('.account-form');
+  await expect(card.getByRole('button',{name:'Continue with Google'})).toBeVisible();
+  await expect(card.locator('input,select')).toHaveCount(3);
+  await expect(card.getByRole('button',{name:'Create account',exact:true})).toBeInViewport();
+  await page.getByLabel('Screen name',{exact:true}).fill('Queen Bee');
+  await page.getByLabel('Email',{exact:true}).fill('new@example.test');
+  await page.getByLabel('Password',{exact:true}).fill('Fake-password-123');
+  await page.getByRole('button',{name:'Create account',exact:true}).click();
+  await expect(card.getByRole('heading',{name:'Check your email'})).toBeVisible();
+  await expect(card.getByRole('status')).toContainText('new@example.test');
+  await expect(card.locator('input')).toHaveCount(0);
+  await expect(card.getByRole('button',{name:/Resend in/})).toBeDisabled();
+  expect(signup.data).toEqual({screen_name:'Queen Bee'});
+  await card.getByRole('button',{name:'Change email'}).click();
+  await expect(page.getByLabel('Screen name',{exact:true})).toHaveValue('Queen Bee');
+  await expect(page.getByLabel('Password',{exact:true})).toHaveValue('');
 });
 
-test('new OAuth users finish their country and uploaded picture after sign-in', async ({page}) => {
-  await connected(page, false);
-  await page.addInitScript(uid => {
-    const now = Date.now();
-    const payload = btoa(JSON.stringify({sub:uid,role:'authenticated',exp:Math.floor(now/1000)+3600}));
-    sessionStorage.setItem('novachess-oauth-signup-intent', String(now-1000));
-    localStorage.setItem('sb-abcdefghijklmnopqrst-auth-token', JSON.stringify({
+test('verification link in a fresh browser signs in exactly once and opens Home',async({page})=>{
+  await connected(page,false);
+  const user={id:uid,email:'new@example.test',aud:'authenticated',app_metadata:{provider:'email'},user_metadata:{screen_name:'Queen Bee'},created_at:new Date().toISOString()};
+  const payload=Buffer.from(JSON.stringify({sub:uid,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})).toString('base64url');
+  const calls:unknown[]=[];
+  await page.route('**/auth/v1/verify',async r=>{
+    calls.push(r.request().postDataJSON());
+    await r.fulfill({json:{access_token:`e30.${payload}.test`,refresh_token:'test-refresh',token_type:'bearer',expires_in:3600,user}});
+  });
+  await page.goto('/?confirm=1#verify/test-signup-hash');
+  await expect(page).toHaveURL(/\/#home$/);
+  await expect(page.locator('.home-intro')).toBeVisible();
+  await expect(page.locator('.sidebar-sign-in')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.home-intro')).toBeVisible();
+  expect(calls).toHaveLength(1);
+  expect(calls[0]).toMatchObject({token_hash:'test-signup-hash',type:'signup'});
+});
+
+test('expired signup links offer resend without creating another account',async({page})=>{
+  await connected(page,false);
+  let sent:any;
+  await page.route('**/auth/v1/verify',r=>r.fulfill({status:403,json:{error_code:'otp_expired',msg:'Expired'}}));
+  await page.route('**/auth/v1/resend*',r=>{sent=r.request().postDataJSON();return r.fulfill({json:{}});});
+  await page.goto('/?confirm=1#verify/expired-hash');
+  await expect(page).toHaveURL(/#signin\/verify$/);
+  await page.getByLabel('Email',{exact:true}).fill('new@example.test');
+  await page.getByRole('button',{name:'Send new link'}).click();
+  await expect(page.getByRole('heading',{name:'Check your email'})).toBeVisible();
+  expect(sent).toMatchObject({email:'new@example.test',type:'signup'});
+});
+
+test('new OAuth users go directly to Home without profile setup', async ({page}) => {
+  await connected(page,false);
+  await page.addInitScript(uid=>{
+    const now=Date.now();
+    const payload=btoa(JSON.stringify({sub:uid,role:'authenticated',exp:Math.floor(now/1000)+3600}));
+    sessionStorage.setItem('novachess-oauth-signup-intent',String(now-1000));
+    localStorage.setItem('sb-abcdefghijklmnopqrst-auth-token',JSON.stringify({
       access_token:`e30.${payload}.test`,refresh_token:'refresh',expires_at:Math.floor(now/1000)+3600,token_type:'bearer',
       user:{id:uid,email:'new@example.test',app_metadata:{provider:'google'},user_metadata:{},aud:'authenticated',created_at:new Date(now).toISOString()},
     }));
   },uid);
-  let update: unknown;
-  await page.route('**/rest/v1/profiles?*', async route => {
-    if (route.request().method()==='PATCH') {
-      update = route.request().postDataJSON();
-      return route.fulfill({status:204,body:''});
-    }
-    await route.fulfill({json:{id:uid,username:'player_new',screen_name:'',bio:'',country:'JP',avatar:''}});
-  });
   await page.goto('/');
-  await expect(page.getByRole('heading',{name:'Set up your profile',level:1})).toBeVisible();
-  await page.getByLabel('Country of origin',{exact:true}).selectOption('JP');
-  await page.getByLabel('Upload a profile picture',{exact:true}).setInputFiles('public/avatars/knight.webp');
-  await expect(page.getByRole('img',{name:'Selected profile picture'})).toBeVisible();
-  await page.getByRole('button',{name:'Save profile',exact:true}).click();
-  await expect(page).toHaveURL(/#profile$/);
-  expect(update).toMatchObject({country:'JP',avatar:expect.stringMatching(/^data:image\/jpeg;base64,/)});
+  await expect(page.locator('.home-intro')).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Set up your profile'})).toHaveCount(0);
 });
-
-
 
 test('moves render before acknowledgement and an older acknowledgement cannot undo an opponent reply',async({page})=>{
  const env=await connected(page);let release:(()=>void)|undefined;

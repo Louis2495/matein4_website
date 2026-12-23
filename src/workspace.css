@@ -358,7 +358,20 @@
 }
 .sign-in-page .account-form-links .text-link { margin: 0; }
 .sign-in-page .account-form .caption { line-height: 1.5; }
-.sign-in-page .signup-avatar-grid { max-width: 300px; }
+.sign-in-page .account-form { margin-inline:auto; }
+.account-form.signup-form .field { margin:0; font-size:.9rem; }
+.account-form.signup-form .btn { min-height:44px; font-size:.94rem; }
+.account-form.signup-form form { display:grid; gap:14px; }
+.account-form.signup-form form > .btn { width:100%; min-height:46px; margin:4px 0 0; }
+.account-form.signup-form .account-form-links { justify-content:center; }
+.account-form.signup-form .text-link { margin:0; font-size:.9rem; }
+.account-form.signup-form .oauth-buttons { margin:16px 0 0; }
+.account-form.signup-form input,.account-form.verify-email input { font-size:16px; }
+.account-form.verify-email { overflow-wrap:anywhere; }
+.account-form.verify-email > svg { color:var(--accent); margin-bottom:12px; }
+.account-form.verify-email p { line-height:1.5; margin:10px 0; }
+.account-form.verify-email form > .btn { width:100%; min-height:44px; }
+.verification-progress { margin:24vh auto; text-align:center; }
 @media(max-width: 600px) {
   .sign-in-page { margin: 0 auto; }
   .sign-in-page .account-form { padding: 18px; }

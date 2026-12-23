@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       configure_email_templates:
-        description: Apply the NovaChess account email templates
+        description: Apply the Matein4 account email templates
         type: boolean
         default: false
   push:
@@ -27,7 +27,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   backend:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !inputs.configure_email_templates
     runs-on: ubuntu-latest
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

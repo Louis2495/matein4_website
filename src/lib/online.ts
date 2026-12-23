@@ -62,8 +62,22 @@ export async function signInWithIdentifier(identifier: string, password: string)
   if (sessionError) throw sessionError;
 }
 
-export const oauthSignupIntent = "novachess-oauth-signup-intent";
-export const oauthProfilePending = "novachess-oauth-profile-pending";
+// Consume the email link once, outside React's repeated mounts. The fragment
+// stays out of HTTP requests and is removed before any page tracking runs.
+function verifySignupLink() {
+  if (!location.hash.startsWith("#verify/")) return null;
+  const token = location.hash.slice("#verify/".length);
+  history.replaceState(null, "", location.pathname);
+  const client = online;
+  if (!client || !token) return Promise.resolve(false);
+  return client.auth.getSession().then(async ({data}) => {
+    // Never replace a signed-in player's session with a different account.
+    if (data.session) return true;
+    const result = await client.auth.verifyOtp({token_hash: token, type: "signup"});
+    return !!result.data.session && !result.error;
+  }).catch(() => false);
+}
+export const signupVerification = verifySignupLink();
 
 export function useOnlineSession() {
   const [session, setSession] = useState<Session | null>(null),

@@ -8,7 +8,7 @@ export default function SignIn() {
   const recovery = useRecoveryState();
   const { navigate, detail } = useApp();
   useEffect(() => {
-    if (session && detail !== "forgot" && detail !== "setup" &&
+    if (session && detail !== "forgot" &&
         !recovery.active && !recovery.checking && !recovery.error) {
       navigate("home");
     }

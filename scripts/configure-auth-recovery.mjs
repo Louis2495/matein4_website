@@ -1,11 +1,90 @@
-import {pathToFileURL} from 'node:url';
-function emailCard(title,instruction,label,url,footer){return `<div style="background:#edf3f8;padding:32px 16px;font-family:Arial,sans-serif;color:#22394b"><table role="presentation" style="max-width:480px;width:100%;margin:0 auto;background:#ffffff;border-radius:20px;border:1px solid #dbe7ef"><tr><td style="padding:32px"><div style="font-size:20px;font-weight:bold;margin-bottom:28px">NovaChess</div><h1 style="font-size:24px;line-height:1.3;margin:0 0 12px">${title}</h1><p style="font-size:16px;line-height:1.6;margin:0 0 24px">${instruction}</p><table role="presentation"><tr><td style="background:#6754b8;border-radius:12px;text-align:center"><a href="${url}" style="display:inline-block;padding:16px 26px;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;border-radius:12px">${label}</a></td></tr></table><p style="font-size:13px;line-height:1.6;color:#586d7d;margin:28px 0 0">${footer}</p></td></tr></table></div>`;}
-export const recoveryTemplate=emailCard('Reset your password','Choose a new password for your NovaChess account.','Reset password','{{ .SiteURL }}?token_hash={{ .TokenHash }}&amp;type=recovery','If you did not request this, ignore this email.');
-export const confirmationTemplate=emailCard('Confirm your email','Confirm this email address to finish creating your NovaChess account.','Confirm email','{{ .ConfirmationURL }}','If you did not create this account, ignore this email.');
-export async function configureAuthRecovery(env=process.env,request=fetch){
- const ref=env.SUPABASE_PROJECT_REF,token=env.SUPABASE_ACCESS_TOKEN;
- if(!/^[a-z0-9]{20}$/.test(ref||'') || !token)throw Error('Set the project reference and deployment access token.');
- const response=await request(`https://api.supabase.com/v1/projects/${ref}/config/auth`,{method:'PATCH',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({mailer_subjects_recovery:'Reset your NovaChess password',mailer_templates_recovery_content:recoveryTemplate,mailer_subjects_confirmation:"Confirm your NovaChess email",mailer_templates_confirmation_content:confirmationTemplate}),signal:AbortSignal.timeout(30000)});
- if(!response.ok)throw Error(`Account email configuration failed (HTTP ${response.status}).`);
+import { pathToFileURL } from "node:url";
+function emailCard(title, instruction, label, url, footer) {
+  return `<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;background:#f7f4ef;color:#241d19;font-family:Arial,sans-serif">
+  <div style="display:none;max-height:0;overflow:hidden">${instruction}</div>
+  <div style="padding:28px 14px">
+    <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:440px;margin:auto;background:#ffffff;border:1px solid #e7dfd6;border-radius:16px">
+      <tr><td style="padding:28px">
+        <div style="font-weight:bold;font-size:18px;color:#81462d;margin-bottom:24px">Matein4</div>
+        <h1 style="font-size:25px;line-height:1.2;margin:0 0 10px">${title}</h1>
+        <p style="font-size:16px;line-height:1.5;margin:0 0 22px">${instruction}</p>
+        <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+          <td bgcolor="#81462d" style="border-radius:10px;text-align:center">
+            <a href="${url}" style="display:block;padding:15px 24px;color:#ffffff;font-weight:bold;text-decoration:none;font-size:16px">${label}</a>
+          </td>
+        </tr></table>
+        <p style="color:#655d57;font-size:13px;line-height:1.5;margin:24px 0 0">${footer}</p>
+      </td></tr>
+    </table>
+  </div>
+</body></html>`;
 }
-if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){try{await configureAuthRecovery();console.log('Account email templates configured. SMTP settings were not changed.');}catch(e){console.error(e.message);process.exitCode=1;}}
+export const confirmationTemplate = emailCard(
+  "You’re almost in",
+  "Verify your email to start playing.",
+  "Verify email",
+  "https://matein4.com/?confirm=1#verify/{{ .TokenHash }}",
+  "If you didn’t create this account, ignore this email.",
+);
+export const recoveryTemplate = emailCard(
+  "Reset your password",
+  "Choose a new password for your Matein4 account.",
+  "Reset password",
+  "https://matein4.com/?token_hash={{ .TokenHash }}&amp;type=recovery",
+  "If you didn’t request a reset, ignore this email.",
+);
+export async function configureAuthRecovery(
+  env = process.env,
+  request = fetch,
+) {
+  const ref = env.SUPABASE_PROJECT_REF,
+    token = env.SUPABASE_ACCESS_TOKEN;
+  if (!/^[a-z0-9]{20}$/.test(ref || "") || !token)
+    throw Error("Set the project reference and deployment access token.");
+  const url = `https://api.supabase.com/v1/projects/${ref}/config/auth`;
+  const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+  const templates = {
+    mailer_subjects_recovery: "Reset your Matein4 password",
+    mailer_templates_recovery_content: recoveryTemplate,
+    mailer_subjects_confirmation: "Verify your Matein4 email",
+    mailer_templates_confirmation_content: confirmationTemplate,
+  };
+  const response = await request(url, {
+    method: "PATCH", headers, body: JSON.stringify(templates), signal: AbortSignal.timeout(30000)
+  });
+  if (!response.ok)
+    throw Error(
+      `Account email configuration failed (HTTP ${response.status}).`,
+    );
+  // Verify the four public template fields without logging the Auth config.
+  const current = await request(url, { method: "GET", headers, signal: AbortSignal.timeout(30000) });
+  if (!current.ok) throw Error(`Email template readback failed (HTTP ${current.status}).`);
+  const saved = await current.json();
+  if (env.GITHUB_ACTIONS) {
+    if (saved.mailer_autoconfirm === true)
+      console.log("::notice::Automatic confirmation is enabled. Signup skips the email.");
+    if (saved.external_email_enabled === false)
+      console.log("::notice::The email provider is disabled.");
+    if (saved.smtp_host === null || saved.smtp_host === "")
+      console.log("::notice::No custom SMTP host is configured. Public delivery may be restricted.");
+  }
+  for (const [field, value] of Object.entries(templates)) {
+    if (saved[field] !== value) throw Error(`Supabase did not return the expected ${field}.`);
+  }
+}
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  try {
+    await configureAuthRecovery();
+    console.log(
+      "Account email templates configured. SMTP settings were not changed.",
+    );
+  } catch (e) {
+    console.error(e.message);
+    process.exitCode = 1;
+  }
+}
