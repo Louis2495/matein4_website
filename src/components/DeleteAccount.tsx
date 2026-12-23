@@ -1,11 +1,12 @@
+import { useBackup } from "../lib/accountBackup";
 import { useState } from "react";
 import { useApp } from "../lib/context";
 import { online, onlineAction } from "../lib/online";
-import { emptyLibrary } from "../lib/store";
 import { Button, Modal } from "./UI";
 
 export default function DeleteAccount() {
-  const { navigate, notify, setLibrary } = useApp();
+  const { navigate, notify } = useApp();
+  const backup=useBackup();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -30,11 +31,10 @@ export default function DeleteAccount() {
       return;
     }
     try {
+      await backup?.erase().catch(()=>{});
       await online.auth.signOut({ scope: "local" });
     } catch {
       // The signed-in account has already been permanently deleted.
-    } finally {
-      setLibrary((library) => ({ ...library, profile: emptyLibrary.profile }));
     }
     setConfirming(false);
     setBusy(false);
@@ -51,8 +51,8 @@ export default function DeleteAccount() {
         <Modal title="Delete your Matein4 account?" onClose={close}>
           <p>
             This permanently deletes your account, online profile, messages,
-            friends, rankings and associated online game records. Games and
-            training saved only on this device will stay here.
+            friends, rankings, game records and account backups, including your repertoire.
+            Separate guest data stays on this device.
           </p>
           {error && <p className="auth-error" role="alert">{error}</p>}
           <div className="button-row">

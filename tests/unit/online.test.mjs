@@ -204,6 +204,7 @@ before(async () => {
   await pg.exec(readFileSync("supabase/migrations/202611180032_arizona_traffic.sql", "utf8"));
   await pg.exec(readFileSync("supabase/migrations/202611180033_traffic_regions.sql", "utf8"));
   await pg.exec(readFileSync("supabase/migrations/202611180034_username_login.sql", "utf8"));
+  await pg.exec(readFileSync("supabase/migrations/202611180035_account_backups.sql", "utf8"));
   let source = readFileSync("supabase/functions/chess/index.ts", "utf8");
   source = source
     .replace('"./queue-timer.ts"',JSON.stringify(pathToFileURL(resolve("supabase/functions/chess/queue-timer.ts")).href))
@@ -1306,4 +1307,28 @@ test('case-insensitive login preserves spelling and restricts resolution to the 
     await pg.exec('reset role');
     await pg.query('delete from auth.users where id=$1',[id]);
   }
+});
+
+test('private backups reject stale writes, restore earlier data and isolate users', async () => {
+  const parent=users[0];
+  const read=async(history=false)=>(await pg.query("select read_account_backups($1,$2) as s",[parent,history])).rows[0].s;
+  const save=async(rev,value,restore=null)=>(await pg.query("select save_account_backup($1,'repertoire',$2,$3,$4) as v",[parent,rev,{value},restore])).rows[0].v;
+  try {
+    await pg.exec("set role anon");
+    await assert.rejects(read(),/permission denied/);
+    await pg.exec("reset role;set role authenticated;set request.jwt.claim.sub='"+parent+"'");
+    assert.deepEqual(await read(),{});
+    assert.equal(await save(0,['Sicilian']),1);
+    assert.equal(await save(1,['French']),2);
+    assert.equal(await save(1,[]),0);
+    assert.equal((await read(true)).length,2);
+    assert.equal(await save(2,[],1),3);
+    assert.deepEqual((await read()).repertoire.data.value,['Sicilian']);
+    for(let i=3;i<11;i++) await save(i,['test']);
+    assert.equal((await read(true)).length,5);
+    await pg.exec("set request.jwt.claim.sub='"+users[1]+"'");
+    await assert.rejects(read(),/Sign in required/);
+    await assert.rejects(save(11,[]),/Sign in required/);
+    await assert.rejects(pg.query('select * from account_backups'),/permission denied/);
+  } finally { await pg.exec("reset role"); }
 });

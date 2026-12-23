@@ -1,3 +1,4 @@
+import { useBackup } from "../lib/accountBackup";
 import BlockedPlayers from "./BlockedPlayers";
 import DeleteAccount from "./DeleteAccount";
 import {isGeneratedUsername} from "../lib/screenName";
@@ -9,6 +10,7 @@ import PasswordField from './PasswordField';
 import SignupProfileFields from './SignupProfileFields';
 export default function OnlineAccount() {
  const {session,ready}=useOnlineSession(),recovery=useRecoveryState(),{notify,navigate,detail,setLibrary,tab}=useApp();
+ const backup = useBackup();
  const Heading = tab === "signin" ? "h1" : "h2";
  const [providers,setProviders]=useState<("google"|"github")[]>([]),[emailEnabled,setEmailEnabled]=useState(true);
  const [mode,setMode]=useState<'signin'|'signup'|'forgot'>(detail==='forgot'?'forgot':detail==='signup'?'signup':'signin'),[email,setEmail]=useState(''),[name,setName]=useState(''),[password,setPassword]=useState(''),[confirm,setConfirm]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
@@ -38,7 +40,11 @@ export default function OnlineAccount() {
     <Button className={!reset && mode === "signin" ? "sign-in-action" : undefined} disabled={busy || avatarBusy}>{busy?'Saving…':'Save profile'}</Button>
   </form>
  </Card>;
- if(session && !reset && mode!=='forgot')return <Card className="connected-account"><div className="card-heading"><h2>Account</h2><span className="pill">Connected</span></div><p className="caption">{session.user.email}</p><div className="button-row"><Button className="secondary" onClick={()=>online!.auth.signOut()}>Sign out</Button><DeleteAccount key={session.user.id} /></div><BlockedPlayers key={session.user.id} userId={session.user.id} /></Card>;
+ if(session && !reset && mode!=='forgot')return <Card className="connected-account"><div className="card-heading"><h2>Account</h2><span className="pill">Connected</span></div><p className="caption">{session.user.email}</p><div className="button-row"><Button className="secondary" onClick={async()=>{
+   await backup?.flush();
+   if(backup?.pending() && !window.confirm("Changes have not reached the cloud. Sign out anyway?"))return;
+   await online!.auth.signOut();
+ }}>Sign out</Button><DeleteAccount key={session.user.id} /></div><BlockedPlayers key={session.user.id} userId={session.user.id} /></Card>;
  return <Card className="account-form">
   <Heading>{reset?'Reset password':mode==='signup'?'Create account':mode==='forgot'?'Forgot password':'Sign in'}</Heading>
   {!reset && mode==='signup' && <p className="caption">Play online, add friends and challenge them to a game.</p>}

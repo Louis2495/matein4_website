@@ -1,3 +1,4 @@
+import { useBackup } from "../lib/accountBackup";
 import { screenName } from "../lib/screenName";
 import { localRatingUpdate, ratedGameCount } from "../lib/localRating";
 import VariantSummary from "../components/VariantSummary";
@@ -116,6 +117,7 @@ function variantMove(
   });
 }
 export default function Play({variantsOnly = false, onPlayingChange, speedrunElo, initialVariant}: {variantsOnly?: boolean; initialVariant?:string; onPlayingChange?: (playing:boolean)=>void; speedrunElo?:number}) {
+  const backup = useBackup();
   const { library, setLibrary, appearance, navigate, detail, notify } =
     useApp();
   const [ff, setFF] = useState<FairyStockfish | null>(null),
@@ -198,7 +200,8 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
       const state = newSpecial(variant as SpecialVariant, dropCount),
         id = uid();
       try {
-        localStorage.setItem(
+        if (backup) backup.put("novachess-special-" + variant,{id,state,human});
+        else localStorage.setItem(
           "novachess-special-" + variant,
           JSON.stringify({ id, state, human }),
         );

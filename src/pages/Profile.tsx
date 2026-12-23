@@ -1,3 +1,5 @@
+import AccountBackups from "../components/AccountBackups";
+import { useBackup } from "../lib/accountBackup";
 import CommunityReports from "../components/CommunityReports";
 import { screenName, isGeneratedUsername } from "../lib/screenName";
 import SiteAnalytics from "../components/SiteAnalytics";
@@ -27,6 +29,7 @@ import { defaults, imageFile, pieceUrl } from "../lib/store";
 import { regions } from "../lib/regions";
 import { Modal, ChoiceSelect, PageTitle, Card, Button, Field, Toggle } from "../components/UI";
 export default function Profile({ embedded = false }: { embedded?: boolean }) {
+  const backup=useBackup();
   const { library, setLibrary, appearance, setAppearance, notify, detail, navigate } = useApp();
   const [name, setName] = useState(screenName(library.profile, "")),
     [bio, setBio] = useState(library.profile.bio || ""),
@@ -87,10 +90,11 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
             <Button className="settings-save" type={current ? "button" : "submit"}
               form={current ? undefined : "account-settings"}
               disabled={!current && (saving || !!federations.busy)}
-              onClick={current ? () => {
+              onClick={current ? async () => {
                 try {
-                  localStorage.setItem("novachess-appearance-v2", JSON.stringify(appearance));
-                  notify("Settings saved.");
+                  if (backup) await backup.flush();
+                  else localStorage.setItem("novachess-appearance-v2", JSON.stringify(appearance));
+                  notify(backup?.pending() ? backup.status() : "Settings saved.");
                 } catch {
                   notify("Browser storage is full or unavailable.");
                 }
@@ -156,6 +160,7 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
           {session && (
             <div className="profile-online">
               <OnlineAccount />
+              {backup && <AccountBackups/>}
             </div>
           )}
           <Card className="profile-editor">

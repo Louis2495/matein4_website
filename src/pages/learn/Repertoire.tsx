@@ -1,3 +1,4 @@
+import { useBackup } from "../../lib/accountBackup";
 import { useRepertoireCards } from "./useRepertoireCards";
 import { resolvePlayColor } from "../../lib/playColor";
 import { groupByOpening, openingFamily, repertoireFamilyLookup } from "../../lib/openingFamilies";
@@ -70,6 +71,7 @@ function RepertoireLines({ onTrain, onTrainAll, onAdd, folder, setFolder }: {
 }) {
   const { library, setLibrary, navigate, notify } = useApp();
   const { data: openings } = useData<Opening[]>("openings");
+  const backup = useBackup();
   const categories = library.repertoireCategories;
   const [edit, setEdit] = useState<CategoryEdit | null>(null);
   const [sharing, setSharing] = useState(false);
@@ -190,6 +192,9 @@ function RepertoireLines({ onTrain, onTrainAll, onAdd, folder, setFolder }: {
             onChange={event => setQuery(event.target.value)} />
         </div>}
       </div>
+      {backup && !library.repertoire.length && <p className="caption">
+        Missing saved lines? On the device you used before, open <button className="text-link" onClick={()=>navigate("profile")}>Account → Recover browser data</button>.
+      </p>}
       <RepertoireInbox />
       {sharing && <RepertoireShare groups={groups.map(({ family, lines }) => ({
         name: categoryName(family), family, lines: lines.filter(line => line.moves.length > 0),

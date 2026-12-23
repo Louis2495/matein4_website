@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useBackup } from "./accountBackup";
+import { useEffect, useRef, useState } from "react";
 import type { Appearance, Library } from "./types";
 export const APP_SOURCE = "https://github.com/Louis2495/ChessVision";
 export const base = import.meta.env.BASE_URL;
@@ -132,7 +133,9 @@ export function uid() {
   );
 }
 export function usePersistent<T>(key: string, initial: T) {
+  const backup = useBackup();
   const [value, setValue] = useState<T>(() => {
+    if (backup) return backup.read(key, initial);
     try {
       const parsed = JSON.parse(localStorage.getItem(key) || "null");
       if (Array.isArray(initial))
@@ -144,7 +147,13 @@ export function usePersistent<T>(key: string, initial: T) {
       return initial;
     }
   });
+  const previous = useRef(value);
   useEffect(() => {
+    if (backup) {
+      if (previous.current !== value) backup.put(key,value);
+      previous.current = value;
+      return;
+    }
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch {

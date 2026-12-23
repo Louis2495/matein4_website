@@ -612,3 +612,17 @@
   .traffic-locations ol li { grid-template-columns:1fr auto 7ch; gap:6px; }
   .traffic-locations li div { grid-row:2; grid-column:1/-1; }
 }
+
+.account-backups {
+  margin-top:14px; padding:var(--gutter); border-radius:var(--radius);
+  background:var(--panel); border:1px solid var(--border);
+  display:grid; gap:12px; font-size:.86rem;
+}
+.backup-heading, .backup-versions > div, .account-backups .button-row {
+  display:flex; flex-wrap:wrap; align-items:center; gap:10px;
+}
+.backup-heading span, .backup-versions span { color:var(--muted); }
+.backup-versions { max-height:280px; overflow:auto; }
+.backup-versions > div { padding:8px 0; border-top:1px solid var(--border); }
+.backup-versions strong { flex:1 1 140px; }
+.account-backups .btn { padding:8px 12px; font-size:.82rem; }

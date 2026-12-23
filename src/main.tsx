@@ -1,3 +1,4 @@
+import { AccountBackup, BackupContext } from "./lib/accountBackup";
 import type { PuzzleSession } from "./pages/Puzzles";
 import { mainNav, useNavigation } from "./lib/navigation";
 import { useSitePageTracking } from "./lib/siteAnalytics";
@@ -100,6 +101,39 @@ function route() {
           : detail,
   };
 }
+function Workspace() {
+  const {session,ready} = useOnlineSession();
+  if (online && !ready) return <Loading/>;
+  return session ? <AccountWorkspace key={session.user.id} owner={session.user.id}/> : <App/>;
+}
+
+function AccountWorkspace({owner}:{owner:string}) {
+  const [backup,setBackup] = useState<AccountBackup>();
+  useEffect(() => {
+    let active = true;
+    const store = new AccountBackup(owner);
+    void store.load().then(() => { if (active) setBackup(store); });
+    return () => { active = false; };
+  },[owner]);
+  useEffect(() => {
+    if (!backup) return;
+    const flush = () => { void backup.flush(); };
+    flush();
+    const retry = window.setInterval(flush,30000);
+    window.addEventListener("online",flush);
+    window.addEventListener("pagehide",flush);
+    document.addEventListener("visibilitychange",flush);
+    return () => {
+      window.clearInterval(retry);
+      window.removeEventListener("online",flush);
+      window.removeEventListener("pagehide",flush);
+      document.removeEventListener("visibilitychange",flush);
+    };
+  },[backup]);
+  if (!backup) return <Loading/>;
+  return <BackupContext.Provider value={backup}><App/></BackupContext.Provider>;
+}
+
 function App() {
   const navigation = useNavigation();
   const puzzleSession = useRef<PuzzleSession>({});
@@ -768,8 +802,10 @@ function App() {
           <Modal title="Privacy & source" onClose={() => setInfo(false)}>
             <div className="prose">
               <p>
-                Games, repertoire, profiles and preferences are saved locally in
-                this browser. Optional online accounts, multiplayer games, chat
+                Guest games, repertoire and preferences stay in this browser.
+                Signed-in accounts also save private copies of games, repertoire,
+                progress, settings and profile details in Supabase with recent restore points.
+                This browser keeps an offline copy for each account. Optional online accounts, multiplayer games, chat
                 and rankings use the connected Supabase project. Site analytics
                 record page categories and a random browser-session identifier
                 to measure visits. Supabase estimates your country or US state from your IP
@@ -824,6 +860,6 @@ function App() {
 }
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <App />
+    <Workspace />
   </React.StrictMode>,
 );

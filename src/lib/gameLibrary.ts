@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { splitLibrary, useBackup } from "./accountBackup";
 import { emptyLibrary } from "./store";
 import type { Library } from "./types";
 
@@ -54,8 +55,23 @@ function readLegacyLibrary(): Library {
   }
 }
 
+export async function readDeviceLibrary() {
+  const legacy = readLegacyLibrary();
+  const db = await openArchive().catch(()=>null);
+  if (!db) return legacy;
+  const games = await new Promise<GameArchive | undefined>((resolve,reject) => {
+    const req = db.transaction("archive").objectStore("archive").get("games");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  if (!games) return legacy;
+  const ids = new Set(games.games.map(g=>g.id));
+  return { ...legacy, ...games, games:[...games.games,...legacy.games.filter(g=>!ids.has(g.id))] };
+}
+
 export function useGameLibrary() {
-  const [library, setLibrary] = useState(readLegacyLibrary);
+  const backup = useBackup();
+  const [library, setLibrary] = useState(() => backup ? backup.library(emptyLibrary) : readLegacyLibrary());
   const [ready, setReady] = useState(false);
   const [archiveAvailable, setArchiveAvailable] = useState(true);
   const initial = useRef(library);
@@ -66,6 +82,7 @@ export function useGameLibrary() {
   latest.current = library;
 
   useEffect(() => {
+    if (backup) return;
     let active = true;
     const legacy = initial.current;
     void updateArchive(stored => stored ?? { games: legacy.games, activeGame: legacy.activeGame })
@@ -84,6 +101,18 @@ export function useGameLibrary() {
   }, []);
 
   useEffect(() => {
+    if (backup) {
+      const prev = splitLibrary(initial.current);
+      const next = splitLibrary(library);
+      for (const key of Object.keys(next) as (keyof typeof next)[]) {
+        const a = prev[key], b = next[key];
+        if (a === b) continue;
+        if (a && b && Object.keys({...a,...b}).every(k => Reflect.get(a,k) === Reflect.get(b,k))) continue;
+        backup.put(key,b);
+      }
+      initial.current = library;
+      return;
+    }
     if (!ready) return;
     const archive = { games: library.games, activeGame: library.activeGame };
     const baseline = previous.current;

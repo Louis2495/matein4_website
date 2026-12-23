@@ -6,7 +6,22 @@ function native(){return ffPromise ||= load({wasmBinary:readFileSync("node_modul
 import {test,expect, type Page} from '@playwright/test';
 import {Chess} from 'chess.js';
 const uid='11111111-1111-4111-8111-111111111111',peer='22222222-2222-4222-8222-222222222222',roomId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+async function savedSection(page:Page, section:string) {
+  return page.evaluate(([id,key])=>new Promise<any>((resolve,reject)=>{
+    const req=indexedDB.open("matein4-accounts");
+    req.onupgradeneeded=()=>req.transaction?.abort();
+    req.onerror=()=>resolve(undefined);
+    req.onsuccess=()=>{
+      const db=req.result;
+      if (!db.objectStoreNames.contains('sections')) {db.close();resolve(undefined);return;}
+      const row=db.transaction('sections').objectStore('sections').get([id,key]);
+      row.onsuccess=()=>{ db.close();resolve(row.result?.data?.value); };
+      row.onerror=()=>reject(row.error);
+    };
+  }),[uid,section]);
+}
 async function connected(page:Page,signedIn=true){
+ const backups:Record<string,{revision:number;data:{value:any}}>={};
  const c=new Chess(),initial=c.fen();const room:any={id:roomId,name:'Live room',mode:'standard',variant:'chess',state:{fen:initial,positions:[initial],moves:[],notation:[],result:'*'},members:[{id:uid,team:'w'},{id:peer,team:'b'}],queue:[],settings:{bot:false},status:'playing',revision:0,marks:[],deadline:null};
  const requests:URL[]=[],joins:any[]=[],sockets:any[]=[],actions:any[]=[];
  await page.addInitScript(({uid,signedIn})=>{if(!signedIn)return;const payload=btoa(JSON.stringify({sub:uid,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600}));localStorage.setItem('sb-abcdefghijklmnopqrst-auth-token',JSON.stringify({access_token:`e30.${payload}.test`,refresh_token:'refresh',expires_at:Math.floor(Date.now()/1000)+3600,token_type:'bearer',user:{id:uid,email:'player@example.test',app_metadata:{provider:'email'},user_metadata:{},aud:'authenticated',created_at:new Date().toISOString()}}));},{uid,signedIn});
@@ -16,6 +31,16 @@ async function connected(page:Page,signedIn=true){
   else if(url.pathname.endsWith('/user'))data={id:uid,email:'player@example.test'};
   else if(url.pathname.includes('/rpc/is_chat_moderator'))data=false;
   else if(url.pathname.endsWith('/rpc/navigation_visibility'))data={detective:false};
+  else if(url.pathname.endsWith('/rpc/read_account_backups'))data=backups;
+  else if(url.pathname.endsWith('/rpc/save_account_backup')){
+    const {p_owner,p_section,p_revision,p_data}=route.request().postDataJSON();
+    expect(p_owner).toBe(uid);
+    data=0;
+    if((backups[p_section]?.revision??0)===p_revision){
+      data=p_revision+1;
+      backups[p_section]={revision:data,data:p_data};
+    }
+  }
   else if(url.pathname.includes('/rpc/'))data=0;
   else if(url.pathname.endsWith('/functions/v1/chess')){const body=route.request().postDataJSON();actions.push(body);if(body.action==='move' && room.variant!=='chess'){room.state=applyOnline(await native(),room.variant,room.state,body.move);room.revision++;}else if(body.action==='move'){const move=c.move(body.move);room.state={...room.state,fen:c.fen(),moves:[...room.state.moves,body.move],notation:[...room.state.notation,move.san],positions:[...room.state.positions,c.fen()]};room.revision++;}data=room;}
   else if(url.pathname.endsWith('/profiles')){const ids=url.searchParams.get('id')||'';const people=[{id:uid,username:'Player',avatar:'',bio:'',country:'US'},{id:peer,username:'Opponent',avatar:'',country:'CA'}].filter(p=>!ids||ids.includes(p.id));data=route.request().headers().accept?.includes('vnd.pgrst.object')?people[0]:people;}
@@ -32,7 +57,7 @@ async function connected(page:Page,signedIn=true){
  });
  function emit(table:string,next:any,type='UPDATE'){const join=joins.find(j=>j.payload.config.postgres_changes.some((p:any)=>p.table===table));if(!join)throw Error('No '+table+' subscription');join.ws.send(JSON.stringify([null,null,join.topic,'postgres_changes',{ids:[1],data:{schema:'public',table,commit_timestamp:new Date().toISOString(),type,columns:[],record:next,old_record:{id:next.id},errors:null}}]));}
  function broadcast(next:any){const join=joins.find(j=>j.topic==='realtime:room:'+roomId);if(!join)throw Error('No private game channel');join.ws.send(JSON.stringify([null,null,join.topic,'broadcast',{type:'broadcast',event:'state',payload:next}]));}
- return {requests,joins,sockets,room,emit,c,actions,broadcast};
+ return {backups,requests,joins,sockets,room,emit,c,actions,broadcast};
 }
 test('lobby stays light and live games subscribe only to their room without reloading room lists',async({page})=>{
  const env=await connected(page);await page.goto('/#play');await page.getByRole('button',{name:'Online',exact:true}).click();expect(env.sockets).toHaveLength(0);await expect(page.getByText('Room name',{exact:true})).toHaveCount(0);await page.getByRole('button',{name:'Start',exact:true}).click();const lobby=env.requests.find(u=>u.pathname.endsWith('/room_lobby'))!;expect(lobby.searchParams.get('select')).not.toContain('state');
@@ -85,7 +110,7 @@ test('online Duck requires both a piece move and duck placement',async({page})=>
  const env=await connected(page),ff=await native();env.room.variant='duck';env.room.state=freshOnline(ff,'duck');
  await page.goto('/#variants/online/'+roomId);const board=page.locator('.chess-layout .board').first();await board.getByRole('button',{name:'e2, white pawn',exact:true}).click();await board.getByRole('button',{name:'e4, empty',exact:true}).click();expect(env.actions).toHaveLength(0);
  await board.getByRole('button',{name:'d5, empty',exact:true}).click();await expect.poll(()=>env.room.state.moves.length).toBe(1);expect(env.actions[0].move).toMatch(/^e2e4,.*d5$/);
- await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('novachess-library-v2')||'{}').lastPlayedVariant)).toMatchObject({id:'duck',online:true});
+ await expect.poll(()=>savedSection(page,'progress').then(s=>s?.lastPlayedVariant)).toMatchObject({id:'duck',online:true});
  await page.goto('/#home');
  await page.locator('.home-links').getByRole('button',{name:'Duck',exact:true}).click();
  await expect(page.getByRole('group',{name:'Online variants'}).getByRole('button',{name:'Duck',exact:true})).toHaveAttribute('aria-pressed','true');
@@ -393,14 +418,14 @@ test('online win has a plain score, paired notation, review and outside-board di
  await message.getByText('You Won',{exact:true}).click();await expect(message).toBeVisible();
  const board=(await page.locator('.board').boundingBox())!;await page.mouse.click(board.x+8,board.y+8);await expect(message).toHaveCount(0);
  await page.reload();await page.getByRole('button',{name:'Game review',exact:true}).click();await expect(page).toHaveURL(/#library\//);
- const game=await page.evaluate(()=>JSON.parse(localStorage.getItem('novachess-library-v2')!).games[0]);expect(game.moves).toEqual(['e2e4','e7e5']);expect(game.result).toBe('1-0');
+ await expect.poll(()=>savedSection(page,'games')).toBeTruthy(); const game=(await savedSection(page,'games')).games[0];expect(game.moves).toEqual(['e2e4','e7e5']);expect(game.result).toBe('1-0');
 });
 
 test('Throne review opens the completed round after a reset',async({page})=>{
  const env=await connected(page);const initial=env.c.fen();env.c.move('e4');const finished={...env.room.state,initial,fen:env.c.fen(),moves:['e2e4'],notation:['e4'],positions:[initial,env.c.fen()],result:'1-0'};
  env.room.mode='throne';env.room.state.lastGame={id:'finished-round',result:'1-0',white:uid,black:peer,reason:'resignation',resignedBy:peer,position:finished};
  await page.goto('/#variants/online/'+roomId);await page.getByRole('button',{name:'Game review',exact:true}).click();await expect(page).toHaveURL(/#library\//);
- const game=await page.evaluate(()=>JSON.parse(localStorage.getItem('novachess-library-v2')!).games[0]);expect(game.moves).toEqual(['e2e4']);expect(game.initial).toBe(initial);
+ await expect.poll(()=>savedSection(page,'games')).toBeTruthy(); const game=(await savedSection(page,'games')).games[0];expect(game.moves).toEqual(['e2e4']);expect(game.initial).toBe(initial);
 });
 
 test('human games show Offer draw beside Leave and allow accepting an opponent offer',async({page})=>{
@@ -664,6 +689,10 @@ test("share selected repertoire lines with a friend, accept a share, and reject 
   });
   await page.route("**/rpc/send_repertoire_share", route => route.fulfill({ json: null }));
 
+  await page.goto("/#profile");
+  page.once('dialog',dialog=>dialog.accept());
+  await page.getByRole('button',{name:'Recover browser data'}).click();
+  await expect.poll(async()=> (await savedSection(page,'repertoire'))?.repertoire?.length).toBe(1);
   await page.goto("/#learn/repertoire");
   await page.getByRole("button", { name: "Share", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Share repertoire" });
@@ -716,10 +745,8 @@ test("a finished online game reaches Library without opening review", async ({ p
     ...room.state, moves, notation, positions: [start, c.fen()], fen: c.fen(), result: "1-0",
   } });
   await page.goto("/#play/online/" + room.id);
-  await expect.poll(() => page.evaluate(() => {
-    const library = JSON.parse(localStorage.getItem("novachess-library-v2") ?? "{}");
-    return library.games?.find((game: { title: string }) => game.title === "Live room")?.positions.length;
-  })).toBe(4);
+  await expect.poll(async () => (await savedSection(page,'games'))?.games?.find(
+    (game:{title:string})=>game.title==="Live room")?.positions.length).toBe(4);
   await page.goto("/#library");
   await expect(page.getByRole("heading", { name: "Live room", exact: true })).toBeVisible();
 });
@@ -1297,3 +1324,50 @@ for (const login of ['gAmBiT king', 'chess@example.test']) {
     await expect(page.getByLabel('Screen name',{exact:true})).toHaveValue('Gambit King');
   });
 }
+
+test('account backups restore repertoire on a fresh browser and leave guest data private',async({page,browser})=>{
+  const {backups}=await connected(page);
+  await page.goto('/#learn/repertoire');
+  await page.getByRole('button',{name:'Add category'}).click();
+  await page.getByLabel('Category name').fill('My tournament lines');
+  await page.getByRole('button',{name:'Create',exact:true}).click();
+  await expect.poll(()=>backups.repertoire?.revision).toBe(1);
+  expect(JSON.stringify(backups)).toContain('My tournament lines');
+  expect(await page.evaluate(()=>localStorage.getItem('novachess-library-v2'))).toBeNull();
+
+  const other=await browser.newPage();
+  try {
+    const second=await connected(other);
+    Object.assign(second.backups,backups);
+    await other.goto(new URL('/#learn/repertoire',page.url()).href);
+    await expect(other.getByText('My tournament lines',{exact:true}).first()).toBeVisible();
+    await other.route('**/auth/v1/logout*',r=>r.fulfill({status:204}));
+    await other.getByRole('button',{name:'Open profile'}).first().click();
+    await other.getByRole('button',{name:'Sign out',exact:true}).click();
+    await expect(other.getByLabel('Email or username')).toBeVisible();
+    expect(await other.evaluate(()=>localStorage.getItem('novachess-library-v2')??'')).not.toContain('My tournament lines');
+  } finally { await other.close(); }
+});
+
+test('failed cloud writes survive reload, retry, and preserve conflicting versions',async({page})=>{
+  const {backups}=await connected(page);
+  await page.route('**/rpc/save_account_backup',r=>r.fulfill({status:503,json:{message:'offline'}}));
+  await page.goto('/#learn/repertoire');
+  const add=async (name:string)=>{
+    await page.getByRole('button',{name:'Add category'}).click();
+    await page.getByLabel('Category name').fill(name);
+    await page.getByRole('button',{name:'Create',exact:true}).click();
+  };
+  await add('Offline lines');
+  await expect.poll(async()=>JSON.stringify(await savedSection(page,'repertoire'))).toContain('Offline lines');
+  await page.unroute('**/rpc/save_account_backup');
+  await page.reload();
+  await expect.poll(()=>backups.repertoire?.revision).toBe(1);
+  await expect(page.getByText('Offline lines',{exact:true}).first()).toBeVisible();
+  backups.repertoire.revision=2;
+  await add('Another line');
+  await page.getByRole('button',{name:'Open profile'}).first().click();
+  await expect(page.getByText(/Changes on another device/)).toBeVisible();
+  expect(JSON.stringify(backups)).not.toContain('Another line');
+  expect(JSON.stringify(await savedSection(page,'repertoire'))).toContain('Another line');
+});
