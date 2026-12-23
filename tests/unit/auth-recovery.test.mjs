@@ -53,3 +53,14 @@ test("recovery deployment configures only the email template, with token-hash ve
     /HTTP 403/,
   );
 });
+
+test("email settings preflight only reads configuration", async () => {
+  const methods = [];
+  await configureAuthRecovery({
+    SUPABASE_PROJECT_REF:"abcdefghijklmnopqrst", SUPABASE_ACCESS_TOKEN:"test", CHECK_ONLY:"true",
+  }, async (_, options) => {
+    methods.push(options.method);
+    return new Response("{}");
+  });
+  assert.deepEqual(methods, ["GET"]);
+});

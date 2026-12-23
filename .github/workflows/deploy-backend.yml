@@ -2,6 +2,10 @@ name: Set up multiplayer
 on:
   workflow_dispatch:
     inputs:
+      check_email_settings:
+        description: Check signup email delivery and template status without making changes
+        type: boolean
+        default: false
       configure_email_templates:
         description: Apply the Matein4 account email templates
         type: boolean
@@ -27,7 +31,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   backend:
-    if: github.ref == 'refs/heads/main' && !inputs.configure_email_templates
+    if: github.ref == 'refs/heads/main' && !inputs.configure_email_templates && !inputs.check_email_settings
     runs-on: ubuntu-latest
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -96,7 +100,7 @@ jobs:
       id-token: write
     uses: ./.github/workflows/deploy.yml
   email-templates:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.configure_email_templates
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && (inputs.check_email_settings || inputs.configure_email_templates)
     runs-on: ubuntu-latest
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -107,3 +111,5 @@ jobs:
         with:
           node-version: 24
       - run: node scripts/configure-auth-recovery.mjs
+        env:
+          CHECK_ONLY: ${{ inputs.check_email_settings }}
