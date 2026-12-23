@@ -38,13 +38,17 @@ export const recoveryTemplate = emailCard(
 export async function configureAuthRecovery(
   env = process.env,
   request = fetch,
+  siteOnly = false,
 ) {
   const ref = env.SUPABASE_PROJECT_REF,
     token = env.SUPABASE_ACCESS_TOKEN;
   if (!/^[a-z0-9]{20}$/.test(ref || "") || !token)
     throw Error("Set the project reference and deployment access token.");
   const url = `https://api.supabase.com/v1/projects/${ref}/config/auth`;
-  const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    "Content-Type": "application/json",
+  };
   const templates = {
     mailer_subjects_recovery: "Reset your Matein4 password",
     mailer_templates_recovery_content: recoveryTemplate,
@@ -52,49 +56,115 @@ export async function configureAuthRecovery(
     mailer_templates_confirmation_content: confirmationTemplate,
   };
   async function readConfig() {
-    const current = await request(url, { method: "GET", headers, signal: AbortSignal.timeout(30000) });
-    if (!current.ok) throw Error(`Email template readback failed (HTTP ${current.status}).`);
+    const current = await request(url, {
+      method: "GET",
+      headers,
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!current.ok)
+      throw Error(`Email template readback failed (HTTP ${current.status}).`);
     return current.json();
   }
   // Use the managed site URL only when it points at the production homepage.
   const before = await readConfig();
+  if (siteOnly) {
+    const site = "https://matein4.com/";
+    const website = await request(site, { signal: AbortSignal.timeout(15000) });
+    if (
+      !website.ok ||
+      website.url !== site ||
+      !(await website.text()).includes(
+        'rel="canonical" href="https://matein4.com/"',
+      )
+    )
+      throw Error("Matein4 homepage verification failed.");
+    if (before.site_url !== site) {
+      const patch = await request(url, {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({ site_url: site }),
+        signal: AbortSignal.timeout(30000),
+      });
+      if (!patch.ok)
+        throw Error(`Matein4 return URL update failed (HTTP ${patch.status}).`);
+    }
+    if ((await readConfig()).site_url?.replace(/\/$/, "") !== site.slice(0, -1))
+      throw Error("Matein4 return URL was not saved.");
+    console.log(
+      "::notice::Verified Matein4 homepage and default authentication return URL.",
+    );
+    return;
+  }
   if (/^https:\/\/(www\.)?matein4\.com\/?$/.test(before.site_url)) {
-    for (const field of ["mailer_templates_confirmation_content", "mailer_templates_recovery_content"]) {
-      templates[field] = templates[field].replace("https://matein4.com/", "{{ .SiteURL }}");
+    for (const field of [
+      "mailer_templates_confirmation_content",
+      "mailer_templates_recovery_content",
+    ]) {
+      templates[field] = templates[field].replace(
+        "https://matein4.com/",
+        "{{ .SiteURL }}",
+      );
     }
   }
   const matches = (config, field) =>
     config[field]?.replaceAll("\r\n", "\n").trim() === templates[field].trim();
   if (env.CHECK_ONLY === "true") {
-    const configured = Object.keys(templates).every(field => matches(before,field));
-    const state = value => value === true ? "yes" : value === false ? "no" : "unknown";
+    const configured = Object.keys(templates).every((field) =>
+      matches(before, field),
+    );
+    const state = (value) =>
+      value === true ? "yes" : value === false ? "no" : "unknown";
     const hosted = /^https:\/\/(www\.)?matein4\.com\/?$/.test(before.site_url);
-    console.log(`::notice::Email enabled = ${state(before.external_email_enabled)}, automatic confirmation = ${state(before.mailer_autoconfirm)}, custom SMTP host = ${state(!!before.smtp_host)}, Matein4 site URL = ${state(hosted)}, templates current = ${state(configured)}, legacy brand = ${state(/novachess/i.test(before.mailer_templates_confirmation_content ?? ""))}.`);
+    console.log(
+      `::notice::Email enabled = ${state(before.external_email_enabled)}, automatic confirmation = ${state(before.mailer_autoconfirm)}, custom SMTP host = ${state(!!before.smtp_host)}, Matein4 site URL = ${state(hosted)}, templates current = ${state(configured)}, legacy brand = ${state(/novachess/i.test(before.mailer_templates_confirmation_content ?? ""))}.`,
+    );
     return;
   }
-  if (Object.keys(templates).some(field => !matches(before,field))) {
+  if (Object.keys(templates).some((field) => !matches(before, field))) {
     const response = await request(url, {
-      method: "PATCH", headers, body: JSON.stringify(templates), signal: AbortSignal.timeout(30000)
+      method: "PATCH",
+      headers,
+      body: JSON.stringify(templates),
+      signal: AbortSignal.timeout(30000),
     });
     if (!response.ok) {
       const body = await response.text();
-      const hints = ["smtp", "template", "forbidden", "permission", "domain", "link", "custom", "rate limit", "plan", ...Object.keys(templates)]
-        .filter(term => body.toLowerCase().includes(term));
-      throw Error(`Account email configuration failed (HTTP ${response.status}). ${hints.join(", ")}`);
+      const hints = [
+        "smtp",
+        "template",
+        "forbidden",
+        "permission",
+        "domain",
+        "link",
+        "custom",
+        "rate limit",
+        "plan",
+        ...Object.keys(templates),
+      ].filter((term) => body.toLowerCase().includes(term));
+      throw Error(
+        `Account email configuration failed (HTTP ${response.status}). ${hints.join(", ")}`,
+      );
     }
   }
   // Verify only template fields. Never print the project configuration.
   const saved = await readConfig();
   if (env.GITHUB_ACTIONS) {
     if (saved.mailer_autoconfirm === true)
-      console.log("::notice::Automatic confirmation is enabled. Signup skips the email.");
+      console.log(
+        "::notice::Automatic confirmation is enabled. Signup skips the email.",
+      );
     if (saved.external_email_enabled === false)
       console.log("::notice::The email provider is disabled.");
     if (saved.smtp_host === null || saved.smtp_host === "")
-      console.log("::notice::No custom SMTP host is configured. Public delivery may be restricted.");
+      console.log(
+        "::notice::No custom SMTP host is configured. Public delivery may be restricted.",
+      );
   }
   for (const [field, value] of Object.entries(templates)) {
-    if (!matches(saved,field)) throw Error(`Unexpected ${field} after update (expected ${value.length} characters, read ${saved[field]?.length ?? "none"}).`);
+    if (!matches(saved, field))
+      throw Error(
+        `Unexpected ${field} after update (expected ${value.length} characters, read ${saved[field]?.length ?? "none"}).`,
+      );
   }
 }
 if (
@@ -102,11 +172,17 @@ if (
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   try {
-    await configureAuthRecovery();
-    if (process.env.CHECK_ONLY !== "true") console.log("Account email templates verified.");
+    const siteOnly = process.argv.includes("--site-url");
+    await configureAuthRecovery(process.env, fetch, siteOnly);
+    if (!siteOnly && process.env.CHECK_ONLY !== "true")
+      console.log("Account email templates verified.");
   } catch (e) {
-    const reason = /^(Account email configuration failed|Email template readback failed|Unexpected mailer_|Set the project reference)/.test(e.message)
-      ? e.message : "Could not reach or read Supabase Auth configuration.";
+    const reason =
+      /^(Matein4 return URL|Matein4 homepage verification|Account email configuration failed|Email template readback failed|Unexpected mailer_|Set the project reference)/.test(
+        e.message,
+      )
+        ? e.message
+        : "Could not reach or read Supabase Auth configuration.";
     console.error("::error::" + reason);
     process.exitCode = 1;
   }

@@ -13,7 +13,8 @@ test("recovery deployment configures only the email template, with token-hash ve
       SUPABASE_ACCESS_TOKEN: "test-deployment-secret",
     },
     async (url, options) => {
-      if (options.method === "GET") return new Response(call?.options.body ?? "{}");
+      if (options.method === "GET")
+        return new Response(call?.options.body ?? "{}");
       call = { url, options };
       return new Response("{}");
     },
@@ -56,11 +57,45 @@ test("recovery deployment configures only the email template, with token-hash ve
 
 test("email settings preflight only reads configuration", async () => {
   const methods = [];
-  await configureAuthRecovery({
-    SUPABASE_PROJECT_REF:"abcdefghijklmnopqrst", SUPABASE_ACCESS_TOKEN:"test", CHECK_ONLY:"true",
-  }, async (_, options) => {
-    methods.push(options.method);
-    return new Response("{}");
-  });
+  await configureAuthRecovery(
+    {
+      SUPABASE_PROJECT_REF: "abcdefghijklmnopqrst",
+      SUPABASE_ACCESS_TOKEN: "test",
+      CHECK_ONLY: "true",
+    },
+    async (_, options) => {
+      methods.push(options.method);
+      return new Response("{}");
+    },
+  );
   assert.deepEqual(methods, ["GET"]);
+});
+
+test("sign-in redirect deployment only changes the verified production homepage", async () => {
+  let site_url = "http://localhost:3000";
+  const target = "https://matein4.com/";
+  await configureAuthRecovery(
+    {
+      SUPABASE_PROJECT_REF: "abcdefghijklmnopqrst",
+      SUPABASE_ACCESS_TOKEN: "test",
+    },
+    async (url, options) => {
+      if (url === target) {
+        assert.equal(options.headers, undefined);
+        return {
+          ok: true,
+          url: target,
+          text: async () =>
+            '<link rel="canonical" href="https://matein4.com/" />',
+        };
+      }
+      if (options.method === "PATCH") {
+        assert.deepEqual(JSON.parse(options.body), { site_url: target });
+        site_url = target;
+      }
+      return new Response(JSON.stringify({ site_url }));
+    },
+    true,
+  );
+  assert.equal(site_url, target);
 });
