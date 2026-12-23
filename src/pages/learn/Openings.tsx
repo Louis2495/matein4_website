@@ -218,8 +218,16 @@ function LessonWorkspace({
     return [...lessons, ...all.filter(line => !lessonIds.has(line.id))];
   }, [all, lessons]);
   const families = useMemo(() => [...new Set(catalogLines.map(line => openingFamily(line.name)))].sort(), [catalogLines]);
+  const filteredLines = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    const source = term || positionFen || familyFilter ? catalogLines : lessons;
+    return source.filter(line =>
+      (!familyFilter || openingFamily(line.name) === familyFilter) &&
+      (!term || `${line.name} ${line.eco}`.toLowerCase().includes(term)));
+  }, [catalogLines, lessons, search, familyFilter, positionFen]);
   useEffect(() => {
     if (!catalog || !positionFen) return;
+    setPositionMatches(null);
     const worker = new Worker(new URL("../../lib/openingPositionSearch.worker.ts", import.meta.url), { type: "module" });
     worker.onmessage = ({ data }: MessageEvent<OpeningPositionMatch[]>) => {
       setPositionMatches(new Map(data.map(match => [match.id, match])));
@@ -230,17 +238,12 @@ function LessonWorkspace({
       setPositionMatches(new Map());
       worker.terminate();
     };
-    worker.postMessage({ fen: positionFen, openings: catalogLines });
+    worker.postMessage({ fen: positionFen, openings: filteredLines });
     return () => worker.terminate();
-  }, [catalog, catalogLines, positionFen]);
-  const candidates = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    const source = term || positionFen || familyFilter ? catalogLines : lessons;
-    return source.filter(line =>
-      (!positionFen || positionMatches?.has(line.id)) &&
-      (!familyFilter || openingFamily(line.name) === familyFilter) &&
-      (!term || `${line.name} ${line.eco}`.toLowerCase().includes(term)));
-  }, [catalogLines, lessons, search, familyFilter, positionFen, positionMatches]);
+  }, [catalog, filteredLines, positionFen]);
+  const candidates = useMemo(() => positionFen
+    ? filteredLines.filter(line => positionMatches?.has(line.id))
+    : filteredLines, [filteredLines, positionFen, positionMatches]);
   const openingGroups = useMemo(() => {
     if (!positionFen || !positionMatches) return groupByOpening(candidates, opening => openingFamily(opening.name));
     const depth = (line: Opening) => line.moves.length - (positionMatches.get(line.id)?.ply ?? 0);
