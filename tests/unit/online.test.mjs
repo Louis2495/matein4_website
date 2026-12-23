@@ -205,6 +205,7 @@ before(async () => {
   await pg.exec(readFileSync("supabase/migrations/202611180033_traffic_regions.sql", "utf8"));
   await pg.exec(readFileSync("supabase/migrations/202611180034_username_login.sql", "utf8"));
   await pg.exec(readFileSync("supabase/migrations/202611180035_account_backups.sql", "utf8"));
+  await pg.exec(readFileSync("supabase/migrations/202611180036_traffic_sources.sql", "utf8"));
   let source = readFileSync("supabase/functions/chess/index.ts", "utf8");
   source = source
     .replace('"./queue-timer.ts"',JSON.stringify(pathToFileURL(resolve("supabase/functions/chess/queue-timer.ts")).href))
@@ -1133,9 +1134,9 @@ test('site analytics count anonymous traffic and return aggregates only to admin
   const session = '33b31fa1-c848-417f-9864-a2896ecb8432';
   await pg.exec("set role anon;set request.jwt.claim.sub='';");
   try {
-    await pg.query("select record_site_page($1, 'home',false,'US-CA') from generate_series(1, 110)", [session]);
+    await pg.query("select record_site_page($1, 'home',false,'US-CA','club') from generate_series(1, 110)", [session]);
     await pg.query("select record_site_page($1, 'puzzles'), record_site_page($1, 'invalid')", [session]);
-    await pg.query("select record_site_page($1,'puzzles',false,'US-AZ'), record_site_page(gen_random_uuid(),'learn',true)", [session]);
+    await pg.query("select record_site_page($1,'puzzles',false,'US-AZ'), record_site_page(gen_random_uuid(),'learn',true,null,'private-url')", [session]);
     await assert.rejects(() => pg.query('select * from site_page_daily'), /permission denied/);
     await assert.rejects(() => pg.query('select owner_site_analytics(7)'), /permission denied/);
   } finally {
@@ -1155,6 +1156,8 @@ test('site analytics count anonymous traffic and return aggregates only to admin
     assert.deepEqual(Object.fromEntries(snapshot.locations.map(l => [l.region,l.views])), {'US-CA':100,'US-AZ':1});
     const filtered = (await pg.query('select owner_site_analytics(7,false) as snapshot')).rows[0].snapshot;
     assert.equal(filtered.filters.enabled, true);
+    assert.deepEqual(filtered.sources, [{source:'club',sessions:1,tools:1,guides:0,both_pages:0}]);
+    assert.ok(!JSON.stringify(snapshot).includes('private-url'));
     assert.equal(filtered.sessions, 1);
     assert.equal(filtered.views, 101);
     assert.deepEqual(filtered.locations, [{ day: filtered.days.at(-1).day, region: 'US-CA', views:100 }]);
@@ -1165,6 +1168,12 @@ test('site analytics count anonymous traffic and return aggregates only to admin
     assert.equal(filtered.pageDays.length,2);
     assert.equal(filtered.pageDays[0].views,100);
     assert.ok(!JSON.stringify(filtered).includes(session));
+    await pg.exec("begin; set role anon; set request.jwt.claim.sub='';");
+    await pg.query("select record_site_page($1, 'openings',false,'US-CA','club')", [session]);
+    await pg.exec(`set role authenticated; set request.jwt.claim.sub='${users[0]}';`);
+    const report = (await pg.query('select owner_site_analytics(7,false) as snapshot')).rows[0].snapshot;
+    await pg.exec('rollback');
+    assert.deepEqual(report.sources, [{source:'club',sessions:1,tools:1,guides:1,both_pages:1}]);
   } finally {
     await pg.exec("reset role");
   }

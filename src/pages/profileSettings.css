@@ -498,7 +498,7 @@
 .site-analytics h3,.traffic-heading { display:flex; align-items:center; gap:8px; font-size:1rem; }
 .traffic-heading { justify-content:space-between; flex-wrap:wrap; }
 .site-analytics-totals { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; }
-.site-analytics-totals > *, .site-analytics-panels > section, .traffic-ideas article, .traffic-locations, .site-analytics-filters {
+.site-analytics-totals > *, .site-analytics-panels > section, .traffic-ideas article, .traffic-locations, .traffic-sources, .site-analytics-filters {
   padding:16px; border-radius:14px; min-width:0; background:var(--panel); border:1px solid var(--border);
 }
 .site-analytics-totals > * { display:grid; text-align:left; gap:10px; align-content:space-between; }
@@ -626,3 +626,9 @@
 .backup-versions > div { padding:8px 0; border-top:1px solid var(--border); }
 .backup-versions strong { flex:1 1 140px; }
 .account-backups .btn { padding:8px 12px; font-size:.82rem; }
+
+.traffic-sources > div:last-child { overflow-x:auto; }
+.traffic-sources table { width:100%; font-size:.86rem; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+.traffic-sources :is(th,td) { text-align:right; border-bottom:1px solid var(--border); padding:9px 6px; }
+.traffic-sources th:first-child { text-align:left; }
+.traffic-sources thead { color:var(--muted); }

@@ -807,7 +807,7 @@ function App() {
                 progress, settings and profile details in Supabase with recent restore points.
                 This browser keeps an offline copy for each account. Optional online accounts, multiplayer games, chat
                 and rankings use the connected Supabase project. Site analytics
-                record page categories and a random browser-session identifier
+                record page categories, a broad traffic source and a random browser-session identifier
                 to measure visits. Supabase estimates your country or US state from your IP
                 using a local copy of <a href="https://db-ip.com/">DB-IP</a> data.
                 Analytics stores regional counts without saving IP addresses.

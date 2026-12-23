@@ -7,11 +7,13 @@ export type Snapshot = {
   filters?: { enabled: boolean; emails: string[] };
   days: Day[];
   pages: PageTraffic[];
+  sources?: { source: string; sessions: number; tools: number; guides: number; both_pages: number }[];
   locations?: { day: string; region: string; views: number }[];
   pageDays?: (PageTraffic & { day: string })[];
 };
 
 export function pageName(page: string) {
+  if (page === "openings") return "Opening guides";
   return page === "signin" ? "Sign in" : page.charAt(0).toUpperCase() + page.slice(1);
 }
 

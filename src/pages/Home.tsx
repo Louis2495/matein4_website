@@ -7,7 +7,7 @@ import DailyMeme from "../components/DailyMeme";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ChevronRight, Dices, RotateCcw } from "lucide-react";
 import { useApp } from "../lib/context";
-import { useData, today, emptyLibrary } from "../lib/store";
+import { useData, today, emptyLibrary, base } from "../lib/store";
 import type { PuzzleData, SavedGame } from "../lib/types";
 import { Chess } from "chess.js";
 import { Board } from "../components/Board";
@@ -120,6 +120,12 @@ export default function HomePage() {
         </section>
       )}
       {showMemes && <div className="home-more"><DailyMeme/></div>}
+      <nav className="home-resources" aria-label="Chess resources">
+        <a href={base+"openings/"}>Chess opening guides</a>
+        <a href={base+"puzzles/eval/"}>Guess the eval</a>
+        <a href={base+"learn/endgames/"}>Endgame lessons</a>
+        <a href={base+"learn/trivia/"}>Chess trivia</a>
+      </nav>
       {appStoreUrl && <footer><a className="text-link" href={appStoreUrl}>Get Matein4 on the App Store <ArrowRight size={14}/></a></footer>}
     </div>
   );

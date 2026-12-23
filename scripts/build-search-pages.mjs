@@ -1,34 +1,61 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { openingPages } from "./opening-guides.mjs";
 import { resolveConfig } from "vite";
 
 const site = "https://matein4.com/";
-const pages = JSON.parse(await readFile(new URL("../src/seo-pages.json", import.meta.url), "utf8"));
+const pages = JSON.parse(
+  await readFile(new URL("../src/seo-pages.json", import.meta.url), "utf8"),
+);
 const { base } = await resolveConfig({}, "build");
 const template = await readFile("dist/index.html", "utf8");
 const head = /<!-- page-seo:start -->[\s\S]*?<!-- page-seo:end -->/;
 const root = '<div id="root"></div>';
 if (!head.test(template) || !template.includes(root)) {
-  throw new Error("The built HTML is missing the search-page template markers.");
+  throw new Error(
+    "The built HTML is missing the search-page template markers.",
+  );
 }
 
 const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
-const escape = (value) => value.replace(/[&<>"]/g, (character) => entities[character]);
-const pathFor = (key) => key === "home" ? "" : key + "/";
-const entries = Object.entries(pages);
+const escape = (value) =>
+  value.replace(/[&<>"]/g, (character) => entities[character]);
+const pathFor = (key) => (key === "home" ? "" : key + "/");
+const openings = openingPages(
+  base,
+  JSON.parse(await readFile("public/data/lessons.json", "utf8")),
+);
+const entries = Object.entries({ ...pages, ...openings });
+const guideTemplate = template
+  .replace(/<script type="module"[^>]*><\/script>/g, "")
+  .replace(/<link rel="(?:modulepreload|stylesheet)"[^>]*>/g, "")
+  .replace(
+    "</head>",
+    `<link rel="stylesheet" href="${base}openings.css">
+    <script type="module" src="${base}guide.js"></script></head>`,
+  );
 
 for (const [key, page] of entries) {
   const path = pathFor(key);
   const canonical = site + path;
   const title = escape(page.title + " | Matein4");
   const description = escape(page.description);
-  const siteName = key === "home"
-    ? '\n    <script type="application/ld+json">' + JSON.stringify({
-        "@context": "https://schema.org", "@type": "WebSite", name: "Matein4", url: site,
-      }) + "</script>"
-    : "";
+  const siteName =
+    key === "home"
+      ? '\n    <script type="application/ld+json">' +
+        JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: "Matein4",
+          url: site,
+        }) +
+        "</script>"
+      : "";
   const links = entries
-    .filter(([other]) => other !== key)
-    .map(([other, item]) => `<li><a href="${escape(base + pathFor(other))}">${escape(item.heading)}</a></li>`)
+    .filter(([other]) => other !== key && !other.startsWith("openings/"))
+    .map(
+      ([other, item]) =>
+        `<li><a href="${escape(base + pathFor(other))}">${escape(item.heading)}</a></li>`,
+    )
     .join("\n");
   const metadata = `<title>${title}</title>
     <meta name="description" content="${description}" />
@@ -48,16 +75,42 @@ for (const [key, page] of entries) {
       </main>
     </noscript>`;
   await mkdir("dist/" + path, { recursive: true });
-  const html = template.replace(head, () => metadata).replace(root, () => root + "\n    " + fallback);
+  const body = page.content
+    ? `<header><a href="${base}"><img src="${base}matein4-logo.png" alt="">Matein4</a>
+      <button hidden>Share</button></header>
+      <main>${page.content}</main>
+      <footer><a href="${base}learn/lessons/">Opening lessons</a>
+      <a href="${base}puzzles/daily/">Daily puzzle</a><a href="${base}analysis/">Analysis board</a></footer>`
+    : root + "\n    " + fallback;
+  let html = (page.content ? guideTemplate : template)
+    .replace(head, () => metadata)
+    .replace(root, () => body);
+  if (key.startsWith("openings/")) {
+    const card = "guide-cards/" + key.split("/")[1] + ".png";
+    const png = await readFile("dist/" + card);
+    if (png.readUInt32BE(16) !== 1200 || png.readUInt32BE(20) !== 630)
+      throw Error("Invalid preview " + card);
+    html = html
+      .replaceAll("matein4-social-preview.png", card)
+      .replace(
+        "Ivory and red M4 logo on a black background",
+        escape(page.title),
+      );
+  }
   await writeFile("dist/" + path + "index.html", html);
 }
 
-const urls = entries.map(([key]) => `  <url><loc>${site + pathFor(key)}</loc></url>`);
-await writeFile("dist/sitemap.xml", [
-  '<?xml version="1.0" encoding="UTF-8"?>',
-  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-  ...urls,
-  "</urlset>",
-  "",
-].join("\n"));
+const urls = entries.map(
+  ([key]) => `  <url><loc>${site + pathFor(key)}</loc></url>`,
+);
+await writeFile(
+  "dist/sitemap.xml",
+  [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...urls,
+    "</urlset>",
+    "",
+  ].join("\n"),
+);
 console.log(`Generated ${entries.length} public search pages and sitemap.xml.`);

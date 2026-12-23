@@ -1,0 +1,42 @@
+* { box-sizing:border-box }
+body { max-width:1060px; margin:auto; padding:0 clamp(16px,4vw,48px); background:#171412; color:#fff6eb; font:17px/1.55 system-ui,sans-serif }
+header,footer,nav,header a { display:flex; align-items:center; flex-wrap:wrap; gap:14px 22px }
+header,footer { padding:20px 0; font-size:15px }
+header { justify-content:space-between; border-bottom:1px solid #493d34; margin-bottom:28px }
+header a { gap:10px; font-size:22px; text-decoration:none; color:inherit }
+header img { width:48px; height:40px; object-fit:contain }
+button,details,.cards a,aside { border:1px solid #57483d; border-radius:14px; padding:16px 20px; background:#241f1b }
+button,summary { cursor:pointer; font:inherit; font-weight:650; color:inherit }
+button { padding:8px 18px }
+button:hover,.cards a:hover,summary:hover { background:#392f27 }
+a { color:#f2c49e; text-underline-offset:4px; font-weight:650 }
+a:hover { color:white }
+h1,h2 { line-height:1.12; letter-spacing:-.03em; text-wrap:balance }
+h1 { font-size:clamp(32px,5vw,52px); margin:14px 0 28px }
+h2 { font-size:clamp(24px,3vw,32px); margin:28px 0 16px }
+article, .cards { display:grid; grid-template-columns:1fr 1fr; gap:clamp(24px,5vw,56px); align-items:start }
+.cards { gap:12px; align-items:stretch }
+.cards a { text-decoration:none; font-weight:400; color:#dfcfc1 }
+.cards strong,aside a { display:block; font-size:20px; color:#fff6eb; margin-bottom:4px }
+article h2 { margin-top:10px }
+p,figcaption,aside { color:#e2d7cd }
+small { color:#e9b98e; font-weight:700; letter-spacing:.08em; text-transform:uppercase }
+figure { margin:0 }
+.board { display:grid; grid-template-columns:repeat(8,1fr); overflow:hidden; border-radius:12px }
+.board span { aspect-ratio:1; display:grid; place-items:center }
+.light { background:#f0deca }
+.dark { background:#a4785a }
+.board img { width:94%; height:auto }
+figcaption,.line { padding-top:10px; word-spacing:4px; font-variant-numeric:tabular-nums; font-weight:600 }
+.line { margin:0 }
+nav { margin-top:24px; font-size:16px }
+.primary { background:#95593d; border-radius:10px; padding:12px 18px; color:white; text-decoration:none }
+.primary:hover { background:#aa6846 }
+aside { margin:32px 0 12px }
+footer { margin:28px 0; border-top:1px solid #493d34 }
+@media (max-width:740px) {
+  body { max-width:540px; font-size:16px }
+  header { margin-bottom:16px; padding:12px 0 }
+  h1 { margin:8px 0 18px }
+  article,.cards { grid-template-columns:1fr }
+}

@@ -14,6 +14,8 @@ const all = (await files("dist"))
   .filter(
     (p) =>
       !p.endsWith("/sw.js") &&
+      !p.includes("/guide-cards/") &&
+      !p.endsWith("/opening-club-sheet.pdf") &&
       !p.endsWith(".mp3") &&
       !p.endsWith(".woff") &&
       !p.includes("/licenses/"),
@@ -39,7 +41,7 @@ self.addEventListener('install',event=>{event.waitUntil((async()=>{
  await cache.put(META,new Response(JSON.stringify(REVISIONS),{headers:{'Content-Type':'application/json'}}));await self.skipWaiting();
 })())});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
-self.addEventListener('fetch',event=>{const request=event.request,url=new URL(request.url);if(request.method!=='GET'||url.origin!==self.location.origin||!url.href.startsWith(self.registration.scope))return;if(request.mode==='navigate'){event.respondWith(fetch(request).catch(()=>caches.match(new URL('./index.html',self.registration.scope))));return}event.respondWith(caches.match(request).then(cached=>cached||fetch(request).then(response=>{if(response.ok&&response.status===200){const copy=response.clone();event.waitUntil(caches.open(CACHE).then(cache=>cache.put(request,copy)))}return response})))})`;
+self.addEventListener('fetch',event=>{const request=event.request,url=new URL(request.url);if(request.method!=='GET'||url.origin!==self.location.origin||!url.href.startsWith(self.registration.scope))return;if(request.mode==='navigate'){event.respondWith(fetch(request).catch(async()=>{const path=url.pathname.endsWith('/')?url.pathname:url.pathname+'/';return await caches.match(new URL(path+'index.html',url))||caches.match(new URL('./index.html',self.registration.scope))}));return}event.respondWith(caches.match(request).then(cached=>cached||fetch(request).then(response=>{if(response.ok&&response.status===200){const copy=response.clone();event.waitUntil(caches.open(CACHE).then(cache=>cache.put(request,copy)))}return response})))})`;
 
 await writeFile("dist/sw.js", sw);
 console.log(

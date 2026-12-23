@@ -798,7 +798,7 @@ test('administrators can explore analytics while only owners can access filter e
   await connected(page);
   let owner = true, admin = true;
   await page.route('**/functions/v1/traffic-region', route => route.fulfill({ json: { region: 'US-CA' } }));
-  const visits: Array<{ p_session: string; p_page: string; p_region?: string }> = [];
+  const visits: Array<{ p_session: string; p_page: string; p_region?: string; p_source?: string }> = [];
   const periods: number[] = [];
   const filters = { enabled: true, emails: [] as string[] };
   await page.route('**/rpc/set_owner_analytics_filter', route => {
@@ -819,13 +819,14 @@ test('administrators can explore analytics while only owners can access filter e
     return route.fulfill({ json: {
       views: !p_include_arizona ? 25 : filters.enabled ? 31 : 42, sessions: 12, accounts: 19, filters: owner ? filters : undefined,
       days: Array.from({length:period===90?90:7},(_,i) => ({day:new Date(Date.UTC(2026,10,18+i)).toISOString().slice(0,10),views:i===3?17:i===0?0: i===6?6:2,sessions:2,signups:i===3?2:0,ratedGames:1})),
+      sources: [{source:'club',sessions:3,tools:2,guides:2,both_pages:1}],
       locations: [{day:'2026-11-21',region:'US-CA',views:17},{day:'2026-11-24',region:'CA',views:6}],
       pageDays: [{day:'2026-11-21',page:'play',views:17,sessions:2}],
       pages: [{page:'play',views:17, sessions:7, solo:3},{page:'home', views:14, sessions:6,solo:1}],
     } });
   });
 
-  await page.goto('/');
+  await page.goto('/?utm_source=club');
   await expect.poll(() => visits.map(visit => visit.p_page)).toEqual(['home']);
   await page.goto('/#profile/admin');
   await page.getByRole('button', { name: 'Analytics', exact: true }).click();
@@ -844,6 +845,8 @@ test('administrators can explore analytics while only owners can access filter e
   }
   await checkAlignment();
   expect(visits[0].p_region).toBe('US-CA');
+  expect(visits[0].p_source).toBe('club');
+  await expect(dashboard.getByRole('region',{name:'Traffic sources'})).toContainText('Club links');
   const locations = dashboard.getByRole('region', {name:'Traffic by location'});
   await expect(locations.getByText('California, US')).toBeVisible();
   await expect(locations.getByText('Canada')).toBeVisible();

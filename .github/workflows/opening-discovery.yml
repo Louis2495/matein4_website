@@ -1,0 +1,14 @@
+name: Verify and submit opening guides
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  submit:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check live canonical pages before notifying IndexNow
+        run: node scripts/submit-opening-guides.mjs

@@ -6,6 +6,10 @@ import { Button, Card, Field, Toggle } from "./UI";
 import { pageName, trafficInsights, type Snapshot } from "../lib/trafficInsights";
 import { ChartColumn, Eye, Lightbulb, Monitor, RefreshCw, SlidersHorizontal, Swords, UserPlus, Users } from "lucide-react";
 
+const sourceNames: Record<string, string> = {
+  direct: "Direct or untagged", search: "Search", referral: "Other websites", club: "Club links",
+  newsletter: "Newsletters", reddit: "Reddit", social: "Social", share: "Shared links", unknown: "Unattributed",
+};
 const number = new Intl.NumberFormat();
 const date = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
 const dateLabel = (value: string) => date.format(new Date(value));
@@ -147,6 +151,18 @@ export default function SiteAnalytics() {
           </li>)}</ol> : <p className="caption">No traffic recorded in this period.</p>}
         </section>
       </div>
+      {!!snapshot.sources?.length && <section className="traffic-sources" aria-label="Traffic sources">
+        <div className="traffic-heading"><h3>Traffic sources</h3><span className="caption">Full period · Browser sessions</span></div>
+        <p className="caption">Grouped by the first link in each tab. Tools include play, variants, analysis, puzzles, learn and research. Both means the session visited a guide and a tool in either order.</p>
+        <div><table>
+          <thead><tr><th>Source</th><th>Sessions</th><th>Tools</th><th>Guides</th><th>Both</th></tr></thead>
+          <tbody>{snapshot.sources.map(row => <tr key={row.source}>
+            <th scope="row">{sourceNames[row.source] ?? "Unattributed"}</th>
+            <td>{number.format(row.sessions)}</td><td>{number.format(row.tools)}</td>
+            <td>{number.format(row.guides)}</td><td>{number.format(row.both_pages)}</td>
+          </tr>)}</tbody>
+        </table></div>
+      </section>}
       <TrafficLocations snapshot={snapshot} day={day}/>
       <section className="traffic-ideas" aria-label="Traffic insights">
         <h3><Lightbulb size={18}/> Traffic insights</h3>
