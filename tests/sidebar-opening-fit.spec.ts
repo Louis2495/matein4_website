@@ -61,6 +61,18 @@ test('time control labels use compact chess notation and main boards stay inside
   expect(rect.x).toBeGreaterThanOrEqual(0);expect(rect.x+rect.width).toBeLessThanOrEqual(viewport.width);expect(rect.y+rect.height).toBeLessThanOrEqual(viewport.height);
  }
 });
+test('Variants balances the space above and below both setup modes',async({page,isMobile})=>{
+ await page.setViewportSize(isMobile ? {width:390,height:844} : {width:1440,height:1000});
+ await page.goto('/#variants');
+ for(const mode of ['Online','Computer']){
+  await page.getByRole('group',{name:'Opponent',exact:true}).getByRole('button',{name:mode,exact:true}).click();
+  const hub=page.locator('.variants-hub.setup-active');
+  const frame=(await hub.boundingBox())!;
+  const heading=(await hub.locator('.play-hub-heading').boundingBox())!;
+  const cards=(await hub.locator('.variant-gallery').boundingBox())!;
+  expect(heading.y-frame.y).toBeCloseTo(frame.y+frame.height-cards.y-cards.height,0);
+ }
+});
 test('Variants aligns the heading, controls and cards and scrolls with the page on phones',async({page,isMobile})=>{
  await page.setViewportSize(isMobile ? {width:390,height:664} : {width:1280,height:720});
  await page.goto('/#variants');

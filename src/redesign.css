@@ -5198,9 +5198,8 @@ html { scrollbar-gutter:stable; }
   --variant-gap:clamp(10px,1.6dvh,18px);
   display:flex; flex-direction:column; justify-content:center;
   width:min(100%,1080px); margin-inline:auto; gap:var(--variant-gap);
-  /* Offset the extra gaps above the cards so the full gallery stays centered. */
   height:100dvh; box-sizing:border-box;
-  padding-block:12px calc(12px + clamp(0px, 100dvh - 824px, 2cm));
+  padding-block:12px;
 }
 .variants-hub.setup-active > .play-hub-heading {
   justify-content:space-between; gap:8px; margin:0 0 .5cm;
@@ -5278,7 +5277,7 @@ html { scrollbar-gutter:stable; }
 @media(max-width:760px), (max-height:480px) {
   .workspace-shell:has(.variants-hub.setup-active) > .workspace { min-height:0; }
   .variants-hub.setup-active {
-    height:auto; padding-block:4px max(20px,env(safe-area-inset-bottom)); gap:12px;
+    height:auto; padding-block:max(20px,env(safe-area-inset-bottom)); gap:12px;
   }
   .variants-hub.setup-active .variant-bar,
   .variants-hub .variant-bar:has(.team-friend-settings) {
