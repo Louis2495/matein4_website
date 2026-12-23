@@ -1,5 +1,4 @@
 import { useBackup } from "../lib/accountBackup";
-import BlockedPlayers from "./BlockedPlayers";
 import DeleteAccount from "./DeleteAccount";
 import {isGeneratedUsername} from "../lib/screenName";
 import { useEffect, useState } from "react";
@@ -40,11 +39,36 @@ export default function OnlineAccount() {
     <Button className={!reset && mode === "signin" ? "sign-in-action" : undefined} disabled={busy || avatarBusy}>{busy?'Saving…':'Save profile'}</Button>
   </form>
  </Card>;
- if(session && !reset && mode!=='forgot')return <Card className="connected-account"><div className="card-heading"><h2>Account</h2><span className="pill">Connected</span></div><p className="caption">{session.user.email}</p><div className="button-row"><Button className="secondary" onClick={async()=>{
-   await backup?.flush();
-   if(backup?.pending() && !window.confirm("Changes have not reached the cloud. Sign out anyway?"))return;
-   await online!.auth.signOut();
- }}>Sign out</Button><DeleteAccount key={session.user.id} /></div><BlockedPlayers key={session.user.id} userId={session.user.id} /></Card>;
+ if(session && !reset && mode!=='forgot') {
+   async function signOut() {
+     setBusy(true);
+     setError("");
+     try {
+       if (backup?.pending()) {
+         await Promise.race([backup.flush(), new Promise(resolve => setTimeout(resolve, 3000))]);
+         if (backup.pending() && !window.confirm("Changes have not reached the cloud. Sign out anyway?")) return;
+       }
+       // Local scope clears the browser before attempting server revocation.
+       const result = await online!.auth.signOut({ scope: "local" });
+       if (result.error) throw result.error;
+     } catch {
+       setError("Could not sign out on this device. Please try again.");
+     } finally {
+       setBusy(false);
+     }
+   }
+   return <Card className="connected-account">
+     <div className="card-heading"><h2>Account</h2><span className="pill">Connected</span></div>
+     <p className="caption">{session.user.email}</p>
+     {error && <p className="auth-error" role="alert">{error}</p>}
+     <div className="button-row">
+       <Button type="button" className="secondary" disabled={busy} onClick={signOut}>
+         {busy ? "Signing out…" : "Sign out"}
+       </Button>
+       <DeleteAccount key={session.user.id} />
+     </div>
+   </Card>;
+ }
  return <Card className="account-form">
   <Heading>{reset?'Reset password':mode==='signup'?'Create account':mode==='forgot'?'Forgot password':'Sign in'}</Heading>
   {!reset && mode==='signup' && <p className="caption">Play online, add friends and challenge them to a game.</p>}

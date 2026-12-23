@@ -1,3 +1,4 @@
+import BlockedPlayers from "../components/BlockedPlayers";
 import AccountBackups from "../components/AccountBackups";
 import { useBackup } from "../lib/accountBackup";
 import CommunityReports from "../components/CommunityReports";
@@ -157,12 +158,10 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
         <Appearance embedded onClose={() => navigate("profile")} />
       ) : (
         <div className="profile-page-layout">
-          {session && (
-            <div className="profile-online">
-              <OnlineAccount />
-              {backup && <AccountBackups/>}
-            </div>
-          )}
+          <div className="profile-online">
+            <OnlineAccount />
+            {session && backup && <AccountBackups />}
+          </div>
           <Card className="profile-editor">
             <div className="profile-cover">
               <h2>Your profile</h2>
@@ -375,12 +374,12 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
               </div>
             </Card>
           </div>
-          {!session && (
-            <div className="profile-online">
-              <OnlineAccount />
-            </div>
-          )}
           <FederationProfiles fields={federations} />
+          {session && (
+            <Card className="blocked-players" aria-label="Blocked players">
+              <BlockedPlayers key={session.user.id} userId={session.user.id} />
+            </Card>
+          )}
         </div>
       )}
     </div>

@@ -569,11 +569,15 @@
   .site-analytics-panels > section { padding:12px; }
 }
 
-.settings-actions { display:flex; align-items:center; gap:10px; }
+.settings-actions { display:flex; align-items:stretch; gap:10px; }
+.settings-actions .btn { min-height:46px; }
+.profile-settings .blocked-players { grid-column:1 / -1; }
+.blocked-players summary { cursor:pointer; font-size:1.06rem; font-weight:750; }
+.blocked-players .button-row { justify-content:space-between; margin-top:12px; }
+.blocked-players p { margin:12px 0 0; color:var(--muted); }
 .settings-heading .btn.settings-save {
   background:#237744;
   color:white;
-  min-height:46px;
   min-width:118px;
   font-size:1rem;
   font-weight:750;

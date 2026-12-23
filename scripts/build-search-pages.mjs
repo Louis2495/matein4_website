@@ -39,17 +39,18 @@ for (const [key, page] of entries) {
   const canonical = site + path;
   const title = escape(page.title + " | Matein4");
   const description = escape(page.description);
-  const siteName =
-    key === "home"
-      ? '\n    <script type="application/ld+json">' +
-        JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "WebSite",
-          name: "Matein4",
-          url: site,
-        }) +
-        "</script>"
-      : "";
+  const schema = key === "home"
+    ? { "@context": "https://schema.org", "@type": "WebSite", name: "Matein4", url: site }
+    : {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: ["home", ...key.split("/").map((_, i, parts) => parts.slice(0, i + 1).join("/"))]
+          .map((part, i) => ({
+            "@type": "ListItem", position: i + 1,
+            name: part === "home" ? "Matein4" : (pages[part] ?? openings[part]).heading,
+            item: site + pathFor(part),
+          })),
+      };
   const links = entries
     .filter(([other]) => other !== key && !other.startsWith("openings/"))
     .map(
@@ -66,7 +67,8 @@ for (const [key, page] of entries) {
     <meta property="og:description" content="${description}" />
     <meta property="og:url" content="${canonical}" />
     <meta name="twitter:title" content="${title}" />
-    <meta name="twitter:description" content="${description}" />${siteName}`;
+    <meta name="twitter:description" content="${description}" />
+    <script type="application/ld+json">${JSON.stringify(schema).replaceAll("<", "\\u003c")}</script>`;
   const fallback = `<noscript>
       <main>
         <h1>${escape(page.heading)}</h1>
@@ -100,14 +102,17 @@ for (const [key, page] of entries) {
   await writeFile("dist/" + path + "index.html", html);
 }
 
-const urls = entries.map(
-  ([key]) => `  <url><loc>${site + pathFor(key)}</loc></url>`,
-);
+const urls = entries.map(([key]) => {
+  const image = key.startsWith("openings/")
+    ? `<image:image><image:loc>${site}guide-cards/${key.split("/")[1]}.png</image:loc></image:image>`
+    : "";
+  return `  <url><loc>${site + pathFor(key)}</loc>${image}</url>`;
+});
 await writeFile(
   "dist/sitemap.xml",
   [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
     ...urls,
     "</urlset>",
     "",

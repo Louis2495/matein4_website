@@ -1374,3 +1374,28 @@ test('failed cloud writes survive reload, retry, and preserve conflicting versio
   expect(JSON.stringify(backups)).not.toContain('Another line');
   expect(JSON.stringify(await savedSection(page,'repertoire'))).toContain('Another line');
 });
+
+test("sign out clears the device even if the server is unavailable", async ({page}) => {
+  await connected(page);
+  await page.route("**/auth/v1/logout*", route => route.fulfill({status: 503, json: {message: "Unavailable"}}));
+  await page.goto("/#profile");
+  await page.getByRole("button", {name:"Sign out", exact:true}).click();
+  await expect(page.getByLabel("Email or username")).toBeInViewport();
+  await expect(page.getByText("Blocked players", {exact:true})).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("sb-abcdefghijklmnopqrst-auth-token"))).toBeNull();
+});
+
+test("account actions align and blocked players have the last card", async ({page}) => {
+  await connected(page);
+  await page.goto("/#profile");
+  const section = page.getByRole("region", {name:"Blocked players"});
+  await expect(section).toBeAttached();
+  await expect(page.locator(".profile-page-layout > :last-child")).toHaveAttribute("aria-label","Blocked players");
+  for (const width of [1440,390,320]) {
+    await page.setViewportSize({width, height:820});
+    const bounds = await page.locator(".settings-actions button").evaluateAll(buttons =>
+      buttons.map(b => b.getBoundingClientRect().height));
+    expect(bounds).toHaveLength(2);
+    expect(bounds[0]).toEqual(bounds[1]);
+  }
+});
