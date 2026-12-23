@@ -13,7 +13,7 @@ test("recovery deployment configures only the email template, with token-hash ve
       SUPABASE_ACCESS_TOKEN: "test-deployment-secret",
     },
     async (url, options) => {
-      if (options.method === "GET") return new Response(call.options.body);
+      if (options.method === "GET") return new Response(call?.options.body ?? "{}");
       call = { url, options };
       return new Response("{}");
     },

@@ -51,17 +51,33 @@ export async function configureAuthRecovery(
     mailer_subjects_confirmation: "Verify your Matein4 email",
     mailer_templates_confirmation_content: confirmationTemplate,
   };
-  const response = await request(url, {
-    method: "PATCH", headers, body: JSON.stringify(templates), signal: AbortSignal.timeout(30000)
-  });
-  if (!response.ok)
-    throw Error(
-      `Account email configuration failed (HTTP ${response.status}).`,
-    );
-  // Verify the four public template fields without logging the Auth config.
-  const current = await request(url, { method: "GET", headers, signal: AbortSignal.timeout(30000) });
-  if (!current.ok) throw Error(`Email template readback failed (HTTP ${current.status}).`);
-  const saved = await current.json();
+  async function readConfig() {
+    const current = await request(url, { method: "GET", headers, signal: AbortSignal.timeout(30000) });
+    if (!current.ok) throw Error(`Email template readback failed (HTTP ${current.status}).`);
+    return current.json();
+  }
+  // Use the managed site URL only when it points at the production homepage.
+  const before = await readConfig();
+  if (/^https:\/\/(www\.)?matein4\.com\/?$/.test(before.site_url)) {
+    for (const field of ["mailer_templates_confirmation_content", "mailer_templates_recovery_content"]) {
+      templates[field] = templates[field].replace("https://matein4.com/", "{{ .SiteURL }}");
+    }
+  }
+  const matches = (config, field) =>
+    config[field]?.replaceAll("\r\n", "\n").trim() === templates[field].trim();
+  if (Object.keys(templates).some(field => !matches(before,field))) {
+    const response = await request(url, {
+      method: "PATCH", headers, body: JSON.stringify(templates), signal: AbortSignal.timeout(30000)
+    });
+    if (!response.ok) {
+      const body = await response.text();
+      const hints = ["smtp", "template", "forbidden", "permission", "domain", "link", "custom", "rate limit", "plan", ...Object.keys(templates)]
+        .filter(term => body.toLowerCase().includes(term));
+      throw Error(`Account email configuration failed (HTTP ${response.status}). ${hints.join(", ")}`);
+    }
+  }
+  // Verify only template fields. Never print the project configuration.
+  const saved = await readConfig();
   if (env.GITHUB_ACTIONS) {
     if (saved.mailer_autoconfirm === true)
       console.log("::notice::Automatic confirmation is enabled. Signup skips the email.");
@@ -71,7 +87,7 @@ export async function configureAuthRecovery(
       console.log("::notice::No custom SMTP host is configured. Public delivery may be restricted.");
   }
   for (const [field, value] of Object.entries(templates)) {
-    if (saved[field] !== value) throw Error(`Supabase did not return the expected ${field}.`);
+    if (!matches(saved,field)) throw Error(`Unexpected ${field} after update (expected ${value.length} characters, read ${saved[field]?.length ?? "none"}).`);
   }
 }
 if (
@@ -84,7 +100,9 @@ if (
       "Account email templates configured. SMTP settings were not changed.",
     );
   } catch (e) {
-    console.error(e.message);
+    const reason = /^(Account email configuration failed|Email template readback failed|Unexpected mailer_|Set the project reference)/.test(e.message)
+      ? e.message : "Could not reach or read Supabase Auth configuration.";
+    console.error("::error::" + reason);
     process.exitCode = 1;
   }
 }
