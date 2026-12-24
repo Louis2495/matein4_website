@@ -13,3 +13,30 @@ test('Guess the eval aligns the board and panel with a wider gap and equal outer
   await expect.poll(async()=>(await check()).margins).toBeLessThan(2);
  }
 });
+
+test("friends can play custom rounds without revealing the first guess", async ({page}) => {
+  await page.goto("/#puzzles/eval");
+  const click = (name:string) => page.getByRole("button",{name, exact:true}).click();
+  await expect(page.locator(".eval-turn")).toHaveText(/(White|Black) to move/);
+  await click("Play a friend");
+  await click("10");
+  await expect(page.getByRole("button",{name:"10",exact:true})).toHaveAttribute("aria-pressed","true");
+  await click("Custom");
+  await page.getByLabel("Number of rounds").fill("2");
+  await click("Play on this device");
+  for (let i=1;i<=2;i++) {
+    await expect(page.getByText(`Round ${i} / 2`,{exact:true})).toBeVisible();
+    await page.getByLabel("Your evaluation").fill("-2");
+    await click("Lock in");
+    await click("Pass to Player 2");
+    await expect(page.getByLabel("Your evaluation")).toHaveValue("");
+    await expect(page.locator(".eval-result")).toHaveCount(0);
+    await page.getByRole("slider",{name:"Evaluation slider"}).fill("-2");
+    await click("Lock in");
+    await expect(page.locator(".eval-result")).toContainText("Stockfish");
+    if(i===1) await click("Next position");
+  }
+  await expect(page.locator(".eval-result")).toContainText("Draw");
+  await click("Done");
+  await expect(page.locator(".game-score-row")).toContainText("Round 1 / 5");
+});

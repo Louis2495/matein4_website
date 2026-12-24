@@ -46,7 +46,7 @@ type PuzzleProps = { session: PuzzleSession };
 
 export default function Puzzles({ session }: PuzzleProps) {
   const { detail: puzzleView, navigate: changePuzzleView } = useApp();
-  if (puzzleView === "eval")
+  if (puzzleView === "eval" || puzzleView.startsWith("eval/"))
     return (
       <>
         <PageTitle title="Guess the eval">

@@ -247,7 +247,7 @@ function App() {
     });
   }, []);
   useEffect(() => {
-    if (locationState.tab === "puzzles" && locationState.detail !== "eval")
+    if (locationState.tab === "puzzles" && !locationState.detail.startsWith("eval"))
       puzzleSession.current.lastMode = locationState.detail;
     if (locationState.tab === "detective") setFinderVisited(true);
     if (locationState.tab === "research") setResearchVisited(true);
@@ -298,7 +298,7 @@ function App() {
     });return()=>{active=false;};
   },[session?.user.id]);
   const { tab, detail } = locationState;
-  useSitePageTracking(tab, detail, authReady);
+  useSitePageTracking(tab, tab === "puzzles" && detail.startsWith("eval/") ? "eval" : detail, authReady);
   const notify = (text: string) => {
     if (
       !/illegal move|move is not legal|drop is not legal|premove is unavailable/i.test(

@@ -465,10 +465,18 @@ test("Guess the Eval scores a real engine estimate and advances rounds", async (
   page,
 }) => {
   await page.goto("/#puzzles/eval");
-  await page.getByLabel("Your evaluation").fill("0");
+  const field = page.getByLabel("Your evaluation");
+  const slider = page.getByRole("slider", { name: "Evaluation slider" });
+  await field.fill("-2.3");
+  await expect(slider).toHaveValue("-2.3");
+  await slider.fill("3.5");
+  await expect(field).toHaveValue("3.5");
+  await slider.fill("0");
+  await expect(field).toHaveValue("0");
   const lock = page.getByRole("button", { name: "Lock in", exact: true });
   await expect(lock).toBeEnabled({ timeout: 20000 });
   await lock.click();
+  await expect(slider).toBeDisabled();
   await expect(page.locator(".eval-result")).toContainText("Stockfish");
   await expect(page.locator(".eval-result strong")).toContainText(
     /[+-]?\d+\.\d{2}/,
@@ -477,6 +485,9 @@ test("Guess the Eval scores a real engine estimate and advances rounds", async (
     .getByRole("button", { name: "Next position", exact: true })
     .click();
   await expect(page.locator(".game-score-row")).toContainText("Round 2 / 5");
+  await expect(slider).toBeEnabled();
+  await expect(slider).toHaveValue("0");
+  await expect(field).toHaveValue("");
 });
 test("encyclopedia covers advanced motifs and opening lines, and quizzes use legal chess choices", async ({
   page,

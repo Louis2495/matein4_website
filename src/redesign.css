@@ -2173,6 +2173,32 @@ h3 {
 .eval-game-panel {
   max-width: 500px;
 }
+.eval-guess-scale {
+  margin-bottom: 18px;
+}
+.eval-guess-scale input[type="range"] {
+  display: block;
+  margin: 0;
+  height: 40px;
+  border: 0;
+  background: linear-gradient(to right, #211e1c, #938b83, #fffaf1) center / 100% 8px no-repeat;
+  touch-action: pan-y;
+}
+.eval-guess-scale input[type="range"]::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+  border: 3px solid white;
+  box-shadow: 0 0 0 1px #302820, 0 2px 5px #0005;
+}
+.eval-guess-scale > div {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  color: var(--muted);
+  font-size: .8rem;
+}
+.eval-guess-scale span:last-child {
+  text-align: right;
+}
 .game-score-row {
   display: flex;
   align-items: center;
@@ -6531,4 +6557,27 @@ html { scrollbar-gutter:stable; }
 .encyclopedia-entry .external { margin:0; }
 @media (max-width:500px) {
   .lesson-workspace .lesson-board-area > .card-heading .btn { padding-inline:6px; }
+}
+
+.eval-turn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 650;
+  margin: 12px 0;
+}
+.eval-turn span {
+  width: 14px;
+  height: 14px;
+  border: 1px solid #999;
+  border-radius: 50%;
+}
+.eval-setup {
+  display: grid;
+  gap: 16px;
+}
+.eval-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.4fr;
+  gap: 8px;
 }
