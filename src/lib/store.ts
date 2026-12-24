@@ -51,6 +51,7 @@ export const pieceSets = [
 export const backgrounds = [
   "Default",
   "Solid",
+  "Theme",
   "Pink",
   "Warm",
   "Cool",
@@ -58,11 +59,9 @@ export const backgrounds = [
   "Sage",
   "Lavender",
   "Blush",
-  "Theme",
   "Aurora",
   "Sunset",
   "Grid",
-  "Custom",
   "Flag",
 ];
 export const hintColor = "#42d9ec";

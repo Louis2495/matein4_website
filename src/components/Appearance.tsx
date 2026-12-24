@@ -235,9 +235,12 @@ export default function Appearance({
                     }))
                   }
                 >
+                  {a.background === "Custom" && (
+                    <option value="Custom" hidden disabled>Uploaded image</option>
+                  )}
                   {backgrounds.map((b) => (
                     <option key={b} value={b}>
-                      {b === "Flag" ? flagLabel : b === "Solid" ? "Solid color" : b}
+                      {b === "Flag" ? flagLabel : b === "Solid" ? "Solid color" : b === "Pink" ? "Raspberry" : b}
                     </option>
                   ))}
                 </ChoiceSelect>
@@ -281,12 +284,17 @@ export default function Appearance({
               {a.customBackground && (
                 <>
                   <img className="background-thumbnail" src={a.customBackground} alt="Your background" />
+                  {a.background !== "Custom" && (
+                    <Button className="secondary" onClick={() => change("background", "Custom")}>
+                      Use uploaded image
+                    </Button>
+                  )}
                   <Button
                     className="secondary"
                     onClick={() =>
                       set((v) => ({
                         ...v,
-                        background: "Default",
+                        background: v.background === "Custom" ? "Default" : v.background,
                         customBackground: "",
                       }))
                     }

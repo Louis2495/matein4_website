@@ -239,3 +239,21 @@ test("gradient backgrounds stay distinct with default image dimming", async ({pa
   await choice.selectOption("Flag");
   expect(await dim()).toBeCloseTo(0.65);
 });
+
+test("background presets and uploaded images can be selected separately", async ({ page }) => {
+  await page.goto("/#profile/customize");
+  await page.getByRole("tab", { name: "Background" }).click();
+  const choice = page.getByLabel("Background", { exact: true });
+  const labels = await choice.locator("option").allTextContents();
+  expect(labels).not.toContain("Custom");
+  expect(labels).not.toContain("Pink");
+  expect(labels.slice(2, 4)).toEqual(["Theme", "Raspberry"]);
+  await page.getByLabel(/Upload a background/).setInputFiles("public/duck.webp");
+  await expect(page.locator(".app")).toHaveClass(/bg-custom/);
+  await choice.selectOption({ label: "Raspberry" });
+  await expect(page.locator(".app")).toHaveClass(/bg-pink/);
+  await page.getByRole("button", { name: "Use uploaded image" }).click();
+  await expect(page.locator(".app")).toHaveClass(/bg-custom/);
+  await page.getByRole("button", { name: "Remove image" }).click();
+  await expect(choice).toHaveValue("Default");
+});
