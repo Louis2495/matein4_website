@@ -3819,8 +3819,8 @@ select.theme-select {
 /* Gentle color across the default workspace, using the user's palette. */
 .bg-default .site-background {
   background:
-    radial-gradient(ellipse at 85% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 60%),
-    radial-gradient(ellipse at 5% 85%, color-mix(in srgb, var(--button) 9%, transparent), transparent 58%),
+    radial-gradient(ellipse at 85% 0%, color-mix(in srgb, var(--accent) 25%, transparent), transparent 66%),
+    radial-gradient(ellipse at 5% 85%, color-mix(in srgb, var(--button) 15%, transparent), transparent 62%),
     var(--base);
 }
 .bg-default .topbar {

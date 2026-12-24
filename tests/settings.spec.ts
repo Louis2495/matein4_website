@@ -221,3 +221,21 @@ test("Piano music switches between named pieces and remembers the choice", async
   await page.getByRole("tab",{name:"Audio"}).click();
   await expect(picker).toHaveValue("douce-plainte");
 });
+
+test("gradient backgrounds stay distinct with default image dimming", async ({page}) => {
+  await page.goto("/#profile/customize");
+  await page.getByRole("tab", {name: "Background"}).click();
+  const choice = page.getByLabel("Background", {exact: true});
+  const background = page.locator(".site-background");
+  const dim = () => background.evaluate(el => Number(getComputedStyle(el, "::after").opacity));
+  const gradients = new Set<string>();
+  for (const name of ["Pink", "Warm", "Cool", "Parchment", "Sage", "Lavender", "Blush", "Theme", "Aurora", "Sunset"]) {
+    await choice.selectOption(name);
+    await expect(background).toHaveCSS("background-image", /gradient/);
+    expect(await dim()).toBeLessThan(0.3);
+    gradients.add(await background.evaluate(el => getComputedStyle(el).backgroundImage));
+  }
+  expect(gradients.size).toBe(10);
+  await choice.selectOption("Flag");
+  expect(await dim()).toBeCloseTo(0.65);
+});

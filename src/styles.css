@@ -189,44 +189,50 @@ option {
 .bg-grid .site-background:after {
   opacity: 0;
 }
+/* These gradients already have dark bases. Reserve full dimming for photos and flags. */
+:is(.bg-pink, .bg-warm, .bg-cool, .bg-parchment, .bg-sage, .bg-lavender,
+    .bg-blush, .bg-aurora, .bg-sunset) .site-background::after {
+  opacity: calc(var(--background-dim) * .35);
+}
 .bg-pink .site-background {
-  background: radial-gradient(at 10% 5%, #653347, transparent 65%), #161219;
+  background: radial-gradient(at 16% 4%, #b13e80, transparent 76%), #30152e;
 }
 .bg-warm .site-background {
-  background: linear-gradient(120deg, #302318, #151510);
+  background: linear-gradient(125deg, #a65b2d, #633521 46%, #251716);
 }
 .bg-cool .site-background {
-  background: linear-gradient(120deg, #142b3b, #10151e);
+  background: linear-gradient(125deg, #267ba2, #20476c 46%, #101c35);
 }
 .bg-parchment .site-background {
-  background: linear-gradient(130deg, #352e20, #161710);
+  background: linear-gradient(130deg, #957340, #5e482e 46%, #282017);
 }
 .bg-sage .site-background {
-  background: linear-gradient(140deg, #293e29, #121b14);
+  background: linear-gradient(140deg, #558463, #315845 46%, #10261f);
 }
 .bg-lavender .site-background {
-  background: linear-gradient(130deg, #3c2a4f, #17131d);
+  background: linear-gradient(130deg, #8564b3, #503c78 46%, #211a38);
 }
 .bg-blush .site-background {
-  background: linear-gradient(130deg, #512939, #1c1218);
+  background: linear-gradient(130deg, #b45e68, #73384c 46%, #321824);
 }
 .bg-theme .site-background {
   background: radial-gradient(
     at 70% 0%,
-    color-mix(in srgb, var(--accent) 15%, var(--base)),
-    var(--base) 65%
+    color-mix(in srgb, var(--accent) 34%, var(--base)),
+    var(--base) 80%
   );
 }
 .bg-aurora .site-background {
   background:
-    radial-gradient(at 0% 20%, #195047, transparent 60%),
-    radial-gradient(at 90% 10%, #372f64, transparent 65%),
-    radial-gradient(at 50% 100%, #2c4931, transparent 65%), #0e1718;
+    radial-gradient(at 10% 15%, #128775, transparent 63%),
+    radial-gradient(at 93% 5%, #6544ab, transparent 68%),
+    radial-gradient(at 60% 105%, #237788, transparent 65%), #101b35;
 }
 .bg-sunset .site-background {
   background:
-    radial-gradient(at 0% 0%, #7b4631, transparent 65%),
-    radial-gradient(at 100% 80%, #452c60, transparent 70%), #1c1720;
+    radial-gradient(at 13% 0%, #d26a34, transparent 68%),
+    radial-gradient(at 90% 12%, #a63560, transparent 62%),
+    radial-gradient(at 100% 95%, #663e94, transparent 70%), #301935;
 }
 .bg-grid .site-background {
   background-image:
