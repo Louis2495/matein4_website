@@ -20,11 +20,11 @@ async function savedSection(page:Page, section:string) {
     };
   }),[uid,section]);
 }
-async function connected(page:Page,signedIn=true){
+async function connected(page:Page,signedIn=true,playerId=uid){
  const backups:Record<string,{revision:number;data:{value:any}}>={};
  const c=new Chess(),initial=c.fen();const room:any={id:roomId,name:'Live room',mode:'standard',variant:'chess',state:{fen:initial,positions:[initial],moves:[],notation:[],result:'*'},members:[{id:uid,team:'w'},{id:peer,team:'b'}],queue:[],settings:{bot:false},status:'playing',revision:0,marks:[],deadline:null};
  const requests:URL[]=[],joins:any[]=[],sockets:any[]=[],actions:any[]=[];
- await page.addInitScript(({uid,signedIn})=>{if(!signedIn)return;const payload=btoa(JSON.stringify({sub:uid,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600}));localStorage.setItem('sb-abcdefghijklmnopqrst-auth-token',JSON.stringify({access_token:`e30.${payload}.test`,refresh_token:'refresh',expires_at:Math.floor(Date.now()/1000)+3600,token_type:'bearer',user:{id:uid,email:'player@example.test',app_metadata:{provider:'email'},user_metadata:{},aud:'authenticated',created_at:new Date().toISOString()}}));},{uid,signedIn});
+ await page.addInitScript(({uid,signedIn})=>{if(!signedIn)return;const payload=btoa(JSON.stringify({sub:uid,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600}));localStorage.setItem('sb-abcdefghijklmnopqrst-auth-token',JSON.stringify({access_token:`e30.${payload}.test`,refresh_token:'refresh',expires_at:Math.floor(Date.now()/1000)+3600,token_type:'bearer',user:{id:uid,email:'player@example.test',app_metadata:{provider:'email'},user_metadata:{},aud:'authenticated',created_at:new Date().toISOString()}}));},{uid:playerId,signedIn});
  await page.route('https://abcdefghijklmnopqrst.supabase.co/**',async route=>{
   const url=new URL(route.request().url());requests.push(url);let data:any=[];
   if(url.pathname.endsWith('/settings'))data={external:{google:true,github:false,email:true}};
@@ -34,7 +34,7 @@ async function connected(page:Page,signedIn=true){
   else if(url.pathname.endsWith('/rpc/read_account_backups'))data=backups;
   else if(url.pathname.endsWith('/rpc/save_account_backup')){
     const {p_owner,p_section,p_revision,p_data}=route.request().postDataJSON();
-    expect(p_owner).toBe(uid);
+    expect(p_owner).toBe(playerId);
     data=0;
     if((backups[p_section]?.revision??0)===p_revision){
       data=p_revision+1;
@@ -1595,4 +1595,91 @@ test('Mobile clock dropdown remembers the last preset across reloads and Lobby',
   await expect(page.locator('.clock-options')).toBeVisible();
   await page.locator('.challenge-lobby').getByRole('button',{name:'Play',exact:true}).click();
   await expect.poll(()=>env.actions[0]).toMatchObject({timeControlSeconds:900,incrementSeconds:10});
+});
+
+test("two players exchange live moves before the first HTTP acknowledgement", async ({page, browser}) => {
+  const black = await browser.newPage({baseURL: "http://127.0.0.1:4191"});
+  let release!: () => void;
+  const delayed = new Promise<void>(resolve => { release = resolve; });
+  try {
+    const whiteEnv = await connected(page);
+    const blackEnv = await connected(black, true, peer);
+    const room = whiteEnv.room;
+    room.state.clock = {remaining:{w:180000,b:180000}, startedAt:Date.now()};
+    Object.assign(blackEnv.room, room);
+    const chess = new Chess();
+    for (const client of [page, black]) {
+      await client.route("**/rest/v1/rpc/room_broadcast_ready", r => r.fulfill({json:true}));
+      await client.route("**/functions/v1/chess", async route => {
+        const {move,revision} = route.request().postDataJSON();
+        expect(revision).toBe(room.revision);
+        expect(client === page).toBe(chess.turn() === "w");
+        const played = chess.move(move);
+        room.state.moves.push(move);
+        room.state.notation.push(played.san);
+        room.state.fen = chess.fen();
+        room.state.clock.startedAt = Date.now();
+        room.revision++;
+        const snapshot = structuredClone(room);
+        whiteEnv.broadcast(snapshot);
+        blackEnv.broadcast(snapshot);
+        if (revision === 0) await delayed;
+        await route.fulfill({json:snapshot});
+      });
+    }
+    await Promise.all([page,black].map(client => client.goto("/#play/online/" + roomId)));
+    for (const env of [whiteEnv,blackEnv]) {
+      await expect.poll(() => env.joins.some(j=>j.topic==="realtime:room:"+roomId)).toBe(true);
+    }
+    const square = (client: Page, name: string) => client.getByRole("button",{name,exact:true});
+    await square(page, "e2, white pawn").click();
+    await square(page, "e4, empty").click();
+    await expect(square(black, "e4, white pawn")).toBeVisible();
+    await square(black, "e7, black pawn").click();
+    await square(black, "e5, empty").click();
+    await expect(square(page, "e5, black pawn")).toBeVisible();
+    release();
+    await expect(page.getByRole("timer",{name:"White clock"})).toHaveClass(/is-active/);
+    expect(room.state.moves).toEqual(["e2e4","e7e5"]);
+  } finally {
+    release();
+    await black.close();
+  }
+});
+
+test("a stalled realtime join recovers the opponent move without a tab switch", async ({page}) => {
+  const env = await connected(page);
+  await page.routeWebSocket("wss://abcdefghijklmnopqrst.supabase.co/**", socket => {
+    socket.onMessage(() => {});
+  });
+  await page.goto("/#play/online/" + roomId);
+  await expect(page.getByRole("button",{name:"e2, white pawn",exact:true})).toBeVisible();
+  env.c.move("e4");
+  env.room.state.fen = env.c.fen();
+  env.room.state.moves.push("e2e4");
+  env.room.state.notation.push("e4");
+  env.room.revision++;
+  await expect(page.getByRole("button",{name:"e4, white pawn",exact:true})).toBeVisible();
+});
+
+test("a lost HTTP response after commit preserves the move without a false error", async ({page}) => {
+  const env = await connected(page);
+  let attempts = 0;
+  await page.route("**/functions/v1/chess", async route => {
+    attempts++;
+    env.c.move("e4");
+    env.room.state.fen = env.c.fen();
+    env.room.state.moves = ["e2e4"];
+    env.room.state.notation = ["e4"];
+    env.room.revision = 1;
+    await route.fulfill({status:502,json:{error:"Lost response"}});
+  });
+  await page.goto("/#play/online/" + roomId);
+  await page.getByRole("button",{name:"e2, white pawn",exact:true}).click();
+  const recovered = page.waitForResponse(response => response.url().includes("/rest/v1/rooms?") && attempts > 0);
+  await page.getByRole("button",{name:"e4, empty",exact:true}).click();
+  await recovered;
+  await expect(page.getByRole("button",{name:"e4, white pawn",exact:true})).toBeVisible();
+  await expect(page.getByText("Lost response")).toHaveCount(0);
+  expect(attempts).toBe(1);
 });

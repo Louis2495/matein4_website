@@ -3,5 +3,9 @@ test('a new offline release reuses unchanged assets and fetches only changed fil
  const root=mkdtempSync(join(tmpdir(),'nova-offline-')),stores=new Map(),fetches=[];mkdirSync(join(root,'dist'));writeFileSync(join(root,'dist/index.html'),'version one');writeFileSync(join(root,'dist/icon.png'),'same icon');
  const key=x=>String(x instanceof Request?x.url:x),caches={keys:async()=>[...stores.keys()],open:async(name)=>{if(!stores.has(name))stores.set(name,new Map());const store=stores.get(name);return{match:async url=>store.get(key(url))?.clone(),put:async(url,response)=>store.set(key(url),response.clone())};}};
  async function install(){execFileSync(process.execPath,[resolve('scripts/offline.mjs')],{cwd:root});const listeners={};const self={registration:{scope:'https://example.test/'},location:new URL('https://example.test/'),addEventListener:(name,fn)=>listeners[name]=fn,skipWaiting:async()=>{},clients:{claim:async()=>{}}};vm.runInNewContext(readFileSync(join(root,'dist/sw.js'),'utf8'),{self,caches,URL,Request,Response,fetch:async request=>{const url=new URL(key(request));fetches.push(url.pathname);return new Response(readFileSync(join(root,'dist',url.pathname.slice(1))));}});let promise;listeners.install({waitUntil:p=>promise=p});await promise;}
+ for (const folder of ["flags", "memes"]) {
+   mkdirSync(join(root, "dist", folder));
+   writeFileSync(join(root, "dist", folder, "optional.png"), "on demand");
+ }
  try{await install();assert.deepEqual(fetches.sort(),['/icon.png','/index.html']);fetches.length=0;writeFileSync(join(root,'dist/index.html'),'version two');await install();assert.deepEqual(fetches,['/index.html']);}finally{rmSync(root,{recursive:true,force:true});}
 });

@@ -23,7 +23,7 @@ npx playwright install chromium
 npm test
 ```
 
-Set `CHROMIUM_PATH` to use another Chromium binary. The build creates static files in `dist/`, including an offline service worker. Core tools and bundled data are cached after the first successful online load. Piano loads only when enabled and is then cached; public game imports need internet access.
+Set `CHROMIUM_PATH` to use another Chromium binary. The build creates static files in `dist/`, including an offline service worker. Core tools and bundled data are cached after the first successful online load. Flag and meme images are cached on first use. Piano loads only when enabled and is then cached; public game imports need internet access.
 
 ## Features
 

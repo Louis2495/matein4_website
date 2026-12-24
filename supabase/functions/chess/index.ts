@@ -20,16 +20,19 @@ const cors = {
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Max-Age": "7200",
 };
 function wireRoom(data:any){
  if(!data?.state || !data?.id || specialVariants.includes(data.variant))return data;
  const compact=(position:any)=>({...position,positions:position.positions?.length>1?[position.positions[0],position.fen]:position.positions});
  return {...data,state:{...compact(data.state),...(data.state.partner?{partner:compact(data.state.partner)}:{})}};
 }
-function json(data: unknown, status = 200) {
+function json(data: unknown, status = 200, timing?: string) {
   return new Response(JSON.stringify(wireRoom(data)), {
     status,
-    headers: { ...cors, "Content-Type": "application/json" },
+    headers: { ...cors, "Content-Type": "application/json",
+      ...(timing ? { "Server-Timing": timing, "Timing-Allow-Origin": "*" } : {}),
+    },
   });
 }
 type Member = { id: string; team: "w" | "b" | null; board?:number };
@@ -50,21 +53,29 @@ async function fresh(variant: string, count = 2) {
       };
 }
 function standardApply(state: any, move: string) {
-  const c = new Chess();
-  for (const m of state.moves) c.move(m);
+  // Both FEN and history come from room_for_action, never the move request.
+  const c = new Chess(state.fen);
   const played = c.move(move);
   if (!played) throw Error("Illegal move.");
+  const fen = c.fen();
+  // A single FEN retains the fifty-move counter but not repetition history.
+  // Match placement, turn, castling rights and legal en passant targets.
+  const key = fen.split(" ", 4).join(" ") + " ";
+  let prior = 0;
+  for (let i = state.positions.length - 2; i >= 0 && prior < 2; i -= 2) {
+    if (state.positions[i].startsWith(key)) prior++;
+  }
   return {
     ...state,
-    fen: c.fen(),
+    fen,
     moves: [...state.moves, played.from + played.to + (played.promotion || "")],
-    positions: [...state.positions, c.fen()],
+    positions: [...state.positions, fen],
     notation: [...state.notation, played.san],
     result: c.isCheckmate()
       ? c.turn() === "w"
         ? "0-1"
         : "1-0"
-      : c.isDraw()
+      : prior >= 2 || c.isDraw()
         ? "1/2-1/2"
         : "*",
   };
@@ -74,6 +85,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "POST required" }, 405);
   try {
     const receivedAt=Date.now();
+    const started = performance.now();
     if (Number(req.headers.get("content-length") || 0) > 100000)
       throw Error("Request too large.");
     const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
@@ -198,7 +210,9 @@ Deno.serve(async (req) => {
       }
       return json(data);
     }
+    const readStart = performance.now();
     const {data:r,error}=await db.rpc("room_for_action",{p_room:body.room,p_actor:uid});
+    const loaded = performance.now();
     if(error || !r)throw error || Error("Game not found.");
     let members = r.members as Member[],
       queue = r.queue as string[],
@@ -459,7 +473,9 @@ Deno.serve(async (req) => {
       deadline = null;
       marks = [];
     }
+    const commitStart = performance.now();
     const result = await commit();
+    const committed = performance.now();
     if (
       finishedState.result !== "*" &&
       ["standard", "throne"].includes(r.mode) &&
@@ -479,7 +495,12 @@ Deno.serve(async (req) => {
         if(typeof EdgeRuntime!=="undefined")EdgeRuntime.waitUntil(ratingTask);else await ratingTask;
       }
     }
-    return json(result);
+    return json(result, 200, [
+      `auth;dur=${(readStart - started).toFixed(1)}`,
+      `room;dur=${(loaded - readStart).toFixed(1)}`,
+      `rules;dur=${(commitStart - loaded).toFixed(1)}`,
+      `commit;dur=${(committed - commitStart).toFixed(1)}`,
+    ].join(", "));
   } catch (e) {
     return json(
       {

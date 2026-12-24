@@ -279,6 +279,18 @@ test("Edge Function rejects unauthenticated requests and validates standard move
   const stale = await command(users[1], game, "move", { move: "e7e5" });
   assert.equal(stale.status, 400);
 });
+test("standard move validation counts repetition from the complete server history", async () => {
+  const game = await room();
+  let current = (await command(users[1], game, "join")).data;
+  const cycle = ["g1f3", "g8f6", "f3g1", "f6g8"];
+  for (let ply = 0; ply < 8; ply++) {
+    const result = await command(users[ply % 2], current, "move", { move: cycle[ply % 4] });
+    assert.equal(result.status, 200, JSON.stringify(result.data));
+    current = result.data;
+    assert.equal(current.state.result, ply === 7 ? "1/2-1/2" : "*");
+  }
+});
+
 test("Lobby challenges stay human-only, expire and accept only one other player", async () => {
   const options = {variant:"chess",timeControlSeconds:180,incrementSeconds:2,lobby:true};
   const game = await room("standard",options);

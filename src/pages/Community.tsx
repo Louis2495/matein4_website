@@ -60,6 +60,28 @@ type Room = {
   settings: { lobby?:boolean; botAt?:number; bot: boolean; botRating?: number; invitedFriend?: string };
 };
 type Profile = { id: string; username: string;screen_name?:string; rating?:number };
+// Keep clock ticks out of the board, notation and premove render path.
+function OnlineClock({side, amount, startedAt, speedrun = false, onExpire}: {
+  side: "w" | "b"; amount: number; startedAt: number | null;
+  speedrun?: boolean; onExpire?: () => void;
+}) {
+  const [, tick] = useState(0);
+  const expire = useRef(onExpire);
+  expire.current = onExpire;
+  const elapsed = startedAt === null ? 0 : Math.max(0, onlineNow() - startedAt);
+  const ms = speedrun ? amount + elapsed : Math.max(0, amount - elapsed);
+  useEffect(() => {
+    if (startedAt === null) return;
+    if (!speedrun && ms === 0) expire.current?.();
+    const delay = speedrun ? 100 : ms === 0 ? 1000 : ms % 1000 + 1;
+    const timer = window.setTimeout(() => tick(n => n + 1), delay);
+    return () => clearTimeout(timer);
+  });
+  return <TurnClock running={startedAt !== null && (speedrun || ms > 0)} speedrun={speedrun}
+    label={speedrun ? "Your move time" : side === "w" ? "White clock" : "Black clock"}
+    time={speedrun ? duration(ms) : duration(ms).split(".")[0]} />;
+}
+
 export default function Community({presetMode = "standard", presetVariant = "chess", timeControlSeconds = 180, incrementSeconds = 0, children, friendSettingsHost}: {presetMode?: string; presetVariant?: string; timeControlSeconds?:number; incrementSeconds?:number; children?:ReactNode; friendSettingsHost?:HTMLElement|null}) {
   const { session } = useOnlineSession(),
     { tab, detail, navigate, notify, appearance, setLibrary } = useApp();
@@ -96,9 +118,8 @@ export default function Community({presetMode = "standard", presetVariant = "che
       submitted.current=null;pending.current=false;pendingPrediction.current=false;setBusy(false);
     }
   },[confirmed]);
-  const [ff,setFF]=useState<FairyStockfish|null>(null),[pocket,setPocket]=useState(""),[duck,setDuck]=useState<{fen:string;options:string[];queued?:boolean}|null>(null),[typed,setTyped]=useState(""),[clock,setClock]=useState(Date.now());
+  const [ff,setFF]=useState<FairyStockfish|null>(null),[pocket,setPocket]=useState(""),[duck,setDuck]=useState<{fen:string;options:string[];queued?:boolean}|null>(null),[typed,setTyped]=useState("");
   useEffect(()=>{if(!room || room.variant==="chess" || specialVariants.includes(room.variant))return;let active=true;fairy().then(engine=>{if(active)setFF(engine);}).catch(e=>setError(e.message));return()=>{active=false;};},[room?.variant]);
-  useEffect(()=>{if((!room?.state.speedrun && !room?.state.clock) || room.status!=="playing")return;const t=setInterval(()=>setClock(Date.now()),100);return()=>clearInterval(t);},[room?.id,!!room?.state.speedrun,!!room?.state.clock,room?.status]);
   useEffect(()=>{if(room?.state.clock || room?.state.speedrun)void syncOnlineClock();},[room?.id,!!room?.state.clock,!!room?.state.speedrun]);
   useEffect(()=>{setPocket("");setDuck(null);},[room?.id,room?.revision]);
   const uid = session?.user.id;
@@ -136,47 +157,99 @@ export default function Community({presetMode = "standard", presetVariant = "che
     };
   }, [roomId, uid]);
   const profileCache=useRef(new Map<string,Profile>());
+  const loadingProfiles = useRef(new Set<string>());
   const loadProfiles=useCallback(async(ids:string[])=>{
-    if(!online)return;const missing=[...new Set(ids)].filter(id=>!profileCache.current.has(id));
-    if(!missing.length)return;
-    const {data}=await online.from("profiles").select("id,username,screen_name,rating").in("id",missing);
-    for(const p of data||[])profileCache.current.set(p.id,p);
-    setProfiles([...profileCache.current.values()]);
+    if (!online) return;
+    const missing = [...new Set(ids)].filter(id =>
+      id && !profileCache.current.has(id) && !loadingProfiles.current.has(id));
+    if (!missing.length) return;
+    missing.forEach(id => loadingProfiles.current.add(id));
+    try {
+      const {data} = await online.from("profiles").select("id,username,screen_name,rating").in("id", missing);
+      if (!data?.length) return;
+      for (const p of data) profileCache.current.set(p.id, p);
+      setProfiles([...profileCache.current.values()]);
+    } finally {
+      missing.forEach(id => loadingProfiles.current.delete(id));
+    }
   },[]);
   const navigateRef=useRef(navigate);
   navigateRef.current=navigate;
-  const load=useCallback(async()=>{
+  const load=useCallback(async(silent = false)=>{
     if(!online || !uid)return;
     if(roomId){
-      const {data,error}=await online.from("rooms").select("*").eq("id",roomId).single();
+      const {data,error}=await online.from("rooms").select("*").eq("id",roomId).abortSignal(AbortSignal.timeout(8000)).single();
       if(routeRef.current!==roomId)return;
-      if(error){setError(error.message);return;}
+      if(error){if(!silent)setError(error.message);return;}
       if(data && tab==="play" && (data.mode!=="standard" || data.variant!=="chess")){
         navigateRef.current("variants","online/"+roomId);
         return;
       }
       if(data){acceptRoom(data);void loadProfiles([...data.members.map((m:Member)=>m.id),...data.state.lastGame?[data.state.lastGame.white,data.state.lastGame.black]:[]]);}
+      return data as Room;
     }else{
       setConfirmed(null);setPrediction(null);
     }
   },[uid,roomId,loadProfiles,acceptRoom,tab]);
   useEffect(()=>{
-    void load();if(!online || !uid)return;
-    const refresh=()=>{if(document.visibilityState!=="hidden"){void load();if(confirmedRef.current?.state.clock || confirmedRef.current?.state.speedrun)void syncOnlineClock();}};
-    window.addEventListener("online",refresh);window.addEventListener("focus",refresh);
-    let channel:ReturnType<NonNullable<typeof online>['channel']>|null=null,active=true,fallback=false;
+    void load();
+    if (!online || !uid || !roomId) return;
+    let lastRefresh = -Infinity;
+    const refresh = () => {
+      if (document.visibilityState === "hidden" || performance.now() - lastRefresh < 250) return;
+      lastRefresh = performance.now();
+      void load();
+      if (confirmedRef.current?.state.clock || confirmedRef.current?.state.speedrun) void syncOnlineClock();
+    };
+    window.addEventListener("online", refresh);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    let channel: ReturnType<NonNullable<typeof online>["channel"]> | null = null;
+    let active = true, fallback = false, connected = false;
+    // Read the current position only while realtime is unavailable. The subscription
+    // callback closes the gap between the initial read and a successful join.
+    let recovery: number;
+    function scheduleRecovery(ms: number) {
+      clearTimeout(recovery);
+      recovery = window.setTimeout(async () => {
+        if (!active || connected) return;
+        if (document.visibilityState !== "hidden" && navigator.onLine &&
+            confirmedRef.current?.status !== "finished") await load(true);
+        if (active && !connected) scheduleRecovery(1500);
+      }, ms);
+    }
+    scheduleRecovery(2000);
+    function subscriptionStatus(status: string) {
+      if (!active) return;
+      connected = status === "SUBSCRIBED";
+      if (connected) {
+        clearTimeout(recovery);
+        void load();
+      } else {
+        scheduleRecovery(250);
+      }
+    }
     const receive=(next:Room)=>{if(!active || next.id!==roomId)return;acceptRoom(next);void loadProfiles([...next.members.map(m=>m.id),...next.state.lastGame?[next.state.lastGame.white,next.state.lastGame.black]:[]]);};
     const subscribeFallback=()=>{
       if(!active || fallback)return;fallback=true;if(channel)void online!.removeChannel(channel);
-      channel=online!.channel('room-'+roomId).on('postgres_changes',{event:'UPDATE',schema:'public',table:'rooms',filter:`id=eq.${roomId}`},payload=>receive(payload.new as Room)).subscribe(status=>{if(status==='SUBSCRIBED')void load();});
+      channel=online!.channel('room-'+roomId).on('postgres_changes',{event:'UPDATE',schema:'public',table:'rooms',filter:`id=eq.${roomId}`},payload=>receive(payload.new as Room)).subscribe(subscriptionStatus);
     };
     if(roomId)void roomBroadcastReady().then(ready=>{
       if(!active)return;if(!ready){subscribeFallback();return;}
       channel=online!.channel('room:'+roomId,{config:{private:true}}).on('broadcast',{event:'state'},payload=>receive(payload.payload as Room)).subscribe(status=>{
-        if(status==='SUBSCRIBED')void load();else if(status==='CHANNEL_ERROR' || status==='TIMED_OUT')subscribeFallback();
+        if (!active || fallback) return;
+        subscriptionStatus(status);
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") subscribeFallback();
       });
     });
-    return()=>{active=false;if(channel)void online!.removeChannel(channel);window.removeEventListener('online',refresh);window.removeEventListener('focus',refresh);};
+    return () => {
+      active = false;
+      clearTimeout(recovery);
+      if (channel) void online!.removeChannel(channel);
+      window.removeEventListener("online", refresh);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   },[uid,roomId,load,loadProfiles,acceptRoom]);
   useEffect(() => {
     if (!online || !room || room.mode !== "vote") return;
@@ -209,7 +282,7 @@ export default function Community({presetMode = "standard", presetVariant = "che
     if(action==="move" && base){
       if(typeof extra.move==="string")submitted.current={id:ownRequest,base,move:extra.move};
       const side=base.members.find(m=>m.id===uid);
-      const next=previewRoomMove(ff,base.variant,base.state,String(extra.move||""),side?.board||0,extra.specialAction);
+      const next=previewRoomMove(ff,base.variant,base.state,String(extra.move||""),side?.board||0,extra.specialAction,onlineNow());
       if(next){pendingPrediction.current=true;setPrediction({roomId:base.id,revision:base.revision,state:next as Room['state']});}
     }
     try {
@@ -218,7 +291,7 @@ export default function Community({presetMode = "standard", presetVariant = "che
         room: base?.id,
         revision: base?.revision,
         ...extra,
-      });
+      }, action === "move" && !base?.settings.bot ? 10000 : undefined);
       if (action === "cancel_friend_request" || action === "leave") {
         if (routeRef.current === base?.id) {
           if (base?.settings.lobby && base.status === "waiting") navigate("play", "lobby");
@@ -239,7 +312,14 @@ export default function Community({presetMode = "standard", presetVariant = "che
       if(requestId.current===ownRequest && (extra.specialAction || action!=="move")){setArmed("");setFirst("");}
     } catch (e) {
       if(requestId.current!==ownRequest || (base && typeof extra.move==="string" && confirmedMove(confirmedRef.current,base,extra.move)))return;
-      setPrediction(null);await load();if(action!=="claim_timeout")setError((e as Error).message);
+      // An interrupted response can still mean the move was committed. Reconcile
+      // before rolling back the board or clearing a queued premove.
+      const latest = await load();
+      if (requestId.current !== ownRequest || (base && typeof extra.move === "string" &&
+          (confirmedMove(latest ?? null, base, extra.move) ||
+           confirmedMove(confirmedRef.current, base, extra.move)))) return;
+      setPrediction(null);
+      if (action !== "claim_timeout") setError((e as Error).message);
       if (rethrow) throw e;
     } finally {
       if(requestId.current===ownRequest){submitted.current=null;pending.current=false;pendingPrediction.current=false;setPrediction(null);setBusy(false);}
@@ -369,13 +449,14 @@ export default function Community({presetMode = "standard", presetVariant = "che
   const canLeave = room?.mode === "standard" && room.variant !== "bughouse" && !!me?.team &&
     room.state.moves.length <= (me.team === "b" ? 1 : 0);
   const clockSide=room?.state.fen.split(' ')[1] as 'w'|'b',gameClock=room?.state.clock;
-  const remaining=(side:'w'|'b')=>gameClock?Math.max(0,gameClock.remaining[side]-(room?.status==='playing' && clockSide===side && gameClock.startedAt!==null?Math.max(0,onlineNow()-gameClock.startedAt):0)):0;
   const timeoutRequested=useRef({key:'',at:0});
-  useEffect(()=>{
-    if(!room || !gameClock || !me?.team || room.status!=='playing' || remaining(clockSide)>0)return;
-    const key=room.id+':'+room.revision;if((timeoutRequested.current.key===key && Date.now()-timeoutRequested.current.at<2000) || pending.current)return;timeoutRequested.current={key,at:Date.now()};
-    void act('claim_timeout');
-  },[clock,room?.revision,gameClock?.startedAt]);
+  function claimTimeout() {
+    if (!room || !me?.team || pending.current || room !== confirmed) return;
+    const key = room.id + ":" + room.revision;
+    if (timeoutRequested.current.key === key && Date.now() - timeoutRequested.current.at < 2000) return;
+    timeoutRequested.current = {key, at:Date.now()};
+    void act("claim_timeout");
+  }
   function sideName(side: "w" | "b") {
     if (side === "b" && room?.settings.bot) return computerName;
     return room?.members.filter(member => member.team === side &&
@@ -431,15 +512,13 @@ export default function Community({presetMode = "standard", presetVariant = "che
     if (!room) return null;
     const members = room.members.filter(m => m.team === side &&
       (room.variant !== "bughouse" || (m.board || 0) === (me?.board || 0)));
-    const running = room.status === "playing" && room.state.result === "*" &&
-      (gameClock ? gameClock.startedAt !== null && clockSide === side && remaining(side) > 0
-        : canMove && room.state.speedrun?.startedAt != null);
+    const playing = room.status === "playing" && room.state.result === "*";
     const speedrun = room.state.speedrun;
     return <div className={`online-player-strip player-${placement}`} aria-label={`${side === "w" ? "White" : "Black"} player`}>
-      {gameClock ? <TurnClock running={running} label={`${side === "w" ? "White" : "Black"} clock`}
-        time={duration(remaining(side)).split('.')[0]} /> :
-        speedrun && me?.team === side && <TurnClock running={running} speedrun label="Your move time"
-          time={duration(speedrun.elapsed[side] + (running && speedrun.startedAt !== null ? Math.max(0,clock-speedrun.startedAt) : 0))} />}
+      {gameClock ? <OnlineClock side={side} amount={gameClock.remaining[side]}
+        startedAt={playing && side === clockSide ? gameClock.startedAt : null} onExpire={claimTimeout} /> :
+        speedrun && me?.team === side && <OnlineClock side={side} speedrun amount={speedrun.elapsed[side]}
+          startedAt={playing && canMove ? speedrun.startedAt : null} />}
       <div className="online-player-identity">{members.map(member => {
         const profile = profiles.find(p => p.id === member.id);
         return <div key={member.id}><b><GameScore result={position?.result} side={side}/> {username(member.id)}</b><span className="caption">{profile?.rating ?? "—"}</span></div>;

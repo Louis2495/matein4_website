@@ -106,9 +106,9 @@ export function useOnlineSession() {
   }, []);
   return { session, ready };
 }
-export async function onlineAction(body: Record<string, unknown>) {
+export async function onlineAction(body: Record<string, unknown>, timeout?: number) {
   if (!online) throw Error("Online play is not connected yet.");
-  const { data, error } = await online.functions.invoke("chess", { body });
+  const { data, error } = await online.functions.invoke("chess", { body, timeout });
   if (error) {
     let message = error.message;
     try {
@@ -150,7 +150,16 @@ export function useSiteAdmin(){
 }
 let broadcastReady:Promise<boolean>|null=null;
 export function roomBroadcastReady(){
- return broadcastReady ||= online?Promise.resolve(online.rpc('room_broadcast_ready')).then(({data,error})=>!error && data===true).catch(()=>false):Promise.resolve(false);
+ if (!online) return Promise.resolve(false);
+ // A transient failure must not disable private broadcasts for every later game.
+ return broadcastReady ||= Promise.resolve(online.rpc('room_broadcast_ready')
+   .abortSignal(AbortSignal.timeout(2500)))
+   .then(({data,error}) => !error && data === true)
+   .catch(() => false)
+   .then(ready => {
+     if (!ready) broadcastReady = null;
+     return ready;
+   });
 }
 let clockOffset=0,lastClockSync=0,clockSync:Promise<void>|null=null;
 export function onlineNow(){return Date.now()+clockOffset;}
