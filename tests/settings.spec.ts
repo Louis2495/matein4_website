@@ -49,7 +49,7 @@ test("settings and all customize sections fit narrow phones", async ({ page }) =
   }
 });
 
-test("appearance reset keeps shortcuts and audio while a full reset clears overrides", async ({
+test("only the full settings reset remains and clears overrides", async ({
   page,
 }) => {
   await page.goto("/#profile/customize");
@@ -71,9 +71,12 @@ test("appearance reset keeps shortcuts and audio while a full reset clears overr
     { key, overrides },
   );
   await page.reload();
-  await page.getByRole("button", { name: "Reset appearance", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Reset appearance", exact: true })).toHaveCount(0);
+  await expect(page.getByText("Live preview", { exact: true })).toHaveCount(0);
+  await page.getByRole("tab", { name: "Board", exact: true }).click();
+  await expect(page.getByLabel(/Board width/)).toHaveCount(0);
   const stored = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key);
-  await expect.poll(stored).toMatchObject({ ...overrides, theme: "Oak" });
+  await expect.poll(stored).toMatchObject({ ...overrides, theme: "Steel" });
   await page.getByRole("button", { name: "Reset settings", exact: true }).click();
   await page.getByRole("button", { name: "Restore defaults" }).click();
   await expect.poll(stored).toMatchObject({ autoQueen: false, volume: 0.25 });
@@ -141,4 +144,22 @@ test("solid background keeps its exact color without tinting controls", async ({
   await expect(background).toHaveCSS("background-image", /radial-gradient/);
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(picker).toHaveValue("#ff1493");
+});
+
+test("sidebar and action labels stay readable with matching colors", async ({ page }) => {
+  await page.goto("/#profile/customize");
+  const picker = (name: string) => page.getByLabel(name, { exact: true });
+  for (const name of ["Sidebar", "Sidebar text", "Buttons", "Background"]) {
+    await picker(name).fill("#ffffff");
+  }
+  await page.reload();
+  const sidebar = page.locator("#site-sidebar");
+  await expect(sidebar).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(sidebar.locator("nav button").first()).toHaveCSS("color", "rgb(0, 0, 0)");
+  await picker("Sidebar text").fill("#323276");
+  await expect(sidebar.locator("nav button").first()).toHaveCSS("color", "rgb(50, 50, 118)");
+  await page.goto("/#home");
+  const action = page.getByRole("button", { name: "New game", exact: true });
+  await expect(action).toHaveCSS("color", "rgb(0, 0, 0)");
+  await expect(action).toHaveCSS("box-shadow", /rgb\(0, 0, 0\)/);
 });

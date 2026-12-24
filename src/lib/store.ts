@@ -246,7 +246,7 @@ export function today() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
-export function contrast(hex: string) {
+function luminance(hex: string) {
   const rgb = hex
     .replace("#", "")
     .match(/.{2}/g)
@@ -254,9 +254,30 @@ export function contrast(hex: string) {
   const l = rgb.map((v) =>
     v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4,
   );
-  return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2] > 0.179
-    ? "#101610"
-    : "#ffffff";
+  return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2];
+}
+
+export function contrastRatio(a: string, b: string) {
+  const x = luminance(a) + 0.05, y = luminance(b) + 0.05;
+  return Math.max(x, y) / Math.min(x, y);
+}
+
+export function contrast(hex: string) {
+  return luminance(hex) > 0.179 ? "#000000" : "#ffffff";
+}
+
+export function readableColor(color: string, surface: string) {
+  return contrastRatio(color, surface) >= 4.5 ? color : contrast(surface);
+}
+
+// Preserve the original panel/base blend until the sidebar is customized.
+export function sidebarBackground(a: Appearance) {
+  if (a.sidebarColor) return a.sidebarColor;
+  return "#" + [1, 3, 5].map(i => {
+    const panel = parseInt(a.panelColor.slice(i, i + 2), 16);
+    const base = parseInt(a.backgroundColor.slice(i, i + 2), 16);
+    return Math.round(panel * .54 + base * .46).toString(16).padStart(2, "0");
+  }).join("");
 }
 export function pieceUrl(code: string, style: string) {
   return `${base}pieces/${style === "Illustrated" ? "" : style.toLowerCase() + "/"}${code}.svg`;

@@ -107,10 +107,8 @@ test("appearance themes, custom colors, board/pieces/layout persist without pers
     .getByRole("button", { name: "Customize", exact: true })
     .first()
     .click();
-  await page
-    .getByRole("region", { name: "Appearance" })
-    .getByRole("button", { name: "Reset appearance", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Reset settings", exact: true }).click();
+  await page.getByRole("button", { name: "Restore defaults" }).click();
   await expect(page.locator(".app")).toHaveCSS("--accent", "#bba787");
 });
 

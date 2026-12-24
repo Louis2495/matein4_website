@@ -51,6 +51,8 @@ export type Appearance = {
   background: string;
   backgroundColor: string;
   solidColor?: string;
+  sidebarColor?: string;
+  sidebarText?: string;
   accent: string;
   buttonColor: string;
   textColor: string;

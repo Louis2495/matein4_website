@@ -3,7 +3,6 @@ import { useState } from "react";
 import {
   Palette,
   ImagePlus,
-  RotateCcw,
   SlidersHorizontal,
   Square,
   Volume2,
@@ -14,6 +13,7 @@ import {
 import { useApp } from "../lib/context";
 import {
   themes,
+  sidebarBackground,
   boards,
   pieceSets,
   backgrounds,
@@ -96,8 +96,7 @@ export default function Appearance({
       | "panelOpacity"
       | "radius"
       | "fontSize"
-      | "volume"
-      | "boardSize",
+      | "volume",
     min: number,
     max: number,
     step = 1,
@@ -114,15 +113,7 @@ export default function Appearance({
           max={max}
           step={step}
           value={a[key]}
-          onChange={(e) => {
-            change(key, Number(e.target.value));
-            if (key === "boardSize")
-              set((v) => ({
-                ...v,
-                boardSizes: {},
-                globalBoardSize: Number(e.target.value),
-              }));
-          }}
+          onChange={(e) => change(key, Number(e.target.value))}
         />
       </label>
     );
@@ -144,36 +135,7 @@ export default function Appearance({
       <div className="studio-body">
         <div className="appearance-preview">
           <Board fen={initialFen} disabled compact />
-          <div>
-            <h3>Live preview</h3>
-            <p>{a.theme} · {a.pieceStyle} pieces</p>
-            <Button
-              className="text-button"
-              onClick={() => {
-                set((v) => ({
-                  ...defaults,
-                  controls: v.controls,
-                  markColors: v.markColors,
-                  flag: v.flag,
-                  sound: v.sound,
-                  music: v.music,
-                  customMoveSound: v.customMoveSound,
-                  volume: v.volume,
-                  autoQueen: v.autoQueen,
-                  confirmResign: v.confirmResign,
-                  premoves: v.premoves,
-                  multiPV: v.multiPV,
-                  searchTime: v.searchTime,
-                  showMemes: v.showMemes,
-                  legalMoves: v.legalMoves,
-                }));
-                notify("Default dark appearance restored.");
-              }}
-            >
-              <RotateCcw size={14} />
-              Reset appearance
-            </Button>
-          </div>
+          <p>{a.theme} · {a.pieceStyle} pieces</p>
         </div>
         <div className="appearance-controls" role="tabpanel" aria-label={tab + " settings"}>
           {tab === "Colors" && (
@@ -199,6 +161,10 @@ export default function Appearance({
                 {color("Buttons", "buttonColor")}
                 {color("Text", "textColor")}
                 {color("Secondary text", "mutedColor")}
+                <ColorField label="Sidebar" value={sidebarBackground(a)}
+                  onChange={value => change("sidebarColor", value)} />
+                <ColorField label="Sidebar text" value={a.sidebarText ?? a.mutedColor}
+                  onChange={value => change("sidebarText", value)} />
                 {color("Panels", "panelColor")}
                 {a.background === "Solid" ? solidPicker : color("Background", "backgroundColor")}
               </div>
@@ -325,7 +291,6 @@ export default function Appearance({
                   </button>
                 ))}
               </div>
-              {slider("Board width", "boardSize", 160, 1400, 10)}
               <Toggle
                 label="Coordinates"
                 checked={a.coordinates}

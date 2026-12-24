@@ -4,7 +4,14 @@
 .app .card, .app .btn { box-shadow: none; }
 .app .btn.sign-in-action { background: var(--button); color: var(--button-text); }
 .app .sidebar {
-  background: color-mix(in srgb, var(--panel-solid) 54%, var(--base));
+  background: var(--sidebar-bg);
+  --button-edge: var(--sidebar-button-edge);
+  --text: var(--sidebar-heading);
+  --muted: var(--sidebar-label);
+  --accent: var(--sidebar-active);
+  --border: color-mix(in srgb, var(--text) 14%, transparent);
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--text);
   border-right: 1px solid var(--border);
   padding-inline: 15px;
   overflow-y: auto;
@@ -1009,6 +1016,8 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 .home-resources a:hover { color:var(--text); }
 
 .online-modes {
+  --text: var(--page-label);
+  --muted: var(--page-muted);
   display:flex;
   width:min(276px,100%);
   border-bottom:1px solid var(--border);
@@ -1028,7 +1037,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 .challenge-lobby { width:100%; min-width:0; }
 .challenge-lobby > .btn { width:100%; min-height:48px; font-size:1.05rem; }
 .lobby-tabs {
-  display:flex; padding:4px; background:var(--bg); border:1px solid var(--border);
+  display:flex; padding:4px; background:var(--input); border:1px solid var(--border);
   border-radius:12px; margin-bottom:18px;
 }
 .lobby-tabs button { flex:1; padding:10px 3px; font-size:.9rem; color:var(--muted); border-radius:9px; }
@@ -1078,7 +1087,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 .clock-trigger:hover, .clock-trigger[aria-expanded=true] { border-color:color-mix(in srgb,var(--speed) 58%,var(--border)); }
 .clock-options {
   margin-top:10px; padding:12px; display:grid; gap:12px; text-align:left;
-  background:var(--bg); border:1px solid var(--border); border-radius:14px;
+  background:var(--input); border:1px solid var(--border); border-radius:14px;
 }
 .clock-options span { display:flex; align-items:center; gap:7px; color:var(--muted); font-size:.85rem; font-weight:600; }
 .clock-presets { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; margin-top:5px; }
@@ -1092,3 +1101,24 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   .clock-options { max-height:52dvh; overflow:auto; }
   .clock-presets { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
+
+/* Keep actions distinct when a chosen surface matches the button fill. */
+.app .btn:not(.secondary,.text-button,.danger,.hint-button),
+.app :is(.studio-tabs,.profile-segments,.play-opponent-toggle,.clock-presets,.lobby-tabs) button:is([aria-selected=true],[aria-pressed=true]) {
+  box-shadow: inset 0 0 0 1px var(--button-edge);
+}
+.app .btn.secondary:not(.text-button) {
+  background: color-mix(in srgb, var(--panel-solid) 92%, var(--secondary-label));
+  color: var(--secondary-label);
+  border-color: color-mix(in srgb, var(--secondary-label) 40%, transparent);
+}
+.app :is(.home-links > button,.home-links > button svg,.settings-heading h2,.home-line h2,.home-start h1,.home-line .text-link,.standard-play-hub .play-hub-heading h1) {
+  color: var(--page-label);
+}
+
+.app :is(.studio-tabs,.profile-segments,.color-field,.segmented-control,.clock-options,.lobby-tabs) {
+  --muted: var(--input-muted);
+  --text: var(--input-label);
+  color: var(--text);
+}
+.app .play-opponent-toggle button:not([aria-pressed=true]) { color: var(--secondary-label); }

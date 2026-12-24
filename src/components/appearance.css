@@ -45,9 +45,7 @@
   border-radius: 18px;
   background: linear-gradient(155deg,var(--accent-soft),var(--input));
 }
-.appearance-studio .appearance-preview h3 { margin: 0; font-size: 1.05rem; }
-.appearance-studio .appearance-preview p { color: var(--muted); margin: 4px 0 12px; font-size: .85rem; }
-.appearance-studio .appearance-preview .text-button { font-size: .8rem; padding: 6px; }
+.appearance-studio .appearance-preview p { color: var(--muted); margin: 0; font-size: .85rem; }
 .appearance-studio .appearance-controls { min-width: 0; }
 .appearance-studio .appearance-controls h3 {
   display: flex;

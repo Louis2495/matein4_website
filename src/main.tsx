@@ -41,6 +41,9 @@ import {
   base,
   APP_SOURCE,
   contrast,
+  contrastRatio,
+  readableColor,
+  sidebarBackground,
   pieceUrl,
   boardSizeKey,
 } from "./lib/store";
@@ -529,11 +532,31 @@ function App() {
   const manualBoardSize =
     appearance.boardSizes?.[boardSizeKey(tab, detail)] ??
     appearance.globalBoardSize;
+  const sidebar = sidebarBackground(appearance);
+  const pageColor = appearance.background === "Solid"
+    ? appearance.solidColor ?? defaults.solidColor! : appearance.backgroundColor;
+  const needsEdge = (surface: string) => contrastRatio(appearance.buttonColor, surface) < 2;
+  const buttonInk = contrast(appearance.buttonColor);
+  const inputSurface = contrastRatio(appearance.backgroundColor, appearance.mutedColor) < 4.5
+    ? appearance.panelColor : appearance.backgroundColor;
   const style = {
     "--accent": appearance.accent,
     "--accent-soft": `${appearance.accent}20`,
     "--button": appearance.buttonColor,
-    "--button-text": contrast(appearance.buttonColor),
+    "--button-text": buttonInk,
+    "--button-edge": [pageColor, appearance.panelColor, inputSurface].some(needsEdge) ? buttonInk : "transparent",
+    "--input": inputSurface === appearance.backgroundColor && appearance.background === "Default"
+      ? "color-mix(in srgb, var(--base) 70%, transparent)" : inputSurface,
+    "--page-muted": readableColor(appearance.mutedColor, pageColor),
+    "--input-label": readableColor(appearance.textColor, inputSurface),
+    "--input-muted": readableColor(appearance.mutedColor, inputSurface),
+    "--page-label": readableColor(appearance.textColor, pageColor),
+    "--secondary-label": readableColor(appearance.textColor, appearance.panelColor),
+    "--sidebar-bg": sidebar,
+    "--sidebar-label": readableColor(appearance.sidebarText ?? appearance.mutedColor, sidebar),
+    "--sidebar-heading": readableColor(appearance.sidebarText ?? appearance.textColor, sidebar),
+    "--sidebar-active": readableColor(appearance.accent, sidebar),
+    "--sidebar-button-edge": needsEdge(sidebar) ? buttonInk : "transparent",
     "--text": appearance.textColor,
     "--muted": appearance.mutedColor,
     "--panel": `rgba(${panelRgb},${appearance.panelOpacity / 100})`,
