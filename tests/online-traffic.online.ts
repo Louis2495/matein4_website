@@ -1457,8 +1457,8 @@ test("account actions align and blocked players have the last card", async ({pag
     await page.setViewportSize({width, height:820});
     const bounds = await page.locator(".settings-actions button").evaluateAll(buttons =>
       buttons.map(b => b.getBoundingClientRect().height));
-    expect(bounds).toHaveLength(2);
-    expect(bounds[0]).toEqual(bounds[1]);
+    expect(bounds).toHaveLength(3);
+    expect(new Set(bounds).size).toBe(1);
   }
 });
 

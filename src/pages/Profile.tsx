@@ -7,7 +7,7 @@ import SiteAnalytics from "../components/SiteAnalytics";
 import AdminAccounts from "../components/AdminAccounts";
 import Appearance from "../components/Appearance";
 import { FederationProfiles, useFederationProfiles } from "../components/FederationProfiles";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./profileSettings.css";
 import {
   UserRound,
@@ -16,6 +16,7 @@ import {
   Shield,
   ChartColumn,
   RotateCcw,
+  Undo2,
   Save,
   Upload,
   Trash2,
@@ -69,6 +70,32 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
   const federations = useFederationProfiles();
   const [saving, setSaving] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
+  const [history, setHistory] = useState<(typeof appearance)[]>([]);
+  const previous = useRef(appearance);
+  const editing = useRef<HTMLInputElement | null>(null);
+  const grouped = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = appearance;
+    if (before === appearance) return;
+    // A slider drag or color picker can emit many updates for a single edit.
+    const input = editing.current;
+    editing.current = null;
+    if (input && grouped.current === input) return;
+    grouped.current = input;
+    setHistory(stack => [...stack.slice(-29), before]);
+  }, [appearance]);
+
+  function undo() {
+    const before = history.at(-1);
+    if (!before) return;
+    previous.current = before;
+    grouped.current = editing.current = null;
+    setHistory(stack => stack.slice(0, -1));
+    setAppearance(before);
+    notify("Settings change undone.");
+  }
+
   const sections = [
     ["", "Account", UserRound],
     ["controls", "Controls", Keyboard],
@@ -79,12 +106,22 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
   const restricted = detail === "admin" || detail === "analytics";
   const current = sections.some(([id]) => id === detail) ? detail : "";
   return (
-    <div className={restricted ? "profile-settings admin-view" : "profile-settings"}>
+    <div className={restricted ? "profile-settings admin-view" : "profile-settings"}
+      onPointerDownCapture={() => { grouped.current = null; }}
+      onBlurCapture={() => { grouped.current = null; }}
+      onInputCapture={({ target }) => {
+        editing.current = target instanceof HTMLInputElement && ["range", "color"].includes(target.type)
+          ? target : null;
+      }}>
       {!embedded && <PageTitle title="Profile" />}
       <header className="settings-heading">
         <h2>{restricted && isAdmin ? "Administration" : "Settings"}</h2>
         {!restricted && (
           <div className="settings-actions">
+            <Button className="secondary" disabled={!history.length} onClick={undo}
+              title="Undo the last personal settings change">
+              <Undo2 size={16} /> Undo
+            </Button>
             <Button className="secondary" onClick={() => setResetOpen(true)}>
               <RotateCcw size={15} /> Reset settings
             </Button>

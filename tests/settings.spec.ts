@@ -95,3 +95,27 @@ test("custom theme picker and individual hex colors persist", async ({ page }) =
   await panel.getByLabel("Background", { exact: true }).selectOption({label: "American flag"});
   await expect(page.locator(".app")).toHaveCSS("--background-image", /flags\/us\.svg/);
 });
+
+test("Undo steps back through settings and restores the values before a reset", async ({ page }) => {
+  await page.goto("/#profile/customize");
+  const undo = page.getByRole("button", { name: "Undo", exact: true });
+  await expect(undo).toBeDisabled();
+  await page.getByRole("button", { name: "Pink", exact: true }).click();
+  await page.getByRole("tab", { name: "Layout" }).click();
+  const radius = page.getByLabel("Corner radius");
+  await radius.fill("18");
+  await radius.fill("26");
+  await page.getByRole("button", { name: "Reset settings", exact: true }).click();
+  await page.getByRole("button", { name: "Restore defaults" }).click();
+  await expect(radius).toHaveValue("12");
+  await undo.click();
+  await expect(radius).toHaveValue("26");
+  await expect(page.locator(".app")).toHaveCSS("--accent", "#ef7eb6");
+  await undo.click();
+  await expect(radius).toHaveValue("12");
+  await page.getByRole("button", { name: "Account", exact: true }).click();
+  await undo.click();
+  await expect(undo).toBeDisabled();
+  await page.reload();
+  await expect(page.locator(".app")).toHaveCSS("--accent", "#bba787");
+});
