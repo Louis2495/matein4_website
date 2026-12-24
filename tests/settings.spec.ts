@@ -15,6 +15,7 @@ test("Reset settings requires confirmation, preserves profile, and persists", as
   await dialog.getByText("Cancel", { exact: true }).click();
   await expect(moves).toBeChecked();
   await page.getByRole("button", { name: "Customize", exact: true }).click();
+  await page.getByRole("tab", { name: "Colors" }).click();
   await page.getByRole("button", { name: "Steel", exact: true }).click();
   await expect(page.getByLabel("Preset name")).toHaveCount(0);
   await reset.click();
@@ -25,6 +26,7 @@ test("Reset settings requires confirmation, preserves profile, and persists", as
   await dialog.getByText("Restore defaults").click();
   await expect(page.getByRole("button", {name: "Oak", exact: true})).toHaveAttribute("aria-pressed", "true");
   await page.reload();
+  await page.getByRole("tab", { name: "Colors" }).click();
   await expect(page.getByRole("button", { name: "Oak", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Account", exact: true }).click();
   await expect(moves).not.toBeChecked();
@@ -87,10 +89,12 @@ test("only the full settings reset remains and clears overrides", async ({
 test("custom theme picker and individual hex colors persist", async ({ page }) => {
   await page.goto("/#profile/customize");
   const panel = page.getByRole("region", { name: "Appearance" });
+  await page.getByRole("tab", { name: "Colors" }).click();
   await panel.getByLabel("Custom theme color").fill("#4269ac");
   await expect(page.locator(".app")).toHaveCSS("--button", "#4269ac");
   await panel.getByLabel("Buttons hex").fill("ab3863");
   await page.reload();
+  await page.getByRole("tab", { name: "Colors" }).click();
   await expect(panel.getByLabel("Custom theme color")).toHaveValue("#4269ac");
   await expect(page.locator(".app")).toHaveCSS("--accent", "#4269ac");
   await expect(page.locator(".app")).toHaveCSS("--button", "#ab3863");
@@ -103,6 +107,7 @@ test("Undo steps back through settings and restores the values before a reset", 
   await page.goto("/#profile/customize");
   const undo = page.getByRole("button", { name: "Undo", exact: true });
   await expect(undo).toBeDisabled();
+  await page.getByRole("tab", { name: "Colors" }).click();
   await page.getByRole("button", { name: "Pink", exact: true }).click();
   await page.getByRole("tab", { name: "Layout" }).click();
   const radius = page.getByLabel("Corner radius");
@@ -148,11 +153,13 @@ test("solid background keeps its exact color without tinting controls", async ({
 
 test("sidebar and action labels stay readable with matching colors", async ({ page }) => {
   await page.goto("/#profile/customize");
+  await page.getByRole("tab", { name: "Colors" }).click();
   const picker = (name: string) => page.getByLabel(name, { exact: true });
   for (const name of ["Sidebar", "Sidebar text", "Buttons", "Background"]) {
     await picker(name).fill("#ffffff");
   }
   await page.reload();
+  await page.getByRole("tab", { name: "Colors" }).click();
   const sidebar = page.locator("#site-sidebar");
   await expect(sidebar).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await expect(sidebar.locator("nav button").first()).toHaveCSS("color", "rgb(0, 0, 0)");
@@ -162,4 +169,21 @@ test("sidebar and action labels stay readable with matching colors", async ({ pa
   const action = page.getByRole("button", { name: "New game", exact: true });
   await expect(action).toHaveCSS("color", "rgb(0, 0, 0)");
   await expect(action).toHaveCSS("box-shadow", /rgb\(0, 0, 0\)/);
+});
+
+test("Customize opens with all switches in Preferences and clean previews", async ({ page }) => {
+  await page.goto("/#profile/customize");
+  const tabs = page.getByRole("tab");
+  await expect(tabs.first()).toHaveText("Preferences");
+  await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+  const panel = page.getByRole("tabpanel");
+  await expect(panel.getByRole("checkbox")).toHaveCount(9);
+  const dots = panel.getByRole("checkbox", { name: "Legal move dots" });
+  await dots.check({ force: true });
+  for (const tab of await tabs.all()) {
+    await tab.click();
+    await expect(page.getByText(/^(Live preview|Reset appearance)$/i)).toHaveCount(0);
+  }
+  await page.reload();
+  await expect(dots).toBeChecked();
 });

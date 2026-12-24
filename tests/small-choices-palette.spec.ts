@@ -26,7 +26,7 @@ test("two/three option selectors render as working toggle bars, including federa
   await expect(
     spacing.getByRole("button", { name: "Comfortable", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
-  await dialog.getByRole("tab", { name: "Moves", exact: true }).click();
+  await dialog.getByRole("tab", { name: "Preferences", exact: true }).click();
   await expect(
     dialog
       .getByRole("group", { name: "Analysis candidates", exact: true })

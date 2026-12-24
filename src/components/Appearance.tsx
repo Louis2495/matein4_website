@@ -6,7 +6,7 @@ import {
   SlidersHorizontal,
   Square,
   Volume2,
-  Move,
+  Settings2,
   Check,
   Pipette,
 } from "lucide-react";
@@ -28,13 +28,31 @@ import type { Appearance as AppearanceType } from "../lib/types";
 import { ChoiceSelect, Modal, Button, Field, Toggle } from "./UI";
 import { Board, Piece } from "./Board";
 const sections = [
+  ["Preferences", Settings2],
   ["Colors", Palette],
   ["Background", ImagePlus],
   ["Board", Square],
   ["Layout", SlidersHorizontal],
   ["Audio", Volume2],
-  ["Moves", Move],
 ] as const;
+const preferences = [
+  ["Board", [
+    ["Coordinates", "coordinates"],
+    ["Legal move dots", "legalMoves"],
+    ["Highlight last move", "lastMove"],
+    ["Animations", "animation"],
+  ]],
+  ["Play", [
+    ["Premoves", "premoves"],
+    ["Auto-queen", "autoQueen"],
+    ["Confirm resign", "confirmResign"],
+  ]],
+  ["Sound", [
+    ["Move sounds", "sound"],
+    ["Piano music", "music"],
+  ]],
+] as const;
+
 function ColorField({ label, value, onChange }: {
   label: string; value: string; onChange: (color: string) => void;
 }) {
@@ -66,7 +84,7 @@ export default function Appearance({
   embedded?: boolean;
 }) {
   const { appearance: a, setAppearance: set, notify } = useApp();
-  const [tab, setTab] = useState("Colors");
+  const [tab, setTab] = useState("Preferences");
   function applyColor(theme: string, accent: string) {
     set(v => ({ ...v, theme, accent, buttonColor: accent }));
   }
@@ -138,6 +156,30 @@ export default function Appearance({
           <p>{a.theme} · {a.pieceStyle} pieces</p>
         </div>
         <div className="appearance-controls" role="tabpanel" aria-label={tab + " settings"}>
+          {tab === "Preferences" && (
+            <div className="preference-groups">
+              {preferences.map(([title, items]) => (
+                <section key={title}>
+                  <h3>{title}</h3>
+                  {items.map(([label, key]) => (
+                    <Toggle key={key} label={label} checked={a[key]} onChange={v => change(key, v)} />
+                  ))}
+                </section>
+              ))}
+              <section>
+                <h3>Analysis</h3>
+                <Field label="Analysis candidates">
+                  <ChoiceSelect
+                    value={a.multiPV}
+                    onChange={(e) => change("multiPV", Number(e.target.value))}
+                  >
+                    <option value={1}>One line</option>
+                    <option value={3}>Three lines</option>
+                  </ChoiceSelect>
+                </Field>
+              </section>
+            </div>
+          )}
           {tab === "Colors" && (
             <>
               <h3>Theme color <span>{a.theme}</span></h3>
@@ -291,21 +333,6 @@ export default function Appearance({
                   </button>
                 ))}
               </div>
-              <Toggle
-                label="Coordinates"
-                checked={a.coordinates}
-                onChange={(v) => change("coordinates", v)}
-              />
-              <Toggle
-                label="Legal move dots"
-                checked={a.legalMoves}
-                onChange={(v) => change("legalMoves", v)}
-              />
-              <Toggle
-                label="Highlight last move"
-                checked={a.lastMove}
-                onChange={(v) => change("lastMove", v)}
-              />
             </>
           )}
           {tab === "Layout" && (
@@ -336,27 +363,15 @@ export default function Appearance({
                   <option>Spacious</option>
                 </ChoiceSelect>
               </Field>
-              <Toggle
-                label="Animations"
-                checked={a.animation}
-                onChange={(v) => change("animation", v)}
-              />
               {slider("Panel opacity", "panelOpacity", 20, 100)}
             </>
           )}
           {tab === "Audio" && (
             <>
               <h3>Sound and music</h3>
-              <Toggle label="Move sounds" checked={a.sound} onChange={(v) => change("sound", v)} />
-              <Toggle
-                label="Piano music"
-                description="The app’s Field and Burgmüller recordings."
-                checked={a.music}
-                onChange={(v) => change("music", v)}
-              />
               {slider("Volume", "volume", 0, 1, 0.05)}
               <p className="caption">
-                Audio starts only after you enable it. No audio is loaded until then.
+                Turn move sounds and piano music on or off in Preferences.
               </p>
               <p className="caption">
                 Field, Nocturne No. 5 · Burgmüller, Consolation and Douce plainte. Matein4 synthesized
@@ -370,31 +385,6 @@ export default function Appearance({
                   Credits
                 </a>
               </p>
-            </>
-          )}
-          {tab === "Moves" && (
-            <>
-              <h3>Move preferences</h3>
-              <Toggle label="Premoves" checked={a.premoves} onChange={(v) => change("premoves", v)} />
-              <Toggle
-                label="Auto-queen"
-                checked={a.autoQueen}
-                onChange={(v) => change("autoQueen", v)}
-              />
-              <Toggle
-                label="Confirm resign"
-                checked={a.confirmResign}
-                onChange={(v) => change("confirmResign", v)}
-              />
-              <Field label="Analysis candidates">
-                <ChoiceSelect
-                  value={a.multiPV}
-                  onChange={(e) => change("multiPV", Number(e.target.value))}
-                >
-                  <option value={1}>One line</option>
-                  <option value={3}>Three lines</option>
-                </ChoiceSelect>
-              </Field>
             </>
           )}
         </div>

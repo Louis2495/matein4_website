@@ -70,6 +70,7 @@ test("appearance themes, custom colors, board/pieces/layout persist without pers
     .first()
     .click();
   const d = page.getByRole("region", { name: "Appearance" });
+  await d.getByRole("tab", { name: "Colors" }).click();
   await d.getByRole("button", { name: "Pink", exact: true }).click();
   await expect(page.locator(".app")).toHaveCSS("--accent", "#ef7eb6");
   await d
