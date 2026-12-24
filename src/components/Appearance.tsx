@@ -1,4 +1,5 @@
 import "./appearance.css";
+import { pianoTracks } from "../lib/piano";
 import { useState } from "react";
 import {
   Palette,
@@ -90,6 +91,13 @@ export default function Appearance({
   }
   const change = <K extends keyof AppearanceType>(key: K, value: AppearanceType[K]) =>
     set((v) => ({ ...v, [key]: value, ...(key === "font" ? { fontCustomized: true } : {}) }));
+  const trackPicker = (
+    <Field label="Piano track">
+      <ChoiceSelect value={a.pianoTrack ?? "all"} onChange={e => change("pianoTrack", e.target.value)}>
+        {pianoTracks.map(track => <option key={track.id} value={track.id}>{track.title}</option>)}
+      </ChoiceSelect>
+    </Field>
+  );
   function color(
     label: string,
     key:
@@ -164,6 +172,7 @@ export default function Appearance({
                   {items.map(([label, key]) => (
                     <Toggle key={key} label={label} checked={a[key]} onChange={v => change(key, v)} />
                   ))}
+                  {title === "Sound" && trackPicker}
                 </section>
               ))}
               <section>
@@ -369,6 +378,7 @@ export default function Appearance({
           {tab === "Audio" && (
             <>
               <h3>Sound and music</h3>
+              {trackPicker}
               {slider("Volume", "volume", 0, 1, 0.05)}
               <p className="caption">
                 Turn move sounds and piano music on or off in Preferences.

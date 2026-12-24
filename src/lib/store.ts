@@ -101,6 +101,7 @@ export const defaults: Appearance = {
   animation: true,
   sound: false,
   music: false,
+  pianoTrack: "all",
   volume: 0.25,
   autoQueen: false,
   confirmResign: false,

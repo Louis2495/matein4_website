@@ -1,4 +1,5 @@
 import { AccountBackup, BackupContext } from "./lib/accountBackup";
+import { pianoTracks } from "./lib/piano";
 import type { PuzzleSession } from "./pages/Puzzles";
 import { mainNav, useNavigation } from "./lib/navigation";
 import { useSitePageTracking } from "./lib/siteAnalytics";
@@ -290,7 +291,7 @@ function App() {
     [locationState.tab, locationState.detail],
   );
   const audio = useRef<HTMLAudioElement | null>(null);
-  const musicReady = useRef<Promise<void> | null>(null);
+  const piano = pianoTracks.find(track => track.id === appearance.pianoTrack) ?? pianoTracks[0];
   useEffect(()=>{
     if(!online || !session)return;let active=true;
     void online.from("profiles").select("username,screen_name,bio,country,avatar").eq("id",session.user.id).single().then(({data})=>{
@@ -360,47 +361,36 @@ function App() {
     };
   }, [tab]);
   useEffect(() => {
-    let canceled = false;
-    if (appearance.music) {
-      if (!audio.current) {
-        audio.current = new Audio();
-        audio.current.loop = true;
-      }
-      const player = audio.current;
-      player.volume = appearance.volume;
-      if (!musicReady.current)
-        musicReady.current = fetch(`${base}piano.mp3`)
-          .then((r) => {
-            if (!r.ok)
-              throw new Error(
-                "Piano recording is unavailable. Connect once to download it.",
-              );
-            return r.blob();
-          })
-          .then((blob) => {
-            player.src = URL.createObjectURL(blob);
-          })
-          .catch((error) => {
-            musicReady.current = null;
-            throw error;
-          });
-      void musicReady.current
-        .then(() => {
-          if (!canceled) return player.play();
-        })
-        .catch((error) => {
-          if (!canceled) {
-            notify(
-              error.message || "Tap the piano toggle again to allow audio.",
-            );
-            setAppearance((a) => ({ ...a, music: false }));
-          }
-        });
-    } else audio.current?.pause();
+    if (!appearance.music) return;
+    const player = new Audio();
+    audio.current = player;
+    player.loop = true;
+    const request = new AbortController();
+    let url: string | undefined;
+    async function play() {
+      const response = await fetch(base + piano.file, { signal: request.signal });
+      if (!response.ok) throw new Error("Piano recording is unavailable. Connect once to download it.");
+      const blob = await response.blob();
+      if (request.signal.aborted) return;
+      url = URL.createObjectURL(blob);
+      player.src = url;
+      await player.play();
+    }
+    void play().catch(error => {
+      if (request.signal.aborted) return;
+      notify(error.message || "Tap the piano toggle again to allow audio.");
+      setAppearance(a => ({ ...a, music: false }));
+    });
     return () => {
-      canceled = true;
+      request.abort();
+      player.pause();
+      audio.current = null;
+      if (url) URL.revokeObjectURL(url);
     };
-  }, [appearance.music, appearance.volume]);
+  }, [appearance.music, piano]);
+  useEffect(() => {
+    if (audio.current) audio.current.volume = appearance.volume;
+  }, [appearance.volume, appearance.music, piano]);
   useEffect(() => {
     let ctx: AudioContext | null = null;
     const custom = appearance.customMoveSound ? new Audio(appearance.customMoveSound) : null;

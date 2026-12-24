@@ -79,6 +79,7 @@ export type Appearance = {
   sound: boolean;
   customMoveSound?: string;
   music: boolean;
+  pianoTrack: string;
   volume: number;
   autoQueen: boolean;
   confirmResign: boolean;

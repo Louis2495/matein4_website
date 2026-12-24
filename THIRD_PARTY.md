@@ -34,7 +34,7 @@ Complete texts and original source hashes are in `public/licenses/`.
 
 ## Piano
 
-`public/piano.mp3` is the app’s synthesized Field/Burgmüller collection, transcoded from `ClassicalPrelude.wav` to 96 kbps MP3 with FFmpeg, without musical edits.
+`public/piano.mp3` is the app’s synthesized Field/Burgmüller collection, transcoded from `ClassicalPrelude.wav` to 96 kbps MP3 with FFmpeg, without musical edits. The individual tracks in `public/piano/` are excerpts of the same recording, split in the pauses between pieces without re-encoding and distributed under the same CC BY-SA 4.0 license.
 
 - John Field, Nocturne No. 5, H.37: Mutopia edition/typesetting by Alex Schreiber, CC BY-SA 4.0.
 - Friedrich Burgmüller, Consolation and Douce plainte, Op.100 Nos.13 and 16: Mutopia editions/typesetting by Bas Wassink, public domain.

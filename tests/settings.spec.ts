@@ -187,3 +187,37 @@ test("Customize opens with all switches in Preferences and clean previews", asyn
   await page.reload();
   await expect(dots).toBeChecked();
 });
+
+test("Piano music switches between named pieces and remembers the choice", async ({page}) => {
+  await page.addInitScript(() => {
+    const players: HTMLMediaElement[] = [];
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      players.push(this);
+      return play.call(this);
+    };
+    Object.assign(window, { players });
+  });
+  await page.goto("/#profile/customize");
+  const picker = page.getByRole("combobox", {name:"Piano track"});
+  const toggle = page.getByRole("checkbox", {name:"Piano music"});
+  await expect(picker).toHaveValue("all");
+  await expect(picker.locator("option")).toHaveText(["Play all","Nocturne No. 5","Consolation","Douce plainte"]);
+  const active = () => page.evaluate(() =>
+    (window as Window & {players:HTMLMediaElement[]}).players
+      .filter(p => !p.paused && p.loop && p.currentTime > 0)
+      .map(p => Math.round(p.duration))
+  );
+  await toggle.check({force:true});
+  await expect.poll(active).toEqual([400]);
+  for (const [name, duration] of [["nocturne",201],["consolation",103],["douce-plainte",87]] as const) {
+    await picker.selectOption(name);
+    await expect.poll(active).toEqual([duration]);
+  }
+  await toggle.uncheck({force:true});
+  await expect.poll(active).toEqual([]);
+  await page.reload();
+  await expect(picker).toHaveValue("douce-plainte");
+  await page.getByRole("tab",{name:"Audio"}).click();
+  await expect(picker).toHaveValue("douce-plainte");
+});
