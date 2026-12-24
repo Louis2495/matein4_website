@@ -631,7 +631,7 @@ export function RepertoireTrainer({
             </p>
           </div>
           <p className="feedback" role="status">
-            {message || (yourTurn ? "Play your next move." : "Playing reply…")}
+            {message || (hint.length !== 4 && (yourTurn ? "Play your next move." : "Playing reply…"))}
           </p>
           <div className="button-row">
             {session && done ? <Button onClick={session.advance}>{session.nextLabel}</Button> : <Button
@@ -643,7 +643,7 @@ export function RepertoireTrainer({
                 const move = new Chess(fen).move(expected.move);
                 const reveal = hint.startsWith(move.from);
                 setHint(reveal ? move.from + move.to : move.from);
-                setMessage(reveal ? "Follow the arrow." : "Try moving the highlighted piece.");
+                setMessage(reveal ? "" : "Try moving the highlighted piece.");
                 setAssisted(true);
               }}
             >

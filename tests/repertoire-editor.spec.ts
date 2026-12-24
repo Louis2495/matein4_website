@@ -317,6 +317,7 @@ test("training hints reveal the piece before the arrow and reset on a move", asy
   await expect(page.locator(".feedback")).not.toContainText("e4");
   await hint.click();
   await expect(arrow).toHaveCount(1);
+  await expect(page.locator(".feedback")).toBeEmpty();
   await expect(page.locator(".board-square.hinted")).toHaveCount(1);
   await move(page,"e2","e4");
   await expect(arrow).toHaveCount(0);

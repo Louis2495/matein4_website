@@ -310,7 +310,7 @@ function PuzzleTrainer({ puzzles, session }: PuzzleProps & { puzzles: PuzzleData
                 const m = new Chess(fen).move(puzzle.moves[cursor]);
                 if(hint===m.from){
                   setHintArrow({from:m.from,to:m.to,color:hintColor});
-                  setMessage("Follow the arrow.");
+                  setMessage("");
                 }else{
                   setHint(m.from);
                   setHintArrow(null);

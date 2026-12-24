@@ -29,5 +29,6 @@ test('first Hint highlights the piece; second Hint draws its move arrow and a mo
  await page.route('**/data/puzzles.json',r=>r.fulfill({json:[puzzle]}));await page.goto('/#puzzles/daily');const board=page.locator('.daily-puzzle-layout .board'),hint=page.getByRole('button',{name:'Hint',exact:true}),move=puzzle.moves[1];
  await hint.click();await expect(board.locator('.hinted')).toHaveAttribute('aria-label',new RegExp('^'+move.slice(0,2)+','));await expect(board.locator('.board-marks line,.board-marks polyline')).toHaveCount(0);
  await hint.click();await expect(board.locator('.board-marks line,.board-marks polyline')).toHaveCount(1);await expect(board.locator('.board-marks g')).toHaveAttribute('stroke','#42d9ec');
+ await expect(page.locator(".puzzle-feedback")).toBeEmpty();
  for(const square of [move.slice(0,2),move.slice(2,4)])await board.getByRole('button',{name:new RegExp('^'+square+',')}).click();await expect(board.locator('.board-marks line,.board-marks polyline')).toHaveCount(0);
 });
