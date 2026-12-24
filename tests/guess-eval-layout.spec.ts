@@ -56,7 +56,9 @@ test("mate positions are skipped and post-round analysis leaves the score intact
   await expect(page.locator(".eval-guess-scale span")).toHaveText(["−15","0","+15"]);
   await page.getByLabel("Your evaluation").fill("0");
   await page.getByRole("button",{name:"Lock in"}).click();
-  await expect(page.locator(".eval-analysis p")).toHaveText(/\S+ \S+/);
+  for (const column of [2,3]) await expect(page.locator(`.eval-line-table tbody td:nth-child(${column}):not(:empty)`)).toHaveCount(4);
+  await expect(page.locator(".eval-stats dd").last()).toHaveText(/^\+\d+$/);
+  await expect(page.getByText(/^Best:/)).toHaveCount(0);
   const score=await page.locator(".game-score-row").innerText();
   await square("e2").click();
   await square("e4").click();
@@ -65,4 +67,29 @@ test("mate positions are skipped and post-round analysis leaves the score intact
   await page.getByRole("button",{name:"Undo move"}).click();
   await expect(square("e2")).toHaveAttribute("aria-label","e2, white pawn");
   expect(await page.locator(".game-score-row").innerText()).toBe(score);
+});
+
+test("best score appears only after five rounds and Black starts in its own column", async ({page})=>{
+  test.setTimeout(70000);
+  await page.route("**/data/puzzles.json",r=>r.fulfill({json:[{
+    fen:"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 12",themes:[]
+  }]}));
+  await page.goto("/#puzzles/eval");
+  const best=page.getByText(/^Best:/);
+  for(let i=1;i<=5;i++){
+    await page.getByLabel("Your evaluation").fill("0");
+    await expect(best).toHaveCount(0);
+    await page.getByRole("button",{name:"Lock in"}).click();
+    const table=page.getByRole("table",{name:"Top line"});
+    await expect(table.locator("thead th")).toHaveText(["#","White","Black"]);
+    await expect(table.locator("tbody tr").first().locator("td").first()).toBeEmpty();
+    for(const column of [2,3]) await expect(table.locator(`tbody td:nth-child(${column}):not(:empty)`)).toHaveCount(4);
+    if(i<5){
+      await expect(best).toHaveCount(0);
+      await page.getByRole("button",{name:"Next position"}).click();
+    }
+  }
+  await expect(best).toBeVisible();
+  await page.getByRole("button",{name:"Play again"}).click();
+  await expect(best).toHaveCount(0);
 });

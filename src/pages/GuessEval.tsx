@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { useApp } from "../lib/context";
 import { useData } from "../lib/store";
 import { search, sanLine, scoreLabel, type EngineLine } from "../lib/engine";
+import { engineMoveRows } from "../lib/engineNotation";
 import type { PuzzleData } from "../lib/types";
 import { Board } from "../components/Board";
 import { Card, Button, Field, Loading, Modal } from "../components/UI";
@@ -70,9 +71,6 @@ function EvalGame({ puzzles, invite }: Positions & { invite: () => void }) {
   useEffect(() => {
     submitted.current = false;
   }, [round, seed]);
-  const difference =
-      answer !== null && target !== null ? Math.abs(answer - target) : null,
-    points = difference === null ? 0 : pointsFor(difference, 0);
   function submit() {
     if (
       target === null ||
@@ -111,29 +109,23 @@ function EvalGame({ puzzles, invite }: Positions & { invite: () => void }) {
           <span>Round {round + 1} / 5</span>
           <b>{score} pts</b>
         </div>
-        {fen && (
+        {fen && answer === null && (
           <GuessForm
             fen={fen}
             guess={guess}
             setGuess={setGuess}
-            locked={answer !== null}
             submit={submit}
           />
         )}
         {error && <p role="alert">{error}</p>}
         {answer !== null && target !== null && (
           <div className="eval-result" role="status">
-            <strong>
-              {target >= 0 ? "+" : ""}
-              {target.toFixed(2)}
-            </strong>
+            <RoundResult
+              target={target}
+              guesses={[answer]}
+              labels={["Your guess"]}
+            />
             {review.analysis}
-            <p>
-              {difference! <= 0.25
-                ? "Within a quarter pawn"
-                : `${difference!.toFixed(2)} pawns away`}{" "}
-              · +{points} pts
-            </p>
             {round < 4 ? (
               <Button
                 onClick={() => {
@@ -147,7 +139,10 @@ function EvalGame({ puzzles, invite }: Positions & { invite: () => void }) {
               </Button>
             ) : (
               <>
-                <h3>{score} / 500</h3>
+                <div className="eval-final">
+                  <h3>{score} / 500</h3>
+                  <span>Best: {library.progress.evalBest || 0}</span>
+                </div>
                 <Button
                   onClick={() => {
                     setRound(0);
@@ -163,9 +158,107 @@ function EvalGame({ puzzles, invite }: Positions & { invite: () => void }) {
             )}
           </div>
         )}
-        <p className="caption">Best: {library.progress.evalBest || 0}</p>
       </Card>
     </div>
+  );
+}
+
+function RoundResult({
+  target,
+  guesses,
+  labels,
+}: {
+  target: number;
+  guesses: number[];
+  labels: string[];
+}) {
+  return (
+    <>
+      <div className="eval-final">
+        <span>Stockfish</span>
+        <strong>
+          {target >= 0 ? "+" : ""}
+          {target.toFixed(2)}
+        </strong>
+      </div>
+      {guesses.map((guess, i) => (
+        <dl key={i} className="eval-stats">
+          <div>
+            <dt>{labels[i]}</dt>
+            <dd>
+              {guess > 0 ? "+" : ""}
+              {guess.toFixed(1)}
+            </dd>
+          </div>
+          <div>
+            <dt>Pawns off</dt>
+            <dd>{Math.abs(target - guess).toFixed(2)}</dd>
+          </div>
+          <div>
+            <dt>Points</dt>
+            <dd>+{pointsFor(guess, target)}</dd>
+          </div>
+        </dl>
+      ))}
+    </>
+  );
+}
+
+const lineLength = 8;
+
+// A time cutoff can leave Stockfish reporting a short, provisional line.
+// Prefer its last settled search and continue from the last legal position.
+async function topLine(fen: string, time: number, signal: AbortSignal) {
+  let settled: EngineLine | undefined;
+  const { lines, best } = await search(fen, {
+    time,
+    signal,
+    onInfo: (line, bound) => {
+      if (!bound) settled = line;
+    },
+  });
+  const line =
+    settled?.moves[0] === best && lines[0]?.mate === null ? settled : lines[0];
+  if (!line) throw new Error("No analysis available.");
+  const game = new Chess(fen);
+  const moves: string[] = [];
+  let continuation = line.moves;
+  while (moves.length < lineLength && !game.isGameOver()) {
+    for (const move of continuation) {
+      if (moves.length === lineLength || game.isGameOver()) break;
+      game.move(move);
+      moves.push(move);
+    }
+    if (moves.length === lineLength || game.isGameOver()) break;
+    const next = await search(game.fen(), { time: 350, signal });
+    continuation = next.lines[0]?.moves.length
+      ? next.lines[0].moves
+      : [next.best];
+  }
+  return { ...line, moves };
+}
+
+function LineTable({ fen, moves }: { fen: string; moves: string }) {
+  const rows = engineMoveRows(fen, moves.split(" "), lineLength);
+  return (
+    <table className="eval-line-table" aria-label="Top line">
+      <thead>
+        <tr>
+          <th scope="col">#</th>
+          <th scope="col">White</th>
+          <th scope="col">Black</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.number}>
+            <th scope="row">{row.number}</th>
+            <td>{row.white}</td>
+            <td>{row.black}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -191,13 +284,9 @@ function useEvaluation(
       for (let i = 0; i < puzzles.length; i++) {
         const index = (start + round * 137 + i) % puzzles.length;
         const fen = puzzles[index].fen;
-        const { lines } = await search(fen, {
-          time: 1800,
-          signal: ctrl.signal,
-        });
+        const line = await topLine(fen, 1800, ctrl.signal);
         if (ctrl.signal.aborted) return;
-        const line = lines[0];
-        if (!line || line.mate !== null) continue;
+        if (line.mate !== null) continue;
         // Engine scores are already from White's perspective.
         const target = Math.max(-15, Math.min(15, line.score / 100));
         setChecked({
@@ -246,9 +335,9 @@ function useReview(start: string, unlocked: boolean, initial?: string) {
       return;
     }
     const ctrl = new AbortController();
-    search(fen, { time: 1200, signal: ctrl.signal })
-      .then(({ lines }) => {
-        if (!ctrl.signal.aborted) setAnalysis({ fen, line: lines[0] });
+    topLine(fen, 1200, ctrl.signal)
+      .then((line) => {
+        if (!ctrl.signal.aborted) setAnalysis({ fen, line });
       })
       .catch(() => {
         if (!ctrl.signal.aborted)
@@ -277,12 +366,11 @@ function useReview(start: string, unlocked: boolean, initial?: string) {
     analysis: (
       <div className="eval-analysis">
         <b>Top line {line && fen !== start && scoreLabel(line)}</b>
-        <p>
-          {original ??
-            (line
-              ? sanLine(fen, line.moves)
-              : (current?.message ?? "Analyzing…"))}
-        </p>
+        {original || line ? (
+          <LineTable fen={fen} moves={original ?? line!.moves.join(" ")} />
+        ) : (
+          <p>{current?.message ?? "Analyzing…"}</p>
+        )}
         {path.length > 1 && (
           <div>
             <Button
@@ -305,13 +393,11 @@ function GuessForm({
   fen,
   guess,
   setGuess,
-  locked,
   submit,
 }: {
   fen: string;
   guess: string;
   setGuess: (value: string) => void;
-  locked: boolean;
   submit: () => void;
 }) {
   const white = fen.split(" ")[1] === "w";
@@ -335,7 +421,6 @@ function GuessForm({
             min={-15}
             max={15}
             value={guess}
-            disabled={locked}
             onChange={(e) => setGuess(e.target.value)}
             placeholder="+0.0"
           />
@@ -348,7 +433,6 @@ function GuessForm({
             max={15}
             step="0.1"
             value={guess || "0"}
-            disabled={locked}
             onPointerDown={() => {
               // Tapping the centered thumb doesn't fire a change event.
               if (!guess) setGuess("0");
@@ -361,7 +445,7 @@ function GuessForm({
             <span>+15</span>
           </div>
         </div>
-        <Button disabled={locked || guess.trim() === ""} type="submit">
+        <Button disabled={guess.trim() === ""} type="submit">
           Lock in
         </Button>
       </form>
@@ -605,17 +689,12 @@ function FriendGame({
         {error && <p role="alert">{error}</p>}
         {!fen ? null : result ? (
           <div className="eval-result" role="status">
-            <strong>
-              Stockfish {result.target > 0 ? "+" : ""}
-              {result.target.toFixed(2)}
-            </strong>
+            <RoundResult
+              target={result.target}
+              guesses={[result.first, result.second]}
+              labels={labels}
+            />
             {review.analysis}
-            {[result.first, result.second].map((n, i) => (
-              <span key={i}>
-                {labels[i]} · {n > 0 ? "+" : ""}
-                {n.toFixed(1)} · +{pointsFor(n, result.target)} pts
-              </span>
-            ))}
             {final ? (
               <>
                 <h3>
@@ -655,7 +734,6 @@ function FriendGame({
               fen={fen}
               guess={guess}
               setGuess={setGuess}
-              locked={false}
               submit={submit}
             />
           </>

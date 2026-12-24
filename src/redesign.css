@@ -2219,14 +2219,59 @@ h3 {
   padding-top: 22px;
   border-top: 1px solid var(--border);
 }
-.eval-result > strong {
-  font-size: 2.7rem;
-  color: var(--accent);
+.eval-final {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 650;
 }
-.eval-result > span {
-  font-size: 0.73rem;
-  color: var(--muted);
+.eval-final strong {
+  font-size: 1.65rem;
+  font-variant-numeric: tabular-nums;
 }
+.eval-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  align-items: center;
+  margin: 0;
+  padding: 6px;
+  background: var(--input);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  text-align: center;
+}
+.eval-stats div { padding: 9px 0; }
+.eval-stats dt { font-size: .78rem; color: var(--muted); }
+.eval-stats dd {
+  margin: 4px 0 0;
+  font-size: 1.2rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.eval-stats div:last-child {
+  background: color-mix(in srgb, var(--accent) 22%, var(--input));
+  border-radius: 10px;
+}
+.eval-stats div:last-child dt { color: inherit; }
+.eval-analysis { display: grid; gap: 9px; margin: 5px 0; }
+.eval-line-table {
+  width: 100%;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.eval-line-table :is(th,td) { text-align: left; padding: 7px 12px; }
+.eval-line-table th { font-size: .8rem; color: var(--muted); }
+.eval-line-table th:first-child {
+  width: 16%;
+  text-align: center;
+  border-right: 1px solid var(--border);
+}
+.eval-line-table td { width: 42%; font-weight: 600; }
+.eval-line-table thead, .eval-line-table tbody tr:nth-child(even) { background: var(--input); }
 .encyclopedia-layout {
   display: grid;
   grid-template-columns: minmax(220px, 0.75fr) minmax(0, 1.5fr);
