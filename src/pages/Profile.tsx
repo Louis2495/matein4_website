@@ -5,6 +5,7 @@ import CommunityReports from "../components/CommunityReports";
 import { screenName, isGeneratedUsername } from "../lib/screenName";
 import SiteAnalytics from "../components/SiteAnalytics";
 import AdminAccounts from "../components/AdminAccounts";
+import AvatarCrop from "../components/AvatarCrop";
 import Appearance from "../components/Appearance";
 import { FederationProfiles, useFederationProfiles } from "../components/FederationProfiles";
 import { useEffect, useRef, useState } from "react";
@@ -27,7 +28,7 @@ import Controls from "./Controls";
 import OnlineAccount from "../components/OnlineAccount";
 import { online, useOnlineSession, useSiteAdmin } from "../lib/online";
 import { useApp } from "../lib/context";
-import { defaults, imageFile, pieceUrl } from "../lib/store";
+import { defaults, pieceUrl } from "../lib/store";
 import { regions } from "../lib/regions";
 import { Modal, ChoiceSelect, PageTitle, Card, Button, Field, Toggle } from "../components/UI";
 export default function Profile({ embedded = false }: { embedded?: boolean }) {
@@ -63,6 +64,7 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
         }
       });
   }, [session?.user.id]);
+  const [photo, setPhoto] = useState<File | null>(null);
   const avatar = library.profile.avatar;
   function setAvatar(avatar: string) {
     setLibrary((l) => ({ ...l, profile: { ...l.profile, avatar } }));
@@ -153,6 +155,8 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
             ),
         )}
       </div>
+      {photo && <AvatarCrop file={photo} onClose={() => setPhoto(null)}
+        onApply={url => { setAvatar(url); setPhoto(null); }} />}
       {resetOpen && (
         <Modal title="Reset settings?" onClose={() => setResetOpen(false)}>
           <div className="settings-confirm">
@@ -230,15 +234,9 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
                     aria-label="Upload profile picture"
                     type="file"
                     accept="image/*"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      if (file)
-                        try {
-                          setAvatar(await imageFile(file, 256));
-                        } catch (error) {
-                          notify((error as Error).message);
-                        }
-                      e.target.value = "";
+                    onChange={e => {
+                      setPhoto(e.currentTarget.files?.[0] ?? null);
+                      e.currentTarget.value = "";
                     }}
                   />
                 </label>

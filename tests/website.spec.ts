@@ -476,6 +476,7 @@ test("Profile saves username, bio and avatar; defaults are auto-queen off and pr
       mimeType: "image/webp",
       buffer: fs.readFileSync("public/duck.webp"),
     });
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
   await expect(page.getByAltText("Your profile picture")).toBeVisible();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect.poll(async () => (await stored(page)).profile.name).toBe("Alex");

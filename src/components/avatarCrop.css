@@ -1,0 +1,23 @@
+.avatar-crop {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.avatar-crop canvas {
+  width: min(100%, 350px, 47dvh);
+  height: auto;
+  justify-self: center;
+  border-radius: 25%;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  outline: 1px solid var(--border-strong);
+}
+.avatar-crop canvas:active { cursor: grabbing; }
+.avatar-crop canvas:focus-visible { outline: 2px solid var(--accent); }
+.avatar-crop p { margin: 0; text-align: center; font-size: .9rem; color: var(--muted); }
+.avatar-zoom, .avatar-crop-actions { display: flex; align-items: center; gap: 10px; }
+.avatar-zoom input { min-width: 0; flex: 1; }
+.avatar-crop .icon-btn { flex: none; width: 42px; height: 42px; background: var(--input); border-radius: 50%; }
+.avatar-crop-actions { border-top: 1px solid var(--border); padding-top: 14px; }
+.avatar-crop-actions .icon-btn { margin-right: auto; }
