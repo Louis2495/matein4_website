@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import TimeControlPicker from "../components/TimeControlPicker";
 import TimeCategoryIcon from "../components/TimeCategoryIcon";
 import { timeControls } from "../lib/timeControls";
 import { Button } from "../components/UI";
@@ -8,7 +9,7 @@ import { screenName } from "../lib/screenName";
 
 import { computerVariants } from "../lib/variantCatalog";
 
-export const lobbyVariants = [{ id: "chess", name: "Standard" },
+const lobbyVariants = [{ id: "chess", name: "Standard" },
   ...computerVariants.filter(v => v.id !== "bughouse")];
 const variantName = (id: string) => lobbyVariants.find(v => v.id === id)?.name ?? "Standard";
 const gameTab = (id: string) => id && id !== "chess" ? "variants" : "play";
@@ -32,7 +33,9 @@ function ChallengeClock({game}: {game: Challenge}) {
   </span>;
 }
 
-export default function Lobby({ timeControl, variant }: { timeControl: string; variant: string }) {
+export default function Lobby({ timeControl, onTimeChange }: { timeControl: string; onTimeChange: (id: string) => void }) {
+  const [variant, setVariant] = useState("chess");
+  const [creating, setCreating] = useState(false);
   const { navigate } = useApp();
   const { session, ready } = useOnlineSession();
   const uid = session?.user.id;
@@ -51,7 +54,7 @@ export default function Lobby({ timeControl, variant }: { timeControl: string; v
       if (document.hidden) return;
       const query = client!.from("open_challenges").select("*");
       // Keep the host's own listing available for returning to a pending game.
-      if (variant) query.or(`variant.eq.${variant},host.eq.${uid}`);
+      query.or(`variant.eq.${variant},host.eq.${uid}`);
       const { data, error } = await query
         .order("created_at", { ascending: false }).limit(100).abortSignal(controller.signal);
       if (controller.signal.aborted) return;
@@ -78,8 +81,8 @@ export default function Lobby({ timeControl, variant }: { timeControl: string; v
     try {
       const result = await onlineAction(room
         ? { action: "join", lobby: true, matchmaking: true, room }
-        : { action: "create", mode: "standard", variant: variant || "chess", name: "Open challenge",
-            lobby: true, bot: false, ...(!variant || variant === "chess" ? { timeControlSeconds, incrementSeconds } : {}) });
+        : { action: "create", mode: "standard", variant, name: "Open challenge",
+            lobby: true, bot: false, ...(variant === "chess" ? { timeControlSeconds, incrementSeconds } : {}) });
       navigate(gameTab(result.variant), "online/" + result.id);
     } catch (e) {
       const message = (e as Error).message;
@@ -94,26 +97,37 @@ export default function Lobby({ timeControl, variant }: { timeControl: string; v
   if (!online) return <p>Online play is unavailable.</p>;
   if (!uid) return <Button onClick={() => navigate("signin")}>Sign in to play online</Button>;
   const own = games?.find(game => game.host === uid);
-  const visible = games?.filter(game => !variant || game.variant === variant);
+  const visible = games?.filter(game => game.host !== uid && game.variant === variant);
   return <section className="challenge-lobby" aria-label="Lobby">
-    <Button disabled={busy || !games || offline} onClick={() => own ? navigate(gameTab(own.variant),"online/"+own.id) : void play()}>
-      {busy ? "Connecting…" : own ? "Return to challenge" : variant ? "Post challenge" : "Post challenge · Standard"}
-    </Button>
+    <div className="lobby-tabs" role="group" aria-label="Lobby view">
+      {[false,true].map(post => <button key={String(post)} disabled={busy} aria-pressed={creating === post}
+        onClick={() => { setCreating(post); setError(""); }}>
+        {post ? "Create challenge" : "Open challenges"}
+      </button>)}
+    </div>
+    <select className="lobby-variant" aria-label="Lobby variant" value={variant} disabled={busy}
+      onChange={event => { setVariant(event.target.value); setGames(null); setError(""); }}>
+      {lobbyVariants.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+    </select>
     {error && <p role="alert">{error}</p>}
-    <h2>Open challenges</h2>
     {offline ? <p role="status">Lobby unavailable. Reconnecting…</p>
+      : creating ? <>
+          {!own && variant === "chess" && <TimeControlPicker value={timeControl} onChange={onTimeChange}/>}
+          <Button disabled={busy || !games} onClick={() => own ? navigate(gameTab(own.variant),"online/"+own.id) : void play()}>
+            {busy ? "Connecting…" : own ? "Return to challenge" : "Play"}
+          </Button>
+        </>
       : !visible ? <p role="status">Loading challenges…</p>
-      : !visible.length ? <p className="caption">No open challenges yet. Post the first one!</p>
+      : !visible.length ? <p className="caption">No open challenges yet.</p>
       : <div className="challenge-list">{visible.map(game =>
         <div key={game.id} className="challenge-row">
-          <div><strong>{game.host === uid ? "You" : screenName(game)}</strong>
+          <div><strong>{screenName(game)}</strong>
             <span className="caption">{game.rating}</span></div>
           <div className="challenge-format">
             <strong>{variantName(game.variant)}</strong>
             {game.seconds > 0 && <ChallengeClock game={game}/>}
           </div>
-          {game.host === uid ? <span>Waiting</span> :
-            <Button disabled={busy || !!own} onClick={() => void play(game.id)}>Accept</Button>}
+          <Button disabled={busy || !!own} onClick={() => void play(game.id)}>Accept</Button>
         </div>)}</div>}
   </section>;
 }

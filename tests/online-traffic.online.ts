@@ -1497,12 +1497,16 @@ test('Lobby posts a human challenge with the selected clock and lets the host ca
   await page.goto('/#play');
   await page.getByRole('button',{name:'Lobby',exact:true}).click();
   await expect(page.getByText(/No open challenges/)).toBeVisible();
+  await expect(page.getByLabel('Lobby variant')).toHaveValue('chess');
+  await expect(page.getByLabel('Lobby variant').locator('option[value=""]')).toHaveCount(0);
+  await expect(page.locator('.clock-trigger')).toHaveCount(0);
+  await page.getByRole('button',{name:'Create challenge'}).click();
   await page.locator('.clock-trigger').click();await page.getByRole('button',{name:'3|2',exact:true}).click();
-  await page.getByRole('button',{name:'Post challenge'}).click();
+  await page.locator('.challenge-lobby').getByRole('button',{name:'Play',exact:true}).click();
   await expect(page.getByRole('button',{name:'Cancel challenge'})).toBeVisible();
   expect(env.actions[0]).toMatchObject({action:'create',lobby:true,bot:false,timeControlSeconds:180,incrementSeconds:2});
   await page.getByRole('button',{name:'Cancel challenge'}).click();
-  await expect(page.getByRole('button',{name:'Post challenge'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Open challenges'})).toHaveAttribute('aria-pressed','true');
   expect(env.actions[1]).toMatchObject({action:'leave',room:roomId});
 });
 
@@ -1510,7 +1514,7 @@ test('Lobby accepts a specific challenge on mobile and handles a taken seat', as
   const env=await connected(page);
   await page.setViewportSize({width:360,height:740});
   await page.route('**/rest/v1/open_challenges?*',route=>route.fulfill({json:[
-    {id:roomId,host:peer,username:'KnightOwl',rating:1578,seconds:300,increment:0}
+    {id:roomId,host:peer,username:'KnightOwl',rating:1578,seconds:300,increment:0,variant:'chess'}
   ]}));
   await page.goto('/#play/lobby');
   await expect(page.getByText('KnightOwl')).toBeVisible();
@@ -1535,12 +1539,16 @@ test('Search switches to Lobby where variants can be filtered, posted and cancel
   const tabs=page.getByRole('group',{name:'Online play'});
   await expect(tabs.getByText('Search')).toHaveAttribute('aria-pressed','true');
   await tabs.getByText('Lobby').click();
-  await expect(page.locator('.challenge-row')).toHaveCount(2);
+  await expect(page.locator('.challenge-row')).toHaveCount(1);
+  await expect(page.locator('.challenge-row')).toContainText('Standard');
   await page.getByLabel('Lobby variant').selectOption('atomic');
   await expect(page.locator('.challenge-row')).toHaveCount(1);
   await expect(page.locator('.challenge-row')).toContainText('Atomic');
+  await page.getByRole('button',{name:'Create challenge'}).click();
+  await expect(page.locator('.challenge-row')).toHaveCount(0);
+  await expect(page.getByLabel('Lobby variant')).toHaveValue('atomic');
   await expect(page.getByRole('group',{name:'Time control'})).toHaveCount(0);
-  await page.getByRole('button',{name:'Post challenge'}).click();
+  await page.locator('.challenge-lobby').getByRole('button',{name:'Play',exact:true}).click();
   await expect(page).toHaveURL(/#variants\/online/);
   expect(env.actions[0]).toMatchObject({action:'create',variant:'atomic',lobby:true,bot:false});
   await page.getByRole('button',{name:'Cancel challenge'}).click();
@@ -1559,10 +1567,11 @@ test('Mobile clock dropdown remembers the last preset across reloads and Lobby',
   await page.reload();
   await expect(trigger).toContainText('15|10');
   await page.getByRole('button',{name:'Lobby',exact:true}).click();
+  await page.getByRole('button',{name:'Create challenge'}).click();
   await expect(trigger).toContainText('Rapid');
   await trigger.click();
   await page.keyboard.press('Escape');
   await expect(trigger).toHaveAttribute('aria-expanded','false');
-  await page.getByRole('button',{name:/Post challenge/}).click();
+  await page.locator('.challenge-lobby').getByRole('button',{name:'Play',exact:true}).click();
   await expect.poll(()=>env.actions[0]).toMatchObject({timeControlSeconds:900,incrementSeconds:10});
 });

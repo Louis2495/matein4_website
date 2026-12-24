@@ -1,20 +1,26 @@
-import { Hourglass, Timer, Zap } from "lucide-react";
+import { Timer, Turtle, Zap } from "lucide-react";
 import type { timeGroups } from "../lib/timeControls";
 
 export function Bullet({size = 16}: {size?: number}) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M5.4 13.2 13 5.6c2.4-2.4 5.5-3.1 8.3-3-0.1 3.4-0.9 6.2-3.1 8.4l-7.5 7.5zM2 16.6l2.1-2.1 5.3 5.3L7.3 22z" />
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <g transform="rotate(-40 12 12)" fill="#ff925d">
+        <path d="M3 7h10v10H3zM1 7h1v10H1z" />
+        <path d="M14 7c4 0 7 1.7 9 5-2 3.3-5 5-9 5Z" fill="#ffbd84"/>
+        <path d="M5 9h6" stroke="#ffe1c7" strokeWidth="1.5" strokeLinecap="round"/>
+      </g>
     </svg>
   );
 }
-
-const icons = { Bullet, Blitz: Zap, Rapid: Timer, Standard: Hourglass };
 
 export default function TimeCategoryIcon({group, size = 18}: {
   group: typeof timeGroups[number]["name"];
   size?: number;
 }) {
-  const Icon = icons[group];
-  return <Icon size={size} aria-hidden="true" />;
+  switch (group) {
+    case "Bullet": return <Bullet size={size}/>;
+    case "Blitz": return <Zap size={size} color="#ffd43b" fill="#ffd43b" aria-hidden="true"/>;
+    case "Rapid": return <Timer size={size} color="#60bafa" strokeWidth={2.4} aria-hidden="true"/>;
+    case "Standard": return <Turtle size={size} color="#70ce89" strokeWidth={2.3} aria-hidden="true"/>;
+  }
 }
