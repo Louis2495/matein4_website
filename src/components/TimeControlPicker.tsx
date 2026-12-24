@@ -51,8 +51,14 @@ export default function TimeControlPicker({value, onChange}: {value: string; onC
         trigger.current?.focus();
       }
     }}>
-    <button ref={trigger} className="clock-trigger" aria-expanded={open} onClick={()=>setOpen(!open)}>
-      <TimeCategoryIcon group={current.group} size={20}/><strong>{current.label}</strong><span>{current.group}</span><ChevronDown size={17}/>
+    <button ref={trigger} className="clock-trigger" data-speed={current.group} aria-expanded={open} onClick={()=>setOpen(!open)}>
+      <span className="clock-symbol"><TimeCategoryIcon group={current.group} size={21}/></span>
+      <span>{current.group}</span>
+      <span className="clock-value">
+        <strong>{current.label}</strong>
+        {!current.increment && current.seconds >= 60 && <small>min</small>}
+      </span>
+      <ChevronDown size={18} aria-hidden="true"/>
     </button>
     {open && <div className="clock-options">
       {timeGroups.map(({name}) => <div key={name} role="group" aria-label={name}>
