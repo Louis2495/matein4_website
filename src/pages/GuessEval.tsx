@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { ArrowRight } from "lucide-react";
+import { useControl } from "../lib/controls";
 import { useApp } from "../lib/context";
 import { useData } from "../lib/store";
 import { search, sanLine, scoreLabel, type EngineLine } from "../lib/engine";
@@ -175,7 +176,7 @@ function RoundResult({
   return (
     <>
       <div className="eval-final">
-        <span>Stockfish</span>
+        <span>Evaluation</span>
         <strong>
           {target >= 0 ? "+" : ""}
           {target.toFixed(2)}
@@ -316,47 +317,82 @@ function useEvaluation(
 }
 
 function useReview(start: string, unlocked: boolean, initial?: string) {
-  const [path, setPath] = useState<string[]>([]);
-  useEffect(() => {
-    setPath([]);
-  }, [start, unlocked]);
-  const fen = unlocked && path[0] === start ? path[path.length - 1] : start;
+  const [path, setPath] = useState([start]);
+  const [cursor, setCursor] = useState(0);
   const [analysis, setAnalysis] = useState<{
     fen: string;
-    line?: EngineLine;
-    message?: string;
+    line: EngineLine;
   }>();
-  const original = fen === start ? initial : undefined;
-  useEffect(() => {
-    if (!unlocked || !fen || original) return;
+  const [failure, setFailure] = useState("");
+  function reset() {
+    setPath([start]);
+    setCursor(0);
+    setAnalysis(undefined);
+    setFailure("");
+  }
+  useEffect(reset, [start, unlocked]);
+  const fen = unlocked && path[0] === start ? path[cursor] : start;
+  const terminal = useMemo(() => {
+    if (!unlocked || !fen || fen === start) return "";
     const game = new Chess(fen);
-    if (game.isGameOver()) {
-      setAnalysis({ fen, message: game.isCheckmate() ? "Checkmate" : "Draw" });
+    return game.isCheckmate() ? "Checkmate" : game.isDraw() ? "Draw" : "";
+  }, [fen, start, unlocked]);
+  useEffect(() => {
+    setFailure("");
+    if (!unlocked || !fen || terminal) return;
+    if (fen === start) {
+      setAnalysis(undefined);
       return;
     }
+    if (analysis?.fen === fen) return;
     const ctrl = new AbortController();
     topLine(fen, 1200, ctrl.signal)
       .then((line) => {
         if (!ctrl.signal.aborted) setAnalysis({ fen, line });
       })
       .catch(() => {
-        if (!ctrl.signal.aborted)
-          setAnalysis({ fen, message: "Analysis unavailable" });
+        if (!ctrl.signal.aborted) setFailure("Analysis unavailable");
       });
     return () => ctrl.abort();
-  }, [unlocked, fen, original]);
-  const current = analysis?.fen === fen ? analysis : undefined;
-  const line = current?.line;
+  }, [unlocked, fen, start, terminal, analysis]);
+
+  // Keep the moves paired with the position they were calculated from.
+  const displayed = fen === start ? undefined : analysis;
+  const lineFen = displayed?.fen ?? start;
+  const moves = displayed?.line.moves.join(" ") ?? initial;
+  function append(next: string) {
+    setPath([...path.slice(0, cursor + 1), next]);
+    setCursor(cursor + 1);
+  }
   function move(from: string, to: string, promotion?: string) {
     const game = new Chess(fen);
     game.move({ from, to, promotion });
-    setPath([...(path.length ? path : [start]), game.fen()]);
+    append(game.fen());
   }
+  useControl("previous", () => setCursor(n => Math.max(0, n - 1)));
+  useControl("first", () => setCursor(0));
+  useControl("last", () => setCursor(path.length - 1));
+  useControl("next", () => {
+    if (!unlocked) return;
+    if (cursor < path.length - 1) {
+      setCursor(cursor + 1);
+      return;
+    }
+    if (!moves || terminal) return;
+    // Follow the displayed variation only while it matches the board.
+    const game = new Chess(lineFen);
+    for (const step of moves.split(" ")) {
+      const here = game.fen() === fen;
+      try { game.move(step); } catch { return; }
+      if (here) return append(game.fen());
+    }
+  });
   return {
     board: fen ? (
       <Board
         fen={fen}
         flipped={start.split(" ")[1] === "b"}
+        moveNavigation={unlocked}
         disabled={!unlocked}
         onMove={unlocked ? move : undefined}
       />
@@ -365,21 +401,15 @@ function useReview(start: string, unlocked: boolean, initial?: string) {
     ),
     analysis: (
       <div className="eval-analysis">
-        <b>Top line {line && fen !== start && scoreLabel(line)}</b>
-        {original || line ? (
-          <LineTable fen={fen} moves={original ?? line!.moves.join(" ")} />
-        ) : (
-          <p>{current?.message ?? "Analyzing…"}</p>
+        <b>Top line {displayed && !terminal && scoreLabel(displayed.line)}</b>
+        {terminal || failure ? (
+          <p>{terminal || failure}</p>
+        ) : moves && (
+          <LineTable fen={lineFen} moves={moves} />
         )}
         {path.length > 1 && (
           <div>
-            <Button
-              className="secondary"
-              onClick={() => setPath(path.slice(0, -1))}
-            >
-              Undo move
-            </Button>
-            <Button className="secondary" onClick={() => setPath([])}>
+            <Button className="secondary" onClick={reset}>
               Reset board
             </Button>
           </div>
