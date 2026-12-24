@@ -1,3 +1,4 @@
+import "./appearance.css";
 import { useState } from "react";
 import {
   Palette,
@@ -8,6 +9,7 @@ import {
   Volume2,
   Move,
   Check,
+  Pipette,
 } from "lucide-react";
 import { useApp } from "../lib/context";
 import {
@@ -17,7 +19,7 @@ import {
   backgrounds,
   defaults,
   imageFile,
-  usePersistent,
+
   initialFen,
   contrast,
 } from "../lib/store";
@@ -33,6 +35,29 @@ const sections = [
   ["Audio", Volume2],
   ["Moves", Move],
 ] as const;
+function ColorField({ label, value, onChange }: {
+  label: string; value: string; onChange: (color: string) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <div className="color-field">
+      <input type="color" aria-label={label} value={value} onChange={e => onChange(e.target.value)} />
+      <label>{label}
+        <input aria-label={label + " hex"} value={draft ?? value} spellCheck={false}
+          maxLength={7} placeholder="#RRGGBB"
+          onChange={e => {
+            const next = e.target.value;
+            setDraft(next);
+            if (/^#?[a-f0-9]{6}$/i.test(next)) onChange("#" + next.replace("#", "").toLowerCase());
+          }}
+          onFocus={e => e.target.select()}
+          onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}
+          onBlur={() => setDraft(null)} />
+      </label>
+    </div>
+  );
+}
+
 export default function Appearance({
   onClose,
   embedded = false,
@@ -41,12 +66,10 @@ export default function Appearance({
   embedded?: boolean;
 }) {
   const { appearance: a, setAppearance: set, notify } = useApp();
-  const [tab, setTab] = useState("Colors"),
-    [presets, setPresets] = usePersistent<{ name: string; settings: AppearanceType }[]>(
-      "novachess-presets-v2",
-      [],
-    ),
-    [name, setName] = useState("");
+  const [tab, setTab] = useState("Colors");
+  function applyColor(theme: string, accent: string) {
+    set(v => ({ ...v, theme, accent, buttonColor: accent }));
+  }
   const change = <K extends keyof AppearanceType>(key: K, value: AppearanceType[K]) =>
     set((v) => ({ ...v, [key]: value, ...(key === "font" ? { fontCustomized: true } : {}) }));
   function color(
@@ -61,15 +84,9 @@ export default function Appearance({
       | "light"
       | "dark",
   ) {
-    return (
-      <label className="color-field">
-        <span>{label}</span>
-        <span>
-          <code>{a[key]}</code>
-          <input type="color" value={a[key]} onChange={(e) => change(key, e.target.value)} />
-        </span>
-      </label>
-    );
+    return <ColorField label={label} value={a[key]} onChange={value =>
+      key === "accent" ? set(v => ({ ...v, accent: value, theme: "Custom" })) : change(key, value)
+    } />;
   }
   function slider(
     label: string,
@@ -110,72 +127,81 @@ export default function Appearance({
       </label>
     );
   }
-  const preview = (
-    <div className="appearance-preview">
-      <Board fen={initialFen} disabled compact />
-      <div>
-        <span className="eyebrow">LIVE PREVIEW</span>
-        <h3>{a.theme}</h3>
-        <p>All changes save automatically.</p>
-      </div>
-    </div>
-  );
   const content = (
-    <>
-      <div className="appearance-layout">
-        <div
-          className={embedded ? "appearance-rail" : undefined}
-          style={embedded ? undefined : { display: "contents" }}
-        >
-          <div className="appearance-sections" role="tablist" aria-label="Appearance sections">
-            {sections.map(([label, Icon]) => (
-              <button role="tab" aria-selected={tab === label} key={label} onClick={() => setTab(label)}>
-                <Icon size={17} />
-                {label}
-              </button>
-            ))}
+    <div className="appearance-studio">
+      <div className="studio-tabs" role="tablist" aria-label="Appearance sections">
+        {sections.map(([label, Icon]) => (
+          <button role="tab" aria-selected={tab === label} key={label} onClick={() => setTab(label)}>
+            <Icon size={17} />{label}
+          </button>
+        ))}
+      </div>
+      <div className="studio-body">
+        <div className="appearance-preview">
+          <Board fen={initialFen} disabled compact />
+          <div>
+            <h3>Live preview</h3>
+            <p>{a.theme} · {a.pieceStyle} pieces</p>
+            <Button
+              className="text-button"
+              onClick={() => {
+                set((v) => ({
+                  ...defaults,
+                  controls: v.controls,
+                  markColors: v.markColors,
+                  flag: v.flag,
+                  sound: v.sound,
+                  music: v.music,
+                  customMoveSound: v.customMoveSound,
+                  volume: v.volume,
+                  autoQueen: v.autoQueen,
+                  confirmResign: v.confirmResign,
+                  premoves: v.premoves,
+                  multiPV: v.multiPV,
+                  searchTime: v.searchTime,
+                  showMemes: v.showMemes,
+                  legalMoves: v.legalMoves,
+                }));
+                notify("Default dark appearance restored.");
+              }}
+            >
+              <RotateCcw size={14} />
+              Reset appearance
+            </Button>
           </div>
-          {embedded && preview}
         </div>
-        <div className="appearance-controls">
-          {!embedded && preview}
+        <div className="appearance-controls" role="tabpanel" aria-label={tab + " settings"}>
           {tab === "Colors" && (
             <>
-              <h3>App themes</h3>
+              <h3>Theme color <span>{a.theme}</span></h3>
               <div className="theme-grid">
                 {Object.entries(themes).map(([name, color]) => (
-                  <button
-                    className={a.theme === name ? "active" : ""}
-                    key={name}
-                    onClick={() =>
-                      set((v) => ({
-                        ...v,
-                        theme: name,
-                        accent: color,
-                        buttonColor: color,
-                      }))
-                    }
-                  >
-                    <span style={{ background: color, color: contrast(color) }}>
-                      {a.theme === name && <Check size={16} />}
-                    </span>
-                    {name}
+                  <button key={name} title={name} aria-label={name} aria-pressed={a.theme === name}
+                    style={{ background: color, color: contrast(color) }}
+                    onClick={() => applyColor(name, color)}>
+                    {a.theme === name && <Check size={18} strokeWidth={3} />}
                   </button>
                 ))}
+                <label title="Custom theme color" className="custom-swatch" data-active={a.theme === "Custom"}>
+                  <Pipette size={18} />
+                  <input type="color" aria-label="Custom theme color" value={a.accent}
+                    onChange={e => applyColor("Custom", e.target.value)} />
+                </label>
               </div>
-              <h3>Custom colors</h3>
-              {color("Accent", "accent")}
-              {color("Buttons", "buttonColor")}
-              {color("Text", "textColor")}
-              {color("Secondary text", "mutedColor")}
-              {color("Panels", "panelColor")}
-              <p className="caption">
-                Button text adjusts for contrast. Custom text colors are yours to control.
-              </p>
+              <h3>Individual colors</h3>
+              <div className="color-grid">
+                {color("Accent", "accent")}
+                {color("Buttons", "buttonColor")}
+                {color("Text", "textColor")}
+                {color("Secondary text", "mutedColor")}
+                {color("Panels", "panelColor")}
+                {color("Background", "backgroundColor")}
+              </div>
             </>
           )}
           {tab === "Background" && (
             <>
+              <h3>Page background</h3>
               <Field label="Background">
                 <ChoiceSelect
                   value={a.background}
@@ -183,12 +209,12 @@ export default function Appearance({
                     set((a) => ({
                       ...a,
                       background: e.target.value,
-                      flag: a.flag || "US",
+                      flag: e.target.value === "Flag" ? "US" : a.flag,
                     }))
                   }
                 >
                   {backgrounds.map((b) => (
-                    <option key={b}>{b}</option>
+                    <option key={b} value={b}>{b === "Flag" ? (a.background === "Flag" && a.flag && a.flag !== "US" ? "Country flag" : "American flag") : b}</option>
                   ))}
                 </ChoiceSelect>
               </Field>
@@ -197,7 +223,7 @@ export default function Appearance({
                   <ChoiceSelect value={a.flag || "US"} onChange={(e) => change("flag", e.target.value)}>
                     {regions.map((r) => (
                       <option key={r.code} value={r.code}>
-                        {r.name}
+                        {r.code === "US" ? "American flag" : r.name}
                       </option>
                     ))}
                   </ChoiceSelect>
@@ -252,6 +278,7 @@ export default function Appearance({
           )}
           {tab === "Board" && (
             <>
+              <h3>Board and pieces</h3>
               <Field label="Board palette">
                 <ChoiceSelect
                   value={a.board}
@@ -266,7 +293,7 @@ export default function Appearance({
                   }}
                 >
                   {Object.keys(boards).map((b) => (
-                    <option key={b}>{b}</option>
+                    <option key={b} value={b}>{b === "Flag" ? (a.background === "Flag" && a.flag && a.flag !== "US" ? "Country flag" : "American flag") : b}</option>
                   ))}
                 </ChoiceSelect>
               </Field>
@@ -305,6 +332,7 @@ export default function Appearance({
           )}
           {tab === "Layout" && (
             <>
+              <h3>Type and spacing</h3>
               <Field label="Font">
                 <ChoiceSelect value={a.font} onChange={(e) => change("font", e.target.value)}>
                   {[
@@ -340,6 +368,7 @@ export default function Appearance({
           )}
           {tab === "Audio" && (
             <>
+              <h3>Sound and music</h3>
               <Toggle label="Move sounds" checked={a.sound} onChange={(v) => change("sound", v)} />
               <Toggle
                 label="Piano music"
@@ -367,6 +396,7 @@ export default function Appearance({
           )}
           {tab === "Moves" && (
             <>
+              <h3>Move preferences</h3>
               <Toggle label="Premoves" checked={a.premoves} onChange={(v) => change("premoves", v)} />
               <Toggle
                 label="Auto-queen"
@@ -389,71 +419,9 @@ export default function Appearance({
               </Field>
             </>
           )}
-          <div className="preset-section">
-            <h3>Personal presets</h3>
-            <div className="inline-form">
-              <input
-                aria-label="Preset name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Preset name"
-                maxLength={35}
-              />
-              <Button
-                disabled={!name.trim()}
-                onClick={() => {
-                  setPresets((p) => [
-                    ...p.filter((x) => x.name !== name.trim()),
-                    { name: name.trim(), settings: a },
-                  ]);
-                  setName("");
-                  notify("Preset saved.");
-                }}
-              >
-                Save preset
-              </Button>
-            </div>
-            {presets.map((p, i) => (
-              <div key={p.name} className="preset-row">
-                <button onClick={() => set(p.settings)}>{p.name}</button>
-                <button
-                  className="subtle"
-                  onClick={() => setPresets((p) => p.filter((_, n) => n !== i))}
-                >
-                  Delete
-                </button>
-              </div>
-            ))}
-            <Button
-              className="text-button"
-              onClick={() => {
-                set((v) => ({
-                  ...defaults,
-                  controls: v.controls,
-                  markColors: v.markColors,
-                  flag: v.flag,
-                  sound: v.sound,
-                  music: v.music,
-                  customMoveSound: v.customMoveSound,
-                  volume: v.volume,
-                  autoQueen: v.autoQueen,
-                  confirmResign: v.confirmResign,
-                  premoves: v.premoves,
-                  multiPV: v.multiPV,
-                  searchTime: v.searchTime,
-                  showMemes: v.showMemes,
-                  legalMoves: v.legalMoves,
-                }));
-                notify("Default dark appearance restored.");
-              }}
-            >
-              <RotateCcw size={14} />
-              Reset appearance
-            </Button>
-          </div>
         </div>
       </div>
-    </>
+    </div>
   );
   return embedded ? (
     <section className="appearance-inline" aria-label="Appearance">

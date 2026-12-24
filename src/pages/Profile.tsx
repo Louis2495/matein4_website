@@ -123,7 +123,7 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
               Restore the default appearance, board sizes, play preferences, audio and shortcuts. This
               also removes your current custom background and move sound.
             </p>
-            <p>Your profile, saved games, progress and personal presets will stay intact.</p>
+            <p>Your profile, saved games and progress will stay intact.</p>
             <div className="button-row">
               <Button className="secondary" onClick={() => setResetOpen(false)}>
                 Cancel

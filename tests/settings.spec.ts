@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("Reset settings requires confirmation, preserves profile and presets, and persists", async ({
+test("Reset settings requires confirmation, preserves profile, and persists", async ({
   page,
 }) => {
   await page.goto("/#profile");
@@ -16,17 +16,16 @@ test("Reset settings requires confirmation, preserves profile and presets, and p
   await expect(moves).toBeChecked();
   await page.getByRole("button", { name: "Customize", exact: true }).click();
   await page.getByRole("button", { name: "Steel", exact: true }).click();
-  await page.getByLabel("Preset name").fill("My board");
-  await page.getByRole("button", { name: "Save preset", exact: true }).click();
+  await expect(page.getByLabel("Preset name")).toHaveCount(0);
   await reset.click();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  await expect(page.locator(".theme-grid .active")).toHaveText("Steel");
+  await expect(page.getByRole("button", {name: "Steel", exact: true})).toHaveAttribute("aria-pressed", "true");
   await reset.click();
   await dialog.getByText("Restore defaults").click();
-  await expect(page.locator(".theme-grid .active")).toHaveText("Oak");
+  await expect(page.getByRole("button", {name: "Oak", exact: true})).toHaveAttribute("aria-pressed", "true");
   await page.reload();
-  await expect(page.getByRole("button", { name: "My board", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Oak", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Account", exact: true }).click();
   await expect(moves).not.toBeChecked();
   await expect(page.getByLabel("Screen name", { exact: true })).toHaveValue("Avery");
@@ -80,4 +79,19 @@ test("appearance reset keeps shortcuts and audio while a full reset clears overr
   await expect.poll(stored).toMatchObject({ autoQueen: false, volume: 0.25 });
   expect(await stored()).not.toHaveProperty("controls");
   expect(await stored()).not.toHaveProperty("customMoveSound");
+});
+
+test("custom theme picker and individual hex colors persist", async ({ page }) => {
+  await page.goto("/#profile/customize");
+  const panel = page.getByRole("region", { name: "Appearance" });
+  await panel.getByLabel("Custom theme color").fill("#4269ac");
+  await expect(page.locator(".app")).toHaveCSS("--button", "#4269ac");
+  await panel.getByLabel("Buttons hex").fill("ab3863");
+  await page.reload();
+  await expect(panel.getByLabel("Custom theme color")).toHaveValue("#4269ac");
+  await expect(page.locator(".app")).toHaveCSS("--accent", "#4269ac");
+  await expect(page.locator(".app")).toHaveCSS("--button", "#ab3863");
+  await panel.getByRole("tab", { name: "Background" }).click();
+  await panel.getByLabel("Background", { exact: true }).selectOption({label: "American flag"});
+  await expect(page.locator(".app")).toHaveCSS("--background-image", /flags\/us\.svg/);
 });

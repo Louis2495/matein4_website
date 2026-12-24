@@ -61,7 +61,7 @@ test("dark Home provides tools, has no clock/camera/slogans, and fits responsive
   expect(errors).toEqual([]);
 });
 
-test("appearance themes, custom colors, board/pieces/layout persist and presets restore without export", async ({
+test("appearance themes, custom colors, board/pieces/layout persist without personal presets", async ({
   page,
 }) => {
   await page.goto("/#profile");
@@ -75,7 +75,7 @@ test("appearance themes, custom colors, board/pieces/layout persist and presets 
   await d
     .locator(".color-field")
     .filter({ hasText: "Buttons" })
-    .locator("input")
+    .locator("input[type=color]")
     .fill("#9068df");
   await d.getByRole("tab", { name: "Board", exact: true }).click();
   await d.getByLabel("Board palette", { exact: true }).selectOption("Ocean");
@@ -87,10 +87,7 @@ test("appearance themes, custom colors, board/pieces/layout persist and presets 
   await expect(page.locator("html")).toHaveCSS("font-size", "18px");
   await d.getByRole("tab", { name: "Background", exact: true }).click();
   await d.getByLabel("Background", { exact: true }).selectOption("Aurora");
-  await d.getByLabel("Preset name").fill("My setup");
-  await d.getByRole("button", { name: "Save preset", exact: true }).click();
-  await expect(d.getByRole("button", { name: "Export", exact: true })).toHaveCount(0);
-  await expect(d.getByRole("button", { name: "My setup", exact: true })).toBeVisible();
+  await expect(d.getByText("Personal presets")).toHaveCount(0);
   await page.getByRole("button", { name: "Account", exact: true }).click();
   await page.reload();
   const saved = await page.evaluate(() =>
@@ -115,8 +112,6 @@ test("appearance themes, custom colors, board/pieces/layout persist and presets 
     .getByRole("button", { name: "Reset appearance", exact: true })
     .click();
   await expect(page.locator(".app")).toHaveCSS("--accent", "#bba787");
-  await d.getByRole("button", { name: "My setup", exact: true }).click();
-  await expect(page.locator("html")).toHaveCSS("font-size", "18px");
 });
 
 test("uploaded backgrounds stay local and can be removed", async ({ page }) => {

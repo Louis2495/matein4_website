@@ -180,64 +180,6 @@
 .profile-settings .key-binding {
   padding: 7px 12px;
 }
-.profile-settings .appearance-layout {
-  display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  gap: var(--gutter);
-}
-.appearance-rail {
-  min-width: 0;
-}
-.appearance-rail .appearance-sections {
-  position: static;
-  padding: 0;
-  margin-bottom: 16px;
-}
-.appearance-rail .appearance-sections button:hover {
-  background: var(--accent-soft);
-}
-.appearance-rail .appearance-preview {
-  grid-template-columns: 1fr;
-  padding: 14px;
-  gap: 12px;
-  margin: 0;
-}
-.appearance-rail .appearance-preview h3 {
-  margin: 4px 0;
-}
-.appearance-rail .appearance-preview p {
-  margin: 0;
-}
-.profile-settings .appearance-controls {
-  min-width: 0;
-}
-.profile-settings .appearance-controls > h3:first-child {
-  margin-top: 0;
-}
-.profile-settings .theme-grid {
-  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
-  gap: 8px;
-}
-.profile-settings .theme-grid button {
-  min-height: 42px;
-  padding: 7px 9px;
-}
-.profile-settings .color-field {
-  padding: 7px 0;
-}
-.profile-settings .preset-section {
-  margin-top: 18px;
-  padding-top: 16px;
-}
-.profile-settings .preset-section h3 {
-  margin: 0 0 12px;
-}
-.profile-settings .preset-section .text-button {
-  margin-top: 10px;
-}
-.profile-settings .preset-row {
-  overflow-wrap: anywhere;
-}
 .profile-settings .profile-admin-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -327,27 +269,8 @@
 }
 @container settings (max-width: 735px) {
   .profile-settings
-    :is(.profile-page-layout, .profile-controls-layout, .federation-edit-grid, .appearance-layout) {
+    :is(.profile-page-layout, .profile-controls-layout, .federation-edit-grid) {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .profile-settings .appearance-sections {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border: 0;
-  }
-  .profile-settings .appearance-sections button {
-    flex-direction: column;
-    gap: 5px;
-    font-size: 0.73rem;
-    padding: 8px 0;
-    align-items: center;
-  }
-  .appearance-rail .appearance-preview {
-    grid-template-columns: 78px 1fr;
-    padding: 10px;
-  }
-  .profile-settings .theme-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @container settings (max-width: 540px) {
@@ -375,11 +298,6 @@
   }
   .profile-settings .federation-rating-fields {
     gap: 6px;
-  }
-  .profile-settings .theme-grid button {
-    padding: 7px 5px;
-    gap: 5px;
-    font-size: 0.74rem;
   }
 }
 .profile-settings .connected-account details {
