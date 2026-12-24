@@ -309,7 +309,10 @@ test('an expired live clock waits for server confirmation before showing the res
 });
 
 test('3+2 matchmaking sends both the base time and increment',async({page})=>{
- const env=await connected(page);await page.route('**/rest/v1/room_lobby?*',r=>{env.requests.push(new URL(r.request().url()));return r.fulfill({json:[]});});await page.goto('/#play');await page.locator('.clock-trigger').click();await page.getByRole('button',{name:'3|2',exact:true}).click();await page.getByRole('button',{name:'Start',exact:true}).click();await expect.poll(()=>env.actions.length).toBe(1);expect(env.actions[0].timeControlSeconds).toBe(180);expect(env.actions[0].incrementSeconds).toBe(2);
+ const env=await connected(page);await page.route('**/rest/v1/room_lobby?*',r=>{env.requests.push(new URL(r.request().url()));return r.fulfill({json:[]});});await page.goto('/#play');await page.locator('.clock-trigger').click();await page.getByRole('button',{name:'3|2',exact:true}).click();
+ await page.locator('.clock-trigger').click();
+ await expect(page.locator('.clock-options')).toBeVisible();
+ await page.getByRole('button',{name:'Start',exact:true}).click();await expect.poll(()=>env.actions.length).toBe(1);expect(env.actions[0].timeControlSeconds).toBe(180);expect(env.actions[0].incrementSeconds).toBe(2);
  const lobby=env.requests.find(u=>u.pathname.endsWith('/room_lobby'))!;expect(lobby.searchParams.get('increment_seconds')).toBe('eq.2');
 });
 test('the owner can grant administrator access by email, while delegated admins cannot see that form',async({page})=>{
@@ -1387,6 +1390,8 @@ test('account backups restore repertoire on a fresh browser and leave guest data
     await expect(other.getByText('My tournament lines',{exact:true}).first()).toBeVisible();
     await other.route('**/auth/v1/logout*',r=>r.fulfill({status:204}));
     await other.getByRole('button',{name:'Open profile'}).first().click();
+    await expect(other.getByRole('button',{name:'Sign out',exact:true})).toBeVisible();
+    await expect(other.getByText(/Account backups|Download backup|Restore history|Recover browser data/)).toHaveCount(0);
     await other.getByRole('button',{name:'Sign out',exact:true}).click();
     await other.locator('.profile-online').getByRole('button',{name:'Sign in',exact:true}).click();
     await expect(other.getByLabel('Email or username')).toBeVisible();
@@ -1572,6 +1577,8 @@ test('Mobile clock dropdown remembers the last preset across reloads and Lobby',
   await trigger.click();
   await page.keyboard.press('Escape');
   await expect(trigger).toHaveAttribute('aria-expanded','false');
+  await trigger.click();
+  await expect(page.locator('.clock-options')).toBeVisible();
   await page.locator('.challenge-lobby').getByRole('button',{name:'Play',exact:true}).click();
   await expect.poll(()=>env.actions[0]).toMatchObject({timeControlSeconds:900,incrementSeconds:10});
 });

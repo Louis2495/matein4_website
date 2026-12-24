@@ -94,7 +94,7 @@ export class AccountBackup {
   };
   status = () => {
     if (this.conflicts.size)
-      return "Changes on another device. Open Restore history to choose a copy.";
+      return "Changes on another device. Choose which copy to keep in Account.";
     if (this.offline)
       return this.diskFailed
         ? "Storage unavailable. Download a backup now."
@@ -214,7 +214,7 @@ export class AccountBackup {
       window.dispatchEvent(
         new CustomEvent("storage-warning", {
           detail:
-            "Another device has changed this backup. Open Account → Restore history.",
+            "Another device has changed this backup. Choose which copy to keep in Account.",
         }),
       );
       return;

@@ -1,5 +1,5 @@
 import BlockedPlayers from "../components/BlockedPlayers";
-import AccountBackups from "../components/AccountBackups";
+import SyncConflict from "../components/SyncConflict";
 import { useBackup } from "../lib/accountBackup";
 import CommunityReports from "../components/CommunityReports";
 import { screenName, isGeneratedUsername } from "../lib/screenName";
@@ -163,7 +163,7 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
               {session ? (
                 <>
                   <OnlineAccount />
-                  {backup && <AccountBackups />}
+                  {backup && <SyncConflict />}
                 </>
               ) : (
                 <Button onClick={() => navigate("signin")}>Sign in</Button>

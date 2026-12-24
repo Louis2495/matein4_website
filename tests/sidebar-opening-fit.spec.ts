@@ -181,3 +181,29 @@ test('time presets display the category symbol in the menu and on selection', as
   }
   expect(symbols.size).toBe(4);
 });
+
+test('one click or tap switches to Computer with the clock menu open', async ({page,isMobile})=>{
+  await page.goto('/#play');
+  const opponents=page.getByRole('group',{name:'Opponent',exact:true});
+  await opponents.getByRole('button',{name:'Online'}).click();
+  await page.locator('.clock-trigger').click();
+  await expect(page.locator('.clock-options')).toBeVisible();
+  const computer=opponents.getByRole('button',{name:'Computer'});
+  if (isMobile) await computer.tap();
+  else await computer.click();
+  await expect(computer).toHaveAttribute('aria-pressed','true');
+  await expect(page.getByRole('group',{name:'Game setup'})).toBeVisible();
+  await expect(page.locator('.clock-options')).toHaveCount(0);
+});
+
+test('Lobby opens directly from the expanded time picker', async ({page,isMobile})=>{
+  await page.goto('/#play');
+  await page.getByRole('button',{name:'Online',exact:true}).click();
+  await page.locator('.clock-trigger').click();
+  await expect(page.locator('.clock-options')).toBeVisible();
+  const lobby=page.getByRole('button',{name:'Lobby',exact:true});
+  if (isMobile) await lobby.tap();
+  else await lobby.click();
+  await expect(lobby).toHaveAttribute('aria-pressed','true');
+  await expect(page).toHaveURL(/#play\/lobby$/);
+});

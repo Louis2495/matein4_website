@@ -23,12 +23,16 @@ export default function TimeControlPicker({value, onChange}: {value: string; onC
     function outside(event: Event) {
       if (!picker.current?.contains(event.target as Node)) setOpen(false);
     }
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("focusin", outside);
+    // Collapsing on pointerdown or focusin shifts the centered setup before click.
+    function afterTab(event: KeyboardEvent) {
+      if (event.key === "Tab") outside(event);
+    }
+    document.addEventListener("click", outside, true);
+    document.addEventListener("keyup", afterTab, true);
     picker.current?.scrollIntoView({block:"nearest"});
     return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("focusin", outside);
+      document.removeEventListener("click", outside, true);
+      document.removeEventListener("keyup", afterTab, true);
     };
   }, [open]);
 

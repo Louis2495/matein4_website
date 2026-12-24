@@ -617,19 +617,19 @@
   .traffic-locations li div { grid-row:2; grid-column:1/-1; }
 }
 
-.account-backups {
+.sync-conflict {
   margin-top:14px; padding:var(--gutter); border-radius:var(--radius);
   background:var(--panel); border:1px solid var(--border);
   display:grid; gap:12px; font-size:.86rem;
 }
-.backup-heading, .backup-versions > div, .account-backups .button-row {
+.backup-versions > div {
   display:flex; flex-wrap:wrap; align-items:center; gap:10px;
 }
-.backup-heading span, .backup-versions span { color:var(--muted); }
+.backup-versions span { color:var(--muted); }
 .backup-versions { max-height:280px; overflow:auto; }
 .backup-versions > div { padding:8px 0; border-top:1px solid var(--border); }
 .backup-versions strong { flex:1 1 140px; }
-.account-backups .btn { padding:8px 12px; font-size:.82rem; }
+.sync-conflict .btn { padding:8px 12px; font-size:.82rem; }
 
 .traffic-sources > div:last-child { overflow-x:auto; }
 .traffic-sources table { width:100%; font-size:.86rem; border-collapse:collapse; font-variant-numeric:tabular-nums; }
