@@ -69,3 +69,20 @@ export function trafficInsights({ days, pages, sessions, views }: Snapshot) {
   }
   return notes;
 }
+
+// Compare daily averages across equal windows, excluding today's partial UTC bucket.
+export function compareActivity(days: Day[], metric: Exclude<keyof Day, "day">) {
+  const size = Math.min(7, Math.floor((days.length - 1) / 2));
+  if (size < 1) return null;
+  const complete = days.slice(-2 * size - 1, -1);
+  const average = (rows: Day[]) => rows.reduce((sum, d) => sum + d[metric], 0) / size;
+  const before = average(complete.slice(0, size));
+  const recent = average(complete.slice(size));
+  return {size, before, recent, change: before ? Math.round(100 * (recent - before) / before) : null};
+}
+
+export function dailyFiguresCsv(days: Day[]) {
+  return ["Date (UTC),Page views,Browser sessions,New accounts,Rated games",
+    ...days.map(d => [d.day, d.views, d.sessions, d.signups, d.ratedGames].join(",")),
+  ].join("\r\n");
+}

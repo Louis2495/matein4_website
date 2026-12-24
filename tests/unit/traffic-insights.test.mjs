@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {trafficInsights} from "../../src/lib/trafficInsights.ts";
+import {compareActivity, dailyFiguresCsv, trafficInsights} from "../../src/lib/trafficInsights.ts";
 
 test("traffic comparison skips the current partial day and suggests an experiment based on page activity", () => {
   const days = [2,2,2,4,4,4,999].map(views => ({views, signups:0}));
@@ -18,4 +18,12 @@ test("empty and new sites never generate percentage changes against zero", () =>
   assert.equal(trafficInsights(empty)[0].title, "Establish a baseline");
   const notes = trafficInsights({...empty,views:5, sessions:1,days:[0,0,0,1,2,2,0].map(views => ({views,signups:0}))});
   assert.doesNotMatch(JSON.stringify(notes), /NaN|Infinity|%/);
+});
+
+test("daily averages exclude partial days and CSV exports only daily figures", () => {
+  const days = [1,2,3,2,4,6,999].map((views,i)=>({day:"2026-11-0"+(i+1),views,sessions:0,signups:0,ratedGames:0}));
+  assert.deepEqual(compareActivity(days,"views"),{size:3,before:2,recent:4,change:100});
+  assert.equal(compareActivity(days,"sessions").change,null);
+  assert.equal(compareActivity([],"views"),null);
+  assert.equal(dailyFiguresCsv(days).split("\r\n").at(-1),"2026-11-07,999,0,0,0");
 });

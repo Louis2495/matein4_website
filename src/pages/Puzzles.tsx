@@ -68,7 +68,7 @@ function ClassicPuzzles({ session }: PuzzleProps) {
   return <PuzzleTrainer puzzles={data} session={session} />;
 }
 function PuzzleTrainer({ puzzles, session }: PuzzleProps & { puzzles: PuzzleData[] }) {
-  const { library, setLibrary, detail, navigate, appearance } = useApp();
+  const { library, setLibrary, detail, navigate, appearance, navigation } = useApp();
   const daily = detail === "daily";
   const [date] = useState(today);
   const [saved] = useState(() => daily
@@ -450,7 +450,7 @@ function PuzzleTrainer({ puzzles, session }: PuzzleProps & { puzzles: PuzzleData
               </div>
             </Card>
           )}
-          {daily ? <PuzzleChat key={`${date}/${puzzle.id}`} puzzleKey={`${date}/${puzzle.id}`} /> : actions("puzzle-actions-desktop")}
+          {daily ? navigation.visible("puzzle_chat") && <PuzzleChat key={`${date}/${puzzle.id}`} puzzleKey={`${date}/${puzzle.id}`} /> : actions("puzzle-actions-desktop")}
           {!daily && <nav className="puzzle-modes" aria-label="Puzzle modes">{modes}</nav>}
         </aside>
       </div>

@@ -210,6 +210,7 @@ before(async () => {
   await pg.exec(readFileSync("supabase/migrations/202611180037_open_challenges.sql", "utf8"));
   await pg.exec(readFileSync("supabase/migrations/202611180038_lobby_variants.sql", "utf8"));
   await pg.exec(readFileSync("supabase/migrations/202611180039_invitation_clock.sql", "utf8"));
+  await pg.exec(readFileSync("supabase/migrations/202611180040_daily_chat_visibility.sql", "utf8"));
   let source = readFileSync("supabase/functions/chess/index.ts", "utf8");
   source = source
     .replace('"./queue-timer.ts"',JSON.stringify(pathToFileURL(resolve("supabase/functions/chess/queue-timer.ts")).href))
@@ -931,6 +932,10 @@ test('daily puzzle chat scopes posts, enforces identity and blocks direct insert
  await pg.exec('delete from room_chat_throttle');await pg.query('update profiles set banned=false where id=$1',[users[1]]);
  await pg.exec(`set role authenticated;set request.jwt.claim.sub='${users[1]}';`);
  try{
+  await assert.rejects(pg.query("select post_puzzle_message('2026-11-18/puzzle-one','Hello')"),/disabled/);
+  await assert.rejects(pg.query("select post_puzzle_message_internal('2026-11-18/puzzle-one','Hello')"),/permission denied/);
+  await assert.rejects(pg.query("select set_navigation_tab('puzzle_chat',true)"),/Administrator/);
+  await pg.exec(`set request.jwt.claim.sub='${users[0]}';select set_navigation_tab('puzzle_chat',true);set request.jwt.claim.sub='${users[1]}';`);
   const sent=(await pg.query("select * from post_puzzle_message('2026-11-18/puzzle-one','  Good puzzle!  ')")).rows[0];assert.equal(sent.user_id,users[1]);assert.equal(sent.body,'Good puzzle!');assert.equal(sent.puzzle_key,'2026-11-18/puzzle-one');
   assert.equal((await pg.query("select count(*) from puzzle_messages where puzzle_key='2026-11-18/other'")).rows[0].count,0);
   await assert.rejects(()=>pg.query("select post_puzzle_message('bad-key','Hi')"),/Invalid puzzle/);
@@ -939,6 +944,9 @@ test('daily puzzle chat scopes posts, enforces identity and blocks direct insert
  }finally{await pg.exec('reset role');}
  await pg.query('update profiles set banned=true where id=$1',[users[1]]);await pg.exec(`set role authenticated;set request.jwt.claim.sub='${users[1]}';`);
  try{await assert.rejects(()=>pg.query("select post_puzzle_message('2026-11-18/puzzle-one','Blocked')"),/Sign in/);}finally{await pg.exec('reset role');await pg.query('update profiles set banned=false where id=$1',[users[1]]);}
+ await pg.exec(`set role authenticated;set request.jwt.claim.sub='${users[0]}';select set_navigation_tab('puzzle_chat',false);`);
+ try {assert.equal((await pg.query("select count(*) from puzzle_messages")).rows[0].count,0);}
+ finally {await pg.exec('reset role');}
 });
 
 test('friend requests need acceptance and friend games are reserved and absent from matchmaking',async()=>{
@@ -1132,7 +1140,7 @@ test("only admins change navigation and Detective starts hidden", async () => {
   const actor = id => pg.query("select set_config('request.jwt.claim.sub', $1, false)", [id]);
   const change = async (tab, on) => (await pg.query("select public.set_navigation_tab($1,$2) as tabs", [tab,on])).rows[0].tabs;
   const {tabs} = (await pg.query("select public.navigation_visibility() as tabs")).rows[0];
-  assert.deepEqual(Object.keys(tabs).filter(key => !tabs[key]), ["detective"]);
+  assert.deepEqual(Object.keys(tabs).filter(key => !tabs[key]).sort(), ["detective","puzzle_chat"]);
   try {
     await actor(users[1]);
     await assert.rejects(change("detective",true), /Administrator access required/);

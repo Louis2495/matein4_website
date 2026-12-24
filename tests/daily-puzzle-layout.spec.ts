@@ -3,11 +3,14 @@ import {readFileSync} from 'node:fs';
 import {Chess} from 'chess.js';
 const puzzles=JSON.parse(readFileSync('public/data/puzzles.json','utf8'));
 const puzzle=puzzles.find((p:any)=>p.sourceRating>=1000&&p.sourceRating<=2200&&p.moves.length>=4&&p.moves.length<=6&&p.moves.every((m:string)=>m.length===4));
-test('daily puzzle has scoped chat, controls below the board, and replay only after completion',async({page,isMobile})=>{
+test('daily puzzle defaults to hidden chat, controls below the board, and replay only after completion',async({page,isMobile})=>{
  await page.route('**/data/puzzles.json',r=>r.fulfill({json:[puzzle]}));await page.goto('/#puzzles/daily');
  const board=page.locator('.daily-puzzle-layout .board'),hint=page.getByRole('button',{name:'Hint',exact:true});
  await expect(board).toBeVisible();await expect(page.locator('.puzzle-rating')).toHaveCount(0);await expect(page.locator('.page-subtitle')).toHaveCount(0);await expect(page.getByRole('button',{name:'Replay',exact:true})).toHaveCount(0);
- const b=(await board.boundingBox())!,h=(await hint.boundingBox())!,chat=(await page.locator('.puzzle-chat').boundingBox())!;expect(h.y).toBeGreaterThan(b.y+b.height);if(!isMobile){expect(chat.x).toBeGreaterThan(b.x+b.width);const layout=(await page.locator('.daily-puzzle-layout').boundingBox())!;expect(Math.abs(b.x+b.width/2-await page.evaluate(()=>document.documentElement.clientWidth/2))).toBeLessThan(2);expect(Math.abs(chat.x+chat.width/2-(b.x+b.width+layout.x+layout.width)/2)).toBeLessThan(3);}
+ const b=(await board.boundingBox())!,h=(await hint.boundingBox())!;
+ await expect(page.locator('.puzzle-chat')).toHaveCount(0);
+ expect(h.y).toBeGreaterThan(b.y+b.height);
+ if(!isMobile) expect(Math.abs(b.x+b.width/2-await page.evaluate(()=>document.documentElement.clientWidth/2))).toBeLessThan(2);
  const c=new Chess(puzzle.fen);c.move(puzzle.moves[0]);
  for(let i=1;i<puzzle.moves.length;i+=2){await expect(hint).toBeEnabled();const move=puzzle.moves[i];for(const square of [move.slice(0,2),move.slice(2,4)])await board.getByRole('button',{name:new RegExp('^'+square+',')}).click();c.move(move);await expect(page.getByText('Correct.',{exact:true})).toHaveCount(0);if(i+1<puzzle.moves.length)c.move(puzzle.moves[i+1]);}
  await expect(page.locator('.puzzle-board')).toHaveClass(/solved/);await expect(board).toHaveCSS('outline-color','rgb(248, 217, 83)');await expect(page.locator('.puzzle-board')).toHaveCSS('border-top-color','rgba(0, 0, 0, 0)');

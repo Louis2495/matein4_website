@@ -542,6 +542,7 @@ for(const modeOrVariant of [...variantList.map(v=>v.id),'speedrun','throne','tea
 
 test('daily puzzle chat loads and sends only messages for the selected daily puzzle',async({page})=>{
  const env=await connected(page);let sent:any;
+ await page.route('**/rpc/navigation_visibility',route=>route.fulfill({json:{puzzle_chat:true}}));
  await page.route('**/rest/v1/puzzle_messages?*',route=>{const key=new URL(route.request().url()).searchParams.get('puzzle_key')!.slice(3);return route.fulfill({json:[{id:1,puzzle_key:key,user_id:peer,body:'Nice daily puzzle',created_at:new Date().toISOString()}]});});
  await page.route('**/rest/v1/rpc/post_puzzle_message',async route=>{sent=route.request().postDataJSON();await route.fulfill({json:{id:2,puzzle_key:sent.p_puzzle,user_id:uid,body:sent.p_body,created_at:new Date().toISOString()}});});
  await page.goto('/#puzzles/daily');const log=page.getByRole('log',{name:'Daily puzzle chat',exact:true});await expect(log).toContainText('Nice daily puzzle');await expect(log).toContainText('Opponent');
@@ -862,7 +863,7 @@ test('administrators can explore analytics while only owners can access filter e
     return route.fulfill({ json: {
       views: !p_include_arizona ? 25 : filters.enabled ? 31 : 42, sessions: 12, accounts: 19, filters: owner ? filters : undefined,
       days: Array.from({length:period===90?90:7},(_,i) => ({day:new Date(Date.UTC(2026,10,18+i)).toISOString().slice(0,10),views:i===3?17:i===0?0: i===6?6:2,sessions:2,signups:i===3?2:0,ratedGames:1})),
-      sources: [{source:'club',sessions:3,tools:2,guides:2,both_pages:1}],
+      sources: [{source:'club',sessions:3,tools:2,guides:2,both_pages:1},{source:'search',sessions:2,tools:2,guides:0,both_pages:0}],
       locations: [{day:'2026-11-21',region:'US-CA',views:17},{day:'2026-11-24',region:'CA',views:6}],
       pageDays: [{day:'2026-11-21',page:'play',views:17,sessions:2}],
       pages: [{page:'play',views:17, sessions:7, solo:3},{page:'home', views:14, sessions:6,solo:1}],
@@ -887,6 +888,14 @@ test('administrators can explore analytics while only owners can access filter e
     expect(refresh!.height).toBeCloseTo(range!.height, 0);
   }
   await checkAlignment();
+  await dashboard.getByLabel('Sort traffic sources').selectOption('share');
+  await expect(dashboard.locator('.traffic-sources tbody tr').first()).toContainText('Search');
+  const saving = page.waitForEvent('download');
+  await dashboard.getByRole('button',{name:'Download daily CSV'}).click();
+  expect((await saving).suggestedFilename()).toMatch(/matein4-daily-.*csv$/);
+  await dashboard.locator('.peak-day').click();
+  await expect(dashboard.locator('.traffic-detail')).toContainText('Nov 21');
+  await dashboard.getByRole('button',{name:'Show full period'}).click();
   expect(visits[0].p_region).toBe('US-CA');
   expect(visits[0].p_source).toBe('club');
   await expect(dashboard.getByRole('region',{name:'Traffic sources'})).toContainText('Club links');
@@ -1055,11 +1064,16 @@ test("Admin can show Detective, hide every main tab and still reopen settings", 
   const detective = controls.getByRole("checkbox",{name:"Detective"});
   const nav = page.getByRole("navigation",{name:"Main navigation"});
   await expect(nav.locator("[data-nav]")).toHaveCount(10);
+  const dailyChat=controls.getByRole("checkbox",{name:"Daily puzzle chat"});
+  await expect(dailyChat).not.toBeChecked();
+  await dailyChat.click();
+  await expect(dailyChat).toBeChecked();
   await expect(detective).not.toBeChecked();
   await detective.click();
   await expect(nav.locator('[data-nav="research"] + [data-nav="detective"] + [data-nav="library"]')).toHaveCount(1);
   await page.reload();
   await expect(detective).toBeChecked();
+  await expect(dailyChat).toBeChecked();
   for (const toggle of await controls.getByRole("checkbox",{name:/^(?!Global chat$)/}).all()) await toggle.click();
   await expect(nav.locator("[data-nav]")).toHaveCount(0);
   await page.getByRole("button",{name:"Open profile"}).click();

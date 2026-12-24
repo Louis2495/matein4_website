@@ -28,7 +28,8 @@ export const mainNav = [
   { id: "players", label: "Players", icon: Users },
 ] as const;
 
-type TabId = typeof mainNav[number]["id"];
+export const navigationControls = [...mainNav, { id: "puzzle_chat", label: "Daily puzzle chat" }] as const;
+type TabId = typeof navigationControls[number]["id"];
 type Visibility = Partial<Record<TabId, boolean>>;
 
 export function useNavigation() {
@@ -49,7 +50,7 @@ export function useNavigation() {
         setError("Could not refresh navigation settings.");
         return;
       }
-      setSettings(previous => previous && mainNav.every(({ id }) => previous[id] === data[id])
+      setSettings(previous => previous && navigationControls.every(({ id }) => previous[id] === data[id])
         ? previous : data);
       setError("");
     };
@@ -81,7 +82,7 @@ export function useNavigation() {
     }
   }
   return {
-    visible: (id: TabId) => settings?.[id] ?? (id !== "detective"),
+    visible: (id: TabId) => settings?.[id] ?? (id !== "detective" && id !== "puzzle_chat"),
     change,
     disabled: saving || !settings,
     error,

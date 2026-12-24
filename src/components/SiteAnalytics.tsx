@@ -3,8 +3,9 @@ import { useEffect, useState } from "react";
 import { online } from "../lib/online";
 import { Button, Card, Field, Toggle } from "./UI";
 
-import { pageName, trafficInsights, type Snapshot } from "../lib/trafficInsights";
-import { ChartColumn, Eye, Lightbulb, Monitor, RefreshCw, SlidersHorizontal, Swords, UserPlus, Users } from "lucide-react";
+import { download } from "../lib/store";
+import { compareActivity, dailyFiguresCsv, pageName, trafficInsights, type Snapshot } from "../lib/trafficInsights";
+import { Download, Compass, ChartColumn, Eye, Lightbulb, Monitor, RefreshCw, SlidersHorizontal, Swords, UserPlus, Users } from "lucide-react";
 
 const sourceNames: Record<string, string> = {
   direct: "Direct or untagged", search: "Search", referral: "Other websites", club: "Club links",
@@ -15,6 +16,19 @@ const date = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric"
 const dateLabel = (value: string) => date.format(new Date(value));
 const icons = { views: Eye, sessions: Monitor, signups: UserPlus, ratedGames: Swords };
 const metrics = { views: "Page views", sessions: "Browser sessions", signups: "New accounts", ratedGames: "Rated games" };
+
+function Trend({values}: {values: number[]}) {
+  if (values.length < 2) return null;
+  const high = Math.max(1, ...values);
+  const points = values.map((v,i) => `${100*i/(values.length-1)},${26-24*v/high}`).join(" ");
+  return <svg className="metric-trend" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true">
+    <polygon points={`0,28 ${points} 100,28`} fill="currentColor" opacity=".17"/>
+    <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>
+  </svg>;
+}
+
+const decimal = new Intl.NumberFormat(undefined,{maximumFractionDigits:1});
+const percent = new Intl.NumberFormat(undefined,{style:"percent",maximumFractionDigits:1});
 
 export default function SiteAnalytics() {
   const [includeArizona, setIncludeArizona] = useState(true);
@@ -62,6 +76,13 @@ export default function SiteAnalytics() {
     return () => { active = false; };
   }, [period, revision, includeArizona]);
 
+  const [sourceSort, setSourceSort] = useState("sessions");
+  const toolShare = (row: NonNullable<Snapshot["sources"]>[number]) => row.sessions ? row.tools / row.sessions : 0;
+  const sources = [...(snapshot?.sources ?? [])].sort((a,b) =>
+    sourceSort === "share" ? toolShare(b)-toolShare(a) || b.sessions-a.sessions : b.sessions-a.sessions);
+  const comparison = snapshot && compareActivity(snapshot.days, metric);
+  const busiest = snapshot?.days.reduce<Snapshot["days"][number] | undefined>(
+    (best,d) => !best || d[metric] > best[metric] ? d : best, undefined);
   const peak = Math.max(1, ...(snapshot?.days.map(day => day[metric]) ?? []));
   const day = snapshot?.days.find(d => d.day === selected);
   const pages = day && snapshot?.pageDays ? snapshot.pageDays.filter(p => p.day === day.day) : snapshot?.pages ?? [];
@@ -72,12 +93,15 @@ export default function SiteAnalytics() {
   const keys = Object.keys(metrics) as (keyof typeof metrics)[];
   return <Card className="site-analytics" aria-label="Website analytics">
     <div className="site-analytics-heading">
-      <div><h2>Website analytics</h2><p className="caption">Daily activity in UTC · Today is still in progress</p></div>
+      <div><h2>Website analytics</h2><p className="caption">Daily activity in UTC · Today is partial</p></div>
       <div className="site-analytics-controls">
         <select aria-label="Date range" value={period} onChange={event => setPeriod(Number(event.target.value))}>
           {[7, 30, 90].map(days => <option key={days} value={days}>Last {days} days</option>)}
         </select>
         <Button className="secondary" onClick={() => setRevision(value => value + 1)}><RefreshCw size={15}/> Refresh</Button>
+        <Button className="secondary export-traffic" disabled={!snapshot?.days.length} aria-label="Download daily CSV"
+          onClick={() => snapshot && download(`matein4-daily-${snapshot.days[0].day}-${snapshot.days.at(-1)!.day}.csv`,
+            new Blob([dailyFiguresCsv(snapshot.days)], {type:"text/csv;charset=utf-8"}))}><Download size={15}/> CSV</Button>
       </div>
     </div>
     {error ? <p role="alert">{error}</p> : !snapshot ? <p role="status">Loading analytics…</p> : <>
@@ -88,16 +112,28 @@ export default function SiteAnalytics() {
             <span><Icon size={17}/> {metrics[key]}</span>
             <strong>{number.format(key === "views" || key === "sessions" ? snapshot[key] :
               snapshot.days.reduce((sum,d) => sum + d[key],0))}</strong>
+            <Trend values={snapshot.days.map(d=>d[key])}/>
           </button>;
         })}
-        <div data-metric="accounts"><span><Users size={17}/> Total accounts</span><strong>{number.format(snapshot.accounts)}</strong></div>
+        <div data-metric="accounts"><span><Users size={17}/> Total accounts</span><strong>{number.format(snapshot.accounts)}</strong><small>All time</small></div>
       </div>
       <div className="site-analytics-panels">
         <section aria-label="Daily activity" data-metric={metric}>
           <div className="traffic-heading">
             <h3><ChartColumn size={18}/> {metrics[metric]}</h3>
-            <span className="caption">Peak {number.format(Math.max(0,...snapshot.days.map(d => d[metric])))}</span>
+            {busiest && busiest[metric] > 0 && <button className="peak-day" onClick={()=>{
+              setSelected(busiest.day);
+              setHover("");
+              document.querySelector<HTMLElement>(".site-analytics-bars [data-date='"+busiest.day+"']")?.scrollIntoView({block:"nearest",inline:"center"});
+            }}>Peak · {dateLabel(busiest.day)} · {number.format(busiest[metric])}</button>}
           </div>
+          {comparison && <div className="metric-comparison">
+            <strong>{decimal.format(comparison.recent)}/day</strong>
+            {comparison.change !== null && <b data-direction={Math.sign(comparison.change)}>
+              {comparison.change > 0 ? "+" : ""}{comparison.change}%
+            </b>}
+            <span>Last {comparison.size} full days vs. {decimal.format(comparison.before)}/day in the previous {comparison.size}</span>
+          </div>}
           {wide && <div className="traffic-readout">
             {shown ? <span role="tooltip">{dateLabel(shown.day)} · {number.format(shown[metric])}</span>
               : "Scroll through the chart to explore all 90 days."}
@@ -108,7 +144,7 @@ export default function SiteAnalytics() {
               {snapshot.days.map((d,i) => {
                 const label = dateLabel(d.day);
                 const percent = d[metric] / peak * 100;
-                return <button key={d.day} type="button" aria-pressed={selected === d.day}
+                return <button key={d.day} data-date={d.day} type="button" aria-pressed={selected === d.day}
                   aria-label={`${label} · ${number.format(d[metric])} ${metrics[metric].toLowerCase()}`}
                   onMouseEnter={() => setHover(d.day)} onMouseLeave={() => setHover("")}
                   onFocus={() => setHover(d.day)} onBlur={() => setHover("")}
@@ -152,14 +188,19 @@ export default function SiteAnalytics() {
         </section>
       </div>
       {!!snapshot.sources?.length && <section className="traffic-sources" aria-label="Traffic sources">
-        <div className="traffic-heading"><h3>Traffic sources</h3><span className="caption">Full period · Browser sessions</span></div>
-        <p className="caption">Grouped by the first link in each tab. Tools include play, variants, analysis, puzzles, learn and research. Both means the session visited a guide and a tool in either order.</p>
+        <div className="traffic-heading"><h3><Compass size={18}/> Traffic sources</h3>
+          <select aria-label="Sort traffic sources" value={sourceSort} onChange={e=>setSourceSort(e.target.value)}>
+            <option value="sessions">Most sessions</option><option value="share">Highest tool use</option>
+          </select>
+        </div>
+        <p className="caption">Full period · Tool use is the share of sessions that opened Play, Variants, Analysis, Puzzles, Learn or Research.</p>
         <div><table>
-          <thead><tr><th>Source</th><th>Sessions</th><th>Tools</th><th>Guides</th><th>Both</th></tr></thead>
-          <tbody>{snapshot.sources.map(row => <tr key={row.source}>
+          <thead><tr><th>Source</th><th>Sessions</th><th>Tools</th><th>Guides</th><th>Both</th><th>Tool use</th></tr></thead>
+          <tbody>{sources.map(row => <tr key={row.source}>
             <th scope="row">{sourceNames[row.source] ?? "Unattributed"}</th>
             <td>{number.format(row.sessions)}</td><td>{number.format(row.tools)}</td>
             <td>{number.format(row.guides)}</td><td>{number.format(row.both_pages)}</td>
+            <td><span className="source-rate">{row.sessions ? percent.format(toolShare(row)) : "—"}</span></td>
           </tr>)}</tbody>
         </table></div>
       </section>}
@@ -170,7 +211,7 @@ export default function SiteAnalytics() {
           <strong>{note.title}</strong><p>{note.text}</p>
         </article>)}</div>
       </section>
-      <p className="caption">Traffic is recorded from the start of collection. Browser sessions include guests and can count the same person more than once. Rated games include server-recorded rated results.</p>
+      <p className="caption">Sessions include guests. One person may start multiple sessions. Sources reflect the first link opened in each tab.</p>
     </>}
     <section className="site-analytics-filters" aria-label="Analytics exclusions">
       <h3><SlidersHorizontal size={17}/> Traffic filters</h3>

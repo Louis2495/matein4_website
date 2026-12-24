@@ -1,5 +1,5 @@
 import { useApp } from "../lib/context";
-import { mainNav } from "../lib/navigation";
+import { navigationControls } from "../lib/navigation";
 import { setGlobalChatEnabled, useGlobalChatSetting } from "../lib/globalChatSetting";
 import {screenName,isGeneratedUsername} from "../lib/screenName";
 import {useEffect,useState} from 'react';
@@ -24,9 +24,9 @@ function NavigationControls() {
   const { navigation } = useApp();
   return <section className="admin-grant" aria-label="Navigation tabs">
     <h3>Navigation tabs</h3>
-    <p className="caption">Hidden tabs still open by direct link. Switching off global chat disables it for everyone.</p>
+    <p className="caption">Hidden tabs still open by direct link. Chat switches apply to everyone.</p>
     <div className="admin-nav-switches">
-      {mainNav.map(({id, label}) => <fieldset key={id} disabled={navigation.disabled}><Toggle label={label}
+      {navigationControls.map(({id, label}) => <fieldset key={id} disabled={navigation.disabled}><Toggle label={label}
         checked={navigation.visible(id)} onChange={enabled => navigation.change(id, enabled)} /></fieldset>)}
       <GlobalChatControl/>
     </div>
