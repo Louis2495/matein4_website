@@ -477,7 +477,7 @@ test("Guess the Eval scores a real engine estimate and advances rounds", async (
   await expect(lock).toBeEnabled({ timeout: 20000 });
   await lock.click();
   await expect(slider).toBeDisabled();
-  await expect(page.locator(".eval-result")).toContainText("Stockfish");
+  await expect(page.locator(".eval-result")).toContainText("Top line");
   await expect(page.locator(".eval-result strong")).toContainText(
     /[+-]?\d+\.\d{2}/,
   );

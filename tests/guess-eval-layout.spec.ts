@@ -40,3 +40,29 @@ test("friends can play custom rounds without revealing the first guess", async (
   await click("Done");
   await expect(page.locator(".game-score-row")).toContainText("Round 1 / 5");
 });
+
+test("mate positions are skipped and post-round analysis leaves the score intact", async ({page})=>{
+  await page.addInitScript(()=>{Math.random=()=>0.01;});
+  const mate = "7k/8/5KQ1/8/8/8/8/8 w - - 0 1";
+  await page.route("**/data/puzzles.json",r=>r.fulfill({json:[
+    {fen:mate,themes:["mateIn1"]},
+    {fen:mate,themes:[]},
+    {fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",themes:[]}
+  ]}));
+  await page.goto("/#puzzles/eval");
+  const square=(name:string)=>page.locator(`.board-square[aria-label^="${name},"]`);
+  await expect(square("e2")).toHaveAttribute("aria-label","e2, white pawn",{timeout:20000});
+  await expect(page.locator(".eval-analysis")).toHaveCount(0);
+  await expect(page.locator(".eval-guess-scale span")).toHaveText(["−15","0","+15"]);
+  await page.getByLabel("Your evaluation").fill("0");
+  await page.getByRole("button",{name:"Lock in"}).click();
+  await expect(page.locator(".eval-analysis p")).toHaveText(/\S+ \S+/);
+  const score=await page.locator(".game-score-row").innerText();
+  await square("e2").click();
+  await square("e4").click();
+  await expect(square("e4")).toHaveAttribute("aria-label","e4, white pawn");
+  await expect(page.locator(".eval-analysis b")).toHaveText(/Top line [+-]/);
+  await page.getByRole("button",{name:"Undo move"}).click();
+  await expect(square("e2")).toHaveAttribute("aria-label","e2, white pawn");
+  expect(await page.locator(".game-score-row").innerText()).toBe(score);
+});

@@ -6581,3 +6581,13 @@ html { scrollbar-gutter:stable; }
   grid-template-columns: 1fr 1fr 1.4fr;
   gap: 8px;
 }
+.eval-analysis p {
+  margin: 6px 0;
+  line-height: 1.6;
+  word-spacing: .3em;
+}
+.eval-analysis > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}

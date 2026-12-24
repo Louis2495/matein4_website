@@ -90,7 +90,7 @@ test("black-to-move positions face the mover in Analysis and Guess the Eval, and
   await expect(squares(page).last()).toHaveAttribute("aria-label", /^a8,/);
   const puzzle = JSON.parse(
     fs.readFileSync("public/data/puzzles.json", "utf8"),
-  ).find((p: any) => p.fen.split(" ")[1] === "b");
+  ).find((p: any) => p.fen.split(" ")[1] === "b" && !p.themes.includes("mate"));
   await page.route("**/data/puzzles.json", (r) =>
     r.fulfill({ json: [puzzle] }),
   );

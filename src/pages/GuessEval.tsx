@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { ArrowRight } from "lucide-react";
 import { useApp } from "../lib/context";
 import { useData } from "../lib/store";
-import { search } from "../lib/engine";
+import { search, sanLine, scoreLabel, type EngineLine } from "../lib/engine";
 import type { PuzzleData } from "../lib/types";
 import { Board } from "../components/Board";
 import { Card, Button, Field, Loading, Modal } from "../components/UI";
@@ -20,11 +20,16 @@ export default function GuessEval() {
   const [setup, setSetup] = useState(false);
   const [game, setGame] = useState<{ room: string; rounds: number }>();
   const invite = /^eval\/([a-f0-9-]{36})$/.exec(detail)?.[1];
-  if (!data) return <Loading error={error} />;
+  const pool = useMemo(
+    () => data?.filter((p) => !p.themes.some((theme) => /mate/i.test(theme))),
+    [data],
+  );
+  if (!pool) return <Loading error={error} />;
+  if (!pool.length) return <p role="alert">No suitable positions available.</p>;
   if (invite || game)
     return (
       <FriendGame
-        puzzles={data}
+        puzzles={pool}
         room={invite || game?.room || ""}
         rounds={game?.rounds}
         leave={() => {
@@ -35,10 +40,10 @@ export default function GuessEval() {
     );
   return (
     <>
-      <EvalGame puzzles={data} invite={() => setSetup(true)} />
+      <EvalGame puzzles={pool} invite={() => setSetup(true)} />
       {setup && (
         <FriendSetup
-          max={data.length}
+          max={pool.length}
           close={() => setSetup(false)}
           start={(rounds, room) => {
             setSetup(false);
@@ -58,9 +63,10 @@ function EvalGame({ puzzles, invite }: Positions & { invite: () => void }) {
     [answer, setAnswer] = useState<number | null>(null),
     [seed, setSeed] = useState(Math.floor(Math.random() * puzzles.length));
   const submitted = useRef(false);
-  const puzzle = puzzles[(seed + round * 137) % puzzles.length],
-    fen = puzzle.fen;
-  const { target, error } = useEvaluation(fen);
+  const { position, error } = useEvaluation(puzzles, seed, round);
+  const target = position?.target ?? null;
+  const fen = position?.fen ?? "";
+  const review = useReview(fen, answer !== null, position?.line);
   useEffect(() => {
     submitted.current = false;
   }, [round, seed]);
@@ -93,9 +99,7 @@ function EvalGame({ puzzles, invite }: Positions & { invite: () => void }) {
   }
   return (
     <div className="chess-layout guess-eval-layout">
-      <div className="board-column">
-        <Board fen={fen} disabled />
-      </div>
+      <div className="board-column">{review.board}</div>
       <Card className="eval-game-panel">
         <div className="card-heading">
           <h2>Guess the eval</h2>
@@ -107,14 +111,15 @@ function EvalGame({ puzzles, invite }: Positions & { invite: () => void }) {
           <span>Round {round + 1} / 5</span>
           <b>{score} pts</b>
         </div>
-        <GuessForm
-          fen={fen}
-          guess={guess}
-          setGuess={setGuess}
-          locked={answer !== null}
-          thinking={target === null}
-          submit={submit}
-        />
+        {fen && (
+          <GuessForm
+            fen={fen}
+            guess={guess}
+            setGuess={setGuess}
+            locked={answer !== null}
+            submit={submit}
+          />
+        )}
         {error && <p role="alert">{error}</p>}
         {answer !== null && target !== null && (
           <div className="eval-result" role="status">
@@ -122,7 +127,7 @@ function EvalGame({ puzzles, invite }: Positions & { invite: () => void }) {
               {target >= 0 ? "+" : ""}
               {target.toFixed(2)}
             </strong>
-            <span>Stockfish · fixed 1.8s search</span>
+            {review.analysis}
             <p>
               {difference! <= 0.25
                 ? "Within a quarter pawn"
@@ -164,32 +169,136 @@ function EvalGame({ puzzles, invite }: Positions & { invite: () => void }) {
   );
 }
 
-function useEvaluation(fen: string) {
-  const [target, setTarget] = useState<number | null>(null);
+function useEvaluation(
+  puzzles: PuzzleData[],
+  seed: number | undefined,
+  round: number,
+) {
+  const [checked, setChecked] = useState<{
+    seed: number;
+    round: number;
+    index: number;
+    fen: string;
+    target: number;
+    line: string;
+  }>();
   const [error, setError] = useState("");
   useEffect(() => {
+    if (seed === undefined) return;
     const ctrl = new AbortController();
-    setTarget(null);
     setError("");
-    if (!fen) return;
-    search(fen, { time: 1800, signal: ctrl.signal })
-      .then((r) => {
-        const line = r.lines[0];
-        if (!line) throw new Error("No engine evaluation returned.");
-        const white = new Chess(fen).turn() === "w" ? 1 : -1;
-        setTarget(
-          line.mate !== null
-            ? (line.mate > 0 ? 15 : -15) * white
-            : Math.max(-15, Math.min(15, (line.score / 100) * white)),
-        );
+    async function select(start: number) {
+      for (let i = 0; i < puzzles.length; i++) {
+        const index = (start + round * 137 + i) % puzzles.length;
+        const fen = puzzles[index].fen;
+        const { lines } = await search(fen, {
+          time: 1800,
+          signal: ctrl.signal,
+        });
+        if (ctrl.signal.aborted) return;
+        const line = lines[0];
+        if (!line || line.mate !== null) continue;
+        // Engine scores are already from White's perspective.
+        const target = Math.max(-15, Math.min(15, line.score / 100));
+        setChecked({
+          seed: start,
+          round,
+          index,
+          fen,
+          target,
+          line: sanLine(fen, line.moves),
+        });
+        return;
+      }
+      throw new Error("No suitable positions available.");
+    }
+    select(seed).catch((e) => {
+      if (!ctrl.signal.aborted) setError(e.message);
+    });
+    return () => ctrl.abort();
+  }, [puzzles, seed, round]);
+  return {
+    position:
+      checked && checked.seed === seed && checked.round === round
+        ? checked
+        : null,
+    error,
+  };
+}
+
+function useReview(start: string, unlocked: boolean, initial?: string) {
+  const [path, setPath] = useState<string[]>([]);
+  useEffect(() => {
+    setPath([]);
+  }, [start, unlocked]);
+  const fen = unlocked && path[0] === start ? path[path.length - 1] : start;
+  const [analysis, setAnalysis] = useState<{
+    fen: string;
+    line?: EngineLine;
+    message?: string;
+  }>();
+  const original = fen === start ? initial : undefined;
+  useEffect(() => {
+    if (!unlocked || !fen || original) return;
+    const game = new Chess(fen);
+    if (game.isGameOver()) {
+      setAnalysis({ fen, message: game.isCheckmate() ? "Checkmate" : "Draw" });
+      return;
+    }
+    const ctrl = new AbortController();
+    search(fen, { time: 1200, signal: ctrl.signal })
+      .then(({ lines }) => {
+        if (!ctrl.signal.aborted) setAnalysis({ fen, line: lines[0] });
       })
-      .catch((e) => {
-        if (!ctrl.signal.aborted) setError(e.message);
+      .catch(() => {
+        if (!ctrl.signal.aborted)
+          setAnalysis({ fen, message: "Analysis unavailable" });
       });
     return () => ctrl.abort();
-  }, [fen]);
-
-  return { target, error };
+  }, [unlocked, fen, original]);
+  const current = analysis?.fen === fen ? analysis : undefined;
+  const line = current?.line;
+  function move(from: string, to: string, promotion?: string) {
+    const game = new Chess(fen);
+    game.move({ from, to, promotion });
+    setPath([...(path.length ? path : [start]), game.fen()]);
+  }
+  return {
+    board: fen ? (
+      <Board
+        fen={fen}
+        flipped={start.split(" ")[1] === "b"}
+        disabled={!unlocked}
+        onMove={unlocked ? move : undefined}
+      />
+    ) : (
+      <p role="status">Finding a position…</p>
+    ),
+    analysis: (
+      <div className="eval-analysis">
+        <b>Top line {line && fen !== start && scoreLabel(line)}</b>
+        <p>
+          {original ??
+            (line
+              ? sanLine(fen, line.moves)
+              : (current?.message ?? "Analyzing…"))}
+        </p>
+        {path.length > 1 && (
+          <div>
+            <Button
+              className="secondary"
+              onClick={() => setPath(path.slice(0, -1))}
+            >
+              Undo move
+            </Button>
+            <Button className="secondary" onClick={() => setPath([])}>
+              Reset board
+            </Button>
+          </div>
+        )}
+      </div>
+    ),
+  };
 }
 
 function GuessForm({
@@ -197,14 +306,12 @@ function GuessForm({
   guess,
   setGuess,
   locked,
-  thinking,
   submit,
 }: {
   fen: string;
   guess: string;
   setGuess: (value: string) => void;
   locked: boolean;
-  thinking: boolean;
   submit: () => void;
 }) {
   const white = fen.split(" ")[1] === "w";
@@ -214,9 +321,6 @@ function GuessForm({
         <span style={{ background: white ? "#fff" : "#151515" }} />
         {white ? "White" : "Black"} to move
       </div>
-      <p className="caption">
-        Positive favors White. Negative favors Black. ±15 includes forced mates.
-      </p>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -252,16 +356,13 @@ function GuessForm({
             onChange={(e) => setGuess(e.target.value)}
           />
           <div aria-hidden="true">
-            <span>−15 Black</span>
+            <span>−15</span>
             <span>0</span>
-            <span>White +15</span>
+            <span>+15</span>
           </div>
         </div>
-        <Button
-          disabled={thinking || locked || guess.trim() === ""}
-          type="submit"
-        >
-          {thinking ? "Engine thinking…" : "Lock in"}
+        <Button disabled={locked || guess.trim() === ""} type="submit">
+          Lock in
         </Button>
       </form>
     </>
@@ -343,6 +444,7 @@ function FriendGame({
       ? {
           seed: Math.floor(Math.random() * puzzles.length),
           round: 0,
+          position: null,
           rounds,
           scores: [0, 0],
           result: null,
@@ -358,9 +460,18 @@ function FriendGame({
     ready: boolean;
   } | null>(null);
   const [copied, setCopied] = useState(false);
+  const { position, error } = useEvaluation(
+    puzzles,
+    host?.seed,
+    host?.round ?? 0,
+  );
+  const published = useMemo(
+    () => host && { ...host, position: position?.index ?? null },
+    [host, position],
+  );
   const { peer, remote, status } = useEvalRoom(
     room,
-    host,
+    published,
     {
       id,
       round: locked?.round ?? -1,
@@ -369,17 +480,17 @@ function FriendGame({
     },
     puzzles.length,
   );
-  const match = host || remote;
-  const fen = match
-    ? puzzles[(match.seed + match.round * 137) % puzzles.length].fen
-    : "";
+  const match = published || remote;
+  const fen = match?.position != null ? puzzles[match.position].fen : "";
   const waiting = !local && (host ? !peer : !remote);
-  const { target, error } = useEvaluation(host && !waiting ? fen : "");
+  const target = position?.target ?? null;
+  const review = useReview(fen, !!match?.result, match?.result?.line);
   const second = host && peer?.round === host.round ? peer.guess : null;
   function reveal(m: Match, a: number, b: number, t: number) {
+    if (!position) return;
     setHost({
       ...m,
-      result: { first: a, second: b, target: t },
+      result: { first: a, second: b, target: t, line: position.line },
       scores: [m.scores[0] + pointsFor(a, t), m.scores[1] + pointsFor(b, t)],
     });
   }
@@ -477,9 +588,7 @@ function FriendGame({
     : !locked?.ready;
   return (
     <div className="chess-layout guess-eval-layout">
-      <div className="board-column">
-        <Board fen={fen} disabled />
-      </div>
+      <div className="board-column">{review.board}</div>
       <Card className="eval-game-panel">
         {heading}
         <p className="caption">
@@ -494,12 +603,13 @@ function FriendGame({
         </div>
         {!local && status && <p role="status">{status}</p>}
         {error && <p role="alert">{error}</p>}
-        {result ? (
+        {!fen ? null : result ? (
           <div className="eval-result" role="status">
             <strong>
               Stockfish {result.target > 0 ? "+" : ""}
               {result.target.toFixed(2)}
             </strong>
+            {review.analysis}
             {[result.first, result.second].map((n, i) => (
               <span key={i}>
                 {labels[i]} · {n > 0 ? "+" : ""}
@@ -546,7 +656,6 @@ function FriendGame({
               guess={guess}
               setGuess={setGuess}
               locked={false}
-              thinking={!!host && target === null}
               submit={submit}
             />
           </>

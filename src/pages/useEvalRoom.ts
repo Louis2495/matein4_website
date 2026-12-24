@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { online } from "../lib/online";
 
-export type Result = { first: number; second: number; target: number };
+export type Result = {
+  first: number;
+  second: number;
+  line: string;
+  target: number;
+};
 export type Match = {
   seed: number;
+  position: number | null;
   rounds: number;
   round: number;
   scores: [number, number];
@@ -22,6 +28,9 @@ function validMatch(m: Match, size: number) {
     Number.isInteger(m.seed) &&
     m.seed >= 0 &&
     m.seed < size &&
+    (m.position === null
+      ? !m.result
+      : Number.isInteger(m.position) && m.position >= 0 && m.position < size) &&
     Number.isInteger(m.rounds) &&
     m.rounds > 0 &&
     m.rounds <= size &&
@@ -35,6 +44,8 @@ function validMatch(m: Match, size: number) {
     ) &&
     (m.result === null ||
       (m.result &&
+        typeof m.result.line === "string" &&
+        m.result.line.length < 200 &&
         [m.result.first, m.result.second, m.result.target].every(validEval)))
   );
 }
