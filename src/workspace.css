@@ -1,5 +1,6 @@
 /* Shared workspace surfaces */
-.bg-default .site-background { background: var(--base); }
+.bg-solid .site-background { background: var(--solid-background); filter: none; }
+.bg-solid .site-background::after { content: none; }
 .app .card, .app .btn { box-shadow: none; }
 .app .btn.sign-in-action { background: var(--button); color: var(--button-text); }
 .app .sidebar {

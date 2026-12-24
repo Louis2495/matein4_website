@@ -119,3 +119,26 @@ test("Undo steps back through settings and restores the values before a reset", 
   await page.reload();
   await expect(page.locator(".app")).toHaveCSS("--accent", "#bba787");
 });
+
+test("solid background keeps its exact color without tinting controls", async ({ page }) => {
+  await page.goto("/#profile/customize");
+  const background = page.locator(".site-background");
+  await expect(background).toHaveCSS("background-image", /radial-gradient/);
+  await page.getByRole("tab", { name: "Background" }).click();
+  const choice = page.getByLabel("Background", { exact: true });
+  await choice.selectOption({ label: "Solid color" });
+  const picker = page.getByLabel("Solid color", { exact: true });
+  await picker.fill("#ff1493");
+  await expect(background).toHaveCSS("background-color", "rgb(255, 20, 147)");
+  await expect(background).toHaveCSS("background-image", "none");
+  await expect(background).toHaveCSS("filter", "none");
+  expect(await background.evaluate(el => getComputedStyle(el, "::after").content)).toBe("none");
+  await expect(page.locator(".app")).toHaveCSS("--base", "#141110");
+  await page.reload();
+  await expect(background).toHaveCSS("background-color", "rgb(255, 20, 147)");
+  await page.getByRole("tab", { name: "Background" }).click();
+  await choice.selectOption("Default");
+  await expect(background).toHaveCSS("background-image", /radial-gradient/);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(picker).toHaveValue("#ff1493");
+});

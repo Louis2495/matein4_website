@@ -127,6 +127,11 @@ export default function Appearance({
       </label>
     );
   }
+  const flagLabel = a.background === "Flag" && a.flag && a.flag !== "US" ? "Country flag" : "American flag";
+  const solidPicker = (
+    <ColorField label="Solid color" value={a.solidColor ?? defaults.solidColor!}
+      onChange={value => change("solidColor", value)} />
+  );
   const content = (
     <div className="appearance-studio">
       <div className="studio-tabs" role="tablist" aria-label="Appearance sections">
@@ -195,7 +200,7 @@ export default function Appearance({
                 {color("Text", "textColor")}
                 {color("Secondary text", "mutedColor")}
                 {color("Panels", "panelColor")}
-                {color("Background", "backgroundColor")}
+                {a.background === "Solid" ? solidPicker : color("Background", "backgroundColor")}
               </div>
             </>
           )}
@@ -214,7 +219,9 @@ export default function Appearance({
                   }
                 >
                   {backgrounds.map((b) => (
-                    <option key={b} value={b}>{b === "Flag" ? (a.background === "Flag" && a.flag && a.flag !== "US" ? "Country flag" : "American flag") : b}</option>
+                    <option key={b} value={b}>
+                      {b === "Flag" ? flagLabel : b === "Solid" ? "Solid color" : b}
+                    </option>
                   ))}
                 </ChoiceSelect>
               </Field>
@@ -229,7 +236,7 @@ export default function Appearance({
                   </ChoiceSelect>
                 </Field>
               )}
-              {color("Base color", "backgroundColor")}
+              {a.background === "Solid" ? solidPicker : color("Base color", "backgroundColor")}
               <label className="upload-tile">
                 <ImagePlus />
                 <span>Upload a background</span>
@@ -271,8 +278,12 @@ export default function Appearance({
                   </Button>
                 </>
               )}
-              {slider("Image dimming", "backgroundDim", 0, 95)}
-              {slider("Background blur", "backgroundBlur", 0, 24)}
+              {a.background !== "Solid" && (
+                <>
+                  {slider("Image dimming", "backgroundDim", 0, 95)}
+                  {slider("Background blur", "backgroundBlur", 0, 24)}
+                </>
+              )}
               {slider("Panel opacity", "panelOpacity", 20, 100)}
             </>
           )}
@@ -293,7 +304,9 @@ export default function Appearance({
                   }}
                 >
                   {Object.keys(boards).map((b) => (
-                    <option key={b} value={b}>{b === "Flag" ? (a.background === "Flag" && a.flag && a.flag !== "US" ? "Country flag" : "American flag") : b}</option>
+                    <option key={b} value={b}>
+                      {b === "Flag" ? flagLabel : b === "Solid" ? "Solid color" : b}
+                    </option>
                   ))}
                 </ChoiceSelect>
               </Field>

@@ -539,6 +539,7 @@ function App() {
     "--panel": `rgba(${panelRgb},${appearance.panelOpacity / 100})`,
     "--panel-solid": appearance.panelColor,
     "--base": appearance.backgroundColor,
+    "--solid-background": appearance.solidColor ?? defaults.solidColor,
     "--radius": `${appearance.radius}px`,
     "--font": appearance.font === "Nunito" ? "Nunito Variable" : appearance.font,
     "--font-size": `${appearance.fontSize}px`,

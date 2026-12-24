@@ -50,6 +50,7 @@ export const pieceSets = [
 ];
 export const backgrounds = [
   "Default",
+  "Solid",
   "Pink",
   "Warm",
   "Cool",
@@ -75,6 +76,7 @@ export const defaults: Appearance = {
   theme: "Oak",
   background: "Default",
   backgroundColor: "#141110",
+  solidColor: "#ff4fa3",
   accent: themes.Oak,
   buttonColor: "#665642",
   textColor: "#f7eee4",

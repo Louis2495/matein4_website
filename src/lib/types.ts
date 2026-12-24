@@ -50,6 +50,7 @@ export type Appearance = {
   theme: string;
   background: string;
   backgroundColor: string;
+  solidColor?: string;
   accent: string;
   buttonColor: string;
   textColor: string;
