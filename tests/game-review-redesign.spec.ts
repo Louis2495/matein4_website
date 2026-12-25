@@ -296,6 +296,10 @@ test('Review explores, revisits and removes alternate moves without editing the 
   await expect(current).toContainText('e4');
   await expect(alternatives).toHaveCount(0);
   await move('c7','c6');
+  await alternatives.getByText('c6',{exact:true}).click({button:'right'});
+  await page.getByRole('button',{name:'Make main line'}).click();
+  await expect(current).toContainText('c6');
+  await expect(alternatives.getByText('e5',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Clear eval'}).click();
   await expect(alternatives).toHaveCount(0);
   await expect(square('c7')).toHaveAttribute('aria-label','c7, black pawn');

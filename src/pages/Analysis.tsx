@@ -1,3 +1,5 @@
+import { useVariationMenu } from "../components/VariationMenu";
+import { editLines, locate } from "../lib/variations";
 import { variationMoves, variationStart } from "../lib/library";
 import { EngineLines } from "../components/EngineLines";
 import { visiblePlies } from "../lib/engineNotation";
@@ -244,6 +246,24 @@ export default function Analysis() {
     setFollowNotation(true);
   }
 
+  const variationMenu = useVariationMenu((target, action, branch) => {
+    const promoting = action === "main" || action === "promote";
+    const lines = editLines([{moves, notation, positions}, ...branches], promoting ? branch : target, action);
+    const [main, ...alternates] = lines;
+    const position = promoting ? target : path.moves.slice(0, cursor);
+    const next = locate(lines.map(line => line.moves), position);
+    setMoves(main.moves);
+    setPositions(main.positions);
+    setNotation(main.notation);
+    setBranches(alternates.map(line => {
+      const start = variationStart(main.moves, line.moves);
+      return {...line, initial, name: variationMoves(initial, line.notation, start)[0]};
+    }));
+    setActiveBranch(next.index - 1);
+    setCursor(next.ply);
+    setFollowNotation(true);
+  });
+
   function deleteVariation(index: number) {
     if (activeBranch === index) {
       setCursor(Math.min(cursor, variationStart(moves, branches[index].moves)));
@@ -454,7 +474,8 @@ export default function Analysis() {
                         const line = variationMoves(branch.initial, branch.notation, ply);
                         return (
                           <div key={index}>
-                            <div className="variation-sequence">
+                            <div className="variation-sequence"
+                              onContextMenu={event => variationMenu.open(event, branch.moves.slice(0, ply + 1), branch.moves)}>
                               {line.map((move, i) => (
                                 <Fragment key={i}>
                                   {i > 0 && " "}
@@ -462,6 +483,7 @@ export default function Analysis() {
                                     aria-label={move}
                                     className={activeBranch === index && cursor === ply + i + 1 ? "current" : ""}
                                     onClick={() => selectMove(index, ply + i)}
+                                    onContextMenu={event => variationMenu.open(event, branch.moves.slice(0, ply + i + 1), branch.moves)}
                                   >
                                     {move}
                                   </button>
@@ -484,6 +506,7 @@ export default function Analysis() {
               )}
             </div>
           </Card>
+          {variationMenu.element}
           <Card className="positional-insights">
             <div className="card-heading">
               <h2>Positional insights</h2>

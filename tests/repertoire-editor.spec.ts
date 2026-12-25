@@ -21,6 +21,10 @@ test("the repertoire editor adds, navigates and trains a sideline", async ({ pag
   await move(page, "d2", "d4");
   await move(page, "d7", "d5");
   await expect(page.getByRole("table", { name: /Sideline.*d4/ }).getByRole("button", { name: "d5" })).toBeVisible();
+  await page.getByRole("table", { name: /Sideline.*d4/ }).getByRole("button", { name: "d5" }).click({button:"right"});
+  await page.getByRole("button", { name: "Make main line" }).click();
+  await expect(main.getByRole("button", { name: "d5" })).toBeVisible();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await main.getByRole("button", { name: "e5", exact: true }).click();
   await expect(page.getByRole("button", { name: "e5, black pawn", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Save line", exact: true }).click();

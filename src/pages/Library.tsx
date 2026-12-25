@@ -669,7 +669,7 @@ function GameViewer({ game }: { game: SavedGame }) {
             <IconButton
               label="First move"
               disabled={!cursor && !active}
-              onClick={() => select(0)}
+              onClick={moves.first}
             >
               <ChevronsLeft size={18} />
             </IconButton>
@@ -695,8 +695,8 @@ function GameViewer({ game }: { game: SavedGame }) {
             </IconButton>
             <IconButton
               label="Last move"
-              disabled={!active && cursor >= game.moves.length}
-              onClick={() => select(game.moves.length)}
+              disabled={moves.line === moves.lines[0] && moves.atEnd}
+              onClick={moves.last}
             >
               <ChevronsRight size={18} />
             </IconButton>
@@ -753,7 +753,14 @@ function GameViewer({ game }: { game: SavedGame }) {
                   onClick={() => {
                     setLibrary((l) => ({
                       ...l,
-                      analysis: { ...game, ...b, title: variationTitle(game, b) },
+                      analysis: {
+                        ...game, ...b, title: variationTitle(game, b),
+                        branches: [
+                          { name: "Main line", initial: game.initial, moves: game.moves,
+                            notation: game.notation, positions: game.positions },
+                          ...(game.branches || []).filter((_, j) => j !== i),
+                        ],
+                      },
                     }));
                     navigate("analysis");
                   }}

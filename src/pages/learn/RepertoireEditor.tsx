@@ -1,3 +1,5 @@
+import { useVariationMenu } from "../../components/VariationMenu";
+import { editVariation, locate } from "../../lib/variations";
 import { resolvePlayColor } from "../../lib/playColor";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { BookOpen, ChevronLeft, ChevronRight, Download, RotateCcw, Save, SkipBack, Trash2 } from "lucide-react";
@@ -14,9 +16,9 @@ function startsWith(path: string[], prefix: string[]) {
   return prefix.length <= path.length && prefix.every((move, index) => path[index] === move);
 }
 
-function Notation({ nodes, prefix, cursor, select, label }: {
+function Notation({ nodes, prefix, cursor, select, label, options }: {
   nodes: RepertoireMove[]; prefix: string[]; cursor: string[];
-  select: (moves: string[]) => void; label: string;
+  select: (moves: string[]) => void; label: string; options: ReturnType<typeof useVariationMenu>["open"];
 }) {
   const rows: { number: number; white?: { node: RepertoireMove; path: string[] }; black?: { node: RepertoireMove; path: string[] };
     sidelines: { node: RepertoireMove; prefix: string[] }[] }[] = [];
@@ -34,6 +36,7 @@ function Notation({ nodes, prefix, cursor, select, label }: {
   }
   const moveButton = (cell?: { node: RepertoireMove; path: string[] }) => cell &&
     <button type="button" aria-current={cursor.length === cell.path.length && startsWith(cursor, cell.path) ? "step" : undefined}
+      onContextMenu={label !== "Main line" ? e => options(e, cell.path) : undefined}
       onClick={() => select(cell.path)}>{cell.node.move.san}</button>;
   return <table className="repertoire-notation" aria-label={label}>
     <caption>{prefix.length === 0 && label === "Main line" ? label : "Sideline"}</caption>
@@ -41,7 +44,7 @@ function Notation({ nodes, prefix, cursor, select, label }: {
     <tbody>{rows.map(row => <Fragment key={row.number}>
       <tr><th scope="row">{row.number}.</th><td>{moveButton(row.white)}</td><td>{moveButton(row.black)}</td></tr>
       {row.sidelines.map(({ node, prefix }) => <tr className="repertoire-sideline" key={[...prefix, uci(node.move)].join(" ")}>
-        <td colSpan={3}><Notation nodes={[node]} prefix={prefix} cursor={cursor} select={select}
+        <td colSpan={3}><Notation nodes={[node]} prefix={prefix} cursor={cursor} select={select} options={options}
           label={`Sideline ${node.number}${node.move.color === "w" ? "." : "..."} ${node.move.san}`} /></td>
       </tr>)}
     </Fragment>)}</tbody>
@@ -95,16 +98,13 @@ export default function RepertoireEditor({ line, category, folder, onBack }: { f
     }
     setCursor(position);
   }
-  function removeMove() {
-    if (!cursor.length) return;
-    const parent = cursor.slice(0, -1);
-    const trimmed = paths.map(path => startsWith(path, cursor) ? parent : path);
-    const unique = trimmed.filter((path, index) => !trimmed.some((other, otherIndex) =>
-      startsWith(other, path) && (other.length > path.length || otherIndex < index)));
+  function edit(target:string[], action:Parameters<typeof editVariation>[2]) {
+    const updated = editVariation(paths, target, action);
     setUndo(history => [...history, { paths, cursor }]);
-    setPaths(unique);
-    setCursor(parent);
+    setPaths(updated);
+    setCursor(action === "main" || action === "promote" ? target : cursor.slice(0,locate(updated,cursor).ply));
   }
+  const menu = useVariationMenu(edit);
   const addLines = useAddLines(folder);
   function save() {
     const [moves, ...branches] = paths;
@@ -136,7 +136,7 @@ export default function RepertoireEditor({ line, category, folder, onBack }: { f
             setCursor(previous.cursor);
             setUndo(undo.slice(0, -1));
           }}><RotateCcw size={16} /> Undo</Button>
-          <Button className="secondary" disabled={!cursor.length} onClick={removeMove}><Trash2 size={16} /> Remove move</Button>
+          <Button className="secondary" disabled={!cursor.length} onClick={()=>edit(cursor,"delete")}><Trash2 size={16} /> Remove move</Button>
         </div>
       </div>
       <Card className="repertoire-edit-panel">
@@ -145,7 +145,7 @@ export default function RepertoireEditor({ line, category, folder, onBack }: { f
           <option value="w">White</option><option value="b">Black</option><option value="random">Random</option>
         </ChoiceSelect></Field>
         <p className="caption">Select an earlier move, then play a different continuation to add a sideline.</p>
-        <div className="repertoire-moves"><Notation nodes={tree} prefix={[]} cursor={cursor} select={setCursor} label="Main line" /></div>
+        <div className="repertoire-moves"><Notation nodes={tree} prefix={[]} cursor={cursor} select={setCursor} options={menu.open} label="Main line" />{menu.element}</div>
         <Button disabled={!name.trim() || !paths[0].length} onClick={save}><Save size={16} /> Save line</Button>
       </Card>
     </div>

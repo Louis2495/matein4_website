@@ -213,6 +213,37 @@ test("analysis runs real Stockfish, supports moves, branches, FEN, PGN and image
   await expect(branch.locator(".variation-sequence")).toHaveText("1. d4 d5 2. c4");
 });
 
+test("Analysis promotes nested branches and persists the chosen main line", async ({page}) => {
+  await page.goto("/#analysis");
+  const main = page.locator(".notation-table > div button:enabled");
+  const branches = page.locator(".variation-sequence");
+  const menu = page.getByRole("group", { name: "Alternate move options" });
+  for (const move of ["e2e4", "e7e5", "g1f3"]) await uiMove(page, move);
+  await main.first().click();
+  for (const move of ["c7c5", "g1f3", "d7d6"]) await uiMove(page, move);
+  await branches.getByText("1... c5").click();
+  await uiMove(page, "c2c3");
+  await uiMove(page, "d7d5");
+  await branches.getByText("2. c3").click({button:"right"});
+  await expect(menu.locator("button")).toHaveText(["Promote","Make main line","Delete move","Clear all alternates"]);
+  await menu.getByText("Promote").click();
+  await expect(branches.first()).toContainText("2. c3");
+  await expect(main).toHaveText(["e4","e5","Nf3"]);
+  await branches.getByText("2. c3").click({button:"right"});
+  await menu.getByText("Make main line").click();
+  await expect(main).toHaveText(["e4","c5","c3","d5"]);
+  const original = branches.filter({hasText:"1... e5"});
+  await original.getByText("2. Nf3").click({button:"right"});
+  await menu.getByText("Delete move").click();
+  await expect(original).toHaveText("1... e5");
+  await original.getByText("1... e5").click({button:"right"});
+  await menu.getByText("Clear all alternates").click();
+  await expect(branches).toHaveCount(0);
+  await page.reload();
+  await expect(main).toHaveText(["e4","c5","c3","d5"]);
+  await expect(branches).toHaveCount(0);
+});
+
 test("Analysis keeps a Black variation separate after replay and reload", async ({page}) => {
   await page.goto("/#analysis");
   const navigation = page.locator(".analysis-navigation");
