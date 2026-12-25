@@ -5637,10 +5637,22 @@ html { scrollbar-gutter:stable; }
 }
 @media(min-width:1001px) {
  .workspace .research-layout.research-loaded,
- .manual-boards .workspace .research-layout.research-loaded { grid-template-columns:minmax(0,1fr) minmax(220px,280px) minmax(220px,280px); column-gap:20px; }
+ .manual-boards .workspace .research-layout.research-loaded { grid-template-columns:minmax(0,1fr) clamp(220px,21vw,280px) clamp(220px,21vw,280px); column-gap:20px; }
  /* Changing the number of continuations must not recenter the board vertically. */
  .workspace:has(> [data-research-view]:not([hidden]) .research-loaded) { justify-content:flex-start; }
- .research-loaded > .board-column { box-sizing:border-box; padding-right:var(--research-extra-gap); }
+ /* Balance the sidebar inset and evaluation rail against the moves-list gutter. */
+ .research-loaded > .board-column {
+   --board-inset:clamp(0px,100vw - 1200px,15px);
+   box-sizing:border-box;
+   padding-left:var(--board-inset);
+   padding-right:calc(var(--board-inset) + 24px + var(--board-rail) - 20px);
+ }
+ .research-loaded .research-board-with-eval { justify-content:center; }
+ .research-loaded .board-navigation {
+   margin-inline:auto;
+   position:relative;
+   left:calc(var(--board-rail) / 2);
+ }
  .research-loaded > .research-panels { display:contents; }
  .research-loaded .research-results { grid-column:2; grid-row:1; min-width:0; margin-top:var(--research-board-inset,22px); }
  .research-loaded .research-form { grid-column:3; grid-row:1; min-width:0; margin-top:var(--research-board-inset,22px); }

@@ -397,6 +397,10 @@ test("Research loads public games and calculates real opening frequencies", asyn
             rules: "chess",
             pgn: '[Event "Two"]\n[White "test"]\n[Result "0-1"]\n\n1. e4 c5 0-1',
           },
+          {
+            rules: "chess",
+            pgn: '[Event "Three"]\n[White "test"]\n[Result "1-0"]\n\n1. e4 e5 2. Bc4 1-0',
+          },
         ],
       },
     }),
@@ -404,14 +408,20 @@ test("Research loads public games and calculates real opening frequencies", asyn
   await page.goto("/#research");
   await page.getByLabel("Public username").fill("test");
   await page.getByRole("button", { name: "Load games", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("2 games");
+  await expect(page.getByRole("status")).toContainText("3 games");
   await expect(page.locator(".research-branches")).toContainText(
-    "2 games · 100%",
+    "3 games · 100%",
   );
-  await expect(page.locator(".research-layout .board-marks g")).toHaveAttribute("stroke", "#30caff");
+  await expect(page.locator(".research-layout .board-marks g")).toHaveAttribute("stroke", "hsl(216 95% 44%)");
   await page.locator(".research-branches>button").first().click();
   await expect(page.locator(".research-branches")).toContainText("e5");
   await expect(page.locator(".research-branches")).toContainText("c5");
+  const arrows = page.locator(".research-layout .board-marks g");
+  await expect(arrows).toHaveCount(2);
+  await expect(arrows.first()).toHaveAttribute("stroke", "hsl(202 95% 61.5%)");
+  await expect(arrows.first()).toHaveAttribute("opacity", "0.61");
+  await expect(arrows.last()).toHaveAttribute("stroke", "hsl(216 95% 44%)");
+  await expect(arrows.last()).toHaveAttribute("opacity", "1");
 });
 
 test("trivia, history, dated ratings and map controls provide real content", async ({

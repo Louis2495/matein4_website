@@ -41,13 +41,24 @@ test("Research separates colors, checks a repeated trap and opens it on the boar
   await page.getByRole("button", { name: "Matein4", exact: true }).click();
   await page.getByRole("button", { name: "Load games", exact: true }).click();
   const launch = page.getByRole("button", { name: /Scouting report/ });
+  const arrows = page.locator(".research-layout .board-marks g");
+  await expect(arrows).toHaveCount(2);
   await launch.click();
   const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Black", exact: true }).click();
   await expect(dialog).toContainText("4 games · 1W / 1D / 2L");
   await expect(
     dialog.getByRole("button", { name: /50%.*Sicilian/ }),
   ).toBeVisible();
-  await expect(dialog).toContainText("Player lost 2 of 2");
+  await expect(dialog).toContainText("Opponent lost 2 of 2");
+  const picker = dialog.getByLabel("Add your next opening move");
+  await picker.selectOption("e7e5");
+  await expect(dialog).toContainText("2 games · 0W / 0D / 2L");
+  await expect(dialog).not.toContainText("Sicilian");
+  await expect(dialog).toContainText("1. f3 e5 2. g4 Qh4#");
+  await picker.selectOption("d8h4");
+  await expect(dialog).toContainText("No clear pattern");
+  await dialog.getByText("2…Qh4#", { exact: false }).click();
   const trap = dialog.getByRole("button", { name: /g4 allows mate.*Qh4/ });
   await expect(trap).toBeVisible({ timeout: 15000 });
   expect(
@@ -58,7 +69,7 @@ test("Research separates colors, checks a repeated trap and opens it on the boar
     page.locator(".research-layout .board-navigation"),
   ).toContainText("2 moves");
   await launch.click();
-  await dialog.getByText("As Black", { exact: true }).click();
+  await dialog.getByText("White", { exact: true }).click();
   await expect(dialog).toContainText("0W / 0D / 1L");
   await dialog.getByRole("button", { name: /0%.*Sicilian/ }).click();
   await expect(

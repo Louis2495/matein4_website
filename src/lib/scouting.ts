@@ -30,10 +30,19 @@ export function scout(
   games: Entry[],
   side: string,
   openings: Pick<Opening, "name" | "moves">[],
+  plan: string[] = [],
 ) {
   const names = new Map(
     openings.map((o) => [o.moves.join(" "), o.name.split(":")[0]]),
   );
+  // The selected moves belong to the preparer. Leave every opponent reply open.
+  const offset = side === "w" ? 1 : 0;
+  const next = offset + plan.length * 2;
+  const last = next - 2;
+  const choices = new Map<
+    string,
+    { move: string; moves: string[]; count: number }
+  >();
   const groups = new Map<string, Route>();
   // Adjacent games share prefixes after sorting. Only retain repeated lines.
   const sorted = games
@@ -41,6 +50,7 @@ export function scout(
       (g) =>
         g.color === side &&
         g.moves.length &&
+        plan.every((move, i) => g.moves[offset + i * 2] === move) &&
         ["1-0", "0-1", "1/2-1/2"].includes(g.result),
     )
     .sort((a, b) => {
@@ -55,6 +65,16 @@ export function scout(
   const total = record([]);
   const win = side === "w" ? "1-0" : "0-1";
   for (const game of sorted) {
+    const move = game.moves[next];
+    if (move && next < 16) {
+      const option = choices.get(move) ?? {
+        move,
+        moves: game.moves.slice(0, next + 1),
+        count: 0,
+      };
+      option.count++;
+      choices.set(move, option);
+    }
     let shared = 0;
     while (
       shared < game.moves.length &&
@@ -88,6 +108,8 @@ export function scout(
         repeated.push(line);
       }
     }
+    if (openingMoves.length <= last)
+      openingMoves = game.moves.slice(0, last + 1);
     const group = groups.get(name) ?? { ...record(openingMoves), name };
     add(group, outcome);
     groups.set(name, group);
@@ -100,11 +122,15 @@ export function scout(
   for (const line of repeated) {
     if (line.losses < 1) continue;
     const n = line.moves.length;
+    if (n <= last + 1) continue;
     const playerMoved = (n % 2 === 1) === (side === "w");
     if (
       playerMoved
         ? n < 2
-        : n < 2 || n > 16 || line.losses < 2 || line.losses <= line.wins
+        : n < 2 ||
+          n > Math.max(16, last + 5) ||
+          line.losses < 2 ||
+          line.losses <= line.wins
     )
       continue;
     (playerMoved ? checks : replies).push(line);
@@ -112,16 +138,17 @@ export function scout(
   replies.sort(
     (a, b) =>
       priority(b) - priority(a) ||
-      Math.abs(a.moves.length - 6) - Math.abs(b.moves.length - 6),
+      Math.abs(a.moves.length - Math.max(6, next + 1)) -
+        Math.abs(b.moves.length - Math.max(6, next + 1)),
   );
   const picks: Route[] = [];
   for (const line of replies) {
     if (
       picks.some(
         (p) =>
-          p.name === line.name ||
+          (!plan.length && p.name === line.name) ||
           p.moves
-            .slice(0, Math.min(4, line.moves.length))
+            .slice(0, Math.min(plan.length ? next + 1 : 4, line.moves.length))
             .every((m, i) => line.moves[i] === m),
       )
     )
@@ -132,5 +159,11 @@ export function scout(
   checks.sort(
     (a, b) => priority(b) - priority(a) || b.moves.length - a.moves.length,
   );
-  return { total, families, picks, checks: checks.slice(0, 10) };
+  return {
+    total,
+    families,
+    picks,
+    choices: [...choices.values()].sort((a, b) => b.count - a.count),
+    checks: checks.slice(0, 10),
+  };
 }

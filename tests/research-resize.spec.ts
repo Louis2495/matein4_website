@@ -4,11 +4,22 @@ test('loaded research gives the board the left column and resizes without shrink
  await page.goto('/#research');await page.getByRole('button',{name:'Matein4',exact:true}).click();await page.getByRole('button',{name:'Load games',exact:true}).click();await expect(page.locator('.research-layout')).toHaveClass(/research-loaded/);
  const board=page.locator('.research-layout .board'),handle=page.getByRole('slider',{name:'Resize board',exact:true});
  if(!isMobile){const b=(await board.boundingBox())!,moves=(await page.locator('.research-results').boundingBox())!,settings=(await page.locator('.research-form').boundingBox())!;expect(moves.x - b.x - b.width).toBeGreaterThanOrEqual(67);expect(settings.x).toBeGreaterThan(moves.x+moves.width);expect(Math.abs(moves.y-settings.y)).toBeLessThan(1);}
+ const checkCenter=async()=>{
+  if(isMobile)return;
+  const b=(await board.boundingBox())!,moves=(await page.locator('.research-results').boundingBox())!,sidebar=(await page.locator('.sidebar').boundingBox())!;
+  expect(Math.abs(b.x-sidebar.x-sidebar.width-(moves.x-b.x-b.width))).toBeLessThan(1);
+ };
+ await checkCenter();
  await handle.focus();await handle.press('ArrowLeft');await handle.press('ArrowLeft');
  const before=(await board.boundingBox())!.width,h=(await handle.boundingBox())!;
  await page.mouse.move(h.x+h.width/2,h.y+h.height/2);await page.mouse.down();await page.mouse.move(h.x+h.width/2-15,h.y+h.height/2+15,{steps:5});await page.mouse.up();
  const after=(await board.boundingBox())!.width;expect(before-after).toBeGreaterThan(24);expect(before-after).toBeLessThan(36);
  await handle.press('ArrowRight');await expect.poll(async()=>(await board.boundingBox())!.width).toBeCloseTo(after+20,0);
+ await checkCenter();
+ if(!isMobile){
+  await page.setViewportSize({width:1920,height:950});
+  await expect(async()=>await checkCenter()).toPass({timeout:4000});
+ }
 });
 
 test("Research keeps the board still when Black wins a pawn and the move is undone", async ({ page, isMobile }) => {

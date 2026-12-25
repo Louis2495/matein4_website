@@ -147,3 +147,33 @@
     gap: 14px;
   }
 }
+.scout-side,
+.scout-plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+.scout-plan {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+.scout-plan select,
+.scout-plan button {
+  width: auto;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font: inherit;
+  cursor: pointer;
+}
+.scout-plan button:not(.scout-clear),
+.scout-side button[aria-pressed="true"] {
+  background: rgba(84, 193, 181, 0.22);
+  color: inherit;
+}
+.scout-plan button:hover {
+  text-decoration: underline;
+}

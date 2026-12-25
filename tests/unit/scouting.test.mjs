@@ -55,3 +55,27 @@ test("Recommendations end with our move and checks with the opponent's", () => {
     );
   }
 });
+test("Opening plans match our own moves across different replies and keep suggestions in scope", () => {
+  const french = ["e2e4", "e7e6", "g1f3", "d7d5", "d2d4"];
+  const other = ["e2e4", "e7e5", "f1c4", "b8c6", "d2d3"];
+  const games = [moves, french, other, ["d2d4", "d7d5", "g1f3"]].flatMap(
+    (m) => [game("1-0", "b", m), game("1-0", "b", m)],
+  );
+  const r = scout(games, "b", openings, ["e2e4", "g1f3"]);
+  assert.equal(r.total.count, 4);
+  assert.equal(r.choices[0].count, 4);
+  assert.equal(r.picks.length, 2);
+  for (const p of [...r.picks, ...r.checks, ...r.families]) {
+    assert.equal(p.moves[0], "e2e4");
+    assert.equal(p.moves[2], "g1f3");
+  }
+  const black = scout(
+    games.map((g) => ({ ...g, color: "w", result: "0-1" })),
+    "w",
+    openings,
+    ["c7c5", "d7d6"],
+  );
+  assert.equal(black.total.count, 2);
+  assert.deepEqual(black.picks[0].moves, moves);
+  assert.equal(scout(games, "b", openings, ["b2b4"]).total.count, 0);
+});

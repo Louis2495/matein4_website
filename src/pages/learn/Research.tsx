@@ -227,12 +227,16 @@ export default function Research() {
             </div>
           <Board
             fen={c.fen()}
-            guides={branches.map((b) => ({
-              from: b.move.slice(0, 2),
-              to: b.move.slice(2, 4),
-              color: "#30caff",
-              opacity: 0.58 + 0.42 * (b.count / branches[0].count),
-            }))}
+            guides={branches.slice().reverse().map((b) => {
+              // Draw frequent moves last so overlapping arrows stay legible.
+              const frequency = b.count / branches[0].count;
+              return {
+                from: b.move.slice(0, 2),
+                to: b.move.slice(2, 4),
+                color: `hsl(${188 + 28 * frequency} 95% ${79 - 35 * frequency}%)`,
+                opacity: 0.22 + 0.78 * frequency,
+              };
+            })}
             onMove={(from, to, promotion) => {
               try {
                 const m = new Chess(c.fen()).move({

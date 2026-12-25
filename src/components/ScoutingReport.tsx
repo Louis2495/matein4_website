@@ -147,7 +147,7 @@ function Chart({
   return (
     <section>
       <div className="scout-row">
-        <h3>Player’s opening win rate</h3>
+        <h3>Opponent’s opening win rate</h3>
         {families.length > size && (
           <div>
             <button
@@ -217,6 +217,14 @@ export default function ScoutingReport({
   replay: (moves: string[]) => void;
 }) {
   const { data, error } = useData<Opening[]>("openings");
+  const [chosenSide, chooseSide] = useState("");
+  const [plan, setPlan] = useState<{ move: string; label: string }[]>([]);
+  useEffect(() => {
+    if (side !== chosenSide) {
+      chooseSide("");
+      setPlan([]);
+    }
+  }, [side, chosenSide]);
   const [report, setReport] = useState<ScoutReport>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -237,13 +245,14 @@ export default function ScoutingReport({
     };
     worker.postMessage({
       side,
+      plan: plan.map((p) => p.move),
       games: games
         .filter((g) => g.color === side)
         .map(({ moves, result, color }) => ({ moves, result, color })),
       openings: (data || []).map(({ name, moves }) => ({ name, moves })),
     });
     return () => worker.terminate();
-  }, [games, side, data, error]);
+  }, [games, side, data, error, plan]);
   function play(moves: string[]) {
     notation(moves);
     setOpen(false);
@@ -275,70 +284,132 @@ export default function ScoutingReport({
             <div className="scout-row">
               <div>
                 <strong>{identity}</strong>
-                {total && (
+                {chosenSide && total && (
                   <small>
                     {total.count} {total.count === 1 ? "game" : "games"} ·{" "}
                     {total.wins}W / {total.draws}D / {total.losses}L
                   </small>
                 )}
               </div>
-              <div
-                className="segmented-control"
-                role="group"
-                aria-label="Opponent’s color"
-              >
-                {["w", "b"].map((s) => (
-                  <button
-                    key={s}
-                    aria-pressed={side === s}
-                    onClick={() => setSide(s)}
-                  >
-                    As {s === "w" ? "White" : "Black"}
-                  </button>
-                ))}
+              <div className="scout-side">
+                <strong>Which color will you play?</strong>
+                <div
+                  className="segmented-control"
+                  role="group"
+                  aria-label="Your color"
+                >
+                  {["w", "b"].map((s) => (
+                    <button
+                      key={s}
+                      aria-pressed={!!chosenSide && side !== s}
+                      onClick={() => {
+                        const opponent = s === "w" ? "b" : "w";
+                        if (chosenSide !== opponent) setPlan([]);
+                        chooseSide(opponent);
+                        setSide(opponent);
+                      }}
+                    >
+                      {s === "w" ? "White" : "Black"}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
-            {failed ? (
-              "Couldn’t prepare the report."
-            ) : !report ? (
-              "Grouping games…"
-            ) : !report.total.count ? (
-              "No finished games for this color."
-            ) : (
+            {chosenSide && (
               <>
-                {error ? (
-                  <small>Opening names unavailable.</small>
-                ) : (
-                  <Chart families={report.families} play={play} />
-                )}
-                <section>
-                  <h3>Lines to try as {side === "w" ? "Black" : "White"}</h3>
-                  {report.picks.length ? (
-                    report.picks.map((p) => (
-                      <button
-                        className="scout-line"
-                        key={p.name}
-                        onClick={() => play(p.moves)}
-                      >
-                        <span>
-                          <strong>{p.name}</strong>
-                          <small>
-                            Player lost {p.losses} of {p.count}
-                          </small>
-                        </span>
-                        <b>{notation(p.moves)}</b>
-                        <ChevronRight size={18} />
-                      </button>
-                    ))
-                  ) : (
-                    <small>No clear pattern of repeated losses yet.</small>
+                <div className="scout-plan">
+                  <strong>Your opening moves</strong>
+                  {plan.map((step, i) => (
+                    <button
+                      key={i}
+                      title="Remove this move and later moves"
+                      onClick={() => setPlan(plan.slice(0, i))}
+                    >
+                      {i + 1}
+                      {side === "w" ? "…" : ". "}
+                      {step.label} ×
+                    </button>
+                  ))}
+                  {!!report?.choices.length && (
+                    <select
+                      aria-label="Add your next opening move"
+                      value=""
+                      onChange={(e) => {
+                        const option = report.choices.find(
+                          (c) => c.move === e.target.value,
+                        );
+                        if (option)
+                          setPlan([
+                            ...plan,
+                            {
+                              move: option.move,
+                              label: notation(option.moves).split(" ").at(-1)!,
+                            },
+                          ]);
+                      }}
+                    >
+                      <option value="">
+                        {plan.length ? "Add next move" : "Any opening"}
+                      </option>
+                      {report.choices.map((c) => (
+                        <option key={c.move} value={c.move}>
+                          {notation(c.moves).split(" ").at(-1)} · {c.count}{" "}
+                          {c.count === 1 ? "game" : "games"}
+                        </option>
+                      ))}
+                    </select>
                   )}
-                </section>
-                <Mistakes checks={report.checks} play={play} />
-                <small>
-                  Tap a column or line to replay. Win rate includes draws in the
-                  game count. Treat small samples cautiously.
-                </small>
+                  {plan.length > 0 && (
+                    <button className="scout-clear" onClick={() => setPlan([])}>
+                      Clear
+                    </button>
+                  )}
+                </div>
+                {failed ? (
+                  "Couldn’t prepare the report."
+                ) : !report ? (
+                  "Grouping games…"
+                ) : !report.total.count ? (
+                  "No finished games for this color."
+                ) : (
+                  <>
+                    {error ? (
+                      <small>Opening names unavailable.</small>
+                    ) : (
+                      <Chart families={report.families} play={play} />
+                    )}
+                    <section>
+                      <h3>
+                        Lines to try as {side === "w" ? "Black" : "White"}
+                      </h3>
+                      {report.picks.length ? (
+                        report.picks.map((p) => (
+                          <button
+                            className="scout-line"
+                            key={p.moves.join()}
+                            onClick={() => play(p.moves)}
+                          >
+                            <span>
+                              <strong>{p.name}</strong>
+                              <small>
+                                Opponent lost {p.losses} of {p.count}
+                              </small>
+                            </span>
+                            <b>{notation(p.moves)}</b>
+                            <ChevronRight size={18} />
+                          </button>
+                        ))
+                      ) : (
+                        <small>No clear pattern of repeated losses yet.</small>
+                      )}
+                    </section>
+                    <Mistakes checks={report.checks} play={play} />
+                    <small>
+                      Tap a column or line to replay. Win rate includes draws in
+                      the game count. Treat small samples cautiously.
+                    </small>
+                  </>
+                )}
               </>
             )}
           </div>
