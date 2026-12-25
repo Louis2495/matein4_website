@@ -9,11 +9,12 @@ export function MoveBreakdown({ white, black }: { white: ReviewRow[]; black: Rev
     return totals;
   });
   return <table className="review-move-breakdown" aria-label="Move breakdown">
-    <thead><tr><th scope="col">Move</th><th scope="col">White</th><th scope="col">Black</th></tr></thead>
+    <thead><tr><th scope="col">White</th><th scope="col" aria-label="Category" /><th scope="col">Black</th></tr></thead>
     <tbody>{moveLabels.map(label => (
       <tr key={label}>
-        <th scope="row"><MoveBadge label={label} decorative /><span>{label}</span></th>
-        {counts.map((side, i) => <td key={i}>{side[reviewQuality(label)]}</td>)}
+        <td>{counts[0][reviewQuality(label)]}</td>
+        <th scope="row"><MoveBadge label={label} /></th>
+        <td>{counts[1][reviewQuality(label)]}</td>
       </tr>
     ))}</tbody>
   </table>;

@@ -148,8 +148,7 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
     } | null>(null),
     [pocket, setPocket] = useState(""),
     [confirm, setConfirm] = useState(false),
-    [moveText, setMoveText] = useState(""),
-    [busy, setBusy] = useState(false);
+    [moveText, setMoveText] = useState("");
   const { data: openings } = useData<Opening[]>("openings");
   const game = library.activeGame;
   const canResume = game?.result === "*" && (variantsOnly ? game.variant !== "chess" || !!game.speedrun : game.variant === "chess" && !game.speedrun);
@@ -487,7 +486,6 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
     )
       return;
     const controller = new AbortController();
-    setBusy(true);
     const id = game.id,
       ply = game.moves.length;
     async function go() {
@@ -525,14 +523,11 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
         if (!controller.signal.aborted && move) apply(move, id, ply);
       } catch (e) {
         if ((e as Error).name !== "AbortError") setError((e as Error).message);
-      } finally {
-        if (!controller.signal.aborted) setBusy(false);
       }
     }
     void go();
     return () => {
       controller.abort();
-      setBusy(false);
     };
   }, [ff, game?.id, game?.moves.length, playing, openings]);
   useEffect(() => {
@@ -818,7 +813,7 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
                 onSelect={() => {}}
               />
               <SavedBoardPlayer game={game} side={flipped?'w':'b'} placement="top" clock={(flipped ? "w" : "b") === game.human ? moveTime : undefined}/>
-              <GameBoard history={game} variant={game.variant} fogSide={game.variant === "cvfog" ? game.human : undefined}
+              <GameBoard straightKnightArrows history={game} variant={game.variant} fogSide={game.variant === "cvfog" ? game.human : undefined}
                 fen={duck?.fen || premove.preview}
                 overlayId={game.id + game.result}
                 overlay={<GameResult result={game.result} human={game.human}
@@ -899,8 +894,6 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
                 "Place the duck."
               ) : pocket ? (
                 `Drop ${pocket.toUpperCase()}.`
-              ) : busy ? (
-                "Opponent is thinking…"
               ) : valid.check ? (
                 "Check."
               ) : (
@@ -1090,6 +1083,7 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
                   Three local opponents · captures transfer between boards
                 </p>
                 <Board
+                  straightKnightArrows
                   fen={game.partner.positions.at(-1)!}
                   disabled
                   flipped={game.human === "w"}

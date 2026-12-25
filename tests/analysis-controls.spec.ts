@@ -159,3 +159,21 @@ test("left press anywhere clears all drawn annotations without consuming the mov
   await square(page, "e4").click();
   await expect(page.getByLabel("Game notation", { exact: true })).toContainText("e4");
 });
+
+test("computer play draws knight arrows straight and omits the thinking message", async ({page}) => {
+  await page.goto("/#play");
+  await page.getByRole("button",{name:"Computer",exact:true}).click();
+  await page.getByRole("group",{name:"Your color"}).getByRole("button",{name:"White",exact:true}).click();
+  await page.getByRole("button",{name:"Start game",exact:true}).click();
+  const a = (await square(page,"g1").boundingBox())!;
+  const b = (await square(page,"f3").boundingBox())!;
+  await page.mouse.move(a.x+a.width/2,a.y+a.height/2);
+  await page.mouse.down({button:"right"});
+  await page.mouse.move(b.x+b.width/2,b.y+b.height/2);
+  await page.mouse.up({button:"right"});
+  await expect(page.locator(".play-match .board-marks line")).toHaveCount(1);
+  await expect(page.locator(".play-match .board-marks polyline")).toHaveCount(0);
+  await square(page,"g1").click();
+  await square(page,"f3").click();
+  await expect(page.locator(".game-message")).not.toContainText("Opponent is thinking");
+});

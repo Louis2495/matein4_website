@@ -4107,9 +4107,9 @@ select.theme-select {
 .review-summary h2 { font-size:.9rem; margin:0 0 8px; }
 .review-move-breakdown { width:100%; border-collapse:collapse; font-size:.75rem; }
 .review-move-breakdown thead th { color:var(--muted); font-size:.68rem; font-weight:600; padding:0 2px 4px; }
-.review-move-breakdown th:first-child { text-align:left; }
+.review-move-breakdown th { text-align:center; width:33.333%; }
 .review-move-breakdown tbody th { font-weight:600; padding:3px 0; }
-.review-move-breakdown .move-quality { width:20px; height:20px; margin-right:5px; vertical-align:middle; }
+.review-move-breakdown .move-quality { width:20px; height:20px; margin:0; vertical-align:middle; }
 .review-move-breakdown td { text-align:center; font-weight:700; font-variant-numeric:tabular-nums; }
 .review-move-breakdown tbody tr:nth-child(odd) { background:color-mix(in srgb,var(--text) 4%,transparent); }
 .review-status { margin:0; color:var(--muted); font-size:.75rem; }

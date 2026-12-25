@@ -67,6 +67,7 @@ export function Board({
   overlay,
   overlayId,
   moveNavigation,
+  straightKnightArrows = false,
   livePly,
   historyLabel,
   onDismissOverlay,
@@ -74,6 +75,7 @@ export function Board({
   overlay?: React.ReactNode;
   overlayId?: string;
   moveNavigation?: boolean;
+  straightKnightArrows?: boolean;
   livePly?: number;
   historyLabel?: string;
   onDismissOverlay?: () => void;
@@ -778,8 +780,8 @@ export function Board({
             if (m.from === m.to) return null;
             const dx = Math.abs(b.x - a.x),
               dy = Math.abs(b.y - a.y);
-            const knight =
-              (dx === 25 && dy === 12.5) || (dy === 25 && dx === 12.5);
+            const knight = !straightKnightArrows &&
+              ((dx === 25 && dy === 12.5) || (dy === 25 && dx === 12.5));
             const elbow = knight
               ? dx > dy
                 ? { x: b.x, y: a.y }

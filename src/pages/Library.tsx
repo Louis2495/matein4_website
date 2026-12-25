@@ -560,7 +560,7 @@ function GameViewer({ game }: { game: SavedGame }) {
         }));
       }
       if (!ctrl.signal.aborted) moves.finishReview();
-      setStatus(ctrl.signal.aborted ? "Review stopped." : "Review complete.");
+      setStatus(ctrl.signal.aborted ? "Review stopped." : "");
     } catch (e) {
       if ((e as Error).name === "AbortError") setStatus("Review stopped.");
       else {
@@ -583,7 +583,24 @@ function GameViewer({ game }: { game: SavedGame }) {
         )
       : null;
   };
-  const selected = rows.find((r) => r.ply === Math.max(0, cursor - 1));
+  const selected = rows.find(r => r.ply === cursor - 1);
+  const played = active?.san ?? game.notation[cursor - 1];
+  const before = active ? active.parent?.fen ?? game.positions[cursor] : game.positions[cursor - 1];
+  const recordedBest = active ? !active.parent && rows.find(r => r.ply === cursor)?.best : selected?.best;
+  const [alternateBest, setAlternateBest] = useState<{fen:string; move:string}>();
+  useEffect(() => {
+    if (!active || !before || recordedBest || !standard) return;
+    const ctrl = new AbortController();
+    search(before, { time: 600, signal: ctrl.signal }).then(({best}) => {
+      if (!ctrl.signal.aborted) setAlternateBest({fen:before, move:best});
+    }).catch(() => { /* Leave the suggestion blank if analysis is unavailable. */ });
+    return () => ctrl.abort();
+  }, [active, before, recordedBest, standard]);
+  const best = recordedBest || (active && alternateBest?.fen === before && alternateBest?.move);
+  const bestSan = useMemo(() => {
+    if (!standard || !before || !best) return;
+    try { return new Chess(before).move(best).san; } catch { return; }
+  }, [before, best, standard]);
   const sideRows = (side: string) => rows.filter(r => game.positions[r.ply]?.split(" ")[1] === side);
   const winner = game.result === "1-0" ? "w" : game.result === "0-1" ? "b" : null;
   const computerRating = isMatein4Game(game) && !isStudy(game) && game.botRating
@@ -622,7 +639,7 @@ function GameViewer({ game }: { game: SavedGame }) {
         <div className="button-row"><Button onClick={()=>download("novachess-game.pgn",gamePGN(game),"application/x-chess-pgn")}><Download size={16}/>Download PGN</Button>
         <GameGIFButton positions={game.positions} blocked={game.special?.blocked} flipped={flipped}/></div>
       </Modal>}
-      <div className="chess-layout game-review-layout">
+      <div className="chess-layout game-review-layout" aria-busy={rows.length < game.moves.length && !game.special && !status.startsWith("Review stopped")}>
         <div className="board-column">
           {liveEngine.error && (
             <p role="alert" className="error">
@@ -726,6 +743,10 @@ function GameViewer({ game }: { game: SavedGame }) {
               <Card className="review-count-card">
                 <h2>Summary</h2>
                 <MoveBreakdown white={sideRows("w")} black={sideRows("b")} />
+              </Card>
+              <Card className="review-comparison">
+                <span>Played: <strong>{played || "—"}</strong></span>
+                <span>Best: <strong>{bestSan || "—"}</strong></span>
               </Card>
             </div>
           </div>}

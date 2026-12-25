@@ -69,7 +69,7 @@ export default function GameBoard({ history, variant, engine, fogSide, ...live }
   const { frames, index } = past;
   const fen = frames[index];
   const move = history.moves[index - 1];
-  return <Board key="history" moveNavigation disabled fen={fen}
+  return <Board key="history" straightKnightArrows={live.straightKnightArrows} moveNavigation disabled fen={fen}
     flipped={live.flipped} onFlip={live.onFlip}
     visible={fogSide ? fog(fen, fogSide) : undefined}
     blocked={live.blocked?.slice(0, Math.floor(index / 10))}

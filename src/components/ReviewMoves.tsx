@@ -1,7 +1,7 @@
 import { Chess } from "chess.js";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Ellipsis, GitBranch } from "lucide-react";
+import { Ellipsis } from "lucide-react";
 import type { ReviewRow, SavedGame } from "../lib/types";
 import { useControl } from "../lib/controls";
 import { MoveBadge } from "./ReviewSymbols";
@@ -145,7 +145,6 @@ export function ReviewNotation({game, rows, moves}: {
         <div className="review-alternate" style={{marginLeft:indent*10}}
           onContextMenu={e => {e.preventDefault(); options(node, e.currentTarget);}}>
           <button className={node === active ? "current" : ""} onClick={() => select(node.root, node)}>
-            {(!node.parent || siblings.length > 1) && <GitBranch size={13}/>}
             <span>{node.prefix}</span><span>{node.san}</span>
           </button>
           <button aria-label={`Options for ${node.san}`} onClick={e => options(node,e.currentTarget)}><Ellipsis size={16}/></button>
@@ -180,6 +179,6 @@ export function ReviewNotation({game, rows, moves}: {
       style={{left:menu.x,top:menu.y}}>
       <button onClick={() => {remove(menu.node);setMenu(undefined);}}>Delete move</button>
       <button onClick={() => {remove();setMenu(undefined);}}>Clear all alternates</button>
-    </div>, document.body)}
+    </div>, table.current?.closest(".app") ?? document.body)}
   </Card>;
 }

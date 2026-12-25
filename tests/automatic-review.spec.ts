@@ -36,14 +36,14 @@ for (const [human, title, score, outcome] of [
   });
 }
 test('review starts automatically and shows an open book for opening moves',async({page})=>{
- const c=new Chess(),initial=c.fen();c.move('e4');await page.addInitScript(g=>localStorage.setItem('novachess-library-v2',JSON.stringify({games:[g]})),{id:'auto',title:'Automatic',created:Date.now(),initial,positions:[initial,c.fen()],moves:['e2e4'],notation:['e4'],result:'1-0',human:'w',variant:'chess',folder:'Games',origin:'archive'});await page.goto('/#library/auto');await expect(page.getByRole('status').filter({hasText:'Review complete.'})).toBeVisible({timeout:30000});await expect(page.locator('.review-notation .move-quality[aria-label=Book] svg')).toBeVisible();await expect(page.locator('.board-move-badge .move-quality')).toBeVisible();
+ const c=new Chess(),initial=c.fen();c.move('e4');await page.addInitScript(g=>localStorage.setItem('novachess-library-v2',JSON.stringify({games:[g]})),{id:'auto',title:'Automatic',created:Date.now(),initial,positions:[initial,c.fen()],moves:['e2e4'],notation:['e4'],result:'1-0',human:'w',variant:'chess',folder:'Games',origin:'archive'});await page.goto('/#library/auto');await expect(page.locator('.game-review-layout[aria-busy=false]')).toBeVisible({timeout:30000});await expect(page.locator('.review-notation .move-quality[aria-label=Book] svg')).toBeVisible();await expect(page.locator('.board-move-badge .move-quality')).toBeVisible();
 });
 test('background evaluation warms review without sharing weakened computer scores',async({page})=>{
  await page.addInitScript(()=>{(window as any).__reviewCalls=[];const Native=window.Worker;window.Worker=class extends Native{fen='';constructor(url:any,options?:any){super(url,options);const send=this.postMessage.bind(this);this.postMessage=((m:any)=>{if(typeof m==='string'&&m.startsWith('position fen '))this.fen=m.slice(13);if(typeof m==='string'&&m.startsWith('go '))(window as any).__reviewCalls.push({fen:this.fen,command:m});send(m);}) as any;}};});
  await page.goto('/#play');await page.getByRole("button",{name:"Computer",exact:true}).click();await page.getByRole("group", { name: "Your color" }).getByRole("button", { name: "White", exact: true }).click();
   await page.getByRole('button',{name:'Start game',exact:true}).click();await expect.poll(()=>page.evaluate(()=>(window as any).__reviewCalls.filter((c:any)=>c.command.includes('depth 18')).length)).toBeGreaterThan(0);await page.waitForTimeout(1200);
  const board=page.locator('.play-match .board');await board.getByRole('button',{name:'e2, white pawn',exact:true}).click();await board.getByRole('button',{name:'e4, empty',exact:true}).click();await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('novachess-library-v2')!).activeGame.moves.length)).toBe(2);await page.waitForTimeout(1800);
- const id=await page.evaluate(()=>JSON.parse(localStorage.getItem('novachess-library-v2')!).activeGame.id);await page.goto('/#library/'+id);await expect(page.getByRole('status').filter({hasText:'Review complete.'})).toBeVisible({timeout:30000});await expect(page.locator('.review-notation .move-quality')).toHaveCount(2);
+ const id=await page.evaluate(()=>JSON.parse(localStorage.getItem('novachess-library-v2')!).activeGame.id);await page.goto('/#library/'+id);await expect(page.locator('.game-review-layout[aria-busy=false]')).toBeVisible({timeout:30000});await expect(page.locator('.review-notation .move-quality')).toHaveCount(2);
 });
 
 test("Game Review restores every move from a compact online game history", async ({ page }) => {
@@ -60,7 +60,7 @@ test("Game Review restores every move from a compact online game history", async
     localStorage.setItem("novachess-library-v2", JSON.stringify({ games: [saved] }));
   }, game);
   await page.goto("/#library/online-team-compact");
-  await expect(page.getByRole("status").filter({ hasText: "Review complete." })).toBeVisible({ timeout: 30000 });
+  await expect(page.locator('.game-review-layout[aria-busy=false]')).toBeVisible({ timeout: 30000 });
   await expect(page.locator(".review-notation .move-quality")).toHaveCount(3);
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("novachess-library-v2")!).games[0]);
   expect(stored.positions).toHaveLength(4);

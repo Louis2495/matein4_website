@@ -542,7 +542,7 @@ test("saved games replay and engine review persist real results", async ({
     page.getByRole("slider", { name: "Replay position" }),
   ).toHaveValue("1");
   await expect(
-    page.getByRole("status").filter({ hasText: "Review complete." }),
+    page.locator('.game-review-layout[aria-busy=false]'),
   ).toBeVisible({ timeout: 45000 });
   expect((await stored(page)).games[0].review.length).toBe(4);
 });

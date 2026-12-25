@@ -13,7 +13,7 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  await expect(page.getByRole('button',{name:'Back to Library',exact:true})).toHaveCount(0);
  await expect(page.getByRole('button',{name:/^(Review game|Resume review)$/})).toHaveCount(0);
  await expect(page.getByLabel('Time per position')).toHaveCount(0);await expect(page.getByLabel('Replay speed')).toHaveCount(0);await expect(page.getByRole('heading',{name:'Engine review',exact:true})).toHaveCount(0);
- await expect(page.getByRole('status').filter({hasText:'Review complete.'})).toBeVisible();
+ await expect(page.locator('.game-review-layout[aria-busy=false]')).toBeVisible();
  await expect(page.locator('.review-notation th')).toHaveText(['#','White','Black']);await expect(page.locator('.review-notation .move-quality')).toHaveCount(moves.length);
  await expect(page.getByRole('region', { name: 'Moves' }).getByRole('heading')).toHaveCount(0);
  await expect(page.locator('.review-notation th').first()).toHaveCSS('position', 'static');
@@ -29,14 +29,16 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  await expect(page.locator('.evaluation-graph polyline')).toHaveAttribute('points',/\S+ \S+/);
  await expect(page.getByRole("heading",{name:"Summary",exact:true})).toBeVisible();
  const breakdown = page.getByLabel('Move breakdown', { exact: true });
- await expect(breakdown.locator('tbody th > span:last-child')).toHaveText(['Book','Brilliant','Great','Best','Good','Inaccuracy','Mistake','Blunder']);
+ await expect(breakdown.locator('thead th')).toHaveText(['White','','Black']);
+ await expect(breakdown.locator('tbody th')).toHaveText(Array(8).fill(''));
+ expect(await breakdown.locator('tbody th .move-quality').evaluateAll(items=>items.map(i=>i.getAttribute('aria-label')))).toEqual(['Book','Brilliant','Great','Best','Good','Inaccuracy','Mistake','Blunder']);
  await expect(breakdown.locator('.move-quality svg')).toHaveCount(8);
  const symbols = await breakdown.locator('.move-quality').evaluateAll(badges =>
    badges.map(el => getComputedStyle(el).backgroundColor));
  expect(new Set(symbols).size).toBe(8);
  const badgeLabels = await page.locator('.review-notation .move-quality').evaluateAll(badges => badges.map(badge => badge.getAttribute('aria-label')));
  for (const label of ['Book','Brilliant','Great','Best','Good','Inaccuracy','Mistake','Blunder']) {
-  await expect(breakdown.locator('tbody tr').filter({ has: page.getByText(label, { exact: true }) }).locator('td'))
+  await expect(breakdown.locator('tbody tr').filter({ has: page.getByRole("img",{name:label,exact:true}) }).locator('td'))
     .toHaveText([0,1].map(side => String(badgeLabels.filter((name,i) => i%2 === side && name === label).length)));
  }
  await expect(page.locator('.review-performance .review-player-metric dd:first-of-type')).not.toHaveText(['—','—']);
@@ -66,6 +68,9 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  await checkArrow(1);
  await page.locator('.review-notation td button').nth(1).click();
  await checkArrow(2);
+ const comparison = page.locator('.review-comparison');
+ await expect(comparison.locator('strong')).toHaveText(['e5', new Chess(positions[1]).move(map[positions[1]].best).san]);
+ await expect(page.locator('.review-status')).toHaveCount(0);
  const roundWhiteBadges = await page.locator('.game-review-layout .move-quality').evaluateAll(badges =>
    badges.every(el => {
      const style = getComputedStyle(el);
@@ -78,7 +83,10 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  const summaryBox = (await page.locator('.review-count-card').boundingBox())!;
  const lineBox = (await line.boundingBox())!;
  expect(summaryBox.x).toBeGreaterThan(lineBox.x + lineBox.width);
- expect(lineBox.height).toBeGreaterThanOrEqual(310);
+ expect(lineBox.height).toBeGreaterThanOrEqual(270);
+ const comparisonBox=(await comparison.boundingBox())!;
+ expect(comparisonBox.y).toBeGreaterThan(summaryBox.y+summaryBox.height-1);
+ expect(comparisonBox.x).toBeCloseTo(lineBox.x,0);
  await expect(breakdown.locator('.quality-great circle')).toHaveCount(1);
  await expect(breakdown.locator('.quality-inaccuracy circle')).toHaveCount(2);
  await expect(breakdown.locator('.quality-mistake circle')).toHaveCount(1);
@@ -127,7 +135,7 @@ test('game review runs real Stockfish when WASM is served as binary', async ({ p
   });
 
   await page.goto('/#library/engine-fixture');
-  await expect(page.locator('.review-status')).toHaveText('Review complete.', { timeout: 15000 });
+  await expect(page.locator('.game-review-layout[aria-busy=false]')).toBeVisible( { timeout: 15000 });
   expect(wasmRequests).toBeGreaterThan(0);
   await expect(page.locator('.review-notation .move-quality')).toHaveCount(1);
 
@@ -184,7 +192,7 @@ test('game review runs real Stockfish when WASM is served as binary', async ({ p
     const checkPanelAlignment = async () => {
       await expect.poll(async () => page.locator('.game-review-layout').evaluate(layout => {
         const bottom = (selector: string) => layout.querySelector(selector)!.getBoundingClientRect().bottom;
-        return Math.max(...['.review-lines','.review-count-card'].map(card => Math.abs(bottom(card)-bottom('.board'))));
+        return Math.max(...['.review-comparison'].map(card => Math.abs(bottom(card)-bottom('.board'))));
       })).toBeLessThan(1);
     };
     await checkPanelAlignment();
@@ -224,7 +232,7 @@ test('saved reviews show both second-move king advances as Brilliant', async ({p
  const badges = page.locator('.review-notation .quality-brilliant');
  await expect(badges).toHaveCount(2);
  await expect(page.locator('.review-notation tbody tr').nth(1).getByRole('img',{name:'Brilliant'})).toHaveCount(2);
- await expect(page.locator('.review-move-breakdown tbody tr').filter({hasText:'Brilliant'}).locator('td')).toHaveText(['1','1']);
+ await expect(page.locator('.review-move-breakdown tbody tr').filter({has:page.getByRole('img',{name:'Brilliant',exact:true})}).locator('td')).toHaveText(['1','1']);
  await badges.first().click();
  await expect(page.locator('.board-move-badge .quality-brilliant')).toBeVisible();
 });
@@ -254,6 +262,7 @@ test('Review explores, revisits and removes alternate moves without editing the 
   await move('e2','e4');
   await expect(alternatives).toHaveCount(0);
   await move('c7','c5');
+  await expect(page.locator('.review-comparison strong')).toHaveText(['c5','e5']);
   await expect(current).toContainText('c5');
   await expect(page.locator('.review-score')).toHaveText(/^[+-]/);
   const lines = page.locator('.review-lines .pv-heading > span');
@@ -273,8 +282,10 @@ test('Review explores, revisits and removes alternate moves without editing the 
   for (const alternate of await alternatives.all()) {
     expect((await alternate.boundingBox())!.x).toBeGreaterThanOrEqual(number.x + number.width);
   }
-  await expect(page.locator('.review-move-breakdown tr').filter({hasText:'Good'}).locator('td')).toHaveText(['2','1']);
+  await expect(page.locator('.review-move-breakdown tr').filter({has:page.getByRole('img',{name:'Good',exact:true})}).locator('td')).toHaveText(['2','1']);
+  await expect(alternatives.locator('.lucide-git-branch')).toHaveCount(0);
   await alternatives.getByText('d4',{exact:true}).click({button:'right'});
+  await expect(page.getByRole('group',{name:'Alternate move options'})).toHaveCSS('background-color','rgb(36, 29, 25)');
   await page.getByRole('button',{name:'Delete move'}).click();
   await expect(current).toContainText('c5');
   await expect(alternatives).toHaveCount(2);
