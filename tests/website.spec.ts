@@ -408,6 +408,7 @@ test("Research loads public games and calculates real opening frequencies", asyn
   await expect(page.locator(".research-branches")).toContainText(
     "2 games · 100%",
   );
+  await expect(page.locator(".research-layout .board-marks g")).toHaveAttribute("stroke", "#30caff");
   await page.locator(".research-branches>button").first().click();
   await expect(page.locator(".research-branches")).toContainText("e5");
   await expect(page.locator(".research-branches")).toContainText("c5");

@@ -156,6 +156,10 @@ test("vertical top lines share space with notation, including Black-to-play posi
   await expect(page.locator(".pv-heading > span")).toHaveText(["e5","e5","e5"]);
   const move = page.locator(".pv-heading > span").first();
   const score = page.locator(".pv-heading strong").first();
+  for (const [element, minSize] of [[move,23],[score,20]] as const) {
+    await expect(element).toHaveCSS("font-weight","900");
+    expect(await element.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(minSize);
+  }
   const moveBox = (await move.boundingBox())!;
   expect((await score.boundingBox())!.y).toBeGreaterThanOrEqual(moveBox.y + moveBox.height);
   const color = await score.evaluate(el => getComputedStyle(el).color);

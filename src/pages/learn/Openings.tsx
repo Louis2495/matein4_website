@@ -478,9 +478,10 @@ function LessonWorkspace({
               <ol aria-label="Top engine lines">
                 {[0, 1, 2].map(index => {
                   const line = engine.lines[index];
+                  const [first, ...rest] = line ? sanLine(fen, line.moves.slice(0, 8)).split(" ") : ["—"];
                   return <li key={index}>
                     <strong>{scoreLabel(line)}</strong>
-                    <span>{line ? sanLine(fen, line.moves.slice(0, 8)) : "—"}</span>
+                    <span><b>{first}</b> {rest.join(" ")}</span>
                   </li>;
                 })}
               </ol>}

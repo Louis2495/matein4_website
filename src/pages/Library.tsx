@@ -22,7 +22,6 @@ import {
   ChevronsRight,
   Play,
   Square,
-  ChartLine,
   Share2,
   GitBranch,
 } from "lucide-react";
@@ -627,13 +626,6 @@ function GameViewer({ game }: { game: SavedGame }) {
       >
         {game.variant === "cvfog" && <Toggle label="Fog" checked={fogEnabled} onChange={setFogEnabled} />}
         <Button className="secondary" onClick={() => setSharing(true)}><Share2 size={16}/>Share</Button>
-        <Button
-          onClick={() => navigate("analysis", "game:" + game.id)}
-          disabled={!standard}
-        >
-          <ChartLine size={15} aria-hidden="true" />
-          Analyze
-        </Button>
       </PageTitle>
       {sharing && <Modal title="Share game" onClose={()=>setSharing(false)}>
         <div className="button-row"><Button onClick={()=>download("novachess-game.pgn",gamePGN(game),"application/x-chess-pgn")}><Download size={16}/>Download PGN</Button>

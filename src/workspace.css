@@ -512,12 +512,12 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 :is(.analysis-layout,.review-lines) .engine-line:focus-visible { outline-offset:-3px; }
 :is(.analysis-layout,.review-lines) .pv-heading {
   display:flex; flex-direction:column; align-items:center; gap:2px;
-  margin:2px 0 6px; line-height:1.1; overflow-wrap:anywhere;
+  margin:2px 0 6px; line-height:1.05; overflow-wrap:anywhere; container-type:inline-size;
 }
 :is(.analysis-layout,.review-lines) .pv-heading > span {
-  font-size:1.3rem; color:#ffda78; max-width:100%;
+  font-size:clamp(1.45rem, 24cqi, 1.85rem); color:#ffda78; max-width:100%;
 }
-:is(.analysis-layout,.review-lines) .pv-heading strong { font-size:1.08rem; }
+:is(.analysis-layout,.review-lines) .pv-heading strong { font-size:clamp(1.25rem, 20cqi, 1.55rem); }
 .variation-moves {
   width:100%; border-collapse:collapse; text-align:center;
   font-size:.85rem; font-weight:700;
@@ -1153,4 +1153,26 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   .review-arrow-toggle { height: 32px; }
   .review-move-breakdown tbody th { padding-block: 0; }
   .review-summary { gap: 6px; }
+}
+
+/* Give the first move and score the same emphasis in each engine view. */
+.pv-heading > *, .opening-training-engine li b, .opening-training-engine li strong,
+.eval-line-table strong, .eval-analysis > b > span {
+  font-family: "Nunito Sans", sans-serif;
+  font-weight: 900;
+  -webkit-text-stroke: .018em currentColor;
+  font-variant-numeric: tabular-nums;
+}
+.opening-training-engine li b, .eval-line-table strong {
+  color: #ffda78;
+  font-size: 1.35rem;
+}
+.opening-training-engine li strong, .opening-training-engine .card-heading strong,
+.eval-analysis > b > span { color: #9ddcff; font-size: 1.25rem; }
+@container review (height < 525px) {
+  .review-lines .variation-moves :is(th,td) { line-height: 1.23; }
+}
+
+.research-layout .board-marks > g[stroke="#30caff"] {
+  filter: drop-shadow(0 0 .18px #002e58) drop-shadow(0 .2px .25px #002e58);
 }

@@ -478,7 +478,7 @@ test("Guess the Eval scores a real engine estimate and advances rounds", async (
   await lock.click();
   await expect(slider).toBeHidden();
   await expect(page.locator(".eval-result")).toContainText("Top line");
-  await expect(page.locator(".eval-result strong")).toContainText(
+  await expect(page.locator(".eval-final strong")).toContainText(
     /[+-]?\d+\.\d{2}/,
   );
   await page

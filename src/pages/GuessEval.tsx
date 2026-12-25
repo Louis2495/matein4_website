@@ -254,8 +254,8 @@ function LineTable({ fen, moves }: { fen: string; moves: string }) {
         {rows.map((row) => (
           <tr key={row.number}>
             <th scope="row">{row.number}</th>
-            <td>{row.white}</td>
-            <td>{row.black}</td>
+            <td>{row === rows[0] && row.white ? <strong>{row.white}</strong> : row.white}</td>
+            <td>{row === rows[0] && !row.white ? <strong>{row.black}</strong> : row.black}</td>
           </tr>
         ))}
       </tbody>
@@ -401,7 +401,7 @@ function useReview(start: string, unlocked: boolean, initial?: string) {
     ),
     analysis: (
       <div className="eval-analysis">
-        <b>Top line {displayed && !terminal && scoreLabel(displayed.line)}</b>
+        <b>Top line {displayed && !terminal && <span>{scoreLabel(displayed.line)}</span>}</b>
         {terminal || failure ? (
           <p>{terminal || failure}</p>
         ) : moves && (

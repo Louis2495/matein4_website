@@ -10,6 +10,7 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  await page.route('**/engine/stockfish-19-lite-single.js',route=>route.fulfill({contentType:'application/javascript',body:`const fixtures=${JSON.stringify(map)};let fen='';onmessage=({data})=>{if(data==='uci')postMessage('uciok');else if(data==='isready')postMessage('readyok');else if(data.startsWith('position fen '))fen=data.slice(13);else if(data.startsWith('go ')){const p=fixtures[fen];if(!p)return;const sign=fen.split(' ')[1]==='w'?1:-1;postMessage('info depth 20 score cp '+p.score*sign+' pv '+p.best);if(!data.includes('infinite'))postMessage('bestmove '+p.best);}};`}));
  await page.goto('/#library/review-fixture');
  await expect(page.getByRole('heading',{name:'Game review',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Analyze',exact:true})).toHaveCount(0);
  await expect(page.getByRole('button',{name:'Back to Library',exact:true})).toHaveCount(0);
  await expect(page.getByRole('button',{name:/^(Review game|Resume review)$/})).toHaveCount(0);
  await expect(page.getByLabel('Time per position')).toHaveCount(0);await expect(page.getByLabel('Replay speed')).toHaveCount(0);await expect(page.getByRole('heading',{name:'Engine review',exact:true})).toHaveCount(0);

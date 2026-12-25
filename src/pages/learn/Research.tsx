@@ -21,7 +21,7 @@ import { Board } from "../../components/Board";
 import { Card, Button, IconButton } from "../../components/UI";
 
 export default function Research() {
-  const { appearance, library, tab } = useApp();
+  const { library, tab } = useApp();
   const [site, setSite] = useState("Chess.com"),
     [username, setUsername] = useState(""),
     [identity, setIdentity] = useState(""),
@@ -226,10 +226,8 @@ export default function Research() {
             guides={branches.map((b) => ({
               from: b.move.slice(0, 2),
               to: b.move.slice(2, 4),
-              color: appearance.accent,
-              opacity:
-                0.2 +
-                (0.75 * b.count) / Math.max(1, ...branches.map((m) => m.count)),
+              color: "#30caff",
+              opacity: 0.58 + 0.42 * (b.count / branches[0].count),
             }))}
             onMove={(from, to, promotion) => {
               try {
