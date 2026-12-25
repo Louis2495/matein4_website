@@ -13,10 +13,16 @@ for(const route of ['puzzles','puzzles/daily']){
      const rating = (await page.locator('.puzzle-rating-card').boundingBox())!;
      expect(rating.y+rating.height).toBeLessThan(top);
     }
-    await page.evaluate(()=>window.scrollTo(0,150));
-    await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(0);
-    expect((await board.boundingBox())!.y).toBeLessThan(top);
-    await page.evaluate(()=>window.scrollTo(0,0));
+    // A short daily puzzle can fit entirely when chat is disabled.
+    if (await page.evaluate(()=>document.documentElement.scrollHeight > innerHeight)) {
+      await page.evaluate(()=>window.scrollTo(0,150));
+      await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(0);
+      expect((await board.boundingBox())!.y).toBeLessThan(top);
+      await page.evaluate(()=>window.scrollTo(0,0));
+    } else {
+      await expect(page.getByRole('button',{name:'Hint',exact:true})).toBeInViewport({ratio:1});
+      await expect(board).toBeInViewport({ratio:1});
+    }
    }
    const resize=page.getByRole('slider',{name:'Resize board',exact:true});await resize.focus();await resize.press('ArrowLeft');await resize.press('ArrowLeft');
    await expect.poll(offset).toBeLessThan(2);await page.reload();await expect.poll(offset).toBeLessThan(2);

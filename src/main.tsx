@@ -57,6 +57,7 @@ import seoPages from "./seo-pages.json";
 import "./styles.css";
 import "./redesign.css";
 import "./workspace.css";
+import "./compact.css";
 const PlayersPage = lazy(() => import("./pages/Players"));
 const SignIn = lazy(() => import("./pages/SignIn")),
   Analysis = lazy(() => import("./pages/Analysis")),

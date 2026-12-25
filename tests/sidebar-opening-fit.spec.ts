@@ -23,8 +23,8 @@ test('computer Play separates Start game from the compact settings', async ({ pa
   await expect(settings.getByText('Your color', { exact: true })).toHaveCount(0);
   const rated = settings.getByRole('group', { name: 'Rating mode' }).getByRole('button', { name: 'Rated', exact: true });
   await expect(rated).toHaveCSS('background-color', 'rgb(232, 185, 83)');
-  await expect(rated).toHaveCSS('color', 'rgb(16, 22, 16)');
-  await expect(settings.locator('.opponent-choices label:has(input:checked) small')).toHaveCSS('color', 'rgb(16, 22, 16)');
+  await expect(rated).toHaveCSS('color', 'rgb(0, 0, 0)');
+  await expect(settings.locator('.opponent-choices label:has(input:checked) small')).toHaveCSS('color', 'rgb(0, 0, 0)');
   const sides = settings.getByRole('group', {name:'Your color'}).getByRole('button');
   await expect(sides).toHaveText(['', '', '']);
   for(const [i,name] of ['Random','White','Black'].entries()){
