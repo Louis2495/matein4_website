@@ -1,0 +1,67 @@
+import { test, expect } from "@playwright/test";
+test("Research separates colors, checks a repeated trap and opens it on the board", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const trap = {
+      moves: ["f2f3", "e7e5", "g2g4", "d8h4"],
+      notation: ["f3", "e5", "g4", "Qh4#"],
+      human: "w",
+      result: "0-1",
+    };
+    const sicilian = {
+      moves: ["e2e4", "c7c5"],
+      notation: ["e4", "c5"],
+      human: "w",
+      result: "1-0",
+    };
+    const games = [
+      trap,
+      trap,
+      sicilian,
+      { ...sicilian, result: "1/2-1/2" },
+      { ...sicilian, human: "b" },
+    ].map((g, i) => ({
+      ...g,
+      id: "report-" + i,
+      title: "Standard",
+      kind: "game",
+      variant: "chess",
+      origin: "novachess",
+      initial: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      folder: "Games",
+      created: Date.now() - i,
+    }));
+    localStorage.setItem(
+      "novachess-library-v2",
+      JSON.stringify({ profile: { name: "Tester" }, games }),
+    );
+  });
+  await page.goto("/#research");
+  await page.getByRole("button", { name: "Matein4", exact: true }).click();
+  await page.getByRole("button", { name: "Load games", exact: true }).click();
+  const launch = page.getByRole("button", { name: /Scouting report/ });
+  await launch.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("4 games · 1W / 1D / 2L");
+  await expect(
+    dialog.getByRole("button", { name: /50%.*Sicilian/ }),
+  ).toBeVisible();
+  await expect(dialog).toContainText("Player lost 2 of 2");
+  const trap = dialog.getByRole("button", { name: /g4 allows mate.*Qh4/ });
+  await expect(trap).toBeVisible({ timeout: 15000 });
+  expect(
+    await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1),
+  ).toBeTruthy();
+  await trap.click();
+  await expect(
+    page.locator(".research-layout .board-navigation"),
+  ).toContainText("2 moves");
+  await launch.click();
+  await dialog.getByText("As Black", { exact: true }).click();
+  await expect(dialog).toContainText("0W / 0D / 1L");
+  await dialog.getByRole("button", { name: /0%.*Sicilian/ }).click();
+  await expect(
+    page.locator(".research-layout .board-navigation"),
+  ).toContainText("1 move");
+});

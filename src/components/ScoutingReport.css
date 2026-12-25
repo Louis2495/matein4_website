@@ -1,0 +1,149 @@
+.scout-launch,
+.scout-line,
+.scout-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.scout-launch,
+.scout-line {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  text-align: left;
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  color: inherit;
+  cursor: pointer;
+}
+.scout-launch {
+  margin-top: 14px;
+  font-weight: 750;
+  background: rgba(84, 193, 181, 0.13);
+}
+.scout-launch svg:first-child {
+  color: #62cebf;
+}
+.scout-launch span,
+.scout-line span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.scout-launch svg,
+.scout-line svg {
+  flex: none;
+}
+.scout small,
+.scout-launch small {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 500;
+  opacity: 0.75;
+  line-height: 1.45;
+  margin-top: 3px;
+}
+.scout {
+  display: grid;
+  gap: 18px;
+  overflow-wrap: anywhere;
+}
+.scout section {
+  min-width: 0;
+}
+.scout h3 {
+  font-size: 1rem;
+  margin: 0 0 8px;
+}
+.scout-row {
+  flex-wrap: wrap;
+}
+.scout-row .segmented-control {
+  width: auto;
+}
+.scout-row button {
+  padding: 7px 12px;
+}
+.scout-row button:disabled {
+  opacity: 0.35;
+}
+.scout-chart {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  background: linear-gradient(
+    to bottom,
+    transparent 72px,
+    #8883 72px 73px,
+    transparent 73px 112px,
+    #8885 112px 113px,
+    transparent 113px
+  );
+}
+.scout-chart button {
+  padding: 8px 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.scout-chart button span {
+  display: flex;
+  width: 100%;
+  height: 80px;
+  margin: 25px 0 8px;
+  align-items: center;
+  justify-content: end;
+  flex-direction: column;
+  gap: 4px;
+}
+.scout-chart i {
+  flex: none;
+  min-height: 3px;
+  width: min(60%, 60px);
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(#6cddcc, #358b87);
+}
+.scout-chart strong {
+  font-size: 0.85rem;
+  line-height: 1.25;
+  max-width: 100%;
+}
+.scout-line {
+  margin-top: 6px;
+}
+.scout-line b {
+  max-width: 56%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.scout-chart button:hover,
+.scout-line:hover,
+.scout-launch:hover {
+  background: rgba(84, 193, 181, 0.21);
+}
+@media (max-width: 599px) {
+  .scout-line {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 5px;
+  }
+  .scout-line b {
+    text-align: left;
+    max-width: 100%;
+    font-size: 0.87rem;
+  }
+  .scout-line svg {
+    grid-area: 1/2/3;
+  }
+  .scout-chart strong {
+    font-size: 0.76rem;
+  }
+  .scout {
+    gap: 14px;
+  }
+}

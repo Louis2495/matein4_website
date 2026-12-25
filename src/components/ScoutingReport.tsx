@@ -1,0 +1,349 @@
+import { useState, useEffect } from "react";
+import { ChartColumn, ChevronRight, ChevronLeft } from "lucide-react";
+import { Chess } from "chess.js";
+import { Modal } from "./UI";
+import { base, useData } from "../lib/store";
+import { search } from "../lib/engine";
+import type { Opening } from "../lib/types";
+import type { ResearchGame } from "../lib/researchGames";
+import type { Route, ScoutReport } from "../lib/scouting";
+import "./ScoutingReport.css";
+
+function notation(moves: string[]) {
+  const board = new Chess();
+  return moves
+    .map((m, i) => (i % 2 ? "" : i / 2 + 1 + ". ") + board.move(m).san)
+    .join(" ");
+}
+
+type Finding = { moves: string[]; title: string; detail: string; loss: number };
+async function checkLine(line: Route, worker: Worker, signal: AbortSignal) {
+  const board = new Chess();
+  for (const move of line.moves.slice(0, -1)) board.move(move);
+  const fen = board.fen(),
+    sign = board.turn() === "w" ? 1 : -1;
+  const move = line.moves.at(-1)!;
+  const played = board.move(move).san;
+  if (board.isGameOver()) return;
+  const options = { worker, signal, time: 250, depth: 14 };
+  const before = await search(fen, options);
+  const a = before.lines[0];
+  if (!a || before.best === move) return;
+  const after = await search(board.fen(), options);
+  const b = after.lines[0];
+  if (!b || !after.best) return;
+  const loss = sign * (a.score - b.score);
+  if (
+    loss < 120 ||
+    b.score * sign > 0 ||
+    a.mate ||
+    (!b.mate && Math.min(a.depth, b.depth) < 9)
+  )
+    return;
+  const reply = board.move(after.best).san;
+  const number = Math.ceil(line.moves.length / 2) + (sign === 1 ? "." : "…");
+  const cost = b.mate
+    ? "allows mate"
+    : "drops ≈" + (loss / 100).toFixed(1) + " pawns";
+  return {
+    moves: [...line.moves, after.best],
+    title: number + played + " " + cost + " · Play " + reply,
+    detail: line.name + " · Played " + line.count + " times",
+    loss,
+  };
+}
+
+// Returning from the board should resume the same report without repeating searches.
+const checked = new WeakMap<Route, Finding | undefined>();
+
+function Mistakes({
+  checks,
+  play,
+}: {
+  checks: Route[];
+  play: (moves: string[]) => void;
+}) {
+  const [found, setFound] = useState<Finding[]>([]);
+  const [status, setStatus] = useState("");
+  useEffect(() => {
+    if (!checks.length) return;
+    const ctrl = new AbortController();
+    async function run() {
+      let worker: Worker | undefined;
+      const results: Finding[] = [];
+      try {
+        for (const [i, line] of checks.entries()) {
+          setStatus(
+            "Checking repeated moves · " + (i + 1) + " / " + checks.length,
+          );
+          if (!checked.has(line)) {
+            worker ??= new Worker(
+              new URL(
+                base + "engine/stockfish-19-lite-single.js",
+                document.baseURI,
+              ),
+            );
+            checked.set(line, await checkLine(line, worker, ctrl.signal));
+          }
+          const finding = checked.get(line);
+          if (finding) {
+            results.push(finding);
+            setFound([...results].sort((a, b) => b.loss - a.loss).slice(0, 3));
+          }
+        }
+        setStatus(
+          results.length
+            ? ""
+            : "No clear mistakes in the repeated moves checked.",
+        );
+      } finally {
+        worker?.terminate();
+      }
+    }
+    run().catch(() => {
+      if (!ctrl.signal.aborted) setStatus("Engine check unavailable.");
+    });
+    return () => ctrl.abort();
+  }, [checks]);
+  if (!checks.length) return null;
+  return (
+    <section>
+      <h3>Repeated mistakes</h3>
+      {found.map((f) => (
+        <button
+          className="scout-line"
+          key={f.moves.join()}
+          onClick={() => play(f.moves)}
+        >
+          <span>
+            <strong>{f.title}</strong>
+            <small>{f.detail}</small>
+          </span>
+          <ChevronRight size={18} />
+        </button>
+      ))}
+      {status && <small>{status}</small>}
+    </section>
+  );
+}
+
+function Chart({
+  families,
+  play,
+}: {
+  families: Route[];
+  play: (moves: string[]) => void;
+}) {
+  const [start, setStart] = useState(0);
+  const [size, setSize] = useState(() => (window.innerWidth < 600 ? 3 : 5));
+  useEffect(() => {
+    function resize() {
+      setSize(window.innerWidth < 600 ? 3 : 5);
+      setStart(0);
+    }
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
+  return (
+    <section>
+      <div className="scout-row">
+        <h3>Player’s opening win rate</h3>
+        {families.length > size && (
+          <div>
+            <button
+              aria-label="Previous openings"
+              disabled={!start}
+              onClick={() => setStart(start - size)}
+            >
+              <ChevronLeft size={18} />
+            </button>
+            <button
+              aria-label="More openings"
+              disabled={start + size >= families.length}
+              onClick={() => setStart(start + size)}
+            >
+              <ChevronRight size={18} />
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="scout-chart">
+        {families.slice(start, start + size).map((f) => {
+          const pct = Math.round((100 * f.wins) / f.count);
+          return (
+            <button
+              key={f.name}
+              title={
+                f.wins +
+                " wins · " +
+                f.draws +
+                " draws · " +
+                f.losses +
+                " losses"
+              }
+              onClick={() => play(f.moves)}
+            >
+              <span>
+                <b>{pct}%</b>
+                <i style={{ height: pct + "%" }} />
+              </span>
+              <strong>{f.name}</strong>
+              <small>
+                {f.count} {f.count === 1 ? "game" : "games"}
+              </small>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+export default function ScoutingReport({
+  games,
+  identity,
+  side,
+  setSide,
+  open,
+  setOpen,
+  replay,
+}: {
+  games: ResearchGame[];
+  identity: string;
+  side: string;
+  setSide: (side: string) => void;
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  replay: (moves: string[]) => void;
+}) {
+  const { data, error } = useData<Opening[]>("openings");
+  const [report, setReport] = useState<ScoutReport>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    setReport(undefined);
+    setFailed(false);
+    if (!data && !error) return;
+    const worker = new Worker(
+      new URL("../lib/scouting.worker.ts", import.meta.url),
+      { type: "module" },
+    );
+    worker.onmessage = (e) => {
+      setReport(e.data);
+      worker.terminate();
+    };
+    worker.onerror = () => {
+      setFailed(true);
+      worker.terminate();
+    };
+    worker.postMessage({
+      side,
+      games: games
+        .filter((g) => g.color === side)
+        .map(({ moves, result, color }) => ({ moves, result, color })),
+      openings: (data || []).map(({ name, moves }) => ({ name, moves })),
+    });
+    return () => worker.terminate();
+  }, [games, side, data, error]);
+  function play(moves: string[]) {
+    notation(moves);
+    setOpen(false);
+    replay(moves);
+    requestAnimationFrame(() =>
+      document
+        .querySelector(".research-layout .board")
+        ?.scrollIntoView({ block: "nearest" }),
+    );
+  }
+  const total = report?.total;
+  return (
+    <>
+      <button className="scout-launch" onClick={() => setOpen(true)}>
+        <ChartColumn size={20} />
+        <span>
+          Scouting report
+          <small>
+            {report?.picks[0] && report.picks[0].name !== "Other openings"
+              ? "Try " + report.picks[0].name
+              : "Openings & weaknesses"}
+          </small>
+        </span>
+        <ChevronRight size={17} />
+      </button>
+      {open && (
+        <Modal wide title="Scouting report" onClose={() => setOpen(false)}>
+          <div className="scout">
+            <div className="scout-row">
+              <div>
+                <strong>{identity}</strong>
+                {total && (
+                  <small>
+                    {total.count} {total.count === 1 ? "game" : "games"} ·{" "}
+                    {total.wins}W / {total.draws}D / {total.losses}L
+                  </small>
+                )}
+              </div>
+              <div
+                className="segmented-control"
+                role="group"
+                aria-label="Opponent’s color"
+              >
+                {["w", "b"].map((s) => (
+                  <button
+                    key={s}
+                    aria-pressed={side === s}
+                    onClick={() => setSide(s)}
+                  >
+                    As {s === "w" ? "White" : "Black"}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {failed ? (
+              "Couldn’t prepare the report."
+            ) : !report ? (
+              "Grouping games…"
+            ) : !report.total.count ? (
+              "No finished games for this color."
+            ) : (
+              <>
+                {error ? (
+                  <small>Opening names unavailable.</small>
+                ) : (
+                  <Chart families={report.families} play={play} />
+                )}
+                <section>
+                  <h3>Lines to try as {side === "w" ? "Black" : "White"}</h3>
+                  {report.picks.length ? (
+                    report.picks.map((p) => (
+                      <button
+                        className="scout-line"
+                        key={p.name}
+                        onClick={() => play(p.moves)}
+                      >
+                        <span>
+                          <strong>{p.name}</strong>
+                          <small>
+                            Player lost {p.losses} of {p.count}
+                          </small>
+                        </span>
+                        <b>{notation(p.moves)}</b>
+                        <ChevronRight size={18} />
+                      </button>
+                    ))
+                  ) : (
+                    <small>No clear pattern of repeated losses yet.</small>
+                  )}
+                </section>
+                <Mistakes checks={report.checks} play={play} />
+                <small>
+                  Tap a column or line to replay. Win rate includes draws in the
+                  game count. Treat small samples cautiously.
+                </small>
+              </>
+            )}
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}

@@ -1,3 +1,4 @@
+import ScoutingReport from "../../components/ScoutingReport";
 import {researchParser,cachedArchive,cacheArchive} from "../../lib/researchLoader";
 import type {ResearchGame as PublicGame} from "../../lib/researchGames";
 import ResearchLoadingAnimation from "../../components/ResearchLoadingAnimation";
@@ -31,10 +32,12 @@ export default function Research() {
     [busy, setBusy] = useState(false),
     [status, setStatus] = useState(""),
     [error, setError] = useState("");
+  const [reportOpen,setReportOpen]=useState(false);
+  useEffect(()=>{if(tab!=="research")setReportOpen(false)},[tab]);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
   const c=useMemo(()=>{const board=new Chess();path.forEach(move=>board.move(move));return board;},[path]);
-  const engine = useEngine(c.fen(), tab === "research" && !busy);
+  const engine = useEngine(c.fen(), tab === "research" && !busy && !reportOpen);
   const evaluation = useSettledEvaluation(c.fen(), engine.lines[0]);
   const white = evaluation?.score || 0;
   const matching = useMemo(
@@ -194,6 +197,7 @@ export default function Research() {
       }
       if (controller.current !== ctrl) return;
       setGames(loaded);
+      if(loaded.length) setSide(current=>loaded.some(g=>g.color===current)?current:loaded[0].color);
       setIdentity(`${site} · ${name}`);
       setPath([]);
       setStatus(`${loaded.length} games loaded`);
@@ -249,7 +253,7 @@ export default function Research() {
             >
               <ChevronLeft size={26} />
             </IconButton>
-            <span>{Math.ceil(path.length / 2)} moves</span>
+            <span>{Math.ceil(path.length / 2)} {path.length > 0 && path.length <= 2 ? "move" : "moves"}</span>
             <IconButton
               label="Reset"
               disabled={!path.length}
@@ -342,6 +346,7 @@ export default function Research() {
             {error}
           </p>
         )}
+        {games.length>0 && !busy && tab==="research" && <ScoutingReport games={games} identity={identity} side={side} setSide={setSide} open={reportOpen} setOpen={setReportOpen} replay={setPath}/>}
       </Card>
         {games.length > 0 && <Card className="research-results">
           <div className="card-heading">
