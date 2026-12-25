@@ -79,3 +79,50 @@ test("Opening plans match our own moves across different replies and keep sugges
   assert.deepEqual(black.picks[0].moves, moves);
   assert.equal(scout(games, "b", openings, ["b2b4"]).total.count, 0);
 });
+
+test("Expected openings constrain both sides, then compare replies from that point", () => {
+  const french = ["e2e4", "e7e6", ...moves.slice(2)];
+  const other = [...moves.slice(0, 2), "c2c3", "d7d5"];
+  const games = [
+    game("1-0"),
+    game("1-0"),
+    game("0-1", "b", french),
+    game("1/2-1/2", "b", other),
+  ];
+  const r = scout(games, "b", openings, [], moves.slice(0, 2));
+  assert.equal(r.total.count, 3);
+  assert.deepEqual(
+    r.families.map((f) => [f.moves.at(-1), f.count]),
+    [
+      ["g1f3", 2],
+      ["c2c3", 1],
+    ],
+  );
+  assert.equal(r.offset, 2);
+  assert.equal(r.picks.length, 1);
+  assert.ok(r.checks.length);
+  for (const route of [...r.checks, ...r.picks]) {
+    assert.deepEqual(route.moves.slice(0, 2), moves.slice(0, 2));
+    assert.ok(route.moves.length > 2);
+  }
+  const filtered = scout(games, "b", openings, ["g1f3"], moves.slice(0, 2));
+  assert.equal(filtered.total.count, 2);
+  assert.deepEqual(
+    filtered.choices.map((c) => c.move),
+    ["d2d4"],
+  );
+  assert.equal(scout(games, "b", openings, [], ["d2d4"]).total.count, 0);
+});
+test("Expected openings can end on either color and exclude earlier mistakes", () => {
+  const games = [game("0-1", "w"), game("0-1", "w")];
+  const r = scout(games, "w", openings, [], moves.slice(0, 3));
+  assert.equal(r.offset, 3);
+  assert.equal(r.choices[0].move, "d7d6");
+  assert.deepEqual(
+    r.checks.map((c) => c.moves.length),
+    [5],
+  );
+  const end = scout(games, "w", openings, [], moves);
+  assert.equal(end.total.count, 2);
+  assert.deepEqual([...end.families, ...end.picks, ...end.checks], []);
+});

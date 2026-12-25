@@ -350,7 +350,7 @@ export default function Research() {
             {error}
           </p>
         )}
-        {games.length>0 && !busy && tab==="research" && <ScoutingReport games={games} identity={identity} side={side} setSide={setSide} open={reportOpen} setOpen={setReportOpen} replay={setPath}/>}
+        {games.length>0 && !busy && tab==="research" && <ScoutingReport boardMoves={path} games={games} identity={identity} side={side} setSide={setSide} open={reportOpen} setOpen={setReportOpen} replay={setPath}/>}
       </Card>
         {games.length > 0 && <Card className="research-results">
           <div className="card-heading">

@@ -9,12 +9,7 @@ import type { ResearchGame } from "../lib/researchGames";
 import type { Route, ScoutReport } from "../lib/scouting";
 import "./ScoutingReport.css";
 
-function notation(moves: string[]) {
-  const board = new Chess();
-  return moves
-    .map((m, i) => (i % 2 ? "" : i / 2 + 1 + ". ") + board.move(m).san)
-    .join(" ");
-}
+import ExpectedOpening, { notation } from "./ExpectedOpening";
 
 type Finding = { moves: string[]; title: string; detail: string; loss: number };
 async function checkLine(line: Route, worker: Worker, signal: AbortSignal) {
@@ -129,9 +124,11 @@ function Mistakes({
 
 function Chart({
   families,
+  startPly,
   play,
 }: {
   families: Route[];
+  startPly: number;
   play: (moves: string[]) => void;
 }) {
   const [start, setStart] = useState(0);
@@ -147,7 +144,11 @@ function Chart({
   return (
     <section>
       <div className="scout-row">
-        <h3>Opponent’s opening win rate</h3>
+        <h3>
+          {startPly
+            ? "Opponent’s win rate by continuation"
+            : "Opponent’s opening win rate"}
+        </h3>
         {families.length > size && (
           <div>
             <button
@@ -187,7 +188,7 @@ function Chart({
                 <b>{pct}%</b>
                 <i style={{ height: pct + "%" }} />
               </span>
-              <strong>{f.name}</strong>
+              <strong>{startPly ? notation(f.moves, startPly) : f.name}</strong>
               <small>
                 {f.count} {f.count === 1 ? "game" : "games"}
               </small>
@@ -201,6 +202,7 @@ function Chart({
 
 export default function ScoutingReport({
   games,
+  boardMoves,
   identity,
   side,
   setSide,
@@ -209,6 +211,7 @@ export default function ScoutingReport({
   replay,
 }: {
   games: ResearchGame[];
+  boardMoves: string[];
   identity: string;
   side: string;
   setSide: (side: string) => void;
@@ -217,6 +220,11 @@ export default function ScoutingReport({
   replay: (moves: string[]) => void;
 }) {
   const { data, error } = useData<Opening[]>("openings");
+  const [opening, setOpening] = useState<string[]>([]);
+  function chooseOpening(moves: string[]) {
+    setOpening(moves);
+    setPlan([]);
+  }
   const [chosenSide, chooseSide] = useState("");
   const [plan, setPlan] = useState<{ move: string; label: string }[]>([]);
   useEffect(() => {
@@ -230,7 +238,7 @@ export default function ScoutingReport({
   useEffect(() => {
     setReport(undefined);
     setFailed(false);
-    if (!data && !error) return;
+    if (!chosenSide || (!data && !error)) return;
     const worker = new Worker(
       new URL("../lib/scouting.worker.ts", import.meta.url),
       { type: "module" },
@@ -245,6 +253,7 @@ export default function ScoutingReport({
     };
     worker.postMessage({
       side,
+      opening,
       plan: plan.map((p) => p.move),
       games: games
         .filter((g) => g.color === side)
@@ -252,7 +261,7 @@ export default function ScoutingReport({
       openings: (data || []).map(({ name, moves }) => ({ name, moves })),
     });
     return () => worker.terminate();
-  }, [games, side, data, error, plan]);
+  }, [games, side, data, error, plan, opening, chosenSide]);
   function play(moves: string[]) {
     notation(moves);
     setOpen(false);
@@ -264,6 +273,9 @@ export default function ScoutingReport({
     );
   }
   const total = report?.total;
+  const common = report?.families[0];
+  const nextPly = (report?.offset ?? 0) + plan.length * 2;
+  const start = opening.length;
   return (
     <>
       <button className="scout-launch" onClick={() => setOpen(true)}>
@@ -271,9 +283,11 @@ export default function ScoutingReport({
         <span>
           Scouting report
           <small>
-            {report?.picks[0] && report.picks[0].name !== "Other openings"
-              ? "Try " + report.picks[0].name
-              : "Openings & weaknesses"}
+            {start
+              ? "After " + notation(opening, Math.max(0, start - 2))
+              : report?.picks[0] && report.picks[0].name !== "Other openings"
+                ? "Try " + report.picks[0].name
+                : "Openings & weaknesses"}
           </small>
         </span>
         <ChevronRight size={17} />
@@ -315,68 +329,123 @@ export default function ScoutingReport({
                 </div>
               </div>
             </div>
+            <ExpectedOpening
+              games={games}
+              side={chosenSide}
+              openings={data}
+              selected={opening}
+              boardMoves={boardMoves}
+              choose={chooseOpening}
+              play={play}
+            />
             {chosenSide && (
               <>
-                <div className="scout-plan">
-                  <strong>Your opening moves</strong>
-                  {plan.map((step, i) => (
-                    <button
-                      key={i}
-                      title="Remove this move and later moves"
-                      onClick={() => setPlan(plan.slice(0, i))}
-                    >
-                      {i + 1}
-                      {side === "w" ? "…" : ". "}
-                      {step.label} ×
-                    </button>
-                  ))}
-                  {!!report?.choices.length && (
-                    <select
-                      aria-label="Add your next opening move"
-                      value=""
-                      onChange={(e) => {
-                        const option = report.choices.find(
-                          (c) => c.move === e.target.value,
-                        );
-                        if (option)
-                          setPlan([
-                            ...plan,
-                            {
-                              move: option.move,
-                              label: notation(option.moves).split(" ").at(-1)!,
-                            },
-                          ]);
-                      }}
-                    >
-                      <option value="">
-                        {plan.length ? "Add next move" : "Any opening"}
-                      </option>
-                      {report.choices.map((c) => (
-                        <option key={c.move} value={c.move}>
-                          {notation(c.moves).split(" ").at(-1)} · {c.count}{" "}
-                          {c.count === 1 ? "game" : "games"}
+                {(plan.length > 0 || !!report?.choices.length) && (
+                  <div className="scout-plan">
+                    <strong>
+                      {start ? "Your next moves" : "Your opening moves"}
+                    </strong>
+                    {plan.map((step, i) => (
+                      <button
+                        key={i}
+                        title="Remove this move and later moves"
+                        onClick={() => setPlan(plan.slice(0, i))}
+                      >
+                        {Math.floor((report?.offset ?? 0) / 2) + i + 1}
+                        {side === "w" ? "…" : ". "}
+                        {step.label} ×
+                      </button>
+                    ))}
+                    {!!report?.choices.length && (
+                      <select
+                        aria-label="Add your next opening move"
+                        value=""
+                        onChange={(e) => {
+                          const option = report.choices.find(
+                            (c) => c.move === e.target.value,
+                          );
+                          if (option)
+                            setPlan([
+                              ...plan,
+                              {
+                                move: option.move,
+                                label: notation(option.moves)
+                                  .split(" ")
+                                  .at(-1)!,
+                              },
+                            ]);
+                        }}
+                      >
+                        <option value="">
+                          {plan.length
+                            ? "Add next move"
+                            : start
+                              ? "Any move"
+                              : "Any opening"}
                         </option>
-                      ))}
-                    </select>
-                  )}
-                  {plan.length > 0 && (
-                    <button className="scout-clear" onClick={() => setPlan([])}>
-                      Clear
-                    </button>
-                  )}
-                </div>
+                        {report.choices.map((c) => (
+                          <option key={c.move} value={c.move}>
+                            {notation(c.moves).split(" ").at(-1)} · {c.count}{" "}
+                            {c.count === 1 ? "game" : "games"}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    {plan.length > 0 && (
+                      <button
+                        className="scout-clear"
+                        onClick={() => setPlan([])}
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                )}
                 {failed ? (
                   "Couldn’t prepare the report."
                 ) : !report ? (
                   "Grouping games…"
                 ) : !report.total.count ? (
-                  "No finished games for this color."
+                  start ? (
+                    <small role="status">
+                      No finished games match this exact move order for this
+                      color. Go back one move or try a different opening.
+                    </small>
+                  ) : (
+                    "No finished games for this color."
+                  )
                 ) : (
                   <>
-                    {error ? (
+                    {!!start && common && total && !plan.length && (
+                      <section>
+                        <h3>
+                          {(start % 2 === 0) === (side === "w")
+                            ? "Their most common reply"
+                            : "Most played against them"}
+                        </h3>
+                        <div className="scout-row scout-common">
+                          <strong>
+                            {notation(common.moves, start)} · {common.count} of{" "}
+                            {total.count} {total.count === 1 ? "game" : "games"}
+                          </strong>
+                          <button onClick={() => chooseOpening(common.moves)}>
+                            Continue from here <ChevronRight size={15} />
+                          </button>
+                        </div>
+                      </section>
+                    )}
+                    {error && !start ? (
                       <small>Opening names unavailable.</small>
+                    ) : common ? (
+                      <Chart
+                        startPly={start}
+                        families={report.families}
+                        play={play}
+                      />
                     ) : (
-                      <Chart families={report.families} play={play} />
+                      <small>
+                        No further moves recorded from this position.
+                      </small>
                     )}
                     <section>
                       <h3>
@@ -390,12 +459,20 @@ export default function ScoutingReport({
                             onClick={() => play(p.moves)}
                           >
                             <span>
-                              <strong>{p.name}</strong>
+                              <strong>
+                                {start
+                                  ? "Try " +
+                                    notation(
+                                      p.moves.slice(0, nextPly + 1),
+                                      nextPly,
+                                    )
+                                  : p.name}
+                              </strong>
                               <small>
                                 Opponent lost {p.losses} of {p.count}
                               </small>
                             </span>
-                            <b>{notation(p.moves)}</b>
+                            <b>{notation(p.moves, start)}</b>
                             <ChevronRight size={18} />
                           </button>
                         ))

@@ -1,7 +1,5 @@
 import { test, expect } from "@playwright/test";
-test("Research separates colors, checks a repeated trap and opens it on the board", async ({
-  page,
-}) => {
+test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     const trap = {
       moves: ["f2f3", "e7e5", "g2g4", "d8h4"],
@@ -40,6 +38,58 @@ test("Research separates colors, checks a repeated trap and opens it on the boar
   await page.goto("/#research");
   await page.getByRole("button", { name: "Matein4", exact: true }).click();
   await page.getByRole("button", { name: "Load games", exact: true }).click();
+});
+test("Research starts the report after an opening, moves or the board position", async ({
+  page,
+}) => {
+  const launch = page.getByRole("button", { name: /Scouting report/ });
+  await launch.click();
+  const dialog = page.getByRole("dialog");
+  const input = dialog.getByLabel(/Expected opening/);
+  await input.fill("Sicilian");
+  await dialog
+    .getByRole("button", { name: /B20 · Sicilian Defense 1. e4 c5/ })
+    .first()
+    .click();
+  await dialog.getByRole("button", { name: "Black", exact: true }).click();
+  await expect(dialog).toContainText("2 games · 1W / 1D / 0L");
+  await expect(dialog).toContainText("No further moves");
+  await dialog.getByText("Back one move").click();
+  await expect(dialog).toContainText("Most played against them");
+  await expect(dialog.locator(".scout-chart")).toContainText("1… c5");
+  await dialog.getByText("Change", { exact: true }).click();
+  await input.fill("B20");
+  await expect(dialog.locator(".scout-count").first()).toHaveText("2 games");
+  await input.fill("1. e4 e4");
+  await expect(dialog).toContainText("No match.");
+  await input.fill("1. d4 d5");
+  await input.press("Enter");
+  await expect(dialog).toContainText("No finished games match");
+  await dialog.getByText("Change", { exact: true }).click();
+  await input.fill("1. f3 e5");
+  await input.press("Enter");
+  await expect(dialog).toContainText("Their most common reply");
+  await expect(dialog).toContainText("2. g4 Qh4#");
+  await expect(dialog).toContainText("2 games · 0W / 0D / 2L");
+  expect(
+    await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1),
+  ).toBeTruthy();
+  await dialog.getByText("Continue from here").click();
+  await expect(dialog.locator(".scout-chart")).toContainText("2… Qh4#");
+  await dialog.locator(".scout-chart button").first().click();
+  await expect(
+    page.locator(".research-layout .board-navigation"),
+  ).toContainText("2 moves");
+  await launch.click();
+  await dialog.getByText("All openings").click();
+  await dialog.getByText("Use board moves").click();
+  await expect(dialog).toContainText("No further moves");
+  await dialog.getByText("All openings").click();
+  await expect(dialog).toContainText("4 games · 1W / 1D / 2L");
+});
+test("Research separates colors, checks a repeated trap and opens it on the board", async ({
+  page,
+}) => {
   const launch = page.getByRole("button", { name: /Scouting report/ });
   const arrows = page.locator(".research-layout .board-marks g");
   await expect(arrows).toHaveCount(2);
