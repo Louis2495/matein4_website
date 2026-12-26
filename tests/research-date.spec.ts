@@ -27,7 +27,15 @@ test("Research filters within a Chess.com archive without truncating the cache",
   await expect(moves).toHaveText(["e4"]);
   await expect(page.locator(".research-layout .board-marks line")).toHaveCount(1);
   expect(older).toBe(0);
-  await page.locator(".research-date button").click();
+  const clear = page.locator(".research-date").getByRole("button",{name:"Clear"});
+  const button = (await clear.boundingBox())!;
+  const label = (await page.locator(".research-date label").boundingBox())!;
+  const field = (await date.boundingBox())!;
+  expect(button.x + button.width).toBeCloseTo(field.x + field.width, 0);
+  expect(button.y + button.height/2).toBeCloseTo(label.y + label.height/2, 0);
+  expect(button.y + button.height).toBeLessThan(field.y);
+  await clear.click();
+  await expect(date).toHaveValue("");
   await load.click();
   await expect(moves).toHaveCount(2);
   expect(older).toBe(1);

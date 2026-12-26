@@ -6799,26 +6799,35 @@ html { scrollbar-gutter:stable; }
 .research-layout .board-navigation .icon-btn:disabled { opacity:.52; }
 .research-layout .board-navigation .icon-btn:not(:disabled) { background:var(--accent-soft); }
 
-.research-date > span {
+.research-fields > .research-date > span {
   display:flex;
   align-items:center;
   justify-content:space-between;
 }
 .research-date button {
-  padding:0;
-  background:none;
-  border:none;
-  color:inherit;
+  min-height:24px;
+  padding:3px 11px;
+  border:1px solid var(--border-strong);
+  border-radius:7px;
+  background:color-mix(in srgb, var(--text) 12%, var(--input));
+  color:var(--text);
   font:inherit;
-  text-decoration:underline;
+  font-weight:750;
+  line-height:16px;
   cursor:pointer;
 }
+.research-date button:hover { background:var(--accent-soft); }
+.research-date button:active { transform:translateY(1px); }
 .research-date input { width:100%; min-width:0; color-scheme:dark; }
 .research-panels .research-form .research-fields { gap:8px; }
 .research-panels .research-fields > .field:not(.research-source) {
   min-height:0;
   grid-template-rows:16px auto;
   gap:4px;
+}
+
+.research-panels .research-fields > .research-date.field {
+  grid-template-rows:24px auto;
 }
 
 /* Fit an empty explorer on short screens. Move rows still grow with the page. */
