@@ -80,13 +80,13 @@ test("Controls remove unused bindings and migrate first/last defaults to Up and 
       .locator(".control-row")
       .filter({ hasText: "First move" })
       .getByRole("button"),
-  ).toHaveText("ArrowUp");
+  ).toHaveAccessibleName("Up arrow");
   await expect(
     page
       .locator(".control-row")
       .filter({ hasText: "Last move" })
       .getByRole("button"),
-  ).toHaveText("ArrowDown");
+  ).toHaveAccessibleName("Down arrow");
   await expect(
     page.locator(".control-row").filter({ hasText: "Cancel premoves" }),
   ).toContainText("Right click");

@@ -99,3 +99,17 @@ test("Research lets long notation and branches extend down the page", async ({pa
   await last.scrollIntoViewIfNeeded();
   await expect(last).toBeInViewport();
 });
+
+test("Research refresh survives a failed page script and can reload", async ({page}) => {
+  await page.goto("/#research");
+  await expect(page.locator(".research-form")).toBeVisible();
+  const script = "**/src/pages/Research.tsx*";
+  await page.route(script, route => route.abort());
+  await page.reload();
+  const recovery = page.getByRole("button", {name:"Reload page"});
+  await expect(recovery).toBeVisible();
+  await expect(page.locator("#workspace")).toBeAttached();
+  await page.unroute(script);
+  await recovery.click();
+  await expect(page.locator(".research-form")).toBeVisible();
+});

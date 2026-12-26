@@ -21,7 +21,7 @@ for (const [human, title, score, outcome] of [
     await expect(banner.locator('img')).toHaveCount(0);
     await expect(banner.locator('.result-score b')).toHaveText(score);
     await expect(banner.locator('.win-confetti')).toHaveCount(title === 'You Won' ? 1 : 0);
-    await expect(banner.locator('.result-score span')).toHaveText(human === 'w' ? ['Sam','Computer'] : ['Computer','Sam']);
+    await expect(banner.locator('.result-score > span')).toHaveText(human === 'w' ? ['Sam','Computer'] : ['Computer','Sam']);
     await expect(banner.locator('p')).toHaveCount(0);
 
     const board = (await page.locator('.play-match .board').boundingBox())!;

@@ -6820,3 +6820,12 @@ html { scrollbar-gutter:stable; }
   grid-template-rows:16px auto;
   gap:4px;
 }
+
+/* Fit an empty explorer on short screens. Move rows still grow with the page. */
+@media (min-width:900px) and (max-height:700px) {
+  .research-layout .research-form > .research-notation:not(:has(tbody tr)) {
+    min-height:72px;
+  }
+  .research-layout .research-history:not(:has(tbody tr)) { min-height:24px; }
+  .workspace .research-panels .research-form:not(.is-loading) { gap:8px; }
+}

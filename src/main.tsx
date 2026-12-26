@@ -109,6 +109,25 @@ function route() {
           : detail,
   };
 }
+// A failed page import or render must leave a working way out.
+class PageBoundary extends React.Component<React.PropsWithChildren<{route?: string}>, {failed: boolean}> {
+  state = { failed: false };
+  componentDidUpdate(previous: Readonly<{route?: string}>) {
+    if (this.state.failed && previous.route !== this.props.route) this.setState({failed:false});
+  }
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <section role="alert" className="empty-state">
+        <h2>This page couldn’t load</h2>
+        <button className="btn" onClick={() => location.reload()}>Reload page</button>
+        <a href={base}>Go to Home</a>
+      </section>
+    );
+  }
+}
+
 function Workspace() {
   const {session,ready} = useOnlineSession();
   const [verifying, setVerifying] = useState(!!signupVerification);
@@ -760,23 +779,25 @@ function App() {
           </header>
           <main id="workspace" tabIndex={-1} className="workspace">
             <div key="page-view">
+              <PageBoundary route={tab}>
               <Suspense fallback={<Loading />}>
                 {/* Keep the selected repertoire folder while opening a line or importing a study. */}
                 <div key={tab === "profile" ? tab : tab === "learn" && detail.split(":")[0] === "repertoire"
                   ? "learn:repertoire" : `${tab}:${detail}`}>{page}</div>
               </Suspense>
+              </PageBoundary>
             </div>
             {(finderVisited || tab === "detective") && (
               <div key="finder-view" hidden={tab !== "detective"}>
                 <Suspense fallback={<Loading />}>
-                  <PlayerFinder />
+                  <PageBoundary><PlayerFinder /></PageBoundary>
                 </Suspense>
               </div>
             )}
             {(researchVisited || tab === "research") && (
               <div key="research-view" data-research-view hidden={tab !== "research"}>
                 <Suspense fallback={<Loading />}>
-                  <Research />
+                  <PageBoundary><Research /></PageBoundary>
                 </Suspense>
               </div>
             )}
@@ -897,6 +918,6 @@ function App() {
 }
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <Workspace />
+    <PageBoundary><Workspace /></PageBoundary>
   </React.StrictMode>,
 );

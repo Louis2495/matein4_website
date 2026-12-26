@@ -35,16 +35,55 @@ for (const f of all) {
 const version = hash.digest("hex").slice(0, 12);
 const urls = all.map((p) => "./" + p.slice(5));
 const sw = `const prefix='novachess-'+self.registration.scope+'-';const CACHE=prefix+${JSON.stringify(version)};const FILES=${JSON.stringify(urls)};const REVISIONS=${JSON.stringify(revisions)};const META=new URL('__asset-revisions.json',self.registration.scope).href;
+// A Pages fallback can return index.html with a 200 status for an old asset.
+function usable(url,response) {
+  if (!response || !response.ok) return false;
+  const path = new URL(url).pathname;
+  const type = response.headers.get('content-type') || '';
+  if (path.endsWith('.js')) return type.includes('javascript') || type.includes('ecmascript');
+  if (path.endsWith('.css')) return type.includes('text/css');
+  if (path.endsWith('.wasm')) return type.includes('application/wasm');
+  return true;
+}
 self.addEventListener('install',event=>{event.waitUntil((async()=>{
  const cache=await caches.open(CACHE),keys=await caches.keys();
  const previousKey=keys.filter(k=>k.startsWith(prefix)&&k!==CACHE).pop();
  const previous=previousKey?await caches.open(previousKey):null;
  let old={};if(previous){try{const metadata=await previous.match(META);if(metadata)old=await metadata.json();}catch{}}
- let cursor=0;await Promise.all(Array.from({length:6},async()=>{while(cursor<FILES.length){const file=FILES[cursor++],url=new URL(file,self.registration.scope).href;let response=previous&&old[file]===REVISIONS[file]?await previous.match(url):null;if(!response)response=await fetch(new Request(url,{cache:'reload',priority:'low'}));if(!response.ok)throw Error('Offline asset unavailable');await cache.put(url,response);}}));
+ let cursor=0;await Promise.all(Array.from({length:6},async()=>{while(cursor<FILES.length){const file=FILES[cursor++],url=new URL(file,self.registration.scope).href;let response=previous&&old[file]===REVISIONS[file]?await previous.match(url):null;if(!usable(url,response))response=await fetch(new Request(url,{cache:'reload',priority:'low'}));if(!usable(url,response))throw Error('Offline asset unavailable');await cache.put(url,response);}}));
  await cache.put(META,new Response(JSON.stringify(REVISIONS),{headers:{'Content-Type':'application/json'}}));await self.skipWaiting();
 })())});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
-self.addEventListener('fetch',event=>{const request=event.request,url=new URL(request.url);if(request.method!=='GET'||url.origin!==self.location.origin||!url.href.startsWith(self.registration.scope))return;if(request.mode==='navigate'){event.respondWith(fetch(request).catch(async()=>{const path=url.pathname.endsWith('/')?url.pathname:url.pathname+'/';return await caches.match(new URL(path+'index.html',url))||caches.match(new URL('./index.html',self.registration.scope))}));return}event.respondWith(caches.match(request).then(cached=>cached||fetch(request).then(response=>{if(response.ok&&response.status===200){const copy=response.clone();event.waitUntil(caches.open(CACHE).then(cache=>cache.put(request,copy)))}return response})))})`;
+self.addEventListener('fetch', event => {
+  const request = event.request, url = new URL(request.url);
+  if (request.method !== 'GET' || !url.href.startsWith(self.registration.scope)) return;
+  event.respondWith((async () => {
+    if (request.mode === 'navigate') {
+      let response;
+      try {
+        response = await fetch(request);
+        if (response.status < 500) return response;
+      } catch {}
+      const path = url.pathname.endsWith('/') ? url.pathname : url.pathname + '/';
+      const cache = await caches.open(CACHE);
+      return await cache.match(new URL(path + 'index.html', url)) ||
+        await cache.match(new URL('./index.html', self.registration.scope)) ||
+        response || Response.error();
+    }
+    // Read only this release. An installing worker's cache may be incomplete.
+    const cache = await caches.open(CACHE).catch(() => null);
+    // Precache uses URL-only requests. A module fetch may add Origin and
+    // miss an otherwise identical static asset when the server varies on it.
+    const bundled = Object.hasOwn(REVISIONS, './' + url.href.slice(self.registration.scope.length));
+    const hit = cache && await cache.match(bundled ? url.href : request).catch(() => null);
+    if (usable(url,hit)) return hit;
+    const response = await fetch(request);
+    if (cache && response.status === 200 && usable(url,response)) {
+      event.waitUntil(cache.put(request,response.clone()).catch(() => {}));
+    }
+    return response;
+  })());
+});`;
 
 await writeFile("dist/sw.js", sw);
 console.log(

@@ -9,3 +9,41 @@ test('a new offline release reuses unchanged assets and fetches only changed fil
  }
  try{await install();assert.deepEqual(fetches.sort(),['/icon.png','/index.html']);fetches.length=0;writeFileSync(join(root,'dist/index.html'),'version two');await install();assert.deepEqual(fetches,['/index.html']);}finally{rmSync(root,{recursive:true,force:true});}
 });
+
+test('offline refresh uses bundled scripts despite Vary: Origin and rejects HTML fallback scripts', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'matein4-sw-'));
+  try {
+    mkdirSync(join(root, 'dist'));
+    writeFileSync(join(root, 'dist', 'app.js'), 'app');
+    execFileSync(process.execPath, [resolve('scripts/offline.mjs')], {cwd:root});
+    const listeners = {};
+    const scope = 'https://example.test/';
+    const self = {registration:{scope}, addEventListener:(name,fn)=>listeners[name]=fn};
+    const script = new Response('app',{headers:{'Content-Type':'text/javascript','Vary':'Origin'}});
+    let saved = 0;
+    const cache = {
+      match:async key => key === scope+'app.js' ? script.clone() : undefined,
+      put:async () => { saved++; },
+    };
+    const fetch = async req => {
+      if (req.url === scope+'app.js') throw Error('Offline');
+      return new Response('<html>',{headers:{'Content-Type':'text/html'}});
+    };
+    vm.runInNewContext(readFileSync(join(root,'dist/sw.js'),'utf8'),{
+      self,caches:{open:async()=>cache},URL,Request,Response,fetch
+    });
+    async function request(path) {
+      let reply;
+      listeners.fetch({
+        request:new Request(scope+path,{headers:{Origin:'https://example.test'}}),
+        respondWith:p=>reply=p,waitUntil:()=>{},
+      });
+      return (await reply).text();
+    }
+    assert.equal(await request('app.js'),'app');
+    await request('missing.js');
+    assert.equal(saved,0);
+  } finally {
+    rmSync(root,{recursive:true,force:true});
+  }
+});

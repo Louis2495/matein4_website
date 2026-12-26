@@ -482,7 +482,7 @@ test('online win has a plain score, paired notation, review and outside-board di
  env.room.status='finished';env.room.state={...env.room.state,initial,fen:env.c.fen(),moves:['e2e4','e7e5'],notation:['e4','e5'],positions:[initial,afterWhite,env.c.fen()],result:'1-0'};
  await page.goto('/#play/online/'+roomId);const message=page.locator('.game-result-banner');await expect(message.locator('img')).toHaveCount(0);await expect(message.locator('.result-score b')).toHaveText('1 – 0');await expect(message.getByRole('button',{name:'Game review',exact:true})).toBeVisible();
  const notation=page.getByRole('table',{name:'Game notation'});await expect(notation.getByRole('columnheader')).toHaveText(['Move','White','Black']);await expect(notation.locator('tbody tr').first().getByRole('cell')).toHaveText(['e4','e5']);
- await expect(message.locator('.result-score span')).toHaveText(['Player','Opponent']);
+ await expect(message.locator('.result-score > span')).toHaveText(['Player','Opponent']);
  await message.getByText('You Won',{exact:true}).click();await expect(message).toBeVisible();
  const board=(await page.locator('.board').boundingBox())!;await page.mouse.click(board.x+8,board.y+8);await expect(message).toHaveCount(0);
  await page.reload();await page.getByRole('button',{name:'Game review',exact:true}).click();await expect(page).toHaveURL(/#library\//);

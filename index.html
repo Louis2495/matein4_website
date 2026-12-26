@@ -33,6 +33,45 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // Keep recovery available even when the entry module cannot run.
+      (() => {
+        const root = document.getElementById("root");
+        if (!root) return;
+        const entry = location.href;
+        const key = "matein4:asset-retry";
+        const panel = document.createElement("div");
+        panel.style.cssText = "padding:15vh 24px;text-align:center;font:18px system-ui;background:#141110;color:#faf5ef;min-height:100vh;box-sizing:border-box";
+        panel.textContent = "Loading Matein4…";
+        root.append(panel);
+        function recovery() {
+          if (!panel.isConnected) return;
+          panel.textContent = "Matein4 couldn’t load. Check your connection and try again.";
+          const retry = document.createElement("button");
+          retry.style.cssText = "display:block;margin:20px auto;padding:10px 18px;color:#141110;background:#faf5ef;border-radius:8px;cursor:pointer";
+          retry.textContent = "Reload page";
+          retry.onclick = () => location.reload();
+          panel.append(retry);
+        }
+        function retryAsset() {
+          recovery();
+          // Never reload an ongoing game or loop on a persistent failure.
+          if (location.href !== entry || performance.now() > 15000 || !navigator.onLine) return;
+          try {
+            if (Date.now() - Number(sessionStorage.getItem(key)) < 60000) return;
+            sessionStorage.setItem(key, String(Date.now()));
+            location.reload();
+          } catch { /* Storage may be unavailable in private browsing. */ }
+        }
+        window.addEventListener("error", event => {
+          if (!panel.isConnected) return;
+          if (event.target instanceof HTMLScriptElement && event.target.type === "module") retryAsset();
+          else if (event.error) recovery();
+        }, true);
+        window.addEventListener("vite:preloadError", retryAsset);
+        setTimeout(recovery, 15000);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
