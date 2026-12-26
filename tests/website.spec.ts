@@ -190,6 +190,9 @@ test("analysis runs real Stockfish, supports moves, branches, FEN, PGN and image
     .getByRole("button", { name: "Share position", exact: true })
     .click();
   const dialog = page.getByRole("dialog");
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true }));
+  await dialog.getByRole("button", { name: "Copy PGN", exact: true }).click();
+  await expect(dialog.getByLabel(/Clipboard unavailable/)).toHaveValue(/1\. d4/);
   const pgn = page.waitForEvent("download");
   await dialog
     .getByRole("button", { name: "Download PGN", exact: true })

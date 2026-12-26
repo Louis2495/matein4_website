@@ -1,3 +1,4 @@
+import { PgnActions } from "../../components/PgnActions";
 import { useBackup } from "../../lib/accountBackup";
 import { useRepertoireCards } from "./useRepertoireCards";
 import { resolvePlayColor } from "../../lib/playColor";
@@ -373,8 +374,7 @@ function RepertoireShare({ groups, onClose }: {
     <ShareWithFriend pgn={pgn} onSent={onClose} />
     <div className="button-row repertoire-share-export">
       <Button className="secondary" disabled={!lines.length} onClick={() => void share()}>Copy link</Button>
-      <Button className="secondary" disabled={!lines.length}
-        onClick={() => download("repertoire.pgn", pgn, "application/x-chess-pgn")}>Download PGN</Button>
+      <PgnActions key={JSON.stringify(selected)} filename="repertoire.pgn" getPgn={() => pgn} disabled={!lines.length} />
     </div>
     {message && <p role="status" className="caption">{message}</p>}
     {link && <Field label="Share link"><input readOnly value={link} onFocus={event => event.target.select()} /></Field>}

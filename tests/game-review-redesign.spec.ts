@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 import { Chess } from 'chess.js';
 const san='e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a6 Bb3 Ba7 Nbd2 h6 Nf1 Be6 Bc2 d5 exd5 Qxd5'.split(' ');
@@ -143,7 +144,16 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  await expect(score).toHaveAttribute('data-end', 'bottom');
  await expect(score).toHaveCSS('color', 'rgb(255, 255, 255)');
  await page.getByRole('button',{name:'Share',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Share game',exact:true});await expect(dialog.getByRole('button',{name:'Download PGN',exact:true})).toBeVisible();await expect(dialog.getByRole('button',{name:'Game GIF',exact:true})).toBeVisible();
- const download=page.waitForEvent('download');await dialog.getByRole('button',{name:'Download PGN',exact:true}).click();expect((await download).suggestedFilename()).toMatch(/\.pgn$/);
+ await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+ await dialog.getByRole('button', { name: 'Copy PGN', exact: true }).click();
+ await expect(dialog.getByText('PGN copied')).toBeVisible();
+ const copied = await page.evaluate(() => navigator.clipboard.readText());
+ const download = page.waitForEvent('download');
+ await dialog.getByRole('button',{name:'Download PGN',exact:true}).click();
+ const file = await download;
+ expect(file.suggestedFilename()).toMatch(/\.pgn$/);
+ expect(copied).toContain('e4');
+ expect(copied).toBe(await readFile(await file.path(), 'utf8'));
 });
 
 test('game review runs real Stockfish when WASM is served as binary', async ({ page, context, isMobile }) => {

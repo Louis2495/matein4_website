@@ -1,3 +1,4 @@
+import { PgnActions } from "../components/PgnActions";
 import { positionKey, repertoireIndex } from "../lib/workshop";
 import { resolvePlayColor } from "../lib/playColor";
 import {SavedBoardPlayer} from "../components/BoardPlayer";
@@ -15,7 +16,6 @@ import {
   FolderPlus,
   LibraryBig,
   Search,
-  Download,
   Trash2,
   ChevronLeft,
   ChevronRight,
@@ -27,7 +27,7 @@ import {
   GitBranch,
 } from "lucide-react";
 import { useApp } from "../lib/context";
-import { uid, download, base, loadData, initialFen } from "../lib/store";
+import { uid, base, loadData, initialFen } from "../lib/store";
 import { search, useEngine, scoreLabel } from "../lib/engine";
 import { fairy, legal, squares, fog } from "../lib/variants";
 import type {
@@ -634,8 +634,10 @@ function GameViewer({ game }: { game: SavedGame }) {
         </Modal>
       )}
       {sharing && <Modal title="Share game" onClose={()=>setSharing(false)}>
-        <div className="button-row"><Button onClick={()=>download("novachess-game.pgn",gamePGN(game),"application/x-chess-pgn")}><Download size={16}/>Download PGN</Button>
-        <GameGIFButton positions={game.positions} blocked={game.special?.blocked} flipped={flipped}/></div>
+        <div className="button-row">
+          <PgnActions filename="novachess-game.pgn" getPgn={() => gamePGN(game)} className="" />
+          <GameGIFButton positions={game.positions} blocked={game.special?.blocked} flipped={flipped}/>
+        </div>
       </Modal>}
       <div className="chess-layout game-review-layout" aria-busy={rows.length < game.moves.length && !game.special && !status.startsWith("Review stopped")}>
         <div className="board-column">

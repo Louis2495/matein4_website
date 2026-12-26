@@ -1,3 +1,4 @@
+import { PgnActions } from "../components/PgnActions";
 import { useVariationMenu } from "../components/VariationMenu";
 import { editLines, locate, forkStart } from "../lib/variations";
 import { variationMoves, variationStart } from "../lib/library";
@@ -12,7 +13,6 @@ import {
   ChevronsLeft,
   ChevronsRight,
   SlidersHorizontal,
-  Download,
   Copy,
   Share2,
   Image,
@@ -20,7 +20,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { useApp } from "../lib/context";
-import { initialFen, uid, download, copyText } from "../lib/store";
+import { initialFen, uid, copyText } from "../lib/store";
 import { useEngine, useSettledEvaluation, scoreLabel } from "../lib/engine";
 import { exportGIF, exportPNG } from "../lib/export";
 import type { SavedGame } from "../lib/types";
@@ -542,19 +542,7 @@ export default function Analysis() {
       {sharing && (
         <Modal title="Share position" onClose={() => setSharing(false)}>
           <div className="share-grid">
-            <Button
-              className="secondary"
-              onClick={() =>
-                download(
-                  "novachess-study.pgn",
-                  pgn(),
-                  "application/x-chess-pgn",
-                )
-              }
-            >
-              <Download size={15} />
-              Download PGN
-            </Button>
+            <PgnActions filename="novachess-study.pgn" getPgn={pgn} />
 
             <Button
               className="secondary"
