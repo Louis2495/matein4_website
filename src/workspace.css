@@ -492,7 +492,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 .research-layout .board-navigation svg { width:21px; height:21px; }
 
 :is(.analysis-layout,.review-lines) .engine-lines {
-  display:grid; justify-content:start; align-items:start; column-gap:clamp(10px,3cqi,18px);
+  display:grid; justify-content:start; align-items:start; column-gap:clamp(14px,4cqi,24px);
   grid-auto-flow:column;
   grid-auto-columns:minmax(0,152px);
   grid-template-rows:auto auto; row-gap:0;
@@ -504,7 +504,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   display:grid; grid-row:1 / 3; grid-template-rows:subgrid; row-gap:0;
   grid-template-columns:minmax(0,1fr);
   min-width:0; padding:5px 2px 3px;
-  background:var(--panel); border:2px solid var(--border); border-radius:var(--radius);
+  background:var(--panel); border:3px solid var(--border); border-radius:var(--radius);
   font-variant-numeric:tabular-nums;
 }
 .analysis-layout .insights:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
@@ -650,7 +650,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 .review-lines { position:relative; min-width:0; }
 .review-lines .engine-line {
   padding-block:10px; min-height:0; overflow:auto; scrollbar-width:none;
-  border-width:3px; border-color:#e6bc50;
+  border-width:4px; border-color:#e6bc50;
 }
 .review-lines .engine-line:nth-child(2) { border-color:#b9c4d1; }
 .review-lines .engine-line:nth-child(3) { border-color:#cd8856; }
@@ -768,16 +768,17 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 @media(min-width:950px) {
   .app .workspace:has(.game-review-layout .review-panels) {
     padding-inline:0; container-type:inline-size;
-    --review-gap:clamp(16px, (100cqw - 1140px) / 3, 1.5in);
+    --review-right-margin:clamp(16px, (100cqw - 1140px) / 3, 1.5in);
+    --review-gap:clamp(16px, (100cqw - 1140px) / 6, 68px);
   }
   .app .workspace .game-review-layout.chess-layout:has(.review-panels) {
     --panel-min:clamp(350px, 100cqw - 505px, 565px);
-    width:auto; margin-inline:var(--review-gap); column-gap:var(--review-gap);
+    width:auto; margin-inline:var(--review-gap) var(--review-right-margin); column-gap:var(--review-gap);
     grid-template-columns:minmax(0,min(calc(100% - var(--review-gap) - var(--panel-min)),
       calc(min(var(--auto-board-limit,var(--board-max)),var(--board-max)) + var(--review-rail)))) minmax(var(--panel-min),1fr);
   }
   .workspace:has(.game-review-layout .review-panels) .page-title {
-    margin-right:var(--review-gap);
+    margin-right:var(--review-right-margin);
   }
   .workspace .game-review-layout.chess-layout > .side-panels:has(.review-panels) {
     min-height:0; min-width:0; margin-top:var(--board-layout-top,44px); padding:0;
@@ -994,7 +995,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
     .analysis-layout .analysis-summary-row .analysis-engine-label { font-size:.69rem; letter-spacing:-.025em; }
     .analysis-layout .analysis-summary-row { column-gap:4px; padding-inline:0; }
     .analysis-layout .engine-line { padding-inline:2px; }
-    .analysis-layout .engine-lines { column-gap:10px; }
+    .analysis-layout .engine-lines { column-gap:14px; }
   }
 }
 
@@ -1263,7 +1264,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 .review-lines { container:review-lines / inline-size; min-height:0; }
 @container review-lines (width < 350px) {
   .review-lines .engine-lines {
-    grid-auto-flow:row; grid-template-rows:none; grid-auto-rows:minmax(0,1fr); gap:10px;
+    grid-auto-flow:row; grid-template-rows:none; grid-auto-rows:minmax(0,1fr); gap:14px;
   }
   .review-lines .engine-lines .engine-line {
     display:block; grid-row:auto; padding:5px 7px;
@@ -1281,7 +1282,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   .review-lines .variation-moves tr > th:first-child:not([colspan]) { border:0; }
   .review-lines .variation-moves th::after { content:"."; }
   @container review (height < 470px) {
-    .review-lines .engine-lines { height:calc(100% - 36px); gap:7px; }
+    .review-lines .engine-lines { height:calc(100% - 36px); gap:10px; }
     .review-lines .engine-lines .engine-line { padding:3px 5px; }
     .review-lines .variation-moves tbody { gap:0 6px; }
     .review-lines .variation-moves tr { line-height:1.15; gap:3px; }
