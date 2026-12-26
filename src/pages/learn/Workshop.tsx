@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { useApp } from "../../lib/context";
 import { useControl } from "../../lib/controls";
-import { workshop, type Drill } from "../../lib/workshop";
+import { workshop, repeatedDrills, type Drill } from "../../lib/workshop";
 import { Board } from "../../components/Board";
 import { MoveBadge } from "../../components/ReviewSymbols";
 import { Button, Card, IconButton } from "../../components/UI";
@@ -63,20 +63,6 @@ function WorkshopEval({ fen, flipped }: { fen: string; flipped: boolean }) {
         {label.replace(/[+-]/g, "")}
       </strong>
     </div>
-  );
-}
-
-function mergeDrills(existing: Drill[], incoming: Drill[]) {
-  const map = new Map(existing.map((d) => [d.key, d]));
-  for (const drill of incoming) {
-    const previous = map.get(drill.key);
-    map.set(
-      drill.key,
-      previous ? { ...previous, count: previous.count + drill.count } : drill,
-    );
-  }
-  return [...map.values()].sort(
-    (a, b) => b.count - a.count || b.game.created - a.game.created,
   );
 }
 
@@ -253,18 +239,24 @@ function Practice({
 export default function Workshop() {
   const { library, navigate } = useApp();
   const { games, activeGame, repertoire } = library;
+  const [days, setDays] = useState(0);
+  const since = useMemo(
+    () => (days ? Date.now() - days * 86400000 : 0),
+    [days],
+  );
   const records = useMemo(
     () =>
-      activeGame && !games.some((g) => g.id === activeGame.id)
+      (activeGame && !games.some((g) => g.id === activeGame.id)
         ? [activeGame, ...games]
-        : games,
-    [games, activeGame],
+        : games
+      ).filter((g) => !since || g.created >= since),
+    [games, activeGame, since],
   );
   const data = useMemo(
     () => workshop(records, repertoire),
     [records, repertoire],
   );
-  const scan = useWorkshopGames(records, library);
+  const scan = useWorkshopGames(records, library, since, data.mistakes);
   const linked = library.workshopAccounts;
   const sources = [
     linked?.chesscom && "Chess.com · " + scan.totals["Chess.com"],
@@ -276,7 +268,7 @@ export default function Workshop() {
   const [selected, select] = useState("");
   const [done, mark] = useState(new Set<string>());
   const list = useMemo(
-    () => mergeDrills(data[mode], scan[mode]),
+    () => repeatedDrills(data[mode], scan[mode]),
     [mode, data, scan[mode]],
   );
   const index = Math.max(
@@ -320,8 +312,26 @@ export default function Workshop() {
         ))}
       </div>
       <div className="workshop-sources">
+        <select
+          aria-label="Game history"
+          value={days}
+          onChange={(e) => {
+            select("");
+            setDays(Number(e.target.value));
+          }}
+        >
+          <option value={0}>All time</option>
+          {[7, 30, 90, 180, 365].map((n) => (
+            <option key={n} value={n}>
+              Last {n} days
+            </option>
+          ))}
+        </select>
         <span>{["Matein4 · " + data.total, ...sources].join("   /   ")}</span>
-        <button className="text-button" onClick={() => navigate("profile", "my-accounts")}>
+        <button
+          className="text-button"
+          onClick={() => navigate("profile", "my-accounts")}
+        >
           My accounts
         </button>
         {scan.failed ? (
@@ -330,7 +340,7 @@ export default function Workshop() {
           <span>Loading games…</span>
         ) : scanning ? (
           <span>
-            Checking moves · {scan.checked} / {scan.size}
+            Checking repeated moves · {scan.checked} / {scan.size}
           </span>
         ) : null}
         {(scan.failed || scan.errors.length > 0) && (
@@ -348,25 +358,29 @@ export default function Workshop() {
           <h2>
             {book && !repertoire.length
               ? "Add your first line"
-              : scan.size < 0 && !scan.failed
-                ? "Loading your games…"
-                : !total
-                  ? "No finished standard games yet"
-                  : !book && scanning
-                    ? "Looking for mistakes…"
-                    : book
-                      ? "No deviations found"
-                      : "No mistakes to practice yet"}
+              : scan.failed
+                ? "Scan interrupted"
+                : scan.size < 0
+                  ? "Loading your games…"
+                  : !total
+                    ? "No standard games in this period"
+                    : !book && scanning
+                      ? "Checking repeated moves…"
+                      : book
+                        ? "No repeated deviations found"
+                        : "No repeated mistakes found"}
           </h2>
           <p>
             {book
-              ? "Workshop compares your moves in finished standard games with your saved repertoire, including alternate lines."
-              : "Workshop checks your standard games for mistakes and blunders while this page is open."}
+              ? "The same departure from your repertoire must appear in at least two games."
+              : "A mistake or blunder appears here when you play the same move in the same position in at least two games."}
           </p>
           {book && !repertoire.length ? (
             <Button onClick={() => navigate("learn", "repertoire")}>
               Your repertoire
             </Button>
+          ) : days && !scanning && scan.size >= 0 ? (
+            <Button onClick={() => setDays(0)}>Show all time</Button>
           ) : !total ? (
             <Button onClick={() => navigate("play")}>New game</Button>
           ) : book ? (
@@ -392,7 +406,7 @@ export default function Workshop() {
             finish={() => mark((prev) => new Set(prev).add(mode + current.key))}
           />
           <Card className="workshop-list">
-            <h3>{book ? "First deviations" : "Most frequent mistakes"}</h3>
+            <h3>{book ? "Repeated deviations" : "Most frequent mistakes"}</h3>
             <div key={pageStart}>
               {list.slice(pageStart, pageStart + 40).map((item) => (
                 <button

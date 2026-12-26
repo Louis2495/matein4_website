@@ -39,7 +39,7 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
   const library = {
     games: [
       { ...game, id: "game1", created: 1 },
-      { ...game, id: "game2", created: 2 },
+      { ...game, id: "game2", created: Date.now() },
     ],
     repertoire: [
       {
@@ -68,6 +68,13 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
   await expect(page.locator(".workshop-detail")).toContainText(
     "Black to move · 2 games",
   );
+  const range = page.getByLabel("Game history");
+  await range.selectOption("30");
+  await expect(page.locator(".workshop-sources")).toContainText("Matein4 · 1");
+  await expect(page.getByText("No repeated mistakes found")).toBeVisible();
+  await expect(page.locator(".workshop-detail")).toHaveCount(0);
+  await page.getByRole("button", { name: "Show all time" }).click();
+  await expect(page.locator(".workshop-detail")).toContainText("2 games");
   const hint = page.getByRole("button", { name: "Hint", exact: true });
   await hint.click();
   await expect(page.locator(".board-square.hinted")).toHaveCount(1);
@@ -175,6 +182,7 @@ test("Private Workshop usernames import standard games and show a live evaluatio
           JSON.stringify({
             variant,
             id: String(id),
+            createdAt: id === 0 ? Date.now() : 1,
             moves: "f3 e5 g4 Qh4#",
             winner: "black",
             players: {
@@ -234,6 +242,9 @@ test("Private Workshop usernames import standard games and show a live evaluatio
   await page.getByRole("button", { name: "Repertoire deviations" }).click();
   await expect(page.locator(".workshop-detail")).toContainText("9 games");
   await expect(page.locator(".workshop-detail")).toContainText("f3");
+  await page.getByLabel("Game history").selectOption("7");
+  await expect(page.locator(".workshop-sources")).toContainText("Lichess · 1");
+  await expect(page.getByText("No repeated deviations found")).toBeVisible();
   await page.getByRole("button", { name: "My accounts" }).click();
   await page.getByLabel("Lichess username").clear();
   await page.getByRole("button", { name: "Back to Workshop" }).click();
@@ -243,4 +254,7 @@ test("Private Workshop usernames import standard games and show a live evaluatio
   await expect(page.locator(".workshop-sources")).not.toContainText(
     "Lichess ·",
   );
+  await expect(page.getByText("No repeated mistakes found")).toBeVisible();
+  await page.getByRole("button", { name: "Repertoire deviations" }).click();
+  await expect(page.getByText("No repeated deviations found")).toBeVisible();
 });

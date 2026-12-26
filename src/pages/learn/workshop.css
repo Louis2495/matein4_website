@@ -180,3 +180,12 @@
 }
 .workshop-practice .board-navigation { transform:translateX(23px); }
 .workshop-pages { display:flex; align-items:center; justify-content:space-between; gap:4px; font-size:.82rem; }
+.workshop-sources select {
+  width:auto;
+  padding:5px 9px;
+  background:var(--panel-solid);
+  border:1px solid var(--border);
+  border-radius:8px;
+  color:var(--text);
+  font:inherit;
+}

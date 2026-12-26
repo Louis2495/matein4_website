@@ -36,16 +36,25 @@ async function request(url: string) {
   return response;
 }
 
-async function chesscom(name: string, add: (g: PublicGame) => void) {
+async function chesscom(
+  name: string,
+  add: (g: PublicGame) => void,
+  since: number,
+) {
   const root =
     "https://api.chess.com/pub/player/" +
     encodeURIComponent(name.toLowerCase()) +
     "/games/";
   const { archives } = await (await request(root + "archives")).json();
+  const firstMonth = new Date(since)
+    .toISOString()
+    .slice(0, 7)
+    .replace("-", "/");
   for (const url of archives.reverse()) {
     if (
       typeof url !== "string" ||
       !url.toLowerCase().startsWith(root) ||
+      url.slice(root.length) < firstMonth ||
       !/^\d{4}\/\d{2}$/.test(url.slice(root.length))
     )
       continue;
@@ -54,11 +63,16 @@ async function chesscom(name: string, add: (g: PublicGame) => void) {
   }
 }
 
-async function lichess(name: string, add: (g: PublicGame) => void) {
+async function lichess(
+  name: string,
+  add: (g: PublicGame) => void,
+  since: number,
+) {
   const response = await request(
     "https://lichess.org/api/games/user/" +
       encodeURIComponent(name) +
-      "?moves=true&clocks=false&evals=false&opening=false&finished=true",
+      "?moves=true&clocks=false&evals=false&opening=false&finished=true" +
+      (since ? "&since=" + since : ""),
   );
   if (!response.body) throw new Error("Game stream unavailable.");
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -77,12 +91,17 @@ async function load({
   accounts,
   repertoire,
   local,
+  since,
+  reviewedKeys,
 }: {
   accounts: WorkshopAccounts;
   repertoire: Repertoire[];
   local: Local[];
+  since: number;
+  reviewedKeys: Set<string>;
 }) {
-  const index = workshopIndex(repertoire);
+  const index = workshopIndex(repertoire, since, reviewedKeys);
+  const repeated = () => [...index.queue.values()].sort(order);
   const errors: string[] = [];
   let preview = false;
   function progress() {
@@ -106,23 +125,27 @@ async function load({
     if (!name) return;
     let skipped = 0;
     try {
-      await stream(name, (g) => {
-        try {
-          index.add(site, name, g);
-        } catch {
-          skipped++;
-        }
-        const count = index.totals[site];
-        if (count % 100 === 1) progress();
-        // Start checking recent games while long archives are still streaming.
-        if (!preview && count >= 8) {
-          preview = true;
-          progress();
-          self.postMessage({
-            preview: [...index.queue.values()].sort(order).slice(0, 24),
-          });
-        }
-      });
+      await stream(
+        name,
+        (g) => {
+          try {
+            index.add(site, name, g);
+          } catch {
+            skipped++;
+          }
+          const count = index.totals[site];
+          if (count % 100 === 1) progress();
+          // Start checking recent games while long archives are still streaming.
+          if (!preview && count >= 8) {
+            preview = true;
+            progress();
+            self.postMessage({
+              preview: repeated().slice(0, 24),
+            });
+          }
+        },
+        since,
+      );
     } catch (error) {
       errors.push(
         site +
@@ -140,7 +163,8 @@ async function load({
     receive("Chess.com", accounts.chesscom, chesscom),
     receive("Lichess", accounts.lichess, lichess),
   ]);
-  const queue = [...index.queue.values()].sort(order).reverse();
+  index.releaseSingles();
+  const queue = repeated().reverse();
   index.queue.clear();
   self.postMessage({
     totals: index.totals,

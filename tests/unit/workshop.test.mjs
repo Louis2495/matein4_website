@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Chess } from "chess.js";
-import { workshop } from "../../src/lib/workshop.ts";
+import { workshop, repeatedDrills } from "../../src/lib/workshop.ts";
 import { workshopIndex } from "../../src/lib/workshopGames.ts";
 
 const initial = new Chess().fen();
@@ -38,6 +38,7 @@ test("Workshop ranks recurring personal errors and ignores studies, opponents an
     [
       g,
       other,
+      { ...other },
       one,
       { ...g, kind: "study" },
       { ...g, variant: "blind" },
@@ -99,10 +100,61 @@ test("Workshop checks late moves for Black and counts each position only once pe
   index.add("Lichess", "owner", g);
   index.add("Lichess", "owner", g);
   assert.equal(index.totals.Lichess, 1);
+  assert.equal(index.queue.size, 0);
+  index.add("Lichess", "owner", { ...g, id: "second" });
   assert.ok(
     [...index.queue.values()].some(
       (c) => c.move === "c7c5" && c.game.human === "b",
     ),
   );
-  assert.ok([...index.queue.values()].every((c) => c.count === 1));
+  assert.ok([...index.queue.values()].every((c) => c.count === 2));
+});
+
+test("Repeat cutoff is applied across sources, with exact dates on both sites", () => {
+  const cutoff = 1700000000000;
+  const index = workshopIndex([], cutoff);
+  const li = {
+    variant: "standard",
+    moves: "f3 e5 g4 Qh4#",
+    winner: "black",
+    players: { white: { user: { name: "sun" } } },
+  };
+  const cc = {
+    rules: "chess",
+    pgn: '[White "Sun"]\n[Black "Dark"]\n[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1',
+  };
+  index.add("Lichess", "sun", { ...li, id: "old", createdAt: cutoff - 1 });
+  index.add("Chess.com", "sun", {
+    ...cc,
+    url: "old",
+    end_time: cutoff / 1000 - 1,
+  });
+  index.add("Lichess", "sun", { ...li, id: "new", createdAt: cutoff });
+  index.add("Chess.com", "sun", { ...cc, url: "new", end_time: cutoff / 1000 });
+  assert.deepEqual(index.totals, { "Chess.com": 1, Lichess: 1 });
+  const candidate = [...index.queue.values()].find((c) => c.move === "g2g4");
+  assert.equal(candidate.count, 2);
+  const local = game("1", ["f2f3", "e7e5", "g2g4", "d8h4"]);
+  local.review = [{ ply: 2, label: "Blunder", best: "e2e4", move: "g4" }];
+  const report = workshop([local], []);
+  assert.deepEqual(repeatedDrills(report.mistakes, []), []);
+  assert.equal(repeatedDrills(report.mistakes, [candidate])[0].count, 3);
+});
+
+test("A reviewed local mistake and a single imported occurrence qualify together", () => {
+  const local = game("1", ["f2f3", "e7e5", "g2g4", "d8h4"]);
+  local.review = [{ ply: 2, label: "Blunder", best: "e2e4", move: "g4" }];
+  const [mistake] = workshop([local], []).mistakes;
+  const index = workshopIndex([], 0, new Set([mistake.key]));
+  index.add("Lichess", "sun", {
+    variant: "standard",
+    moves: "f3 e5 g4 Qh4#",
+    winner: "black",
+    players: { white: { user: { name: "sun" } } },
+  });
+  assert.equal(index.queue.size, 1);
+  assert.equal(
+    repeatedDrills([mistake], [...index.queue.values()])[0].count,
+    2,
+  );
 });

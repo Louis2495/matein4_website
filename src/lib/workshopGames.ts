@@ -35,10 +35,17 @@ function playerName(player?: Player) {
 
 // Replay complete games, including the middlegame and endgame. Only keep
 // training positions and anonymous game references after parsing.
-export function workshopIndex(repertoire: Repertoire[]) {
+export function workshopIndex(
+  repertoire: Repertoire[],
+  since = 0,
+  reviewedKeys = new Set<string>(),
+) {
   const book = repertoireIndex(repertoire);
   const deviations = new Map<string, Drill>();
   const queue = new Map<string, Candidate>();
+  // Most positions only occur once. Keep only a key and a shared game
+  // reference until a second game makes the move worth analyzing.
+  const first = new Map<string, Drill["game"]>();
   const ids = new Set<string>();
   const totals = { "Chess.com": 0, Lichess: 0 };
   function collect(
@@ -77,6 +84,12 @@ export function workshopIndex(repertoire: Repertoire[]) {
         prior.count++;
         continue;
       }
+      const previous = first.get(key);
+      if (!previous && !reviewedKeys.has(key)) {
+        first.set(key, game);
+        continue;
+      }
+      first.delete(key);
       const reply = history[ply + 1];
       const priority = reply?.san.endsWith("#")
         ? 5
@@ -86,12 +99,12 @@ export function workshopIndex(repertoire: Repertoire[]) {
             ? 1
             : 0;
       queue.set(key, {
-        game,
+        game: previous ?? game,
         key,
         fen: m.before,
         played: m.san,
         move: m.lan,
-        count: 1,
+        count: previous ? 2 : 1,
         priority,
       });
     }
@@ -106,6 +119,8 @@ export function workshopIndex(repertoire: Repertoire[]) {
   }
   function add(source: Source, username: string, g: PublicGame) {
     const chesscom = source === "Chess.com";
+    const created = chesscom ? (g.end_time ?? 0) * 1000 : (g.createdAt ?? 0);
+    if (since && !(created >= since)) return;
     const id = chesscom ? g.url : g.id;
     const ref = id && source + ":" + id;
     if (ref && ids.has(ref)) return;
@@ -164,8 +179,15 @@ export function workshopIndex(repertoire: Repertoire[]) {
       source,
       id: ref || source + totals[source],
       human,
-      created: g.createdAt ?? (g.end_time ?? 0) * 1000,
+      created,
     });
   }
-  return { add, local, totals, deviations, queue };
+  return {
+    add,
+    local,
+    totals,
+    deviations,
+    queue,
+    releaseSingles: () => first.clear(),
+  };
 }

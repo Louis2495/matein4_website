@@ -61,13 +61,21 @@ async function assess(
   return { best: before.best, label };
 }
 
-export function useWorkshopGames(records: SavedGame[], library: Library) {
+export function useWorkshopGames(
+  records: SavedGame[],
+  library: Library,
+  since: number,
+  reviewed: Drill[],
+) {
   const owner = useBackup()?.owner ?? "guest";
   const { workshopAccounts: accounts, repertoire } = library;
-  const [state, update] = useState(initial);
+  const [state, update] = useState({ ...initial, since });
   const [run, reload] = useState(0);
   useEffect(() => {
-    update(initial);
+    update({ ...initial, since });
+    const known = new Map(
+      reviewed.map((d) => [d.key, { best: d.answers[0], label: d.label }]),
+    );
     const local = standardGames(records)
       .filter((g) => g.review?.length !== g.moves.length)
       .map(({ id, created, human, initial, moves, review }) => ({
@@ -79,7 +87,7 @@ export function useWorkshopGames(records: SavedGame[], library: Library) {
         reviewed: review?.map((r) => r.ply) ?? [],
       }));
     if (!local.length && !accounts?.chesscom && !accounts?.lichess) {
-      update({ ...initial, size: 0 });
+      update({ ...initial, since, size: 0 });
       return;
     }
     const ctrl = new AbortController();
@@ -122,7 +130,7 @@ export function useWorkshopGames(records: SavedGame[], library: Library) {
       );
       for (const [i, c] of batch.entries()) {
         if (ctrl.signal.aborted || (early && imported)) return;
-        let result = saved[i];
+        let result = known.get(c.key) ?? saved[i];
         if (result === undefined) {
           worker ??= new Worker(
             new URL(
@@ -182,8 +190,17 @@ export function useWorkshopGames(records: SavedGame[], library: Library) {
         });
       }
     };
-    loader.postMessage({ accounts: accounts ?? {}, local, repertoire });
+    loader.postMessage({
+      accounts: accounts ?? {},
+      local,
+      repertoire,
+      since,
+      reviewedKeys: new Set(known.keys()),
+    });
     return stop;
-  }, [accounts, owner, records, repertoire, run]);
-  return { ...state, retry: () => reload((n) => n + 1) };
+  }, [accounts, owner, records, repertoire, run, since, reviewed]);
+  return {
+    ...(state.since === since ? state : initial),
+    retry: () => reload((n) => n + 1),
+  };
 }

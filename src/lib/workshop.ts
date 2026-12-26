@@ -125,6 +125,7 @@ export function workshop(games: SavedGame[], repertoire: Repertoire[]) {
 }
 
 export function standardGames(games: SavedGame[]) {
+  const seen = new Set<string>();
   return games
     .filter(
       (g) =>
@@ -134,5 +135,26 @@ export function standardGames(games: SavedGame[]) {
         ["1-0", "0-1", "1/2-1/2"].includes(g.result) &&
         g.moves.length,
     )
-    .sort((a, b) => b.created - a.created);
+    .sort((a, b) => b.created - a.created)
+    .filter((g) => {
+      if (!g.id) return true;
+      if (seen.has(g.id)) return false;
+      seen.add(g.id);
+      return true;
+    });
+}
+
+// Combine sources before applying the minimum so one game on each site counts.
+export function repeatedDrills(existing: Drill[], incoming: Drill[]) {
+  const map = new Map(existing.map((d) => [d.key, d]));
+  for (const drill of incoming) {
+    const previous = map.get(drill.key);
+    map.set(
+      drill.key,
+      previous ? { ...previous, count: previous.count + drill.count } : drill,
+    );
+  }
+  return [...map.values()]
+    .filter((d) => d.count >= 2)
+    .sort((a, b) => b.count - a.count || b.game.created - a.game.created);
 }
