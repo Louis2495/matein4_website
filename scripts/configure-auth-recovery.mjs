@@ -116,7 +116,7 @@ export async function configureAuthRecovery(
       value === true ? "yes" : value === false ? "no" : "unknown";
     const hosted = /^https:\/\/(www\.)?matein4\.com\/?$/.test(before.site_url);
     console.log(
-      `::notice::Email enabled = ${state(before.external_email_enabled)}, automatic confirmation = ${state(before.mailer_autoconfirm)}, custom SMTP host = ${state(!!before.smtp_host)}, Matein4 site URL = ${state(hosted)}, templates current = ${state(configured)}, legacy brand = ${state(/novachess/i.test(before.mailer_templates_confirmation_content ?? ""))}.`,
+      `::notice::Email enabled = ${state(before.external_email_enabled)}, automatic confirmation = ${state(before.mailer_autoconfirm)}, custom SMTP host = ${state(before.smtp_host === undefined ? undefined : !!before.smtp_host)}, send email hook = ${state(before.hook_send_email_enabled)}, Google = ${state(before.external_google_enabled)}, GitHub = ${state(before.external_github_enabled)}, Matein4 site URL = ${state(hosted)}, templates current = ${state(configured)}, legacy brand = ${state(/novachess/i.test(before.mailer_templates_confirmation_content ?? ""))}.`,
     );
     return;
   }

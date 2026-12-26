@@ -16,6 +16,14 @@ import { useApp } from "../lib/context";
 import { Button, Card, Field } from "./UI";
 import PasswordField from "./PasswordField";
 import { MailCheck } from "lucide-react";
+function mailError(error: { code?: string; status?: number; message?: string }) {
+  if (error.code === "over_email_send_rate_limit" || error.status === 429)
+    return "Too many email requests. Please try again later.";
+  if (error.code === "email_address_not_authorized" ||
+      /not authorized to send email|error sending (confirmation|recovery) email/i.test(error.message ?? ""))
+    return "Email delivery is unavailable for this address. Please try again later.";
+}
+
 export default function OnlineAccount() {
   const { session, ready } = useOnlineSession(),
     recovery = useRecoveryState(),
@@ -167,6 +175,39 @@ export default function OnlineAccount() {
       </Card>
     );
   }
+  const providerButtons = providers.length > 0 && (
+    <div className="oauth-buttons">
+      {providers.map((provider) => (
+        <Button
+          key={provider}
+          className="secondary"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            setError("");
+            try {
+              const { error } = await online!.auth.signInWithOAuth({
+                provider,
+                options: {
+                  redirectTo: location.origin + import.meta.env.BASE_URL,
+                },
+              });
+              if (error) throw error;
+            } catch (e) {
+              setError(
+                (e as Error).message ||
+                  "Sign-in could not start. Try again.",
+              );
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          Continue with {provider === "google" ? "Google" : "GitHub"}
+        </Button>
+      ))}
+    </div>
+  );
   if (verification && !reset) {
     const waiting = verification === "waiting";
     return (
@@ -175,7 +216,8 @@ export default function OnlineAccount() {
         <Heading>{waiting ? "Check your email" : "Get a new link"}</Heading>
         {waiting ? (
           <p role="status">
-            Use the link we sent to <strong>{email.trim()}</strong> to sign in.
+            Look for a verification link at <strong>{email.trim()}</strong>, including in spam.
+            If you already have an account, sign in instead.
           </p>
         ) : (
           <p>
@@ -204,10 +246,8 @@ export default function OnlineAccount() {
               });
               if (error) throw error;
               checkInbox();
-            } catch {
-              setError(
-                "Couldn’t resend the email. Wait a minute and try again.",
-              );
+            } catch (e) {
+              setError(mailError(e as Error) ?? "Couldn’t request a new link. Please try again.");
             } finally {
               setBusy(false);
             }
@@ -237,6 +277,7 @@ export default function OnlineAccount() {
                   : "Send new link"}
           </Button>
         </form>
+        {providerButtons}
         <div className="account-form-links">
           {waiting && (
             <button
@@ -279,39 +320,7 @@ export default function OnlineAccount() {
           {error}
         </p>
       )}
-      {!reset && mode !== "forgot" && providers.length > 0 && (
-        <div className="oauth-buttons">
-          {providers.map((provider) => (
-            <Button
-              key={provider}
-              className="secondary"
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                setError("");
-                try {
-                  const { error } = await online!.auth.signInWithOAuth({
-                    provider,
-                    options: {
-                      redirectTo: location.origin + import.meta.env.BASE_URL,
-                    },
-                  });
-                  if (error) throw error;
-                } catch (e) {
-                  setError(
-                    (e as Error).message ||
-                      "Sign-in could not start. Try again.",
-                  );
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              Continue with {provider === "google" ? "Google" : "GitHub"}
-            </Button>
-          ))}
-        </div>
-      )}
+      {!reset && mode !== "forgot" && providerButtons}
       {!reset && mode !== "forgot" && providers.length > 0 && emailEnabled && (
         <div className="auth-divider">or</div>
       )}
@@ -383,9 +392,9 @@ export default function OnlineAccount() {
                   setVerification("expired");
                 } else
                   setError(
-                    failure.status === 429
-                      ? "Please wait a minute and try again."
-                      : failure.message || "Please try again.",
+                    ((mode === "signup" || mode === "forgot") && mailError(failure)) ||
+                      (failure.status === 429 ? "Please wait a minute and try again." :
+                        failure.message || "Please try again."),
                   );
               } finally {
                 setBusy(false);

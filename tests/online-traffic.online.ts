@@ -199,6 +199,8 @@ test('signup requires country and shows a clean inbox step',async({page})=>{
   await page.getByRole('button',{name:'Create account',exact:true}).click();
   await expect(card.getByRole('heading',{name:'Check your email'})).toBeVisible();
   await expect(card.getByRole('status')).toContainText('new@example.test');
+  await expect(card.getByRole('status')).not.toContainText('we sent');
+  await expect(card.getByRole('button',{name:'Continue with Google'})).toBeVisible();
   await expect(card.locator('input')).toHaveCount(0);
   await expect(card.getByRole('button',{name:/Resend in/})).toBeDisabled();
   expect(signup.data).toEqual({screen_name:'Queen Bee',country:'CA'});
@@ -224,6 +226,25 @@ test('verification link in a fresh browser signs in exactly once and opens Home'
   await expect(page.locator('.home-intro')).toBeVisible();
   expect(calls).toHaveLength(1);
   expect(calls[0]).toMatchObject({token_hash:'test-signup-hash',type:'signup'});
+});
+
+test('restricted email and resend rate limits keep other sign-in options available',async({page})=>{
+  await connected(page,false);
+  await page.route('**/auth/v1/signup*',r=>r.fulfill({status:403,json:{error_code:'email_address_not_authorized',msg:'Email address not authorized'}}));
+  await page.goto('/#signin/signup');
+  await page.getByLabel('Screen name',{exact:true}).fill('Queen Bee');
+  await page.getByLabel('Country',{exact:true}).selectOption('CA');
+  await page.getByLabel('Email',{exact:true}).fill('new@example.test');
+  await page.getByLabel('Password',{exact:true}).fill('Fake-password-123');
+  await page.getByRole('button',{name:'Create account',exact:true}).click();
+  await expect(page.getByRole('alert')).toContainText('Email delivery is unavailable');
+  await expect(page.getByRole('heading',{name:'Check your email'})).toHaveCount(0);
+  await page.route('**/auth/v1/resend*',r=>r.fulfill({status:429,json:{error_code:'over_email_send_rate_limit',msg:'Too many requests'}}));
+  await page.goto('/?confirm=1#signin/verify');
+  await page.getByLabel('Email',{exact:true}).fill('new@example.test');
+  await page.getByRole('button',{name:'Send new link'}).click();
+  await expect(page.getByRole('alert')).toContainText('Too many email requests');
+  await expect(page.getByRole('button',{name:'Continue with Google'})).toBeVisible();
 });
 
 test('expired signup links offer resend without creating another account',async({page})=>{
