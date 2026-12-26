@@ -39,6 +39,7 @@ export async function configureAuthRecovery(
   env = process.env,
   request = fetch,
   siteOnly = false,
+  instantSignup = false,
 ) {
   const ref = env.SUPABASE_PROJECT_REF,
     token = env.SUPABASE_ACCESS_TOKEN;
@@ -67,6 +68,24 @@ export async function configureAuthRecovery(
   }
   // Use the managed site URL only when it points at the production homepage.
   const before = await readConfig();
+  if (instantSignup && !siteOnly && env.CHECK_ONLY !== "true") {
+    if (before.external_email_enabled !== true || before.disable_signup === true)
+      throw Error("Instant signup requires email signup to be enabled.");
+    if (before.mailer_autoconfirm !== true) {
+      const response = await request(url, {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({ mailer_autoconfirm: true }),
+        signal: AbortSignal.timeout(30000),
+      });
+      if (!response.ok)
+        throw Error(`Instant signup update failed (HTTP ${response.status}).`);
+    }
+    if ((await readConfig()).mailer_autoconfirm !== true)
+      throw Error("Instant signup setting was not saved.");
+    console.log("::notice::Verified immediate email signup is enabled.");
+    return;
+  }
   if (siteOnly) {
     const site = "https://matein4.com/";
     const website = await request(site, { signal: AbortSignal.timeout(15000) });
@@ -173,12 +192,13 @@ if (
 ) {
   try {
     const siteOnly = process.argv.includes("--site-url");
-    await configureAuthRecovery(process.env, fetch, siteOnly);
-    if (!siteOnly && process.env.CHECK_ONLY !== "true")
+    const instantSignup = process.argv.includes("--instant-signup");
+    await configureAuthRecovery(process.env, fetch, siteOnly, instantSignup);
+    if (!siteOnly && !instantSignup && process.env.CHECK_ONLY !== "true")
       console.log("Account email templates verified.");
   } catch (e) {
     const reason =
-      /^(Matein4 return URL|Matein4 homepage verification|Account email configuration failed|Email template readback failed|Unexpected mailer_|Set the project reference)/.test(
+      /^(Instant signup|Matein4 return URL|Matein4 homepage verification|Account email configuration failed|Email template readback failed|Unexpected mailer_|Set the project reference)/.test(
         e.message,
       )
         ? e.message

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import {
   online,
   signInWithIdentifier,
+  instantSignup,
   useOnlineSession,
   onlineAuthOptions,
   useRecoveryState,
@@ -47,6 +48,7 @@ export default function OnlineAccount() {
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(detail === "continue" ? "Sign in to continue on this device." : ""),
     [error, setError] = useState("");
+  const [confirmationRequired, setConfirmationRequired] = useState(false);
   const [verification, setVerification] = useState<
     "waiting" | "expired" | null
   >(detail === "verify" ? "expired" : null);
@@ -71,6 +73,7 @@ export default function OnlineAccount() {
         if (active) {
           setProviders(p.providers as ("google" | "github")[]);
           setEmailEnabled(p.emailEnabled);
+          setConfirmationRequired(p.confirmationRequired === true);
         }
       })
       .catch(() => {});
@@ -368,6 +371,9 @@ export default function OnlineAccount() {
                 } else if (mode === "signin") {
                   await signInWithIdentifier(email, password);
                   if (tab !== "signin") navigate("home");
+                } else if (!confirmationRequired) {
+                  await instantSignup(email.trim(), password, name.trim(), country);
+                  navigate("home");
                 } else {
                   const { data, error } = await online!.auth.signUp({
                     email: email.trim(),
@@ -421,19 +427,25 @@ export default function OnlineAccount() {
               <AccountCountry value={country} onChange={setCountry} disabled={busy} />
             )}
             {!reset && (
-              <Field label={mode === "signin" ? "Email or username" : "Email"}>
-                <input
-                  type={mode === "signin" ? "text" : "email"}
-                  required
-                  disabled={busy}
-                  autoComplete={mode === "signin" ? "username" : "email"}
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </Field>
+              <div>
+                <Field label={mode === "signin" ? "Email or username" : "Email"}>
+                  <input
+                    type={mode === "signin" ? "text" : "email"}
+                    aria-describedby={mode === "signup" && !confirmationRequired ? "recovery-hint" : undefined}
+                    required
+                    disabled={busy}
+                    autoComplete={mode === "signin" ? "username" : "email"}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </Field>
+                {mode === "signup" && !confirmationRequired && (
+                  <small id="recovery-hint" className="caption">For password recovery only.</small>
+                )}
+              </div>
             )}
             {mode !== "forgot" || reset ? (
               <PasswordField

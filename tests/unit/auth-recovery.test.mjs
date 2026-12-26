@@ -99,3 +99,22 @@ test("sign-in redirect deployment only changes the verified production homepage"
   );
   assert.equal(site_url, target);
 });
+
+test("instant signup changes only auto-confirmation and verifies it", async () => {
+  const config = { external_email_enabled: true, mailer_autoconfirm: false };
+  const methods = [];
+  await configureAuthRecovery(
+    { SUPABASE_PROJECT_REF: "abcdefghijklmnopqrst", SUPABASE_ACCESS_TOKEN: "test" },
+    async (_, options) => {
+      methods.push(options.method);
+      if (options.method === "PATCH") {
+        const patch = JSON.parse(options.body);
+        assert.deepEqual(patch, { mailer_autoconfirm: true });
+        Object.assign(config, patch);
+      }
+      return Response.json(config);
+    },
+    false, true,
+  );
+  assert.deepEqual(methods, ["GET", "PATCH", "GET"]);
+});

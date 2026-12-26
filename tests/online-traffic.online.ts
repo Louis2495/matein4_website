@@ -27,7 +27,7 @@ async function connected(page:Page,signedIn=true,playerId=uid){
  await page.addInitScript(({uid,signedIn})=>{if(!signedIn)return;const payload=btoa(JSON.stringify({sub:uid,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600}));localStorage.setItem('sb-abcdefghijklmnopqrst-auth-token',JSON.stringify({access_token:`e30.${payload}.test`,refresh_token:'refresh',expires_at:Math.floor(Date.now()/1000)+3600,token_type:'bearer',user:{id:uid,email:'player@example.test',app_metadata:{provider:'email'},user_metadata:{},aud:'authenticated',created_at:new Date().toISOString()}}));},{uid:playerId,signedIn});
  await page.route('https://abcdefghijklmnopqrst.supabase.co/**',async route=>{
   const url=new URL(route.request().url());requests.push(url);let data:any=[];
-  if(url.pathname.endsWith('/settings'))data={external:{google:true,github:false,email:true}};
+  if(url.pathname.endsWith('/settings'))data={mailer_autoconfirm:false,external:{google:true,github:false,email:true}};
   else if(url.pathname.endsWith('/user'))data={id:uid,email:'player@example.test'};
   else if(url.pathname.includes('/rpc/is_chat_moderator'))data=false;
   else if(url.pathname.endsWith('/rpc/navigation_visibility'))data={detective:false};
@@ -175,6 +175,34 @@ test('public player labels use screen names instead of generated account handles
 test('admin password hashes are not prefetched and hide on request',async({page})=>{
  await connected(page);await page.route('**/rest/v1/rpc/is_site_admin',r=>r.fulfill({json:true}));await page.route('**/rest/v1/rpc/admin_accounts',r=>r.fulfill({json:{total:1,users:[{id:peer,username:'player_internal',screen_name:'Fork Master',email:'friend@example.test',created_at:null,last_sign_in_at:null,email_confirmed_at:null,provider:'email'}]}}));let reads=0;const hash='$2b$12$test-hash-not-a-real-password';await page.route('**/rest/v1/rpc/admin_password_hash',async r=>{reads++;expect(r.request().postDataJSON()).toEqual({p_user:peer});await r.fulfill({json:hash});});
  await page.goto('/#profile/admin');await expect(page.getByRole('columnheader',{name:'Screen name',exact:true})).toBeVisible();await expect(page.getByText('Fork Master',{exact:true})).toBeVisible();expect(reads).toBe(0);await expect(page.locator('body')).not.toContainText('player_internal');await page.getByRole('button',{name:'Show password hash for Fork Master',exact:true}).click();await expect(page.locator('.admin-password-hash')).toHaveText(hash);expect(reads).toBe(1);expect(await page.evaluate(()=>JSON.stringify(localStorage))).not.toContain(hash);await page.getByRole('button',{name:'Hide password hash for Fork Master',exact:true}).click();await expect(page.locator('.admin-password-hash')).toHaveCount(0);
+});
+
+test('instant signup enters Home with a recovery email and no verification',async({page})=>{
+  await connected(page,false);
+  await page.setViewportSize({width:375,height:740});
+  const user={id:uid,email:'new@example.test',aud:'authenticated',app_metadata:{provider:'email'},user_metadata:{screen_name:'Queen Bee',country:'CA'}};
+  const payload=Buffer.from(JSON.stringify({sub:uid,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})).toString('base64url');
+  await page.route('**/auth/v1/settings',r=>r.fulfill({json:{mailer_autoconfirm:true,external:{email:true}}}));
+  await page.route('**/auth/v1/user',r=>r.fulfill({json:user}));
+  let signup:any;
+  await page.route('**/auth/v1/signup*',r=>{
+    signup=r.request().postDataJSON();
+    return r.fulfill({json:{access_token:'e30.'+payload+'.test',refresh_token:'test-refresh',expires_in:3600,token_type:'bearer',user}});
+  });
+  await page.goto('/#signin/signup');
+  await page.getByLabel('Screen name',{exact:true}).fill('Queen Bee');
+  await page.getByLabel('Country',{exact:true}).selectOption('CA');
+  const email=page.getByLabel('Email',{exact:true});
+  await expect(email).toHaveAccessibleDescription('For password recovery only.');
+  await email.fill(user.email);
+  await page.getByLabel('Password',{exact:true}).fill('Fake-password-123');
+  await page.getByRole('button',{name:'Create account',exact:true}).click();
+  await expect(page).toHaveURL(/#home$/);
+  await expect(page.locator('.home-intro')).toBeVisible();
+  expect(signup.data).toEqual(user.user_metadata);
+  expect(signup.email).toBe(user.email);
+  expect(signup.code_challenge).toBeFalsy();
+  expect(await page.evaluate(()=>localStorage.getItem('sb-abcdefghijklmnopqrst-auth-token'))).toContain('test-refresh');
 });
 
 test('signup requires country and shows a clean inbox step',async({page})=>{

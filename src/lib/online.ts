@@ -130,13 +130,30 @@ export function finishThroneOnPageExit(room: string, token: string) {
   }).catch(() => {});
 }
 
+// Immediate signup returns tokens directly. Keep PKCE for OAuth, recovery and legacy links.
+export async function instantSignup(email: string, password: string, screenName: string, country: string) {
+  if (!online) throw Error("Sign-up is unavailable.");
+  const signupClient = createClient(url, key, {
+    auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false,
+      detectSessionInUrl: false, storageKey: "matein4-signup" },
+  });
+  const { data, error } = await signupClient.auth.signUp({
+    email, password, options: { data: { screen_name: screenName, country } },
+  });
+  if (error) throw error;
+  if (!data.session) throw Error("Couldn’t start a session. Try signing in or resetting your password.");
+  const { access_token, refresh_token } = data.session;
+  const result = await online.auth.setSession({ access_token, refresh_token });
+  if (result.error) throw result.error;
+}
+
 export async function onlineAuthOptions(){
  if(!url || !key)return {providers:[],emailEnabled:true};
  const response=await fetch(`${url.replace(/\/$/,"")}/auth/v1/settings`,{headers:{apikey:key},signal:AbortSignal.timeout(10000)});
  if(!response.ok)return {providers:[],emailEnabled:true};
  const settings=await response.json();
  const providers=["google","github"].filter(provider=>settings.external?.[provider]===true) as ("google"|"github")[];
- return {providers,emailEnabled:settings.external?.email!==false};
+ return {providers,emailEnabled:settings.external?.email!==false, confirmationRequired:settings.mailer_autoconfirm === false};
 }
 
 export function useSiteAdmin(){

@@ -16,7 +16,7 @@ export default function AdminAccounts(){
 function GrantAdmin(){
  const [email,setEmail]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
  return <form className="admin-grant" onSubmit={async e=>{e.preventDefault();setBusy(true);setMessage('');setError('');try{const {data,error}=await online!.rpc('grant_site_admin',{p_email:email.trim()});if(error)throw error;setMessage(`Administrator access granted to ${data.email}. They can sign out and back in to see Admin.`);setEmail('');}catch(e){setError((e as Error).message);}finally{setBusy(false);}}}>
- <h3>Add an administrator</h3><label className="field"><input aria-label="Administrator email" placeholder="Email of an existing account" type="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} autoComplete="off"/></label><Button disabled={busy}>{busy?'Granting…':'Grant admin access'}</Button>
+ <h3>Add an administrator</h3><p className="caption">Signup emails are unverified. Confirm the player’s identity separately before granting access.</p><label className="field"><input aria-label="Administrator email" placeholder="Email of an existing account" type="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} autoComplete="off"/></label><Button disabled={busy}>{busy?'Granting…':'Grant admin access'}</Button>
  {message && <p role="status">{message}</p>}{error && <p role="alert" className="auth-error">{error}</p>}
  </form>;
 }
