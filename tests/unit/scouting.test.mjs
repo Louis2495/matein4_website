@@ -34,9 +34,8 @@ test("Scouting separates player colors, groups variations and skips unfinished g
       draws: 1,
     },
   ]);
-  assert.equal(r.picks.length, 0);
 });
-test("Recommendations end with our move and checks with the opponent's", () => {
+test("Checks only include the opponent’s repeated moves", () => {
   for (const side of ["w", "b"]) {
     const loss = game(side === "w" ? "0-1" : "1-0", side);
     const r = scout(
@@ -44,9 +43,6 @@ test("Recommendations end with our move and checks with the opponent's", () => {
       side,
       openings,
     );
-    assert.equal(r.picks.length, 1);
-    assert.equal(r.picks[0].losses, 2);
-    assert.equal(r.picks[0].moves.length % 2, side === "w" ? 0 : 1);
     assert.ok(r.checks.length);
     assert.ok(
       r.checks.every(
@@ -55,31 +51,6 @@ test("Recommendations end with our move and checks with the opponent's", () => {
     );
   }
 });
-test("Opening plans match our own moves across different replies and keep suggestions in scope", () => {
-  const french = ["e2e4", "e7e6", "g1f3", "d7d5", "d2d4"];
-  const other = ["e2e4", "e7e5", "f1c4", "b8c6", "d2d3"];
-  const games = [moves, french, other, ["d2d4", "d7d5", "g1f3"]].flatMap(
-    (m) => [game("1-0", "b", m), game("1-0", "b", m)],
-  );
-  const r = scout(games, "b", openings, ["e2e4", "g1f3"]);
-  assert.equal(r.total.count, 4);
-  assert.equal(r.choices[0].count, 4);
-  assert.equal(r.picks.length, 2);
-  for (const p of [...r.picks, ...r.checks, ...r.families]) {
-    assert.equal(p.moves[0], "e2e4");
-    assert.equal(p.moves[2], "g1f3");
-  }
-  const black = scout(
-    games.map((g) => ({ ...g, color: "w", result: "0-1" })),
-    "w",
-    openings,
-    ["c7c5", "d7d6"],
-  );
-  assert.equal(black.total.count, 2);
-  assert.deepEqual(black.picks[0].moves, moves);
-  assert.equal(scout(games, "b", openings, ["b2b4"]).total.count, 0);
-});
-
 test("Expected openings constrain both sides, then compare replies from that point", () => {
   const french = ["e2e4", "e7e6", ...moves.slice(2)];
   const other = [...moves.slice(0, 2), "c2c3", "d7d5"];
@@ -89,7 +60,7 @@ test("Expected openings constrain both sides, then compare replies from that poi
     game("0-1", "b", french),
     game("1/2-1/2", "b", other),
   ];
-  const r = scout(games, "b", openings, [], moves.slice(0, 2));
+  const r = scout(games, "b", openings, moves.slice(0, 2));
   assert.equal(r.total.count, 3);
   assert.deepEqual(
     r.families.map((f) => [f.moves.at(-1), f.count]),
@@ -98,33 +69,23 @@ test("Expected openings constrain both sides, then compare replies from that poi
       ["c2c3", 1],
     ],
   );
-  assert.equal(r.offset, 2);
-  assert.equal(r.picks.length, 1);
   assert.ok(r.checks.length);
-  for (const route of [...r.checks, ...r.picks]) {
+  for (const route of r.checks) {
     assert.deepEqual(route.moves.slice(0, 2), moves.slice(0, 2));
     assert.ok(route.moves.length > 2);
   }
-  const filtered = scout(games, "b", openings, ["g1f3"], moves.slice(0, 2));
-  assert.equal(filtered.total.count, 2);
-  assert.deepEqual(
-    filtered.choices.map((c) => c.move),
-    ["d2d4"],
-  );
-  assert.equal(scout(games, "b", openings, [], ["d2d4"]).total.count, 0);
+  assert.equal(scout(games, "b", openings, ["d2d4"]).total.count, 0);
 });
 test("Expected openings can end on either color and exclude earlier mistakes", () => {
   const games = [game("0-1", "w"), game("0-1", "w")];
-  const r = scout(games, "w", openings, [], moves.slice(0, 3));
-  assert.equal(r.offset, 3);
-  assert.equal(r.choices[0].move, "d7d6");
+  const r = scout(games, "w", openings, moves.slice(0, 3));
   assert.deepEqual(
     r.checks.map((c) => c.moves.length),
     [5],
   );
-  const end = scout(games, "w", openings, [], moves);
+  const end = scout(games, "w", openings, moves);
   assert.equal(end.total.count, 2);
-  assert.deepEqual([...end.families, ...end.picks, ...end.checks], []);
+  assert.deepEqual([...end.families, ...end.checks], []);
 });
 
 import { parseResearchPGN } from "../../src/lib/researchGames.ts";
@@ -137,7 +98,6 @@ test("Deep repeated lines outrank common early losses, including after move 20",
   );
   const sample = { ...deep, color: "b" };
   const r = scout([...games, sample, sample], "b", []);
-  assert.equal(r.picks[0].moves.length, 43);
   assert.equal(r.checks[0].moves.length, 42);
   assert.equal(r.checks[0].count, 2);
   assert.equal(r.total.count, 52);
@@ -149,7 +109,7 @@ test("Transposed positions count distinct games even if the player recovered", (
   const r = scout(games, "w", []);
   assert.equal(r.checks[0].moves.at(-1), "c2c4");
   assert.equal(r.checks[0].wins, 2);
-  assert.equal(scout(games, "w", [], [], ["d2d4"]).checks.length, 0);
+  assert.equal(scout(games, "w", [], ["d2d4"]).checks.length, 0);
   const loop = parseResearchPGN(
     "1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 0-1",
   );
@@ -186,4 +146,17 @@ test("The scan retains repeated candidates beyond the first 32", () => {
     }
   }
   assert.equal(scout(games, "b", []).checks.length, 36);
+});
+
+test("Different branches are checked before more moves from the same variation", () => {
+  const games = [
+    "1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 1-0",
+    "1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 1-0",
+  ].flatMap(pgn => {
+    const entry = { ...parseResearchPGN(pgn), color:"b" };
+    return [entry, entry];
+  });
+  const { checks } = scout(games, "b", []);
+  assert.deepEqual(checks.slice(0,2).map(c => c.moves[0]), ["e2e4","d2d4"]);
+  assert.equal(checks.length, 10);
 });

@@ -20,6 +20,7 @@ type Finding = {
   continuation: string;
   line: Candidate;
   priority: number;
+  precise: boolean;
 };
 
 async function checkLine(line: Candidate, worker: Worker, signal: AbortSignal): Promise<Finding | undefined> {
@@ -37,16 +38,23 @@ async function checkLine(line: Candidate, worker: Worker, signal: AbortSignal): 
   if (!after.lines[0]) return;
   // Spend more time on potential findings than on routine moves.
   if (!after.lines[0].mate) {
-    if (sign * (before.lines[0].score - after.lines[0].score) < 90) return;
+    if (sign * (before.lines[0].score - after.lines[0].score) < 65) return;
     const deeper = { ...options, depth: 17, time: 700 };
     before = await search(fen, deeper);
-    after = await search(board.fen(), deeper);
+    after = await search(board.fen(), { ...deeper, multiPV: 2, time: 950 });
   }
   const a = before.lines[0], b = after.lines[0];
   if (!a || !b || before.best === move || !after.best) return;
   const loss = sign * (a.score - b.score);
+  // Scores are White-relative. Compare our best reply with our runner-up
+  // at comparable depths, ignoring forced moves and alternate mates.
+  const second = after.lines[1];
+  const precise = !!second && !b.mate && !second.mate &&
+    second.depth >= 10 && Math.abs(second.depth - b.depth) <= 1 &&
+    b.moves[0] === after.best && second.moves[0] !== after.best &&
+    sign * (second.score - b.score) >= 80;
   if (
-    loss < 120 || b.score * sign > 0 || a.mate ||
+    loss < (precise ? 80 : 120) || b.score * sign > 0 || a.mate ||
     (!b.mate && Math.min(a.depth, b.depth) < 10)
   ) return;
   const reply = board.move(after.best).san;
@@ -64,31 +72,44 @@ async function checkLine(line: Candidate, worker: Worker, signal: AbortSignal): 
   const ply = line.moves.length;
   const number = Math.ceil(ply / 2) + (sign === 1 ? "." : "…");
   return {
-    moves, line, reply,
+    moves, line, reply, precise,
     played: number + played,
     cost: b.mate ? "allows mate" : "loses ≈" + (loss / 100).toFixed(1) + " pawns",
     approach: notation(line.moves.slice(0, -1)),
     continuation: notation(moves, ply),
     // A rare mate should not bury a mistake the opponent makes habitually.
     priority: Math.log2(line.count + 1) + 3 * line.count / (line.opportunities + 2)
-      + Math.min(ply, 24) / 12 + Math.min(loss, 500) / 200,
+      + Math.min(ply, 24) / 12 + Math.min(loss, 500) / 200
+      + (precise ? 2 : 0),
   };
 }
 
 // Reopening a line resumes the scan without repeating completed searches.
 const checked = new WeakMap<Candidate, Finding | undefined>();
 
-function Mistakes({ checks, play }: {
+// Surface different branches first, then show other errors in those lines.
+function variedLines(results: Finding[], start: number) {
+  const seen = new Set<string>();
+  const first: Finding[] = [], rest: Finding[] = [];
+  for (const finding of [...results].sort((a,b) => b.priority - a.priority)) {
+    const branch = finding.line.moves.slice(start, start + 6).join(" ");
+    (seen.has(branch) ? rest : first).push(finding);
+    seen.add(branch);
+  }
+  return [...first, ...rest];
+}
+
+function Mistakes({ checks, play, start }: {
+  start: number;
   checks: Candidate[];
   play: (moves: string[]) => void;
 }) {
   const [found, setFound] = useState<Finding[]>([]);
   const [done, setDone] = useState(0);
-  const [paused, setPaused] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [limit, setLimit] = useState(4);
+  const [limit, setLimit] = useState(6);
   useEffect(() => {
-    if (paused || !checks.length) return;
+    if (!checks.length) return;
     const ctrl = new AbortController();
     async function run() {
       let worker: Worker | undefined;
@@ -106,7 +127,7 @@ function Mistakes({ checks, play }: {
           const finding = checked.get(line);
           if (finding) {
             results.push(finding);
-            setFound([...results].sort((a, b) => b.priority - a.priority));
+            setFound(variedLines(results, start));
           }
           setDone(i + 1);
         }
@@ -118,21 +139,18 @@ function Mistakes({ checks, play }: {
       if (!ctrl.signal.aborted) setFailed(true);
     });
     return () => ctrl.abort();
-  }, [checks, paused]);
+  }, [checks, start]);
   const scanning = done < checks.length && !failed;
   return (
     <section className="scout-findings">
       <div className="scout-row">
         <h3>Repeated mistakes</h3>
-        {scanning && <button onClick={() => setPaused(!paused)}>
-          {paused ? "Resume" : "Pause"}
-        </button>}
       </div>
       {scanning && <progress value={done} max={checks.length} />}
       <small>
         {failed ? "Engine check interrupted." : !checks.length
           ? "No move repeated in the same position across two games. Try a wider opening."
-          : scanning ? (paused ? "Paused" : "Checking repeated moves") + " · " + done + " / " + checks.length
+          : scanning ? "Checking repeated moves" + " · " + done + " / " + checks.length
           : found.length ? found.length + " found in " + done + " repeated moves"
           : "No clear mistakes found in " + done + " repeated moves."}
       </small>
@@ -146,6 +164,7 @@ function Mistakes({ checks, play }: {
             <span><small>They played</small><strong>{f.played}</strong> {f.cost}</span>
             <span><small>Your reply</small><strong>Play {f.reply}</strong></span>
           </span>
+          {f.precise && <small className="scout-precise">Prepare {f.reply} · at least 0.8 pawns better than the next reply</small>}
           <small>How to get there{f.line.approachCount < f.line.count ? " · multiple move orders" : ""}</small>
           <span className="scout-path">{f.approach} <b>{f.played}</b></span>
           <small>Engine line</small>
@@ -238,7 +257,6 @@ function Chart({
 
 export default function ScoutingReport({
   games,
-  boardMoves,
   identity,
   side,
   setSide,
@@ -247,7 +265,6 @@ export default function ScoutingReport({
   replay,
 }: {
   games: ResearchGame[];
-  boardMoves: string[];
   identity: string;
   side: string;
   setSide: (side: string) => void;
@@ -257,16 +274,10 @@ export default function ScoutingReport({
 }) {
   const { data, error } = useData<Opening[]>("openings");
   const [opening, setOpening] = useState<string[]>([]);
-  function chooseOpening(moves: string[]) {
-    setOpening(moves);
-    setPlan([]);
-  }
   const [chosenSide, chooseSide] = useState("");
-  const [plan, setPlan] = useState<{ move: string; label: string }[]>([]);
   useEffect(() => {
     if (side !== chosenSide) {
       chooseSide("");
-      setPlan([]);
     }
   }, [side, chosenSide]);
   const [report, setReport] = useState<ScoutReport>();
@@ -290,7 +301,6 @@ export default function ScoutingReport({
     worker.postMessage({
       side,
       opening,
-      plan: plan.map((p) => p.move),
       games: games
         .filter((g) => g.color === side)
         .map(({ moves, positions, result, color }) => ({
@@ -302,7 +312,7 @@ export default function ScoutingReport({
       openings: (data || []).map(({ name, moves }) => ({ name, moves })),
     });
     return () => worker.terminate();
-  }, [games, side, data, error, plan, opening, chosenSide]);
+  }, [games, side, data, error, opening, chosenSide]);
   function play(moves: string[]) {
     notation(moves);
     setOpen(false);
@@ -315,7 +325,6 @@ export default function ScoutingReport({
   }
   const total = report?.total;
   const common = report?.families[0];
-  const nextPly = (report?.offset ?? 0) + plan.length * 2;
   const start = opening.length;
   return (
     <>
@@ -350,7 +359,6 @@ export default function ScoutingReport({
                       aria-pressed={!!chosenSide && side !== s}
                       onClick={() => {
                         const opponent = s === "w" ? "b" : "w";
-                        if (chosenSide !== opponent) setPlan([]);
                         chooseSide(opponent);
                         setSide(opponent);
                       }}
@@ -366,67 +374,11 @@ export default function ScoutingReport({
               side={chosenSide}
               openings={data}
               selected={opening}
-              boardMoves={boardMoves}
-              choose={chooseOpening}
+              choose={setOpening}
               play={play}
             />
             {chosenSide && (
               <>
-                {!start && (plan.length > 0 || !!report?.choices.length) && (
-                  <div className="scout-plan">
-                    <strong>Your opening moves</strong>
-                    {plan.map((step, i) => (
-                      <button
-                        key={i}
-                        title="Remove this move and later moves"
-                        onClick={() => setPlan(plan.slice(0, i))}
-                      >
-                        {Math.floor((report?.offset ?? 0) / 2) + i + 1}
-                        {side === "w" ? "…" : ". "}
-                        {step.label} ×
-                      </button>
-                    ))}
-                    {!!report?.choices.length && (
-                      <select
-                        aria-label="Add your next opening move"
-                        value=""
-                        onChange={(e) => {
-                          const option = report.choices.find(
-                            (c) => c.move === e.target.value,
-                          );
-                          if (option)
-                            setPlan([
-                              ...plan,
-                              {
-                                move: option.move,
-                                label: notation(option.moves)
-                                  .split(" ")
-                                  .at(-1)!,
-                              },
-                            ]);
-                        }}
-                      >
-                        <option value="">
-                          {plan.length ? "Add next move" : "Any opening"}
-                        </option>
-                        {report.choices.map((c) => (
-                          <option key={c.move} value={c.move}>
-                            {notation(c.moves).split(" ").at(-1)} · {c.count}{" "}
-                            {c.count === 1 ? "game" : "games"}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                    {plan.length > 0 && (
-                      <button
-                        className="scout-clear"
-                        onClick={() => setPlan([])}
-                      >
-                        Clear
-                      </button>
-                    )}
-                  </div>
-                )}
                 {failed ? (
                   "Couldn’t prepare the report."
                 ) : !report ? (
@@ -442,8 +394,8 @@ export default function ScoutingReport({
                   )
                 ) : (
                   <>
-                    <Mistakes checks={report.checks} play={play} />
-                    {!!start && common && total && !plan.length && (
+                    <Mistakes start={start} checks={report.checks} play={play} />
+                    {!!start && common && total && (
                       <section>
                         <h3>
                           {(start % 2 === 0) === (side === "w")
@@ -455,7 +407,7 @@ export default function ScoutingReport({
                             {notation(common.moves, start)} · {common.count} of{" "}
                             {total.count} {total.count === 1 ? "game" : "games"}
                           </strong>
-                          <button onClick={() => chooseOpening(common.moves)}>
+                          <button onClick={() => setOpening(common.moves)}>
                             Continue from here <ChevronRight size={15} />
                           </button>
                         </div>
@@ -474,44 +426,6 @@ export default function ScoutingReport({
                         No further moves recorded from this position.
                       </small>
                     )}
-                    <details className="scout-results">
-                      <summary>Lines they lost repeatedly</summary>
-                      <small>Game results alone don’t identify the mistake.</small>
-                      {report.picks.length ? (
-                        report.picks.map((p) => (
-                          <button
-                            className="scout-line"
-                            key={p.moves.join()}
-                            onClick={() => play(p.moves)}
-                          >
-                            <span>
-                              <strong>
-                                {start
-                                  ? "Try " +
-                                    notation(
-                                      p.moves.slice(0, nextPly + 1),
-                                      nextPly,
-                                    )
-                                  : p.name}
-                              </strong>
-                              <small>
-                                Opponent lost {p.losses} of {p.count}
-                              </small>
-                            </span>
-                            <b>
-                              {p.moves.length - start > 8 ? "… " : ""}
-                              {notation(
-                                p.moves,
-                                Math.max(start, p.moves.length - 8),
-                              )}
-                            </b>
-                            <ChevronRight size={18} />
-                          </button>
-                        ))
-                      ) : (
-                        <small>No clear pattern of repeated losses yet.</small>
-                      )}
-                    </details>
                   </>
                 )}
               </>

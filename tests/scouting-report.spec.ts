@@ -39,7 +39,7 @@ test.beforeEach(async ({ page }) => {
   await page.getByRole("button", { name: "Matein4", exact: true }).click();
   await page.getByRole("button", { name: "Load games", exact: true }).click();
 });
-test("Research starts the report after an opening, moves or the board position", async ({
+test("Research starts the report after an opening name or typed moves", async ({
   page,
 }) => {
   const launch = page.getByRole("button", {
@@ -80,7 +80,7 @@ test("Research starts the report after an opening, moves or the board position",
   await input.fill("1. f3 e5");
   await input.press("Enter");
   await expect(dialog).toContainText("Their most common reply");
-  await expect(dialog).toContainText("2. g4 Qh4#");
+  await expect(dialog.locator(".scout-finding")).toContainText("Play Qh4#", {timeout:15000});
   await expect(dialog).toContainText("2 games · 0W / 0D / 2L");
   expect(
     await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1),
@@ -91,9 +91,7 @@ test("Research starts the report after an opening, moves or the board position",
   await expect(page.locator(".research-history tbody tr")).toHaveCount(2);
   await launch.click();
   await dialog.getByText("Change", { exact: true }).click();
-  await dialog.getByText("Use board moves").click();
-  await expect(dialog).toContainText("No further moves");
-  await dialog.getByText("Change", { exact: true }).click();
+  await expect(dialog.getByText("Use board moves")).toHaveCount(0);
   await expect(dialog).toContainText("4 games · 1W / 1D / 2L");
 });
 test("Research separates colors, checks a repeated trap and opens it on the board", async ({
@@ -112,15 +110,8 @@ test("Research separates colors, checks a repeated trap and opens it on the boar
   await expect(
     dialog.getByRole("button", { name: /50%.*Sicilian/ }),
   ).toBeVisible();
-  await expect(dialog).toContainText("Opponent lost 2 of 2");
-  const picker = dialog.getByLabel("Add your next opening move");
-  await picker.selectOption("e7e5");
-  await expect(dialog).toContainText("2 games · 0W / 0D / 2L");
-  await expect(dialog).not.toContainText("Sicilian");
-  await expect(dialog).toContainText("1. f3 e5 2. g4 Qh4#");
-  await picker.selectOption("d8h4");
-  await expect(dialog).toContainText("No clear pattern");
-  await dialog.getByText("2…Qh4#", { exact: false }).click();
+  await expect(dialog.getByText(/Your opening moves|Lines they lost repeatedly|Pause|Resume/)).toHaveCount(0);
+  await expect(dialog.locator(".scout-plan, .scout-results")).toHaveCount(0);
   const trap = dialog.getByRole("button", { name: /g4 allows mate.*Qh4/ });
   await expect(trap).toBeVisible({ timeout: 15000 });
   expect(
@@ -181,16 +172,16 @@ test("Scouting finds and replays a repeated move-ten blunder across move orders"
   await expect(page.locator(".research-history tbody tr")).toHaveCount(10);
 });
 
-test("A repeated queen loss is found even when the opponent recovered", async ({page}) => {
+test("Scouting shows multiple repeated traps including a queen loss the opponent recovered from", async ({page}) => {
   await page.route("https://lichess.org/api/games/user/recovered?*", route =>
     route.fulfill({
-      body: ["Qxe5+ Nxe5", "Qxe5+ Nxe5", "Bc4 Nf6"].map((end, index) =>
+      body: ["Qxe5+ Nxe5", "Qxe5+ Nxe5", "Bc4 Nf6", "f3 e5 g4 Qh4#", "f3 e5 g4 Qh4#"].map((end, index) =>
         JSON.stringify({
           id: String(index),
           variant: "standard",
           players: {white:{user:{name:"recovered"}}, black:{user:{name:"other"}}},
           winner: index === 0 ? "white" : "black",
-          moves: "e4 e5 Qh5 Nc6 " + end,
+          moves: index < 3 ? "e4 e5 Qh5 Nc6 " + end : end,
         })
       ).join("\n")
     })
@@ -204,6 +195,7 @@ test("A repeated queen loss is found even when the opponent recovered", async ({
   await report.getByRole("button",{name:"Black",exact:true}).click();
   const finding = report.locator(".scout-finding").filter({hasText:"Qxe5+"});
   await expect(finding).toBeVisible({timeout:15000});
+  await expect(report.locator(".scout-finding").filter({hasText:"Play Qh4#"})).toBeVisible({timeout:15000});
   await expect(finding).toContainText("2 of 3 games here");
   await expect(finding).toContainText("Play Nxe5");
   await expect(finding).toContainText("1. e4 e5 2. Qh5 Nc6");

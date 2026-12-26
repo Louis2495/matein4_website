@@ -49,7 +49,6 @@ export default function ExpectedOpening({
   games,
   side,
   selected,
-  boardMoves,
   choose,
   play,
 }: {
@@ -57,7 +56,6 @@ export default function ExpectedOpening({
   games: ResearchGame[];
   side: string;
   selected: string[];
-  boardMoves: string[];
   choose: (moves: string[]) => void;
   play: (moves: string[]) => void;
 }) {
@@ -151,13 +149,6 @@ export default function ExpectedOpening({
         <label htmlFor="expected-opening">
           Expected opening <span>· Optional</span>
         </label>
-        <div className="scout-tools">
-          {!!boardMoves.length && boardMoves.length <= researchPlies && (
-            <button type="button" onClick={() => apply(boardMoves)}>
-              Use board moves
-            </button>
-          )}
-        </div>
       </div>
       <div className="scout-search">
         <Search size={17} />

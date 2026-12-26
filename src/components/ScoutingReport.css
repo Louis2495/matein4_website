@@ -1,13 +1,11 @@
 .scout-launch,
-.scout-line,
 .scout-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
-.scout-launch,
-.scout-line {
+.scout-launch {
   width: 100%;
   padding: 12px 14px;
   border-radius: 12px;
@@ -25,13 +23,11 @@
 .scout-launch svg:first-child {
   color: #62cebf;
 }
-.scout-launch span,
-.scout-line span {
+.scout-launch span {
   flex: 1;
   overflow-wrap: anywhere;
 }
-.scout-launch svg,
-.scout-line svg {
+.scout-launch svg {
   flex: none;
 }
 .scout small {
@@ -112,33 +108,11 @@
   line-height: 1.25;
   max-width: 100%;
 }
-.scout-line {
-  margin-top: 6px;
-}
-.scout-line b {
-  max-width: 56%;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
 .scout-chart button:hover,
-.scout-line:hover,
 .scout-launch:hover {
   background: rgba(84, 193, 181, 0.21);
 }
 @media (max-width: 599px) {
-  .scout-line {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 5px;
-  }
-  .scout-line b {
-    text-align: left;
-    max-width: 100%;
-    font-size: 0.87rem;
-  }
-  .scout-line svg {
-    grid-area: 1/2/3;
-  }
   .scout-chart strong {
     font-size: 0.76rem;
   }
@@ -146,35 +120,16 @@
     gap: 14px;
   }
 }
-.scout-side,
-.scout-plan {
+.scout-side {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   font-size: 0.9rem;
 }
-.scout-plan {
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: color-mix(in srgb, currentColor 5%, transparent);
-}
-.scout-plan select,
-.scout-plan button {
-  width: auto;
-  min-height: 34px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  font: inherit;
-  cursor: pointer;
-}
-.scout-plan button:not(.scout-clear),
 .scout-side button[aria-pressed="true"] {
   background: rgba(84, 193, 181, 0.22);
   color: inherit;
-}
-.scout-plan button:hover {
-  text-decoration: underline;
 }
 
 .scout {
@@ -262,21 +217,12 @@
 .scout-common strong {
   font-size: 1.05rem;
 }
-.scout-plan select {
-  max-width: 100%;
-}
 .scout-count {
   margin-left: auto;
   flex: none;
   font-size: 0.8rem;
   font-weight: 600;
   opacity: 0.85;
-}
-.scout-line .scout-reply {
-  display: block;
-  margin-top: 6px;
-  font-weight: 700;
-  line-height: 1.5;
 }
 .scout-findings .scout-row h3 { margin:0; font-size:1.1rem; }
 .scout-findings progress {
@@ -286,14 +232,14 @@
   margin:10px 0 6px;
   accent-color:#54b9a6;
 }
-.scout-findings button, .scout-results summary {
+.scout-findings button {
   cursor:pointer;
   color:inherit;
   border:1px solid color-mix(in srgb,currentColor 14%,transparent);
   border-radius:10px;
   background:color-mix(in srgb,currentColor 5%,transparent);
 }
-.scout-results summary, .scout-more { padding:10px 14px; font-weight:700; }
+.scout-more { padding:10px 14px; font-weight:700; }
 .scout-finding {
   display:grid;
   width:100%;
@@ -345,3 +291,5 @@
   .scout-duel strong { font-size:1.04rem; }
   .scout-finding .scout-row { gap:4px; }
 }
+
+.scout-finding .scout-precise { font-weight:750; opacity:1; }
