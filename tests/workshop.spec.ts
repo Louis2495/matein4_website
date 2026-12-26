@@ -111,6 +111,13 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
   ).toHaveCount(2, { timeout: 12000 });
   await move("d2", "d4");
   await expect(moveTable).toContainText("d4");
+  await move("e5", "d4");
+  const material = page.locator(".workshop .material-imbalance");
+  await expect(material).toHaveText("+1");
+  const count = (await material.boundingBox())!;
+  const controls = (await page.locator(".workshop .board-navigation").boundingBox())!;
+  expect(controls.y - count.y - count.height).toBeGreaterThanOrEqual(3);
+  await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft");
   await move("d2", "d3");
   await expect(moveTable.locator(".exploration-branch")).toContainText("d3");
