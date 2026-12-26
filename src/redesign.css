@@ -4431,6 +4431,8 @@ html { scrollbar-gutter:stable; }
 .board-frame:not(.compact-frame) > .material-top { right:30px; }
 .board-frame > .material-top { position:absolute; top:0; right:0; height:22px; min-height:22px; margin:0; }
 .board-frame > .material-imbalance { position:absolute; bottom:0; right:0; height:22px; min-height:22px; margin:0; padding:0; }
+.board-frame > .material-top > b { position:relative; bottom:2px; }
+.board-frame > .material-imbalance > b { position:relative; top:2px; }
 .compact-frame > .material-top { top:-22px; }.compact-frame > .material-imbalance { bottom:-22px; }
 .analysis-layout:has(.material-top) > .side-panels,.analysis-layout > .side-panels { padding-top:22px; }
 .trap-board > .card-heading { min-height:64px; }
@@ -5265,7 +5267,7 @@ html { scrollbar-gutter:stable; }
   display:flex; flex-direction:column; justify-content:center;
   width:min(100%,1080px); margin-inline:auto; gap:var(--variant-gap);
   height:100dvh; box-sizing:border-box;
-  padding-block:12px;
+  padding-block:clamp(20px,4dvh,36px);
 }
 .variants-hub.setup-active > .play-hub-heading {
   justify-content:space-between; gap:8px; margin:0 0 .5cm;
@@ -5343,7 +5345,7 @@ html { scrollbar-gutter:stable; }
 @media(max-width:760px), (max-height:480px) {
   .workspace-shell:has(.variants-hub.setup-active) > .workspace { min-height:0; }
   .variants-hub.setup-active {
-    height:auto; padding-block:max(20px,env(safe-area-inset-bottom)); gap:12px;
+    height:auto; padding-block:max(24px,env(safe-area-inset-bottom)); gap:12px;
   }
   .variants-hub.setup-active .variant-bar,
   .variants-hub .variant-bar:has(.team-friend-settings) {

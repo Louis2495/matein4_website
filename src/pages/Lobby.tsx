@@ -67,8 +67,6 @@ export default function Lobby({ timeControl, onTimeChange }: { timeControl: stri
     async function load() {
       if (document.hidden) return;
       const query = client!.from("open_challenges").select("*");
-      // Keep the host's own listing available for returning to a pending game.
-      query.or(`variant.eq.${variant},host.eq.${uid}`);
       const { data, error } = await query
         .order("created_at", { ascending: false }).limit(100).abortSignal(controller.signal);
       if (controller.signal.aborted) return;
@@ -86,7 +84,7 @@ export default function Lobby({ timeControl, onTimeChange }: { timeControl: stri
       controller.abort();
       clearTimeout(timer);
     };
-  }, [uid, refresh, variant]);
+  }, [uid, refresh]);
 
   async function play(room?: string) {
     setBusy(true);
@@ -111,7 +109,7 @@ export default function Lobby({ timeControl, onTimeChange }: { timeControl: stri
   if (!online) return <p>Online play is unavailable.</p>;
   if (!uid) return <Button onClick={() => navigate("signin")}>Sign in to play online</Button>;
   const own = games?.find(game => game.host === uid);
-  const visible = games?.filter(game => game.host !== uid && game.variant === variant);
+  const visible = games?.filter(game => game.host !== uid);
   return <section className="challenge-lobby" aria-label="Lobby">
     <div className="lobby-tabs" role="group" aria-label="Lobby view">
       {[false,true].map(post => <button key={String(post)} disabled={busy} aria-pressed={creating === post}
@@ -119,10 +117,10 @@ export default function Lobby({ timeControl, onTimeChange }: { timeControl: stri
         {post ? "Create challenge" : "Open challenges"}
       </button>)}
     </div>
-    <select className="lobby-variant" aria-label="Lobby variant" value={variant} disabled={busy}
-      onChange={event => { setVariant(event.target.value); setGames(null); setError(""); }}>
+    {creating && <select className="lobby-variant" aria-label="Lobby variant" value={variant} disabled={busy}
+      onChange={event => { setVariant(event.target.value); setError(""); }}>
       {lobbyVariants.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
-    </select>
+    </select>}
     {error && <p role="alert">{error}</p>}
     {offline ? <p role="status">Lobby unavailable. Reconnecting…</p>
       : creating ? <>

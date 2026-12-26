@@ -1541,10 +1541,10 @@ test('Lobby posts a human challenge with the selected clock and lets the host ca
   await page.goto('/#play');
   await page.getByRole('button',{name:'Lobby',exact:true}).click();
   await expect(page.getByText(/No open challenges/)).toBeVisible();
-  await expect(page.getByLabel('Lobby variant')).toHaveValue('chess');
-  await expect(page.getByLabel('Lobby variant').locator('option[value=""]')).toHaveCount(0);
   await expect(page.locator('.clock-trigger')).toHaveCount(0);
   await page.getByRole('button',{name:'Create challenge'}).click();
+  await expect(page.getByLabel('Lobby variant')).toHaveValue('chess');
+  await expect(page.getByLabel('Lobby variant').locator('option[value=""]')).toHaveCount(0);
   await page.locator('.clock-trigger').click();await page.getByRole('button',{name:'3|2',exact:true}).click();
   await page.locator('.challenge-lobby').getByRole('button',{name:'Play',exact:true}).click();
   await expect(page.getByRole('button',{name:'Cancel challenge'})).toBeVisible();
@@ -1572,7 +1572,7 @@ test('Lobby accepts a specific challenge on mobile and handles a taken seat', as
   expect(env.actions[0]).toMatchObject({action:'join',lobby:true,matchmaking:true,room:roomId});
 });
 
-test('Search switches to Lobby where variants can be filtered, posted and canceled', async ({page})=>{
+test('Search switches to Lobby where all variants appear together and can be posted and canceled', async ({page})=>{
   const env=await connected(page);
   Object.assign(env.room,{status:'waiting',variant:'atomic',host:uid,members:[{id:uid,team:'w'}],settings:{bot:false,lobby:true}});
   await page.route('**/rest/v1/open_challenges?*',route=>route.fulfill({json:[
@@ -1583,13 +1583,11 @@ test('Search switches to Lobby where variants can be filtered, posted and cancel
   const tabs=page.getByRole('group',{name:'Online play'});
   await expect(tabs.getByText('Search')).toHaveAttribute('aria-pressed','true');
   await tabs.getByText('Lobby').click();
-  await expect(page.locator('.challenge-row')).toHaveCount(1);
-  await expect(page.locator('.challenge-row')).toContainText('Standard');
-  await page.getByLabel('Lobby variant').selectOption('atomic');
-  await expect(page.locator('.challenge-row')).toHaveCount(1);
-  await expect(page.locator('.challenge-row')).toContainText('Atomic');
+  await expect(page.getByLabel('Lobby variant')).toHaveCount(0);
+  await expect(page.locator('.challenge-row')).toContainText(['Standard', 'Atomic']);
   await page.getByRole('button',{name:'Create challenge'}).click();
   await expect(page.locator('.challenge-row')).toHaveCount(0);
+  await page.getByLabel('Lobby variant').selectOption('atomic');
   await expect(page.getByLabel('Lobby variant')).toHaveValue('atomic');
   await expect(page.getByRole('group',{name:'Time control'})).toHaveCount(0);
   await page.locator('.challenge-lobby').getByRole('button',{name:'Play',exact:true}).click();
