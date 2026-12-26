@@ -4096,8 +4096,12 @@ select.theme-select {
 .quality-great { --quality:#3179df; }
 .quality-good { --quality:#a5df80; }
 .quality-inaccuracy { --quality:#ffda58; }
-.move-quality.quality-good { color:#174526; }
-.move-quality.quality-inaccuracy { color:#593706; }
+.quality-good .symbol-outline { color:#285d27; }
+.quality-inaccuracy .symbol-outline { color:#804c06; }
+.quality-good .symbol-outline path { stroke-width:14; }
+.quality-inaccuracy .symbol-outline path { stroke-width:12; }
+.quality-inaccuracy .symbol-outline .question-curve { stroke-width:10; }
+.symbol-outline circle { stroke:currentColor; stroke-width:4; }
 .quality-mistake { --quality:#ff802a; }
 .quality-blunder { --quality:#cf2139; }
 .game-review-layout .board-navigation { width:var(--actual-board-width,calc(100% - var(--review-rail))); margin:8px 0 0 var(--review-rail); }

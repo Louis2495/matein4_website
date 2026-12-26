@@ -190,37 +190,44 @@ export function ReviewNotation({
       0,
       Math.min(count - 1, Math.floor((root + offset - 1) / 2)),
     );
-    const entries = alternatives.get(row) ?? [];
+    const entries = [];
     for (let i = start; i < alt.moves.length; i++) {
       const san = alt.notation[i];
-      const prefix =
-        String(first + Math.floor((i + offset) / 2)) +
-        ((i + offset) % 2 ? "…" : ".");
+      const black = (i + offset) % 2 === 1;
+      const number = first + Math.floor((i + offset) / 2);
+      const prefix = black ? (i === start ? number + "…" : "") : number + ".";
       const target = alt.moves.slice(0, i + 1);
       entries.push(
         <div
           className="review-alternate"
           key={target.join(" ")}
-          style={{ marginLeft: start > root ? 10 : 0 }}
           onContextMenu={(e) => menu.open(e, target)}
         >
           <button
             className={current === index && ply === i + 1 ? "current" : ""}
             onClick={() => go(index, i + 1)}
           >
-            <span>{prefix}</span>
+            {prefix && <span>{prefix}</span>}
             <span>{san}</span>
           </button>
           <button
             aria-label={`Options for ${san}`}
             onClick={(e) => menu.open(e, target)}
           >
-            <Ellipsis size={16} />
+            <Ellipsis size={14} />
           </button>
         </div>,
       );
     }
-    if (entries.length) alternatives.set(row, entries);
+    if (!entries.length) return;
+    const branches = alternatives.get(row) ?? [];
+    branches.push(
+      <div className="review-branch" key={alt.moves.slice(0, start + 1).join(" ")}
+        style={{ marginLeft: start > root ? 10 : 0 }}>
+        {entries}
+      </div>,
+    );
+    alternatives.set(row, branches);
   });
   return (
     <Card className="review-notation-card" aria-label="Moves">

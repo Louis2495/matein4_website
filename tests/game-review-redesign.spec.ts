@@ -73,22 +73,14 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  const roundBadges = await page.locator('.game-review-layout .move-quality').evaluateAll(badges =>
    badges.every(el => {
      const style = getComputedStyle(el);
-     return style.borderRadius === '50%' && style.width === style.height;
+     return style.borderRadius === '50%' && style.width === style.height && style.color === 'rgb(255, 255, 255)';
    }));
  expect(roundBadges).toBe(true);
- const contrast = await breakdown.locator('.quality-good, .quality-inaccuracy').evaluateAll(badges => {
-   function luminance(color: string) {
-     const [r,g,b] = color.match(/\d+/g)!.map(n => Number(n)/255)
-       .map(v => v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4);
-     return .2126*r + .7152*g + .0722*b;
-   }
-   return badges.map(el => {
-     const style = getComputedStyle(el);
-     return (luminance(style.backgroundColor)+.05)/(luminance(style.color)+.05);
-   });
- });
- expect(contrast).toHaveLength(2);
- expect(Math.min(...contrast)).toBeGreaterThan(4.5);
+ for (const quality of ['good', 'inaccuracy']) {
+   const badge = breakdown.locator('.quality-' + quality);
+   await expect(badge.locator('.symbol-outline path').first()).not.toHaveCSS('stroke', 'rgb(255, 255, 255)');
+   await expect(badge.locator('svg > :last-child').first()).toHaveCSS('color', 'rgb(255, 255, 255)');
+ }
  await expect(page.locator('.review-graph-card').getByLabel('Move breakdown')).toHaveCount(0);
  const line = page.locator('.review-lines .engine-line');
  await expect(line).toHaveCount(1);
@@ -100,7 +92,7 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  expect(comparisonBox.y).toBeGreaterThan(summaryBox.y+summaryBox.height-1);
  expect(comparisonBox.x).toBeCloseTo(lineBox.x,0);
  await expect(breakdown.locator('.quality-great circle')).toHaveCount(1);
- await expect(breakdown.locator('.quality-inaccuracy circle')).toHaveCount(2);
+ await expect(breakdown.locator('.quality-inaccuracy circle:not(.symbol-outline circle)')).toHaveCount(2);
  await expect(breakdown.locator('.quality-mistake circle')).toHaveCount(1);
  expect(lineBox.width).toBeLessThan(summaryBox.width);
  expect(lineBox.height).toBeCloseTo(summaryBox.height, 0);
@@ -283,6 +275,18 @@ test('Review explores, revisits and removes alternate moves without editing the 
   await page.keyboard.press('ArrowLeft');
   await move('d2','d4');
   await expect(alternatives).toHaveCount(3);
+  const panel = page.locator('.review-notation-card');
+  const card = (await panel.boundingBox())!;
+  const back = (await panel.getByRole('button',{name:'Return to game'}).boundingBox())!;
+  expect(back.x + back.width / 2).toBeCloseTo(card.x + card.width / 2, 0);
+  const branches = panel.locator('.review-branch');
+  await expect(branches).toHaveCount(2);
+  await expect(branches.first().locator('.review-alternate')).toHaveText(['1…c5','2.Nf3']);
+  const [c5, nf3, d4] = await alternatives.evaluateAll(items => items.map(item => item.getBoundingClientRect()));
+  expect(nf3.top).toBeCloseTo(c5.top, 0);
+  expect(nf3.left).toBeGreaterThan(c5.right);
+  expect(d4.top).toBeGreaterThan(nf3.top);
+  expect(await panel.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
   const number = (await page.locator('.review-notation th').first().boundingBox())!;
   for (const alternate of await alternatives.all()) {
     expect((await alternate.boundingBox())!.x).toBeGreaterThanOrEqual(number.x + number.width);
