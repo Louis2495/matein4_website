@@ -1,8 +1,8 @@
 import { useVariationMenu } from "../../components/VariationMenu";
-import { editVariation, locate } from "../../lib/variations";
+import { editVariation, followPath, locate } from "../../lib/variations";
 import { resolvePlayColor } from "../../lib/playColor";
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { BookOpen, ChevronLeft, ChevronRight, Download, RotateCcw, Save, SkipBack, Trash2 } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, Download, RotateCcw, Save, SkipBack } from "lucide-react";
 import { Chess } from "chess.js";
 import { Board } from "../../components/Board";
 import { Button, Card, ChoiceSelect, Field } from "../../components/UI";
@@ -36,7 +36,7 @@ function Notation({ nodes, prefix, cursor, select, label, options }: {
   }
   const moveButton = (cell?: { node: RepertoireMove; path: string[] }) => cell &&
     <button type="button" aria-current={cursor.length === cell.path.length && startsWith(cursor, cell.path) ? "step" : undefined}
-      onContextMenu={label !== "Main line" ? e => options(e, cell.path) : undefined}
+      onContextMenu={e => options(e, cell.path)}
       onClick={() => select(cell.path)}>{cell.node.move.san}</button>;
   return <table className="repertoire-notation" aria-label={label}>
     <caption>{prefix.length === 0 && label === "Main line" ? label : "Sideline"}</caption>
@@ -91,10 +91,11 @@ export default function RepertoireEditor({ line, category, folder, onBack }: { f
     try { move = uci(new Chess(board.fen()).move({ from, to, promotion })); }
     catch { return; }
     const position = [...cursor, move];
-    if (!paths.some(path => startsWith(path, position))) {
-      setUndo(history => [...history, { paths, cursor }]);
-      const end = paths.findIndex(path => path.length === cursor.length && startsWith(path, cursor));
-      setPaths(end < 0 ? [...paths, position] : paths.map((path, index) => index === end ? position : path));
+    const nextPaths = followPath(paths, position, 0).paths;
+    if (nextPaths !== paths) {
+      // Undo only notation edits. Never roll back a move added since the edit.
+      setUndo([]);
+      setPaths(nextPaths);
     }
     setCursor(position);
   }
@@ -136,7 +137,6 @@ export default function RepertoireEditor({ line, category, folder, onBack }: { f
             setCursor(previous.cursor);
             setUndo(undo.slice(0, -1));
           }}><RotateCcw size={16} /> Undo</Button>
-          <Button className="secondary" disabled={!cursor.length} onClick={()=>edit(cursor,"delete")}><Trash2 size={16} /> Remove move</Button>
         </div>
       </div>
       <Card className="repertoire-edit-panel">

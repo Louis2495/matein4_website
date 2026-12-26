@@ -264,7 +264,8 @@ test("Analysis keeps a Black variation separate after replay and reload", async 
   await page.reload();
   await expect(main).toHaveText(["e4", "e5", "Nf3"]);
   await variation.getByRole("button", {name:"1... c5"}).click();
-  await page.getByRole("button", {name:"Delete variation 1... c5"}).click();
+  await variation.getByRole("button", {name:"1... c5"}).click({button:"right"});
+  await page.getByRole("button", {name:"Delete move", exact:true}).click();
   await expect(variation).toHaveCount(0);
   await expect(main).toHaveText(["e4", "e5", "Nf3"]);
   await expect(page.locator(".notation-table .current")).toHaveText("e4");

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { editVariation, editLines, locate } from "../../src/lib/variations.ts";
+import { editVariation, editLines, locate, followPath, forkStart } from "../../src/lib/variations.ts";
 
 const main = ["e4", "e5"];
 const sicilian = ["e4", "c5", "Nf3", "d6"];
@@ -27,4 +27,18 @@ test("deleting shared moves removes descendants and finds the surviving position
     notation: ["e4", "c5", "c3"],
     positions: ["start", "e4", "c5", "c3"],
   });
+});
+
+test("adding, extending and revisiting leaves preserves every sibling in play order", () => {
+  const french = ["e4","e6"];
+  const next = followPath(paths, french, 2);
+  assert.deepEqual(next.paths, [...paths, french]);
+  const longer = [...sicilian, "d4"];
+  const extended = followPath(next.paths, longer, 3);
+  assert.deepEqual(extended.paths, [main, longer, alapin, french]);
+  assert.equal(forkStart(extended.paths, 2), 2);
+  const revisit = followPath(extended.paths, sicilian, 3);
+  assert.equal(revisit.paths, extended.paths);
+  assert.equal(revisit.index, 1);
+  assert.equal(revisit.ply, 4);
 });

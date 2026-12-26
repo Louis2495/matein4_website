@@ -1,5 +1,5 @@
 import { useVariationMenu } from "../components/VariationMenu";
-import { editLines, locate } from "../lib/variations";
+import { editLines, locate, forkStart } from "../lib/variations";
 import { variationMoves, variationStart } from "../lib/library";
 import { EngineLines } from "../components/EngineLines";
 import { visiblePlies } from "../lib/engineNotation";
@@ -16,7 +16,6 @@ import {
   Copy,
   Share2,
   Image,
-  Trash2,
   Save,
   RotateCcw,
 } from "lucide-react";
@@ -94,7 +93,8 @@ export default function Analysis() {
   // the original main line even while a variation is being explored.
   const selected = branches[activeBranch];
   const path = selected ?? {initial, positions, moves, notation};
-  const inVariation = selected && cursor > variationStart(moves, selected.moves);
+  const paths = useMemo(() => [moves, ...branches.map(b => b.moves)], [moves, branches]);
+  const currentBranch = locate(paths, path.moves.slice(0, cursor)).index - 1;
   const notationRef = useRef<HTMLDivElement>(null);
   const [followNotation, setFollowNotation] = useState(true);
   useLayoutEffect(() => {
@@ -234,11 +234,11 @@ export default function Analysis() {
       // A longer saved line may continue past the last visible row.
       const row = Math.max(0, Math.min(rowCount - 1, Math.floor((ply + offset) / 2)));
       const entries = rows.get(row) ?? [];
-      entries.push({index, ply});
+      entries.push({index, ply: forkStart(paths, index + 1)});
       rows.set(row, entries);
     });
     return rows;
-  }, [branches, moves, offset, rowCount]);
+  }, [branches, moves, paths, offset, rowCount]);
 
   function selectMove(index: number, ply: number) {
     setActiveBranch(index);
@@ -263,16 +263,6 @@ export default function Analysis() {
     setCursor(next.ply);
     setFollowNotation(true);
   });
-
-  function deleteVariation(index: number) {
-    if (activeBranch === index) {
-      setCursor(Math.min(cursor, variationStart(moves, branches[index].moves)));
-      setActiveBranch(-1);
-    } else if (activeBranch > index) {
-      setActiveBranch(activeBranch - 1);
-    }
-    setBranches(prev => prev.filter((_, i) => i !== index));
-  }
 
   const insights = positionInsights(fen, engine.lines[0]);
   const settledEvaluation = useSettledEvaluation(fen, engine.liveLine);
@@ -365,7 +355,7 @@ export default function Analysis() {
           <button aria-label="Save study" title="Save study" onClick={() => setSaving(true)}><Save size={18} /></button>
           <button aria-label="Edit position" title="Set up position" onClick={() => setEditing(true)}><SlidersHorizontal size={18} /></button>
           <button aria-label="Share position" title="Share" onClick={() => setSharing(true)}><Share2 size={18} /></button>
-          <button aria-label="Reset" title="Reset" onClick={() => reset(initialFen)}><RotateCcw size={18} /></button>
+          <button aria-label="Reset" title="Reset" onClick={() => { setActiveBranch(-1); setCursor(0); }}><RotateCcw size={18} /></button>
         </div>
           {engine.error && <p className="error" role="alert">{engine.error}</p>}
           </div>
@@ -459,8 +449,9 @@ export default function Analysis() {
                         <button
                           key={k}
                           disabled={!notation[ply]}
-                          className={!inVariation && ply >= 0 && cursor === ply + 1 ? "current" : ""}
+                          className={currentBranch === -1 && ply >= 0 && cursor === ply + 1 ? "current" : ""}
                           onClick={() => selectMove(-1, ply)}
+                          onContextMenu={e => variationMenu.open(e, moves.slice(0, ply + 1), moves)}
                         >
                           {notation[ply] || "—"}
                         </button>
@@ -481,7 +472,7 @@ export default function Analysis() {
                                   {i > 0 && " "}
                                   <button
                                     aria-label={move}
-                                    className={activeBranch === index && cursor === ply + i + 1 ? "current" : ""}
+                                    className={currentBranch === index && cursor === ply + i + 1 ? "current" : ""}
                                     onClick={() => selectMove(index, ply + i)}
                                     onContextMenu={event => variationMenu.open(event, branch.moves.slice(0, ply + i + 1), branch.moves)}
                                   >
@@ -490,10 +481,6 @@ export default function Analysis() {
                                 </Fragment>
                               ))}
                             </div>
-                            <IconButton label={`Delete variation ${line[0]}`}
-                              onClick={() => deleteVariation(index)}>
-                              <Trash2 size={14} />
-                            </IconButton>
                           </div>
                         );
                       })}

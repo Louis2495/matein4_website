@@ -300,8 +300,8 @@ test('Review explores, revisits and removes alternate moves without editing the 
   await page.getByRole('button',{name:'Make main line'}).click();
   await expect(current).toContainText('c6');
   await expect(alternatives.getByText('e5',{exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Clear eval'}).click();
-  await expect(alternatives).toHaveCount(0);
+  await page.getByRole('button',{name:'Return to game'}).click();
+  await expect(alternatives.getByText('e5',{exact:true})).toBeVisible();
   await expect(square('c7')).toHaveAttribute('aria-label','c7, black pawn');
   await page.keyboard.press('ArrowRight');
   await expect(current).toContainText('e5');

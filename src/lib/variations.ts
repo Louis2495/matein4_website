@@ -82,3 +82,32 @@ export function locate(paths: string[][], position: string[]) {
   }
   return { index, ply };
 }
+
+// A path can extend a leaf, revisit an existing position, or add a new fork.
+// Only extend the leaf when its entire sequence is preserved.
+export function followPath(
+  paths: string[][],
+  moves: string[],
+  selected: number,
+) {
+  const ply = moves.length;
+  const matches = (path: string[]) => sharedPlies(path, moves) === ply;
+  const known = matches(paths[selected]) ? selected : paths.findIndex(matches);
+  if (known >= 0) return { paths, index: known, ply };
+  const leaf = paths.findIndex(
+    (path) => sharedPlies(path, moves) === path.length,
+  );
+  if (leaf < 0) return { paths: [...paths, moves], index: paths.length, ply };
+  return {
+    paths: paths.map((path, i) => (i === leaf ? moves : path)),
+    index: leaf,
+    ply,
+  };
+}
+
+export function forkStart(paths: string[][], index: number) {
+  let start = 0;
+  for (let i = 0; i < index; i++)
+    start = Math.max(start, sharedPlies(paths[i], paths[index]));
+  return start;
+}

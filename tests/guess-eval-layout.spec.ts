@@ -83,7 +83,13 @@ test("mate positions are skipped and post-round analysis leaves the score intact
   await expect(square("e4")).toHaveAttribute("aria-label","e4, white pawn");
   await page.keyboard.press("ArrowRight");
   await expect(square("e5")).toHaveAttribute("aria-label","e5, black pawn");
+  await page.keyboard.press("ArrowLeft");
+  await square("c7").click();
+  await square("c5").click();
+  const history = page.getByRole("table",{name:"Analysis notation"});
+  await expect(history.locator("button")).toHaveText(["e4","e5","1... c5"]);
   await page.getByRole("button",{name:"Reset board"}).click();
+  await expect(history.locator("button")).toHaveText(["e4","e5","1... c5"]);
   expect(await table.innerText()).toBe(original);
   await expect(square("e2")).toHaveAttribute("aria-label","e2, white pawn");
   expect(await page.locator(".game-score-row").innerText()).toBe(score);

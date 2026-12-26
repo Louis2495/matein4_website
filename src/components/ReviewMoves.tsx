@@ -5,6 +5,7 @@ import type { ReviewRow, SavedGame } from "../lib/types";
 import { useControl } from "../lib/controls";
 import {
   editLines,
+  forkStart,
   locate,
   sharedPlies,
   type MoveLine,
@@ -123,10 +124,6 @@ export function useReviewMoves(game: SavedGame) {
     setLines(updated);
     go(next.index, next.ply);
   }
-  function reset() {
-    setLines([game]);
-    go(0, cursor);
-  }
   function finishReview() {
     if (!touched.current && game.moves.length) setPly(1);
   }
@@ -148,7 +145,6 @@ export function useReviewMoves(game: SavedGame) {
     go,
     play,
     edit,
-    reset,
     finishReview,
   };
 }
@@ -179,8 +175,9 @@ export function ReviewNotation({
   const first = Number(game.initial.split(" ")[5] || 1);
   const count = Math.max(1, Math.ceil((main.moves.length + offset) / 2));
   const recorded = sharedPlies(game.moves, main.moves);
+  const paths = lines.map(l => l.moves);
   const current = locate(
-    lines.map((l) => l.moves),
+    paths,
     line.moves.slice(0, ply),
   ).index;
   const alternatives = new Map<number, React.ReactNode[]>();
@@ -188,9 +185,7 @@ export function ReviewNotation({
   lines.forEach((alt, index) => {
     if (!index) return;
     const root = sharedPlies(main.moves, alt.moves);
-    const start = lines
-      .slice(0, index)
-      .reduce((n, l) => Math.max(n, sharedPlies(l.moves, alt.moves)), root);
+    const start = forkStart(paths, index);
     const row = Math.max(
       0,
       Math.min(count - 1, Math.floor((root + offset - 1) / 2)),
@@ -229,9 +224,9 @@ export function ReviewNotation({
   });
   return (
     <Card className="review-notation-card" aria-label="Moves">
-      {(lines.length > 1 || !isRecorded(main, game)) && (
-        <button className="clear-review" onClick={moves.reset}>
-          Clear eval
+      {!isRecorded(line, game) && (
+        <button className="clear-review" onClick={() => moves.select(moves.cursor)}>
+          Return to game
         </button>
       )}
       <table ref={table} className="review-notation">
@@ -262,6 +257,7 @@ export function ReviewNotation({
                                 : ""
                             }
                             onClick={() => go(0, index + 1)}
+                            onContextMenu={e => menu.open(e, main.moves.slice(0, index + 1))}
                           >
                             {row && <MoveBadge label={row.label} />}
                             <span>{main.notation[index]}</span>

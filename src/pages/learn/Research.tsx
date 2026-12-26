@@ -1,3 +1,4 @@
+import { useExploration } from "../../components/Exploration";
 import { ResearchAnalysis } from "../../components/ResearchAnalysis";
 import ScoutingReport from "../../components/ScoutingReport";
 import {researchParser,cachedArchive,cacheArchive} from "../../lib/researchLoader";
@@ -33,8 +34,6 @@ export default function Research() {
     [username, setUsername] = useState(""),
     [player, setPlayer] = useState<{site:string; name:string}>(),
     [games, setGames] = useState<PublicGame[]>([]),
-    [line, setLine] = useState<string[]>([]),
-    [cursor, seek] = useState(0),
     [sourceOpen, setSourceOpen] = useState(true),
     [side, setSide] = useState("w"),
     [busy, setBusy] = useState(false),
@@ -45,11 +44,8 @@ export default function Research() {
   useEffect(()=>{if(tab!=="research")setReportOpen(false)},[tab]);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
-  const path = useMemo(() => line.slice(0, cursor), [line, cursor]);
-  const notation = useMemo(() => {
-    const board = new Chess();
-    return line.map(move => board.move(move).san);
-  }, [line]);
+  const history = useExploration(initialFen);
+  const { line, path, cursor, seek } = history;
   const c = useMemo(() => {
     const board = new Chess();
     path.forEach(move => board.move(move));
@@ -57,14 +53,13 @@ export default function Research() {
   }, [path]);
   function replay(moves: string[]) {
     if (!line.length && moves.length) setSourceOpen(false);
-    setLine(moves);
-    seek(moves.length);
+    history.replay(moves);
   }
   function play(move: string) {
     if (line[cursor] === move) seek(cursor + 1);
     else replay([...path, move]);
   }
-  const back = () => seek(n => Math.max(0, n - 1));
+  const back = () => seek(Math.max(0, cursor - 1));
 
   const terminal = useMemo(() => c.isCheckmate() ? "Checkmate" : c.isDraw() ? "Draw" : "", [c]);
   const engine = useEngine(c.fen(), tab === "research" && !busy && !reportOpen && !terminal, 2, 6);
@@ -304,7 +299,7 @@ export default function Research() {
             </IconButton>
             <IconButton
               label="Reset"
-              disabled={!line.length}
+              disabled={!cursor}
               onClick={() => replay([])}
             >
               <RotateCcw size={26} />
@@ -312,7 +307,8 @@ export default function Research() {
           </div>
         </div>
         <div className="side-panels research-panels">
-      <Card className={`research-form${busy ? " is-loading" : ""}`}>
+      <div className={`research-form${busy ? " is-loading" : ""}`}>
+      <Card className="research-source-card">
         <button type="button" className="research-source-toggle" aria-expanded={sourceOpen}
           aria-controls="research-fields" onClick={() => setSourceOpen(!sourceOpen)}>
           Source <ChevronDown size={16}/>
@@ -398,10 +394,11 @@ export default function Research() {
           </p>
         )}
         {games.length>0 && !busy && tab==="research" && <ScoutingReport boardMoves={path} games={games} identity={identity} side={side} setSide={setSide} open={reportOpen} setOpen={setReportOpen} replay={replay}/>}
-        {!busy && tab === "research" && <ResearchAnalysis fen={c.fen()} lines={engine.lines} score={score}
-          status={terminal || engine.error} notation={notation} cursor={cursor} seek={seek}
-          play={play} forward={forward} />}
       </Card>
+        {!busy && tab === "research" && <ResearchAnalysis fen={c.fen()} lines={engine.lines} score={score}
+          status={terminal || engine.error} history={history}
+          play={play} forward={forward} />}
+      </div>
         {games.length > 0 && <Card className="research-results">
           <div className="card-heading">
             <h2>{identity || "Opening explorer"}</h2>

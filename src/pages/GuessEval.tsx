@@ -1,3 +1,4 @@
+import { ExplorationHistory, useExploration } from "../components/Exploration";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { ArrowRight } from "lucide-react";
@@ -317,21 +318,25 @@ function useEvaluation(
 }
 
 function useReview(start: string, unlocked: boolean, initial?: string) {
-  const [path, setPath] = useState([start]);
-  const [cursor, setCursor] = useState(0);
+  const history = useExploration(start);
+  const { path, cursor, seek, line } = history;
   const [analysis, setAnalysis] = useState<{
     fen: string;
     line: EngineLine;
   }>();
   const [failure, setFailure] = useState("");
   function reset() {
-    setPath([start]);
-    setCursor(0);
+    history.newPosition();
     setAnalysis(undefined);
     setFailure("");
   }
   useEffect(reset, [start, unlocked]);
-  const fen = unlocked && path[0] === start ? path[cursor] : start;
+  const fen = useMemo(() => {
+    if (!unlocked || !start || !path.length) return start;
+    const board = new Chess(start);
+    for (const move of path) board.move(move);
+    return board.fen();
+  }, [start, unlocked, path]);
   const terminal = useMemo(() => {
     if (!unlocked || !fen || fen === start) return "";
     const game = new Chess(fen);
@@ -360,22 +365,17 @@ function useReview(start: string, unlocked: boolean, initial?: string) {
   const displayed = fen === start ? undefined : analysis;
   const lineFen = displayed?.fen ?? start;
   const moves = displayed?.line.moves.join(" ") ?? initial;
-  function append(next: string) {
-    setPath([...path.slice(0, cursor + 1), next]);
-    setCursor(cursor + 1);
-  }
   function move(from: string, to: string, promotion?: string) {
-    const game = new Chess(fen);
-    game.move({ from, to, promotion });
-    append(game.fen());
+    const played = new Chess(fen).move({ from, to, promotion });
+    history.replay([...path, played.lan]);
   }
-  useControl("previous", () => setCursor(n => Math.max(0, n - 1)));
-  useControl("first", () => setCursor(0));
-  useControl("last", () => setCursor(path.length - 1));
+  useControl("previous", () => seek(Math.max(0, cursor - 1)));
+  useControl("first", () => seek(0));
+  useControl("last", () => seek(line.length));
   useControl("next", () => {
     if (!unlocked) return;
-    if (cursor < path.length - 1) {
-      setCursor(cursor + 1);
+    if (cursor < line.length) {
+      seek(cursor + 1);
       return;
     }
     if (!moves || terminal) return;
@@ -383,8 +383,10 @@ function useReview(start: string, unlocked: boolean, initial?: string) {
     const game = new Chess(lineFen);
     for (const step of moves.split(" ")) {
       const here = game.fen() === fen;
-      try { game.move(step); } catch { return; }
-      if (here) return append(game.fen());
+      try {
+        const played = game.move(step);
+        if (here) return history.replay([...path, played.lan]);
+      } catch { return; }
     }
   });
   return {
@@ -407,9 +409,10 @@ function useReview(start: string, unlocked: boolean, initial?: string) {
         ) : moves && (
           <LineTable fen={lineFen} moves={moves} />
         )}
-        {path.length > 1 && (
-          <div>
-            <Button className="secondary" onClick={reset}>
+        {line.length > 0 && (
+          <div className="eval-exploration">
+            <ExplorationHistory history={history} label="Analysis notation" />
+            <Button className="secondary" onClick={() => history.replay([])}>
               Reset board
             </Button>
           </div>
