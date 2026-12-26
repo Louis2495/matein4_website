@@ -124,7 +124,8 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
       "font-size",
       await moves.evaluate((el) => getComputedStyle(el).fontSize),
     );
-    expect(await moves.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await expect(moves).toHaveCSS("white-space", "nowrap");
+    await expect.poll(() => moves.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   }
   await move("d2", "d4");
   await expect(moveTable).toContainText("d4");

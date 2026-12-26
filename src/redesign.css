@@ -6741,9 +6741,12 @@ html { scrollbar-gutter:stable; }
   font:inherit;
   cursor:pointer;
 }
+.research-suggestions { display:grid; grid-template-columns:minmax(0,1fr); gap:7px; }
 .research-analysis .research-line {
   display:flex;
-  gap:7px;
+  min-width:0;
+  white-space:nowrap;
+  gap:6px;
   align-items:baseline;
   padding:7px 8px;
   background:var(--input);
@@ -6752,8 +6755,8 @@ html { scrollbar-gutter:stable; }
   text-align:left;
 }
 .research-line strong { font-size:inherit; }
-.research-line span { flex:1; font-size:inherit; white-space:normal; }
-.research-line b { font-variant-numeric:tabular-nums; }
+.research-line span { flex:1; min-width:0; font-size:var(--move-size,1em); white-space:nowrap; }
+.research-line b { flex:none; font-variant-numeric:tabular-nums; }
 .research-history .exploration-branch {
   display:flex;
   flex-wrap:wrap;
