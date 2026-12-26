@@ -6738,8 +6738,9 @@ html { scrollbar-gutter:stable; }
   font:inherit;
   cursor:pointer;
 }
-.research-suggestions { display:grid; grid-template-columns:minmax(0,1fr); gap:7px; }
+.research-suggestions { display:grid; grid-template-columns:minmax(0,1fr); gap:11px; }
 .research-analysis .research-line {
+  border:2px solid var(--border);
   display:flex;
   min-width:0;
   white-space:nowrap;
