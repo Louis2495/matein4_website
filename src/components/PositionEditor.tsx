@@ -71,7 +71,7 @@ export default function PositionEditor({
             onSquare={(sq) =>
               setPieces((p) => {
                 const next = { ...p };
-                if (selected === "erase") delete next[sq];
+                if (selected === "erase" || p[sq] === selected) delete next[sq];
                 else next[sq] = selected;
                 return next;
               })

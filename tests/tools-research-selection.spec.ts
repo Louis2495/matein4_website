@@ -152,3 +152,21 @@ test("returned drops stay selected while right-click cancellation clears selecti
     "e4, white pawn",
   );
 });
+
+test("position editor removes only an exact piece and color match", async ({ page }) => {
+  await page.goto("/#analysis");
+  await page.getByRole("button", { name: "Edit position", exact: true }).click();
+  const editor = page.getByRole("dialog", { name: "Set up position" });
+  const e8 = square(editor, "e8");
+  for (const [piece, expected] of [
+    ["black king", "empty"],
+    ["black king", "black king"],
+    ["white king", "white king"],
+    ["white queen", "white queen"],
+    ["white queen", "empty"],
+  ]) {
+    await editor.getByRole("button", { name: "Place " + piece }).click();
+    await e8.click();
+    await expect(e8).toHaveAccessibleName("e8, " + expected);
+  }
+});
