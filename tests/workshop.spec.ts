@@ -2,7 +2,8 @@ import { test, expect } from "@playwright/test";
 import { Chess } from "chess.js";
 
 test("Workshop drills repeated errors and accepts a saved alternative as Black", async ({
-  page, isMobile,
+  page,
+  isMobile,
 }) => {
   const board = new Chess();
   const initial = board.fen();
@@ -56,8 +57,13 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
     library,
   );
   await page.goto("/#learn");
-  if (isMobile) await page.getByRole("button", {name:"Open navigation"}).click();
-  await page.locator('[data-nav="learn"] + [data-nav="workshop"]:has(+ [data-nav="research"])').click();
+  if (isMobile)
+    await page.getByRole("button", { name: "Open navigation" }).click();
+  await page
+    .locator(
+      '[data-nav="learn"] + [data-nav="workshop"]:has(+ [data-nav="research"])',
+    )
+    .click();
   await expect(page).toHaveURL(/#workshop$/);
   await expect(page.locator(".workshop-detail")).toContainText(
     "Black to move · 2 games",
@@ -124,4 +130,111 @@ test("Research forward follows the most common continuation and replays it after
   await forward.click();
   await expect(current).toHaveText("c5");
   await expect(forward).toBeDisabled();
+});
+
+test("Private Workshop usernames import standard games and show a live evaluation", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("novachess-library-v2"))
+      localStorage.setItem(
+        "novachess-library-v2",
+        JSON.stringify({
+          repertoire: [
+            {
+              name: "King pawn",
+              initial:
+                "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+              side: "w",
+              moves: ["e2e4"],
+            },
+          ],
+        }),
+      );
+  });
+  const url = "https://api.chess.com/pub/player/sun/games/2025/09";
+  const pgn =
+    '[White "Sun"]\n[Black "Dark"]\n[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1';
+  await page.route("https://api.chess.com/pub/player/sun/games/archives", (r) =>
+    r.fulfill({ json: { archives: [url] } }),
+  );
+  await page.route(url, (r) =>
+    r.fulfill({
+      json: {
+        games: [
+          { rules: "chess", pgn },
+          { rules: "chess960", pgn },
+        ],
+      },
+    }),
+  );
+  await page.route("https://lichess.org/api/games/user/Moon?*", (r) =>
+    r.fulfill({
+      body: [...Array(8).fill("standard"), "atomic"]
+        .map((variant, id) =>
+          JSON.stringify({
+            variant,
+            id: String(id),
+            moves: "f3 e5 g4 Qh4#",
+            winner: "black",
+            players: {
+              white: { user: { name: "moon" } },
+              black: { user: { name: "other" } },
+            },
+          }),
+        )
+        .join("\n"),
+    }),
+  );
+  await page.goto("/#profile");
+  await expect(page.getByText(/private to other players/)).toBeVisible();
+  await page.getByLabel("Screen name", { exact: true }).fill("Sunny");
+  await page.getByLabel("Chess.com username").fill("Sun");
+  await page.getByLabel("Lichess username").fill("Moon");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem("novachess-library-v2")!)
+            .workshopAccounts,
+      ),
+    )
+    .toEqual({ chesscom: "Sun", lichess: "Moon" });
+  const saved = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("novachess-library-v2")!),
+  );
+  expect(saved.profile).not.toHaveProperty("workshopAccounts");
+  expect(JSON.stringify(saved.profile)).not.toContain("Moon");
+  await page.reload();
+  await expect(page.getByLabel("Lichess username")).toHaveValue("Moon");
+  await page.goto("/#workshop");
+  await expect(page.locator(".workshop-sources")).toContainText(
+    "Chess.com · 1",
+  );
+  await expect(page.locator(".workshop-sources")).toContainText("Lichess · 8");
+  await expect(page.locator(".workshop-detail")).toContainText("g4", {
+    timeout: 12000,
+  });
+  await expect(page.locator(".workshop-detail")).toContainText("9 games");
+  const bar = page.locator(".workshop-board .eval-meter");
+  await expect(bar).toHaveAccessibleName(/Evaluation [+-]/);
+  const b = (await page.locator(".workshop .board").boundingBox())!,
+    rail = (await bar.boundingBox())!;
+  expect(rail.x + rail.width).toBeLessThan(b.x);
+  expect(Math.abs(rail.height - b.height)).toBeLessThan(2);
+  expect(Math.abs(rail.y - b.y)).toBeLessThan(2);
+  await page.getByRole("button", { name: "Repertoire deviations" }).click();
+  await expect(page.locator(".workshop-detail")).toContainText("9 games");
+  await expect(page.locator(".workshop-detail")).toContainText("f3");
+  await page.goto("/#profile");
+  await page.getByLabel("Lichess username").clear();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.goto("/#workshop");
+  await expect(page.locator(".workshop-sources")).toContainText(
+    "Chess.com · 1",
+  );
+  await expect(page.locator(".workshop-sources")).not.toContainText(
+    "Lichess ·",
+  );
 });

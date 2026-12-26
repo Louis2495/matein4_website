@@ -651,3 +651,7 @@
   .site-analytics-totals > div span::after { content:" · All time"; font-weight:400; }
   .site-analytics-bars { height:150px; }
 }
+
+.profile-settings .workshop-accounts { grid-column:1 / -1; }
+.workshop-accounts p { margin:6px 0 14px; color:var(--muted); font-size:.9rem; }
+.workshop-accounts > div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); gap:14px; }

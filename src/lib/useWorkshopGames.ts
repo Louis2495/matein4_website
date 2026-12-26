@@ -1,0 +1,189 @@
+import { useEffect, useState } from "react";
+import { Chess } from "chess.js";
+import { useBackup } from "./accountBackup";
+import { search } from "./engine";
+import { classifyMove, reviewLabel } from "./gameReview";
+import { base } from "./store";
+import { standardGames, type Drill } from "./workshop";
+import type { Candidate, Source } from "./workshopGames";
+import type { Library, SavedGame } from "./types";
+
+type Assessment = { best: string; label: string } | null;
+type Update = {
+  totals: Record<Source, number>;
+  errors: string[];
+  deviations: Drill[];
+  size: number;
+  checked: number;
+  mistakes: Drill[];
+  failed?: boolean;
+};
+const initial: Update = {
+  totals: { "Chess.com": 0, Lichess: 0 },
+  errors: [],
+  deviations: [],
+  size: -1,
+  checked: 0,
+  mistakes: [],
+};
+
+// Only position assessments are cached, never usernames or raw game records.
+function cache() {
+  return new Promise<IDBDatabase | undefined>((resolve) => {
+    const req = indexedDB.open("matein4-workshop", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("scores");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => resolve(undefined);
+    req.onblocked = () => resolve(undefined);
+  }).catch(() => undefined);
+}
+async function assess(
+  candidate: Candidate,
+  worker: Worker,
+  signal: AbortSignal,
+): Promise<Assessment> {
+  const { fen, move, played } = candidate;
+  const board = new Chess(fen);
+  const sign = board.turn() === "w" ? 1 : -1;
+  board.move(move);
+  if (board.isCheckmate()) return null;
+  const options = { worker, signal, time: 130, depth: 11 };
+  const before = await search(fen, options);
+  const a = before.lines[0];
+  if (before.best === move || !a || !before.best) return null;
+  const b = board.isDraw()
+    ? { score: 0 }
+    : (await search(board.fen(), options)).lines[0];
+  if (!b) return null;
+  const loss = sign * (a.score - b.score);
+  const label = reviewLabel(fen, played, classifyMove(false, loss, false));
+  if (label !== "Mistake" && label !== "Blunder") return null;
+  return { best: before.best, label };
+}
+
+export function useWorkshopGames(records: SavedGame[], library: Library) {
+  const owner = useBackup()?.owner ?? "guest";
+  const { workshopAccounts: accounts, repertoire } = library;
+  const [state, update] = useState(initial);
+  const [run, reload] = useState(0);
+  useEffect(() => {
+    update(initial);
+    const local = standardGames(records)
+      .filter((g) => g.review?.length !== g.moves.length)
+      .map(({ id, created, human, initial, moves, review }) => ({
+        id,
+        created,
+        human,
+        initial,
+        moves,
+        reviewed: review?.map((r) => r.ply) ?? [],
+      }));
+    if (!local.length && !accounts?.chesscom && !accounts?.lichess) {
+      update({ ...initial, size: 0 });
+      return;
+    }
+    const ctrl = new AbortController();
+    const loader = new Worker(
+      new URL("./workshop.worker.ts", import.meta.url),
+      { type: "module" },
+    );
+    const database = cache();
+    let worker: Worker | undefined;
+    const found = new Map<string, Drill>();
+    let preview = Promise.resolve();
+    let imported = false;
+    let checked = 0;
+    function stop() {
+      ctrl.abort();
+      worker?.terminate();
+      loader.terminate();
+      void database.then((db) => db?.close());
+    }
+    function fail() {
+      if (ctrl.signal.aborted) return;
+      update((s) => ({ ...s, failed: true }));
+      stop();
+    }
+    async function scan(batch: Candidate[], early = false) {
+      const db = await database;
+      if (ctrl.signal.aborted) return;
+      const keys = batch.map((c) => [owner, c.key]);
+      const store = db?.transaction("scores").objectStore("scores");
+      const saved: (Assessment | undefined)[] = await Promise.all(
+        keys.map(
+          (key) =>
+            new Promise<Assessment | undefined>((resolve) => {
+              if (!store) return resolve(undefined);
+              const req = store.get(key);
+              req.onsuccess = () => resolve(req.result);
+              req.onerror = () => resolve(undefined);
+            }),
+        ),
+      );
+      for (const [i, c] of batch.entries()) {
+        if (ctrl.signal.aborted || (early && imported)) return;
+        let result = saved[i];
+        if (result === undefined) {
+          worker ??= new Worker(
+            new URL(
+              base + "engine/stockfish-19-lite-single.js",
+              document.baseURI,
+            ),
+          );
+          result = await assess(c, worker, ctrl.signal);
+          if (ctrl.signal.aborted) return;
+          try {
+            db
+              ?.transaction("scores", "readwrite")
+              .objectStore("scores")
+              .put(result, keys[i]);
+          } catch {
+            /* Device cache unavailable. */
+          }
+        }
+        if (result)
+          found.set(c.key, {
+            ...c,
+            label: result.label,
+            answers: [result.best],
+            topic: "Workshop analysis",
+          });
+        if (!early) checked++;
+        if (
+          (result && saved[i] === undefined) ||
+          (!early && checked % 25 === 0) ||
+          i === batch.length - 1
+        ) {
+          const snapshot = { checked, mistakes: [...found.values()] };
+          update((s) => ({ ...s, ...snapshot }));
+        }
+      }
+      if (early) return;
+      if (batch.length === 128) loader.postMessage("next");
+      else stop();
+    }
+    loader.onerror = fail;
+    loader.onmessage = ({ data }) => {
+      if (ctrl.signal.aborted) return;
+      if (data.failed) return fail();
+      if (data.preview) {
+        preview = scan(data.preview, true).catch(fail);
+        return;
+      }
+      if (data.batch) {
+        void scan(data.batch).catch(fail);
+        return;
+      }
+      update((s) => ({ ...s, ...data }));
+      if (data.size !== undefined) {
+        imported = true;
+        void preview.then(() => {
+          if (!ctrl.signal.aborted) loader.postMessage("next");
+        });
+      }
+    };
+    loader.postMessage({ accounts: accounts ?? {}, local, repertoire });
+    return stop;
+  }, [accounts, owner, records, repertoire, run]);
+  return { ...state, retry: () => reload((n) => n + 1) };
+}

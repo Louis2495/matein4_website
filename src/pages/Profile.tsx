@@ -34,6 +34,8 @@ import { Modal, ChoiceSelect, PageTitle, Card, Button, Field, Toggle } from "../
 export default function Profile({ embedded = false }: { embedded?: boolean }) {
   const backup=useBackup();
   const { library, setLibrary, appearance, setAppearance, notify, detail, navigate } = useApp();
+  const [chesscom, setChesscom] = useState(library.workshopAccounts?.chesscom ?? "");
+  const [lichess, setLichess] = useState(library.workshopAccounts?.lichess ?? "");
   const [name, setName] = useState(screenName(library.profile, "")),
     [bio, setBio] = useState(library.profile.bio || ""),
     [country, setCountry] = useState(library.profile.country);
@@ -258,6 +260,10 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
                   notify("Choose a screen name with 2–32 characters.");
                   return;
                 }
+                if ([chesscom, lichess].some(value => value.trim() && !/^[a-zA-Z0-9_-]+$/.test(value.trim()))) {
+                  notify("Enter a Workshop username without a link or spaces.");
+                  return;
+                }
                 setSaving(true);
                 try {
                   const records = federations.recordsForSave();
@@ -278,6 +284,7 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
                   }
                   setLibrary((l) => ({
                     ...l,
+                    workshopAccounts: { chesscom: chesscom.trim(), lichess: lichess.trim() },
                     profile: {
                       ...l.profile,
                       name: name.trim(),
@@ -417,6 +424,21 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
               </div>
             </Card>
           </div>
+          <Card className="workshop-accounts" aria-label="Workshop accounts">
+            <h2>Workshop accounts</h2>
+            <p>Optional and private to other players. Workshop uses your public standard games.
+              {!backup && " Saved on this browser only."}</p>
+            <div>
+              <Field label="Chess.com username">
+                <input form="account-settings" autoComplete="off" autoCapitalize="none" spellCheck={false}
+                  value={chesscom} maxLength={50} onChange={e => setChesscom(e.target.value)} />
+              </Field>
+              <Field label="Lichess username">
+                <input form="account-settings" autoComplete="off" autoCapitalize="none" spellCheck={false}
+                  value={lichess} maxLength={50} onChange={e => setLichess(e.target.value)} />
+              </Field>
+            </div>
+          </Card>
           <FederationProfiles fields={federations} />
           {session && (
             <Card className="blocked-players" aria-label="Blocked players">

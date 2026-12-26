@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Chess } from "chess.js";
 import {
   ArrowRight,
@@ -17,6 +17,68 @@ import { Board } from "../../components/Board";
 import { MoveBadge } from "../../components/ReviewSymbols";
 import { Button, Card, IconButton } from "../../components/UI";
 import "./workshop.css";
+
+import { useWorkshopGames } from "../../lib/useWorkshopGames";
+import { search, scoreLabel, type EngineLine } from "../../lib/engine";
+
+function WorkshopEval({ fen, flipped }: { fen: string; flipped: boolean }) {
+  const [line, setLine] = useState<EngineLine>();
+  const board = new Chess(fen);
+  const mate = board.isCheckmate();
+  const draw = board.isDraw();
+  useEffect(() => {
+    if (mate || draw) return;
+    const ctrl = new AbortController();
+    void search(fen, {
+      time: 850,
+      depth: 17,
+      signal: ctrl.signal,
+      onInfo: (info, bound) => {
+        if (!bound && info.depth >= 6) setLine(info);
+      },
+    })
+      .then((result) => setLine(result.lines[0]))
+      .catch(() => {});
+    return () => ctrl.abort();
+  }, [fen, mate, draw]);
+  const score = mate
+    ? board.turn() === "w"
+      ? -10000
+      : 10000
+    : (line?.score ?? 0);
+  const label = mate ? "M0" : draw ? "0.00" : scoreLabel(line);
+  return (
+    <div
+      className="eval-meter"
+      style={{ justifyContent: flipped ? "flex-start" : "flex-end" }}
+      role="img"
+      aria-label={`Evaluation ${label}`}
+    >
+      <div style={{ height: `${50 + Math.tanh(score / 450) * 46}%` }} />
+      <strong
+        className="analysis-score"
+        data-end={score < 0 !== flipped ? "top" : "bottom"}
+        data-side={score < 0 ? "black" : "white"}
+      >
+        {label.replace(/[+-]/g, "")}
+      </strong>
+    </div>
+  );
+}
+
+function mergeDrills(existing: Drill[], incoming: Drill[]) {
+  const map = new Map(existing.map((d) => [d.key, d]));
+  for (const drill of incoming) {
+    const previous = map.get(drill.key);
+    map.set(
+      drill.key,
+      previous ? { ...previous, count: previous.count + drill.count } : drill,
+    );
+  }
+  return [...map.values()].sort(
+    (a, b) => b.count - a.count || b.game.created - a.game.created,
+  );
+}
 
 function Practice({
   drill,
@@ -55,40 +117,47 @@ function Practice({
   return (
     <div className="workshop-practice">
       <div className="board-column">
-        <Board
-          key={fen + solved + round}
-          fen={board.fen()}
-          flipped={game.human === "b"}
-          disabled={!!correct || reveal}
-          moveNavigation
-          highlights={correct ? [correct.from, correct.to] : []}
-          hint={!correct && hint ? move.slice(0, 2) : undefined}
-          guides={
-            !correct && hint >= 2
-              ? [
-                  {
-                    from: move.slice(0, 2),
-                    to: move.slice(2, 4),
-                    color: "#38c9ed",
-                  },
-                ]
-              : []
-          }
-          onMove={(from, to, promotion) => {
-            const result = new Chess(fen).move({
-              from,
-              to,
-              promotion: promotion || "q",
-            });
-            if (answers.includes(result.lan)) {
-              setSolved(result.lan);
-              finish();
-            } else {
-              setAttempt(result.san);
-              setRound((n) => n + 1);
+        <div className="workshop-board">
+          <WorkshopEval
+            key={board.fen()}
+            fen={board.fen()}
+            flipped={game.human === "b"}
+          />
+          <Board
+            key={fen + solved + round}
+            fen={board.fen()}
+            flipped={game.human === "b"}
+            disabled={!!correct || reveal}
+            moveNavigation
+            highlights={correct ? [correct.from, correct.to] : []}
+            hint={!correct && hint ? move.slice(0, 2) : undefined}
+            guides={
+              !correct && hint >= 2
+                ? [
+                    {
+                      from: move.slice(0, 2),
+                      to: move.slice(2, 4),
+                      color: "#38c9ed",
+                    },
+                  ]
+                : []
             }
-          }}
-        />
+            onMove={(from, to, promotion) => {
+              const result = new Chess(fen).move({
+                from,
+                to,
+                promotion: promotion || "q",
+              });
+              if (answers.includes(result.lan)) {
+                setSolved(result.lan);
+                finish();
+              } else {
+                setAttempt(result.san);
+                setRound((n) => n + 1);
+              }
+            }}
+          />
+        </div>
         <div className="board-navigation">
           <IconButton
             label="Previous position"
@@ -107,8 +176,10 @@ function Practice({
       </div>
       <div className="workshop-detail">
         <small>
-          {game.human === "w" ? "White" : "Black"}{correct ? " · Solved" : " to move"} · {drill.count}{" "}
+          {game.human === "w" ? "White" : "Black"}
+          {correct ? " · Solved" : " to move"} · {drill.count}{" "}
           {drill.count === 1 ? "game" : "games"}
+          {game.source && " · " + game.source}
         </small>
         <h2>{book ? "Recall your line" : "Find a better move"}</h2>
         <p>
@@ -135,7 +206,7 @@ function Practice({
           ) : book ? (
             "Play any move you prepared for this position."
           ) : (
-            "Play the move Game Review recommended."
+            "Find the engine’s best move."
           )}
         </p>
         <div className="button-row">
@@ -165,9 +236,14 @@ function Practice({
         </div>
         <Button
           className="text-button"
-          onClick={() => navigate("library", game.id)}
+          onClick={() =>
+            game.source
+              ? navigate("analysis", "fen:" + fen)
+              : navigate("library", game.id)
+          }
         >
-          Review game <ArrowRight size={15} />
+          {game.source ? "Analyze position" : "Review game"}{" "}
+          <ArrowRight size={15} />
         </Button>
       </div>
     </div>
@@ -177,21 +253,41 @@ function Practice({
 export default function Workshop() {
   const { library, navigate } = useApp();
   const { games, activeGame, repertoire } = library;
-  const data = useMemo(
+  const records = useMemo(
     () =>
-      workshop(
-        activeGame && !games.some((g) => g.id === activeGame.id)
-          ? [activeGame, ...games]
-          : games,
-        repertoire,
-      ),
-    [games, activeGame, repertoire],
+      activeGame && !games.some((g) => g.id === activeGame.id)
+        ? [activeGame, ...games]
+        : games,
+    [games, activeGame],
   );
+  const data = useMemo(
+    () => workshop(records, repertoire),
+    [records, repertoire],
+  );
+  const scan = useWorkshopGames(records, library);
+  const linked = library.workshopAccounts;
+  const sources = [
+    linked?.chesscom && "Chess.com · " + scan.totals["Chess.com"],
+    linked?.lichess && "Lichess · " + scan.totals.Lichess,
+  ].filter(Boolean);
+  const total = data.total + scan.totals["Chess.com"] + scan.totals.Lichess;
+  const scanning = !scan.failed && scan.checked < scan.size;
   const [mode, setMode] = useState<"mistakes" | "deviations">("mistakes");
-  const [index, select] = useState(0);
+  const [selected, select] = useState("");
   const [done, mark] = useState(new Set<string>());
-  const list = data[mode];
-  const current = list[index] ?? list[0];
+  const list = useMemo(
+    () => mergeDrills(data[mode], scan[mode]),
+    [mode, data, scan[mode]],
+  );
+  const index = Math.max(
+    0,
+    list.findIndex((d) => d.key === selected),
+  );
+  const current = list[index];
+  const pageStart = Math.floor(index / 40) * 40;
+  useEffect(() => {
+    if (current && !selected) select(current.key);
+  }, [current, selected]);
   const book = mode === "deviations";
   const reviewNext = data.pending && (
     <Button
@@ -213,7 +309,7 @@ export default function Workshop() {
             key={id}
             aria-pressed={mode === id}
             onClick={() => {
-              select(0);
+              select("");
               setMode(id);
             }}
           >
@@ -223,28 +319,55 @@ export default function Workshop() {
           </button>
         ))}
       </div>
+      <div className="workshop-sources">
+        <span>{["Matein4 · " + data.total, ...sources].join("   /   ")}</span>
+        <button className="text-button" onClick={() => navigate("profile")}>
+          {sources.length ? "Edit accounts" : "Add Chess.com or Lichess"}
+        </button>
+        {scan.failed ? (
+          <span>Scan stopped</span>
+        ) : scan.size < 0 ? (
+          <span>Loading games…</span>
+        ) : scanning ? (
+          <span>
+            Checking moves · {scan.checked} / {scan.size}
+          </span>
+        ) : null}
+        {(scan.failed || scan.errors.length > 0) && (
+          <button className="text-button" onClick={scan.retry}>
+            Retry import
+          </button>
+        )}
+        {scan.errors.map((message) => (
+          <span key={message}>{message}</span>
+        ))}
+      </div>
       {!current ? (
         <Card className="workshop-empty">
           {book ? <BookOpen size={32} /> : <Wrench size={32} />}
           <h2>
             {book && !repertoire.length
               ? "Add your first line"
-              : !data.total
-                ? "Play a game to get started"
-                : book
-                  ? "No deviations found"
-                  : "No mistakes to practice yet"}
+              : scan.size < 0 && !scan.failed
+                ? "Loading your games…"
+                : !total
+                  ? "No finished standard games yet"
+                  : !book && scanning
+                    ? "Looking for mistakes…"
+                    : book
+                      ? "No deviations found"
+                      : "No mistakes to practice yet"}
           </h2>
           <p>
             {book
               ? "Workshop compares your moves in finished standard games with your saved repertoire, including alternate lines."
-              : "Review a finished standard game to practice your mistakes and blunders here."}
+              : "Workshop checks your standard games for mistakes and blunders while this page is open."}
           </p>
           {book && !repertoire.length ? (
             <Button onClick={() => navigate("learn", "repertoire")}>
               Your repertoire
             </Button>
-          ) : !data.total ? (
+          ) : !total ? (
             <Button onClick={() => navigate("play")}>New game</Button>
           ) : book ? (
             <Button onClick={() => navigate("learn", "repertoire")}>
@@ -262,18 +385,20 @@ export default function Workshop() {
             key={mode + current.key}
             drill={current}
             multiple={list.length > 1}
-            previous={() => select((index + list.length - 1) % list.length)}
-            next={() => select((index + 1) % list.length)}
+            previous={() =>
+              select(list[(index + list.length - 1) % list.length].key)
+            }
+            next={() => select(list[(index + 1) % list.length].key)}
             finish={() => mark((prev) => new Set(prev).add(mode + current.key))}
           />
           <Card className="workshop-list">
             <h3>{book ? "First deviations" : "Most frequent mistakes"}</h3>
-            <div>
-              {list.map((item, i) => (
+            <div key={pageStart}>
+              {list.slice(pageStart, pageStart + 40).map((item) => (
                 <button
                   key={item.key}
                   aria-pressed={item === current}
-                  onClick={() => select(i)}
+                  onClick={() => select(item.key)}
                 >
                   {done.has(mode + item.key) ? (
                     <Check size={21} />
@@ -291,6 +416,26 @@ export default function Workshop() {
                 </button>
               ))}
             </div>
+            {list.length > 40 && (
+              <nav className="workshop-pages" aria-label="Practice positions">
+                <IconButton
+                  label="Previous set"
+                  disabled={!pageStart}
+                  onClick={() => select(list[pageStart - 40].key)}
+                >
+                  <ChevronLeft />
+                </IconButton>
+                {pageStart + 1}–{Math.min(pageStart + 40, list.length)} of{" "}
+                {list.length}
+                <IconButton
+                  label="Next set"
+                  disabled={pageStart + 40 >= list.length}
+                  onClick={() => select(list[pageStart + 40].key)}
+                >
+                  <ChevronRight />
+                </IconButton>
+              </nav>
+            )}
             {!book && reviewNext}
           </Card>
         </div>

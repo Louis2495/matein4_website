@@ -185,7 +185,10 @@ export type Progress = {
   mastered?: string[];
   famous?: string[];
 };
+export type WorkshopAccounts = { chesscom?: string; lichess?: string };
 export type Library = {
+  // Kept in the owner-only progress backup, never the public profile.
+  workshopAccounts?: WorkshopAccounts;
   games: SavedGame[];
   folders: string[];
   repertoire: Repertoire[];

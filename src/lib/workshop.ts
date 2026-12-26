@@ -37,7 +37,9 @@ export type Drill = {
   answers: string[];
   label: string;
   topic: string;
-  game: SavedGame;
+  game: Pick<SavedGame, "id" | "created" | "human"> & {
+    source?: "Chess.com" | "Lichess";
+  };
   count: number;
 };
 
@@ -45,16 +47,7 @@ export function workshop(games: SavedGame[], repertoire: Repertoire[]) {
   const book = repertoireIndex(repertoire);
   const mistakes = new Map<string, Drill>();
   const deviations = new Map<string, Drill>();
-  const records = games
-    .filter(
-      (g) =>
-        libraryKind(g) === "Games" &&
-        ["chess", "blind", "blindtext"].includes(g.variant) &&
-        !g.special &&
-        ["1-0", "0-1", "1/2-1/2"].includes(g.result) &&
-        g.moves.length,
-    )
-    .sort((a, b) => b.created - a.created);
+  const records = standardGames(games);
   let pending: SavedGame | undefined;
   for (const record of records) {
     const game = restoreReviewHistory(record);
@@ -129,4 +122,17 @@ export function workshop(games: SavedGame[], repertoire: Repertoire[]) {
     pending,
     total: records.length,
   };
+}
+
+export function standardGames(games: SavedGame[]) {
+  return games
+    .filter(
+      (g) =>
+        libraryKind(g) === "Games" &&
+        g.variant === "chess" &&
+        !g.special &&
+        ["1-0", "0-1", "1/2-1/2"].includes(g.result) &&
+        g.moves.length,
+    )
+    .sort((a, b) => b.created - a.created);
 }

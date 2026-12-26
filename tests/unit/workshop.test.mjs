@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Chess } from "chess.js";
 import { workshop } from "../../src/lib/workshop.ts";
+import { workshopIndex } from "../../src/lib/workshopGames.ts";
 
 const initial = new Chess().fen();
 function game(id, moves, human = "w") {
@@ -39,6 +40,8 @@ test("Workshop ranks recurring personal errors and ignores studies, opponents an
       other,
       one,
       { ...g, kind: "study" },
+      { ...g, variant: "blind" },
+      { ...g, variant: "chess960" },
       { ...g, result: "*" },
       { ...g, origin: "archive" },
     ],
@@ -80,4 +83,26 @@ test("Matching after a transposition uses the first prepared position missed", (
   ];
   const other = game("2", ["d2d4", "g8f6", "g1f3", "d7d5", "c2c4"]);
   assert.equal(workshop([g, other], lines).deviations[0].count, 2);
+});
+test("Workshop checks late moves for Black and counts each position only once per game", () => {
+  const index = workshopIndex([]);
+  const g = {
+    variant: "standard",
+    id: "example",
+    players: {
+      white: { user: { name: "other" } },
+      black: { user: { name: "Owner" } },
+    },
+    status: "draw",
+    moves: "Nf3 Nf6 Ng1 Ng8 ".repeat(16) + "e4 c5",
+  };
+  index.add("Lichess", "owner", g);
+  index.add("Lichess", "owner", g);
+  assert.equal(index.totals.Lichess, 1);
+  assert.ok(
+    [...index.queue.values()].some(
+      (c) => c.move === "c7c5" && c.game.human === "b",
+    ),
+  );
+  assert.ok([...index.queue.values()].every((c) => c.count === 1));
 });

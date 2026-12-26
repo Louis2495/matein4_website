@@ -1682,3 +1682,28 @@ test("a lost HTTP response after commit preserves the move without a false error
   await expect(page.getByText("Lost response")).toHaveCount(0);
   expect(attempts).toBe(1);
 });
+
+test('Workshop names sync privately without reaching public profiles',async({page,browser})=>{
+  const {backups}=await connected(page);
+  const patches:string[]=[];
+  page.on('request',r=>{
+    if(r.url().includes('/rest/v1/profiles') && r.method()==='PATCH')patches.push(r.postData()??'');
+  });
+  await page.goto('/#profile');
+  await expect(page.getByLabel("Screen name",{exact:true})).toHaveValue("Player");
+  await page.getByLabel("Chess.com username").fill("PrivateOne");
+  await page.getByLabel("Lichess username").fill("PrivateTwo");
+  await page.getByRole('button',{name:'Save',exact:true}).click();
+  await expect.poll(()=>backups.progress?.data.value.workshopAccounts).toEqual({chesscom:'PrivateOne',lichess:'PrivateTwo'});
+  expect(patches.length).toBeGreaterThan(0);
+  expect(patches.join('')).not.toMatch(/PrivateOne|PrivateTwo/);
+  expect(await page.evaluate(()=>localStorage.getItem('novachess-library-v2'))).toBeNull();
+  const other=await browser.newPage();
+  try {
+    const second=await connected(other);
+    Object.assign(second.backups,backups);
+    await other.goto(new URL('/#profile',page.url()).href);
+    await expect(other.getByLabel("Chess.com username")).toHaveValue("PrivateOne");
+    await expect(other.getByLabel("Lichess username")).toHaveValue("PrivateTwo");
+  } finally {await other.close();}
+});

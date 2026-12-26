@@ -159,3 +159,24 @@
     margin-bottom: 8px;
   }
 }
+.workshop-sources {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px 16px;
+  align-items:center;
+  justify-content:center;
+  color:var(--muted);
+  font-size:.85rem;
+  margin-bottom:12px;
+}
+.workshop-sources button { font-size:inherit; padding:4px; }
+.workshop-board { display:flex; gap:8px; justify-content:center; min-width:0; }
+.workshop-board > .board-frame { width:min(calc(100% - 46px),var(--board-max)) !important; min-width:0; }
+.workshop-board > .eval-meter {
+  width:38px;
+  height:var(--actual-board-width);
+  margin-top:var(--board-surface-inset,22px);
+  box-sizing:border-box;
+}
+.workshop-practice .board-navigation { transform:translateX(23px); }
+.workshop-pages { display:flex; align-items:center; justify-content:space-between; gap:4px; font-size:.82rem; }
