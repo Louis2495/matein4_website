@@ -6648,3 +6648,33 @@ html { scrollbar-gutter:stable; }
   gap: 8px;
   flex-wrap: wrap;
 }
+
+/* Share the existing material rails without moving the playing surface. */
+.board-frame > .board-player-name {
+  position:absolute;
+  left:0;
+  max-width:calc(100% - 90px);
+  line-height:22px;
+  font-size:.88rem;
+  font-weight:750;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.board-player-name[data-edge="top"] { top:0; }
+.board-player-name[data-edge="bottom"] { bottom:0; }
+.board-player-name::before {
+  content:"";
+  display:inline-block;
+  width:.66em;
+  height:.66em;
+  margin-right:.45em;
+  background:#fafafa;
+  border:1px solid #888;
+  border-radius:50%;
+}
+.board-player-name[data-color="b"]::before { background:#151515; }
+@media(max-width:1000px) {
+  .research-form.is-loading .research-reading-animation { padding:8px; }
+  .research-form.is-loading .research-reading-animation > img { height:clamp(120px,24dvh,200px); }
+}

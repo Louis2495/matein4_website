@@ -25,13 +25,14 @@ export default function Research() {
   const { library, tab } = useApp();
   const [site, setSite] = useState("Chess.com"),
     [username, setUsername] = useState(""),
-    [identity, setIdentity] = useState(""),
+    [player, setPlayer] = useState<{site:string; name:string}>(),
     [games, setGames] = useState<PublicGame[]>([]),
     [path, setPath] = useState<string[]>([]),
     [side, setSide] = useState("w"),
     [busy, setBusy] = useState(false),
     [status, setStatus] = useState(""),
     [error, setError] = useState("");
+  const identity = player ? player.site + " · " + player.name : "";
   const [reportOpen,setReportOpen]=useState(false);
   useEffect(()=>{if(tab!=="research")setReportOpen(false)},[tab]);
   const controller = useRef<AbortController | null>(null);
@@ -198,7 +199,7 @@ export default function Research() {
       if (controller.current !== ctrl) return;
       setGames(loaded);
       if(loaded.length) setSide(current=>loaded.some(g=>g.color===current)?current:loaded[0].color);
-      setIdentity(`${site} · ${name}`);
+      setPlayer({site, name});
       setPath([]);
       setStatus(`${loaded.length} games loaded`);
     } catch (e) {
@@ -227,6 +228,10 @@ export default function Research() {
             </div>
           <Board
             fen={c.fen()}
+            playerNames={player && games.length ? {
+              w: side === "w" ? player.name : "Opponents",
+              b: side === "b" ? player.name : "Opponents",
+            } : undefined}
             guides={branches.slice().reverse().map((b) => {
               // Draw frequent moves last so overlapping arrows stay legible.
               const frequency = b.count / branches[0].count;

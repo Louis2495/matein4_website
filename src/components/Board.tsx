@@ -61,6 +61,7 @@ export function Board({
   premoveHighlights,
   onFlip,
   materialFen,
+  playerNames,
   evaluation,
   guides = [],
   badge,
@@ -100,6 +101,7 @@ export function Board({
   premoveHighlights?: ReadonlyMap<string, PremoveHighlight>;
   onFlip?: () => void;
   materialFen?: string;
+  playerNames?: Record<"w" | "b", string>;
   evaluation?: { label: string; whitePercent: number };
   guides?: BoardMark[];
 }) {
@@ -560,6 +562,13 @@ export function Board({
         }
       }
     >
+      {playerNames && (["b", "w"] as const).map(color => (
+        <span key={color} className="board-player-name" data-color={color}
+          data-edge={(color === "w") === flipped ? "top" : "bottom"}
+          title={playerNames[color]}>
+          {playerNames[color]}
+        </span>
+      ))}
       {historyLabel && <span className="history-label" role="status">{historyLabel}</span>}
       {evaluation && <div className="eval-meter board-edge-evaluation" role="img"
         aria-label={`Evaluation ${evaluation.label}`} data-flipped={flipped}>

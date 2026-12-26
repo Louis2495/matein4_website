@@ -20,5 +20,22 @@ test('Research refreshes the current month while reusing older months',async({pa
 });
 test('Lichess opening parsing preserves player colors and game results',async({page})=>{
  await page.route('https://lichess.org/api/games/user/vet?*',r=>r.fulfill({contentType:'application/x-ndjson',body:[{variant:'standard',moves:'e4 e5 Nf3 Nc6',winner:'white',players:{white:{user:{name:'vet'}},black:{user:{name:'other'}}}},{variant:'standard',moves:'d4 d5 c4',winner:'black',players:{white:{user:{name:'other'}},black:{user:{name:'vet'}}}}].map(g=>JSON.stringify(g)).join('\n')}));
- await page.goto('/#research');await page.getByRole('button',{name:'Lichess',exact:true}).click();await page.getByLabel('Public username').fill('vet');await page.getByRole('button',{name:'Load games',exact:true}).click();await expect(page.getByRole('status')).toContainText('2 games loaded');await expect(page.locator('.research-branches')).toContainText('e4');await page.getByRole('group',{name:'Player’s color',exact:true}).getByRole('button',{name:'Black',exact:true}).click();await expect(page.locator('.research-branches')).toContainText('d4');await expect(page.locator('.research-branches')).toContainText('Black 1');
+ await page.goto('/#research');await page.getByRole('button',{name:'Lichess',exact:true}).click();await page.getByLabel('Public username').fill('vet');await page.getByRole('button',{name:'Load games',exact:true}).click();await expect(page.getByRole('status')).toContainText('2 games loaded');await expect(page.locator('.research-branches')).toContainText('e4');
+ const top = page.locator('.board-player-name[data-edge="top"]');
+ const bottom = page.locator('.board-player-name[data-edge="bottom"]');
+ const board = page.locator('.research-layout .board');
+ await expect(top).toHaveText('Opponents');
+ await expect(bottom).toHaveText('vet');
+ const bounds = (await board.boundingBox())!;
+ const upper = (await top.boundingBox())!;
+ expect(upper.y + upper.height).toBeLessThanOrEqual(bounds.y + 1);
+ expect((await bottom.boundingBox())!.y).toBeGreaterThanOrEqual(bounds.y + bounds.height - 1);
+ await page.getByLabel('Public username').fill('different');
+ await expect(bottom).toHaveText('vet');
+ await page.getByRole('group',{name:'Player’s color',exact:true}).getByRole('button',{name:'Black',exact:true}).click();await expect(page.locator('.research-branches')).toContainText('d4');await expect(page.locator('.research-branches')).toContainText('Black 1');
+ await expect(top).toHaveText('vet');
+ await expect(bottom).toHaveText('Opponents');
+ await page.keyboard.press('f');
+ await expect(top).toHaveText('Opponents');
+ await expect(bottom).toHaveText('vet');
 });
