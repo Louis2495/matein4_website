@@ -653,5 +653,16 @@
 }
 
 .profile-settings .workshop-accounts { grid-column:1 / -1; }
-.workshop-accounts p { margin:6px 0 14px; color:var(--muted); font-size:.9rem; }
+.accounts-heading { display:flex; align-items:center; flex-wrap:wrap; gap:4px; margin-bottom:12px; }
+.accounts-heading .text-button { display:inline-flex; align-items:center; gap:5px; margin-left:auto; font-size:.86rem; padding:5px 0; }
+.accounts-privacy {
+  position:relative; display:grid; place-items:center; padding:5px; color:var(--muted);
+  background:transparent; border:0; cursor:help;
+}
+.accounts-privacy [role=tooltip] {
+  display:none; position:absolute; z-index:5; top:100%; left:50%; transform:translateX(-50%);
+  background:var(--text); color:var(--panel-solid); width:210px; padding:8px 12px;
+  border-radius:9px; font-size:.85rem; font-weight:500; line-height:1.4; text-align:center;
+}
+.accounts-privacy:is(:focus,:hover) [role=tooltip] { display:block; }
 .workshop-accounts > div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); gap:14px; }

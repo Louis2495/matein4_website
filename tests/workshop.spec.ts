@@ -186,8 +186,15 @@ test("Private Workshop usernames import standard games and show a live evaluatio
         .join("\n"),
     }),
   );
-  await page.goto("/#profile");
-  await expect(page.getByText(/private to other players/)).toBeVisible();
+  await page.goto("/#workshop");
+  await page.getByRole("button", { name: "My accounts" }).click();
+  await expect(page.getByLabel("Chess.com username")).toBeInViewport();
+  const privacy = page.getByRole("button", { name: "Account privacy" });
+  const note = page.getByText("Visible only to you, Used for Workshop.");
+  await expect(note).toBeHidden();
+  if (page.viewportSize()!.width < 600) await privacy.tap();
+  else await privacy.hover();
+  await expect(note).toBeVisible();
   await page.getByLabel("Screen name", { exact: true }).fill("Sunny");
   await page.getByLabel("Chess.com username").fill("Sun");
   await page.getByLabel("Lichess username").fill("Moon");
@@ -227,10 +234,9 @@ test("Private Workshop usernames import standard games and show a live evaluatio
   await page.getByRole("button", { name: "Repertoire deviations" }).click();
   await expect(page.locator(".workshop-detail")).toContainText("9 games");
   await expect(page.locator(".workshop-detail")).toContainText("f3");
-  await page.goto("/#profile");
+  await page.getByRole("button", { name: "My accounts" }).click();
   await page.getByLabel("Lichess username").clear();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await page.goto("/#workshop");
+  await page.getByRole("button", { name: "Back to Workshop" }).click();
   await expect(page.locator(".workshop-sources")).toContainText(
     "Chess.com · 1",
   );

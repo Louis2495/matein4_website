@@ -11,6 +11,7 @@ import { FederationProfiles, useFederationProfiles } from "../components/Federat
 import { useEffect, useRef, useState } from "react";
 import "./profileSettings.css";
 import {
+  ArrowLeft,
   UserRound,
   Keyboard,
   Palette,
@@ -36,6 +37,31 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
   const { library, setLibrary, appearance, setAppearance, notify, detail, navigate } = useApp();
   const [chesscom, setChesscom] = useState(library.workshopAccounts?.chesscom ?? "");
   const [lichess, setLichess] = useState(library.workshopAccounts?.lichess ?? "");
+  const accountsHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (detail !== "my-accounts") return;
+    const frame = requestAnimationFrame(() => {
+      accountsHeading.current?.focus({ preventScroll: true });
+      accountsHeading.current?.closest("section")?.scrollIntoView({ block: "center" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [detail]);
+  const workshopAccounts = { chesscom: chesscom.trim(), lichess: lichess.trim() };
+  function validAccounts() {
+    if (Object.values(workshopAccounts).some(value => value && !/^[a-zA-Z0-9_-]+$/.test(value))) {
+      notify("Enter a Workshop username without a link or spaces.");
+      return false;
+    }
+    return true;
+  }
+  function backToWorkshop() {
+    if (!validAccounts()) return;
+    if (workshopAccounts.chesscom !== (library.workshopAccounts?.chesscom ?? "") ||
+        workshopAccounts.lichess !== (library.workshopAccounts?.lichess ?? "")) {
+      setLibrary(l => ({ ...l, workshopAccounts }));
+    }
+    navigate("workshop");
+  }
   const [name, setName] = useState(screenName(library.profile, "")),
     [bio, setBio] = useState(library.profile.bio || ""),
     [country, setCountry] = useState(library.profile.country);
@@ -260,10 +286,7 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
                   notify("Choose a screen name with 2–32 characters.");
                   return;
                 }
-                if ([chesscom, lichess].some(value => value.trim() && !/^[a-zA-Z0-9_-]+$/.test(value.trim()))) {
-                  notify("Enter a Workshop username without a link or spaces.");
-                  return;
-                }
+                if (!validAccounts()) return;
                 setSaving(true);
                 try {
                   const records = federations.recordsForSave();
@@ -284,7 +307,7 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
                   }
                   setLibrary((l) => ({
                     ...l,
-                    workshopAccounts: { chesscom: chesscom.trim(), lichess: lichess.trim() },
+                    workshopAccounts,
                     profile: {
                       ...l.profile,
                       name: name.trim(),
@@ -424,10 +447,25 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
               </div>
             </Card>
           </div>
-          <Card className="workshop-accounts" aria-label="Workshop accounts">
-            <h2>Workshop accounts</h2>
-            <p>Optional and private to other players. Workshop uses your public standard games.
-              {!backup && " Saved on this browser only."}</p>
+          <Card className="workshop-accounts" aria-label="My accounts">
+            <header className="accounts-heading">
+              <h2 ref={accountsHeading} tabIndex={-1}>My accounts</h2>
+              <button type="button" className="accounts-privacy" aria-label="Account privacy"
+                aria-describedby="accounts-privacy-note" onClick={e => e.currentTarget.focus()}
+                onKeyDown={e => { if (e.key === "Escape") e.currentTarget.blur(); }}>
+                <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none"
+                  stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                  <path d="M2 11h20M5 11l2-7q.3-1 1.5-.7L12 4l3.5-.7Q16.7 3 17 4l2 7" />
+                  <circle cx="6.5" cy="17.5" r="3.5" />
+                  <circle cx="17.5" cy="17.5" r="3.5" />
+                  <path d="M10 17q2-1.6 4 0" />
+                </svg>
+                <span role="tooltip" id="accounts-privacy-note">Visible only to you, Used for Workshop.</span>
+              </button>
+              <button type="button" className="text-button" onClick={backToWorkshop}>
+                <ArrowLeft size={15} /> Back to Workshop
+              </button>
+            </header>
             <div>
               <Field label="Chess.com username">
                 <input form="account-settings" autoComplete="off" autoCapitalize="none" spellCheck={false}

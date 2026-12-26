@@ -321,8 +321,8 @@ export default function Workshop() {
       </div>
       <div className="workshop-sources">
         <span>{["Matein4 · " + data.total, ...sources].join("   /   ")}</span>
-        <button className="text-button" onClick={() => navigate("profile")}>
-          {sources.length ? "Edit accounts" : "Add Chess.com or Lichess"}
+        <button className="text-button" onClick={() => navigate("profile", "my-accounts")}>
+          My accounts
         </button>
         {scan.failed ? (
           <span>Scan stopped</span>
