@@ -69,8 +69,16 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
     "Black to move · 2 games",
   );
   const range = page.getByLabel("Game history");
+  await expect(range).toHaveValue("0");
+  await expect(range.locator("option")).toHaveText([
+    "Last week",
+    "Last month",
+    "Last 3 months",
+    "Last 6 months",
+    "Last year",
+    "All time",
+  ]);
   await range.selectOption("30");
-  await expect(page.locator(".workshop-sources")).toContainText("Matein4 · 1");
   await expect(page.getByText("No repeated mistakes found")).toBeVisible();
   await expect(page.locator(".workshop-detail")).toHaveCount(0);
   await page.getByRole("button", { name: "Show all time" }).click();
@@ -87,6 +95,25 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
         .click();
   };
   await move("g8", "f6");
+  await expect(page.getByRole("status")).toContainText("Nf6 is right");
+  await page.getByRole("button", { name: "Analyze position" }).click();
+  const moveTable = page.getByRole("table", { name: "Workshop notation" });
+  await expect(moveTable).toContainText("Nf6");
+  await expect(
+    page.locator(".workshop-analysis .research-line:enabled"),
+  ).toHaveCount(2, { timeout: 12000 });
+  await move("d2", "d4");
+  await expect(moveTable).toContainText("d4");
+  await page.keyboard.press("ArrowLeft");
+  await move("d2", "d3");
+  await expect(moveTable.locator(".exploration-branch")).toContainText("d3");
+  await expect(moveTable).toContainText("d4");
+  await page
+    .getByRole("button", { name: "Return to starting position" })
+    .click();
+  await move("b8", "c6");
+  await expect(moveTable).toContainText("Nc6");
+  await page.getByRole("button", { name: "Back to practice" }).click();
   await expect(page.getByRole("status")).toContainText("Nf6 is right");
   await page.getByRole("button", { name: "Repertoire deviations" }).click();
   await move("e7", "e5");
@@ -175,8 +202,13 @@ test("Private Workshop usernames import standard games and show a live evaluatio
       },
     }),
   );
-  await page.route("https://lichess.org/api/games/user/Moon?*", (r) =>
-    r.fulfill({
+  let release!: () => void;
+  const ready = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("https://lichess.org/api/games/user/Moon?*", async (r) => {
+    await ready;
+    return r.fulfill({
       body: [...Array(8).fill("standard"), "atomic"]
         .map((variant, id) =>
           JSON.stringify({
@@ -192,10 +224,10 @@ test("Private Workshop usernames import standard games and show a live evaluatio
           }),
         )
         .join("\n"),
-    }),
-  );
+    });
+  });
   await page.goto("/#workshop");
-  await page.getByRole("button", { name: "My accounts" }).click();
+  await page.getByRole("button", { name: "Add usernames" }).click();
   await expect(page.getByLabel("Chess.com username")).toBeInViewport();
   const privacy = page.getByRole("button", { name: "Account privacy" });
   const note = page.getByText("Visible only to you, Used for Workshop.");
@@ -224,10 +256,12 @@ test("Private Workshop usernames import standard games and show a live evaluatio
   await page.reload();
   await expect(page.getByLabel("Lichess username")).toHaveValue("Moon");
   await page.goto("/#workshop");
-  await expect(page.locator(".workshop-sources")).toContainText(
-    "Chess.com · 1",
+  const king = page.getByRole("img", { name: /king wearing glasses/ });
+  await expect(king).toBeVisible();
+  await expect(page.locator(".workshop-sources")).not.toContainText(
+    /Matein4 ·|Chess.com ·|Lichess ·|Checking repeated moves|My accounts/,
   );
-  await expect(page.locator(".workshop-sources")).toContainText("Lichess · 8");
+  release();
   await expect(page.locator(".workshop-detail")).toContainText("g4", {
     timeout: 12000,
   });
@@ -243,17 +277,11 @@ test("Private Workshop usernames import standard games and show a live evaluatio
   await expect(page.locator(".workshop-detail")).toContainText("9 games");
   await expect(page.locator(".workshop-detail")).toContainText("f3");
   await page.getByLabel("Game history").selectOption("7");
-  await expect(page.locator(".workshop-sources")).toContainText("Lichess · 1");
+  await expect(king).toBeHidden();
   await expect(page.getByText("No repeated deviations found")).toBeVisible();
-  await page.getByRole("button", { name: "My accounts" }).click();
+  await page.getByRole("button", { name: "Add usernames" }).click();
   await page.getByLabel("Lichess username").clear();
   await page.getByRole("button", { name: "Back to Workshop" }).click();
-  await expect(page.locator(".workshop-sources")).toContainText(
-    "Chess.com · 1",
-  );
-  await expect(page.locator(".workshop-sources")).not.toContainText(
-    "Lichess ·",
-  );
   await expect(page.getByText("No repeated mistakes found")).toBeVisible();
   await page.getByRole("button", { name: "Repertoire deviations" }).click();
   await expect(page.getByText("No repeated deviations found")).toBeVisible();

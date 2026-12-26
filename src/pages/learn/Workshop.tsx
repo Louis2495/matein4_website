@@ -8,18 +8,27 @@ import {
   ChevronRight,
   Lightbulb,
   RotateCcw,
+  UserPlus,
   Wrench,
 } from "lucide-react";
 import { useApp } from "../../lib/context";
 import { useControl } from "../../lib/controls";
 import { workshop, repeatedDrills, type Drill } from "../../lib/workshop";
+import { useExploration } from "../../components/Exploration";
+import { ResearchAnalysis } from "../../components/ResearchAnalysis";
+import ResearchLoadingAnimation from "../../components/ResearchLoadingAnimation";
 import { Board } from "../../components/Board";
 import { MoveBadge } from "../../components/ReviewSymbols";
 import { Button, Card, IconButton } from "../../components/UI";
 import "./workshop.css";
 
 import { useWorkshopGames } from "../../lib/useWorkshopGames";
-import { search, scoreLabel, type EngineLine } from "../../lib/engine";
+import {
+  useEngine,
+  search,
+  scoreLabel,
+  type EngineLine,
+} from "../../lib/engine";
 
 function WorkshopEval({ fen, flipped }: { fen: string; flipped: boolean }) {
   const [line, setLine] = useState<EngineLine>();
@@ -41,6 +50,20 @@ function WorkshopEval({ fen, flipped }: { fen: string; flipped: boolean }) {
       .catch(() => {});
     return () => ctrl.abort();
   }, [fen, mate, draw]);
+  return <Meter board={board} flipped={flipped} line={line} />;
+}
+
+function Meter({
+  board,
+  flipped,
+  line,
+}: {
+  board: Chess;
+  flipped: boolean;
+  line?: EngineLine;
+}) {
+  const mate = board.isCheckmate();
+  const draw = board.isDraw();
   const score = mate
     ? board.turn() === "w"
       ? -10000
@@ -62,6 +85,111 @@ function WorkshopEval({ fen, flipped }: { fen: string; flipped: boolean }) {
       >
         {label.replace(/[+-]/g, "")}
       </strong>
+    </div>
+  );
+}
+
+function PracticeShortcuts({
+  previous,
+  next,
+}: {
+  previous: () => void;
+  next: () => void;
+}) {
+  useControl("previous", previous);
+  useControl("next", next);
+  return null;
+}
+
+function Explore({
+  history,
+  flipped,
+  close,
+}: {
+  history: ReturnType<typeof useExploration>;
+  flipped: boolean;
+  close: () => void;
+}) {
+  const { initial, path, line, cursor, seek, replay } = history;
+  const board = useMemo(() => {
+    const position = new Chess(initial);
+    for (const move of path) position.move(move);
+    return position;
+  }, [initial, path]);
+  const fen = board.fen();
+  const terminal = board.isCheckmate()
+    ? "Checkmate"
+    : board.isDraw()
+      ? "Draw"
+      : "";
+  const engine = useEngine(fen, !terminal, 2, 6);
+  const best = engine.lines[0] ?? engine.liveLine;
+  const last = path.at(-1);
+  function play(move: string) {
+    if (move === line[cursor]) seek(cursor + 1);
+    else replay([...path, move]);
+  }
+  const forward = () => seek(Math.min(line.length, cursor + 1));
+  return (
+    <div className="workshop-practice">
+      <div className="board-column">
+        <div className="workshop-board">
+          <Meter board={board} flipped={flipped} line={best} />
+          <Board
+            moveNavigation
+            flipped={flipped}
+            fen={fen}
+            disabled={!!terminal}
+            highlights={last ? [last.slice(0, 2), last.slice(2, 4)] : []}
+            onMove={(from, to, promotion) => {
+              const result = new Chess(fen).move({
+                from,
+                to,
+                promotion: promotion || "q",
+              });
+              play(result.lan);
+            }}
+          />
+        </div>
+        <div className="board-navigation">
+          <IconButton
+            label="Previous move"
+            disabled={!cursor}
+            onClick={() => seek(cursor - 1)}
+          >
+            <ChevronLeft />
+          </IconButton>
+          <IconButton
+            label="Return to starting position"
+            disabled={!cursor}
+            onClick={() => seek(0)}
+          >
+            <RotateCcw size={18} />
+          </IconButton>
+          <IconButton
+            label="Next move"
+            disabled={cursor === line.length}
+            onClick={forward}
+          >
+            <ChevronRight />
+          </IconButton>
+        </div>
+      </div>
+      <div className="workshop-analysis">
+        <Button className="secondary" onClick={close}>
+          <ChevronLeft size={16} /> Back to practice
+        </Button>
+        <ResearchAnalysis
+          history={history}
+          fen={fen}
+          score={terminal ? "" : scoreLabel(best)}
+          status={terminal || engine.error}
+          lines={engine.lines}
+          play={play}
+          forward={forward}
+          notationLabel="Workshop notation"
+        />
+      </div>
     </div>
   );
 }
@@ -98,10 +226,19 @@ function Practice({
     setRound((n) => n + 1);
     setSolved("");
   }
-  useControl("previous", previous);
-  useControl("next", next);
+  const history = useExploration(fen);
+  const [exploring, setExploring] = useState(false);
+  if (exploring)
+    return (
+      <Explore
+        history={history}
+        flipped={game.human === "b"}
+        close={() => setExploring(false)}
+      />
+    );
   return (
     <div className="workshop-practice">
+      <PracticeShortcuts previous={previous} next={next} />
       <div className="board-column">
         <div className="workshop-board">
           <WorkshopEval
@@ -221,16 +358,22 @@ function Practice({
           )}
         </div>
         <Button
-          className="text-button"
-          onClick={() =>
-            game.source
-              ? navigate("analysis", "fen:" + fen)
-              : navigate("library", game.id)
-          }
+          className="secondary workshop-explore"
+          onClick={() => {
+            if (solved && !history.line.length) history.replay([solved]);
+            setExploring(true);
+          }}
         >
-          {game.source ? "Analyze position" : "Review game"}{" "}
-          <ArrowRight size={15} />
+          Analyze position <ArrowRight size={15} />
         </Button>
+        {!game.source && (
+          <Button
+            className="text-button"
+            onClick={() => navigate("library", game.id)}
+          >
+            Review game <ArrowRight size={15} />
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -257,13 +400,8 @@ export default function Workshop() {
     [records, repertoire],
   );
   const scan = useWorkshopGames(records, library, since, data.mistakes);
-  const linked = library.workshopAccounts;
-  const sources = [
-    linked?.chesscom && "Chess.com · " + scan.totals["Chess.com"],
-    linked?.lichess && "Lichess · " + scan.totals.Lichess,
-  ].filter(Boolean);
   const total = data.total + scan.totals["Chess.com"] + scan.totals.Lichess;
-  const scanning = !scan.failed && scan.checked < scan.size;
+  const scanning = !scan.failed && (scan.size < 0 || scan.checked < scan.size);
   const [mode, setMode] = useState<"mistakes" | "deviations">("mistakes");
   const [selected, select] = useState("");
   const [done, mark] = useState(new Set<string>());
@@ -281,6 +419,8 @@ export default function Workshop() {
     if (current && !selected) select(current.key);
   }, [current, selected]);
   const book = mode === "deviations";
+  const waiting =
+    !current && scanning && (!book || (scan.size < 0 && repertoire.length > 0));
   const reviewNext = data.pending && (
     <Button
       className="secondary"
@@ -320,29 +460,21 @@ export default function Workshop() {
             setDays(Number(e.target.value));
           }}
         >
+          <option value={7}>Last week</option>
+          <option value={30}>Last month</option>
+          <option value={90}>Last 3 months</option>
+          <option value={180}>Last 6 months</option>
+          <option value={365}>Last year</option>
           <option value={0}>All time</option>
-          {[7, 30, 90, 180, 365].map((n) => (
-            <option key={n} value={n}>
-              Last {n} days
-            </option>
-          ))}
         </select>
-        <span>{["Matein4 · " + data.total, ...sources].join("   /   ")}</span>
-        <button
-          className="text-button"
+        <Button
+          className="secondary"
           onClick={() => navigate("profile", "my-accounts")}
         >
-          My accounts
-        </button>
-        {scan.failed ? (
-          <span>Scan stopped</span>
-        ) : scan.size < 0 ? (
-          <span>Loading games…</span>
-        ) : scanning ? (
-          <span>
-            Checking repeated moves · {scan.checked} / {scan.size}
-          </span>
-        ) : null}
+          <UserPlus size={16} aria-hidden="true" /> Add usernames
+        </Button>
+        {scanning && !waiting && <ResearchLoadingAnimation />}
+        {scan.failed && current && <span>Scan stopped</span>}
         {(scan.failed || scan.errors.length > 0) && (
           <button className="text-button" onClick={scan.retry}>
             Retry import
@@ -352,7 +484,9 @@ export default function Workshop() {
           <span key={message}>{message}</span>
         ))}
       </div>
-      {!current ? (
+      {waiting ? (
+        <ResearchLoadingAnimation />
+      ) : !current ? (
         <Card className="workshop-empty">
           {book ? <BookOpen size={32} /> : <Wrench size={32} />}
           <h2>
@@ -360,15 +494,11 @@ export default function Workshop() {
               ? "Add your first line"
               : scan.failed
                 ? "Scan interrupted"
-                : scan.size < 0
-                  ? "Loading your games…"
-                  : !total
-                    ? "No standard games in this period"
-                    : !book && scanning
-                      ? "Checking repeated moves…"
-                      : book
-                        ? "No repeated deviations found"
-                        : "No repeated mistakes found"}
+                : !total
+                  ? "No standard games in this period"
+                  : book
+                    ? "No repeated deviations found"
+                    : "No repeated mistakes found"}
           </h2>
           <p>
             {book
@@ -379,7 +509,7 @@ export default function Workshop() {
             <Button onClick={() => navigate("learn", "repertoire")}>
               Your repertoire
             </Button>
-          ) : days && !scanning && scan.size >= 0 ? (
+          ) : days && scan.size >= 0 ? (
             <Button onClick={() => setDays(0)}>Show all time</Button>
           ) : !total ? (
             <Button onClick={() => navigate("play")}>New game</Button>

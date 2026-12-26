@@ -12,7 +12,9 @@ export function ResearchAnalysis({
   history,
   play,
   forward,
+  notationLabel = "Research notation",
 }: {
+  notationLabel?: string;
   fen: string;
   lines: EngineLine[];
   score: string;
@@ -64,7 +66,7 @@ export function ResearchAnalysis({
         aria-label="Notation"
       >
         <h3>Notation</h3>
-        <ExplorationHistory history={history} label="Research notation" />
+        <ExplorationHistory history={history} label={notationLabel} />
       </Card>
     </>
   );
