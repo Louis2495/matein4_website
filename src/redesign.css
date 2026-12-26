@@ -4096,12 +4096,7 @@ select.theme-select {
 .quality-great { --quality:#3179df; }
 .quality-good { --quality:#a5df80; }
 .quality-inaccuracy { --quality:#ffda58; }
-.quality-good .symbol-outline { color:#285d27; }
-.quality-inaccuracy .symbol-outline { color:#804c06; }
-.quality-good .symbol-outline path { stroke-width:14; }
-.quality-inaccuracy .symbol-outline path { stroke-width:12; }
-.quality-inaccuracy .symbol-outline .question-curve { stroke-width:10; }
-.symbol-outline circle { stroke:currentColor; stroke-width:4; }
+.move-quality:is(.quality-good,.quality-inaccuracy) svg { filter:drop-shadow(0 1px 1px #39250870); }
 .quality-mistake { --quality:#ff802a; }
 .quality-blunder { --quality:#cf2139; }
 .game-review-layout .board-navigation { width:var(--actual-board-width,calc(100% - var(--review-rail))); margin:8px 0 0 var(--review-rail); }
@@ -4116,11 +4111,15 @@ select.theme-select {
 .review-move-breakdown tbody th { font-weight:600; padding:3px 0; }
 .review-move-breakdown .move-quality { width:20px; height:20px; margin:0; vertical-align:middle; }
 .review-move-breakdown td { text-align:center; font-weight:700; font-variant-numeric:tabular-nums; }
-.review-move-breakdown .review-performance { border-bottom:1px solid var(--border); }
-.review-move-breakdown .review-performance th {
-  font-weight:600; color:var(--muted); font-size:.7rem; line-height:1.1; white-space:nowrap;
+.review-move-breakdown .review-performance {
+  background:color-mix(in srgb,var(--text) 7%,transparent);
+  border-block:1px solid var(--border);
 }
-.review-performance tr:first-child td { font-size:1rem; font-weight:800; }
+.review-move-breakdown .review-performance th {
+  font-weight:700; color:var(--text); font-size:.74rem; line-height:1.1; white-space:nowrap;
+}
+.review-performance td { font-size:.96rem; font-weight:800; }
+.review-performance tr:first-child td { font-size:1.12rem; font-weight:900; }
 .review-categories [data-empty="true"] { color:var(--muted); font-weight:500; }
 .review-status { margin:0; color:var(--muted); font-size:.75rem; }
 .evaluation-graph { position:relative; }

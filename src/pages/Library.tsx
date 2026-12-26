@@ -11,6 +11,7 @@ import { RepertoireTrainer } from "./learn/Repertoire";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import {
+  X,
   FolderOpen,
   FolderPlus,
   LibraryBig,
@@ -378,6 +379,8 @@ function GameViewer({ game }: { game: SavedGame }) {
   const { library, setLibrary, navigate, notify } = useApp();
   const moves = useReviewMoves(game);
   const { cursor, active, fen, playing, select } = moves;
+  const [summaryOpen, setSummaryOpen] = useState(true);
+  const summaryToggle = useRef<HTMLButtonElement>(null);
   const [showArrow, setShowArrow] = useState(false),
     [fogEnabled, setFogEnabled] = useState(true),
     [sharing, setSharing] = useState(false),
@@ -690,6 +693,20 @@ function GameViewer({ game }: { game: SavedGame }) {
             <Card className="review-graph-card">
               <h2>Evaluation</h2>
               <EvaluationGraph rows={rows} total={game.moves.length} cursor={cursor} onSelect={select} />
+              <button
+                ref={summaryToggle}
+                className="review-summary-toggle"
+                aria-label={summaryOpen ? "Hide summary" : "Show summary"}
+                title={summaryOpen ? "Hide summary" : "Show summary"}
+                aria-expanded={summaryOpen}
+                aria-controls="review-breakdown"
+                onClick={() => setSummaryOpen(open => !open)}
+              >
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="4" />
+                  <path d="M7 8h10M7 12h3m4 0h3M7 16h3m4 0h3" />
+                </svg>
+              </button>
             </Card>
             <div className="review-summary">
               <section className="review-lines" aria-label="Analysis">
@@ -700,8 +717,14 @@ function GameViewer({ game }: { game: SavedGame }) {
                   Arrow <span aria-hidden="true" />
                 </button>
               </section>
-              <Card className="review-count-card">
+              <Card id="review-breakdown" className="review-count-card" hidden={!summaryOpen}>
                 <h2>Summary</h2>
+                <button className="review-summary-close" aria-label="Close summary" onClick={() => {
+                  setSummaryOpen(false);
+                  summaryToggle.current?.focus({ preventScroll: true });
+                }}>
+                  <X size={16} aria-hidden="true" />
+                </button>
                 <MoveBreakdown players={playerMetrics} white={sideRows("w")} black={sideRows("b")} />
               </Card>
               <Card className="review-comparison">

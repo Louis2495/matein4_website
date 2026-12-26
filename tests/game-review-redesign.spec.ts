@@ -78,7 +78,7 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  expect(roundBadges).toBe(true);
  for (const quality of ['good', 'inaccuracy']) {
    const badge = breakdown.locator('.quality-' + quality);
-   await expect(badge.locator('.symbol-outline path').first()).not.toHaveCSS('stroke', 'rgb(255, 255, 255)');
+   await expect(badge.locator('.symbol-outline')).toHaveCount(0);
    await expect(badge.locator('svg > :last-child').first()).toHaveCSS('color', 'rgb(255, 255, 255)');
  }
  await expect(page.locator('.review-graph-card').getByLabel('Move breakdown')).toHaveCount(0);
@@ -92,12 +92,28 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  expect(comparisonBox.y).toBeGreaterThan(summaryBox.y+summaryBox.height-1);
  expect(comparisonBox.x).toBeCloseTo(lineBox.x,0);
  await expect(breakdown.locator('.quality-great circle')).toHaveCount(1);
- await expect(breakdown.locator('.quality-inaccuracy circle:not(.symbol-outline circle)')).toHaveCount(2);
+ await expect(breakdown.locator('.quality-inaccuracy circle')).toHaveCount(2);
  await expect(breakdown.locator('.quality-mistake circle')).toHaveCount(1);
  expect(lineBox.width).toBeLessThan(summaryBox.width);
  expect(lineBox.height).toBeCloseTo(summaryBox.height, 0);
  await expect(breakdown.locator('.quality-blunder circle')).toHaveCount(2);
  await expect(page.locator('.review-highlight-card')).toHaveCount(0);
+ const summaryToggle = page.locator('.review-graph-card button[aria-controls="review-breakdown"]');
+ await expect(summaryToggle).toHaveAttribute('aria-expanded', 'true');
+ await expect(summaryToggle).toHaveText('');
+ await expect(summaryToggle.locator('svg')).toBeVisible();
+ await page.getByRole('button', {name:'Close summary'}).click();
+ await expect(breakdown).toBeHidden();
+ await expect(summaryToggle).toHaveAttribute('aria-expanded', 'false');
+ expect((await line.boundingBox())!.width).toBeGreaterThan(lineBox.width);
+ await page.locator('.review-notation td button').nth(2).click();
+ await expect(breakdown).toBeHidden();
+ await summaryToggle.click();
+ await expect(breakdown).toBeVisible();
+ await summaryToggle.click();
+ await expect(breakdown).toBeHidden();
+ await page.locator('.review-notation td button').nth(1).click();
+ await summaryToggle.click();
  const board=(await page.locator('.game-review-layout .board').boundingBox())!,bar=(await page.locator('.review-board-eval .eval-meter').boundingBox())!;expect(bar.x+bar.width).toBeLessThan(board.x);expect(Math.abs(bar.height-board.height)).toBeLessThan(1);
  const score = page.locator('.review-score');
  await page.locator('.review-notation td button').nth(2).click();
