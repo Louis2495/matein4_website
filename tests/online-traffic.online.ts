@@ -184,6 +184,7 @@ test('instant signup enters Home with a recovery email and no verification',asyn
   const payload=Buffer.from(JSON.stringify({sub:uid,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})).toString('base64url');
   await page.route('**/auth/v1/settings',r=>r.fulfill({json:{mailer_autoconfirm:true,external:{email:true}}}));
   await page.route('**/auth/v1/user',r=>r.fulfill({json:user}));
+  await page.route('**/rest/v1/profiles?*',r=>r.fulfill({json:{id:uid,...user.user_metadata}}));
   let signup:any;
   await page.route('**/auth/v1/signup*',r=>{
     signup=r.request().postDataJSON();
@@ -199,6 +200,14 @@ test('instant signup enters Home with a recovery email and no verification',asyn
   await page.getByRole('button',{name:'Create account',exact:true}).click();
   await expect(page).toHaveURL(/#home$/);
   await expect(page.locator('.home-intro')).toBeVisible();
+  const heading = page.locator('.home-start h1');
+  await expect(heading).toHaveText('Welcome, Queen Bee!');
+  await page.getByRole('button',{name:'New game',exact:true}).first().click();
+  await expect(heading).toHaveCount(0);
+  await page.goBack();
+  await expect(heading).toHaveText('Welcome back, Queen Bee!');
+  await page.reload();
+  await expect(heading).toHaveText('Welcome back, Queen Bee!');
   expect(signup.data).toEqual(user.user_metadata);
   expect(signup.email).toBe(user.email);
   expect(signup.code_challenge).toBeFalsy();

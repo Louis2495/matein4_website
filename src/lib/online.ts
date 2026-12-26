@@ -130,6 +130,25 @@ export function finishThroneOnPageExit(room: string, token: string) {
   }).catch(() => {});
 }
 
+// Keep this handoff in memory only, across the guest-to-account remount.
+let pendingWelcome: { owner: string; name: string } | undefined;
+export function useSignupWelcome(owner?: string) {
+  const [name, setName] = useState(() => owner && pendingWelcome?.owner === owner ? pendingWelcome.name : "");
+  useEffect(() => {
+    if (!name) return;
+    pendingWelcome = undefined;
+    const leave = () => setName("");
+    const visibility = () => { if (document.hidden) leave(); };
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("pagehide", leave);
+    return () => {
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("pagehide", leave);
+    };
+  }, [name]);
+  return name;
+}
+
 // Immediate signup returns tokens directly. Keep PKCE for OAuth, recovery and legacy links.
 export async function instantSignup(email: string, password: string, screenName: string, country: string) {
   if (!online) throw Error("Sign-up is unavailable.");
@@ -143,8 +162,14 @@ export async function instantSignup(email: string, password: string, screenName:
   if (error) throw error;
   if (!data.session) throw Error("Couldn’t start a session. Try signing in or resetting your password.");
   const { access_token, refresh_token } = data.session;
-  const result = await online.auth.setSession({ access_token, refresh_token });
-  if (result.error) throw result.error;
+  pendingWelcome = { owner: data.session.user.id, name: screenName };
+  try {
+    const result = await online.auth.setSession({ access_token, refresh_token });
+    if (result.error) throw result.error;
+  } catch (error) {
+    pendingWelcome = undefined;
+    throw error;
+  }
 }
 
 export async function onlineAuthOptions(){

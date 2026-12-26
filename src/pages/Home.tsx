@@ -1,3 +1,5 @@
+import { useSignupWelcome } from "../lib/online";
+import { useBackup } from "../lib/accountBackup";
 import CountryFlag from "../components/CountryFlag";
 import {SavedBoardPlayer} from "../components/BoardPlayer";
 import {createPortal} from "react-dom";
@@ -44,7 +46,9 @@ export default function HomePage() {
   const daily = !!library.progress.daily?.[today()]?.completed;
   const resumable = library.activeGame?.result === "*";
   const name = screenName(library.profile, "");
-  const welcome = name && name !== emptyLibrary.profile.name ? `Welcome back, ${name}!` : "Welcome to Matein4";
+  const owner = useBackup()?.owner;
+  const signupName = useSignupWelcome(owner);
+  const welcome = signupName ? `Welcome, ${signupName}!` : name && name !== emptyLibrary.profile.name ? `Welcome back, ${name}!` : "Welcome to Matein4";
   const games = library.games.filter(game => !isStudy(game) && game.folder !== "Studies");
   const recent = [...games].sort((a, b) => b.created - a.created).slice(0, 3);
   const lastSavedVariant = [...games, ...(library.activeGame ? [library.activeGame] : [])]
