@@ -3,7 +3,8 @@ import { Chess } from "chess.js";
 import { useBackup } from "./accountBackup";
 import { search } from "./engine";
 import { classifyMove, reviewLabel } from "./gameReview";
-import { base } from "./store";
+import { savedImport, saveImport } from "./importProgress";
+import { base, uid } from "./store";
 import { standardGames, type Drill } from "./workshop";
 import type { Candidate, Source } from "./workshopGames";
 import type { Library, SavedGame } from "./types";
@@ -65,6 +66,7 @@ export function useWorkshopGames(
   records: SavedGame[],
   library: Library,
   since: number,
+  days: number,
   reviewed: Drill[],
 ) {
   const owner = useBackup()?.owner ?? "guest";
@@ -87,9 +89,16 @@ export function useWorkshopGames(
         reviewed: review?.map((r) => r.ply) ?? [],
       }));
     if (!local.length && !accounts?.chesscom && !accounts?.lichess) {
+      saveImport("workshop",owner);
       update({ ...initial, since, size: 0 });
       return;
     }
+    const previous = savedImport("workshop",owner);
+    const inputs = JSON.stringify([accounts?.chesscom, accounts?.lichess]);
+    const job = previous?.accounts === inputs && previous.since === since
+      ? {...previous, active:true}
+      : {id:uid(), accounts:inputs, days, since, started:Date.now(), active:true};
+    saveImport("workshop",owner,job);
     const ctrl = new AbortController();
     const loader = new Worker(
       new URL("./workshop.worker.ts", import.meta.url),
@@ -107,10 +116,15 @@ export function useWorkshopGames(
       loader.terminate();
       void database.then((db) => db?.close());
     }
+    function finish() {
+      if (ctrl.signal.aborted) return;
+      saveImport("workshop",owner,{...job, active:false});
+      stop();
+    }
     function fail() {
       if (ctrl.signal.aborted) return;
       update((s) => ({ ...s, failed: true }));
-      stop();
+      finish();
     }
     async function scan(batch: Candidate[], early = false) {
       const db = await database;
@@ -168,7 +182,7 @@ export function useWorkshopGames(
       }
       if (early) return;
       if (batch.length === 128) loader.postMessage("next");
-      else stop();
+      else finish();
     }
     loader.onerror = fail;
     loader.onmessage = ({ data }) => {
@@ -191,6 +205,7 @@ export function useWorkshopGames(
       }
     };
     loader.postMessage({
+      job:job.id,
       accounts: accounts ?? {},
       local,
       repertoire,
@@ -198,7 +213,7 @@ export function useWorkshopGames(
       reviewedKeys: new Set(known.keys()),
     });
     return stop;
-  }, [accounts, owner, records, repertoire, run, since, reviewed]);
+  }, [accounts, owner, records, repertoire, run, since, days, reviewed]);
   return {
     ...(state.since === since ? state : initial),
     retry: () => reload((n) => n + 1),

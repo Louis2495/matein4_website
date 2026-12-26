@@ -13,8 +13,10 @@ export function ResearchAnalysis({
   history,
   play,
   forward,
+  numbered = false,
   notationLabel = "Research notation",
 }: {
+  numbered?: boolean;
   notationLabel?: string;
   fen: string;
   lines: EngineLine[];
@@ -50,7 +52,7 @@ export function ResearchAnalysis({
     const observer = new ResizeObserver(fit);
     observer.observe(box);
     return () => observer.disconnect();
-  }, [fen, lines, status]);
+  }, [fen, lines, status, numbered]);
   useControl("previous", () => seek(Math.max(0, cursor - 1)));
   useControl("next", forward);
   useControl("first", () => seek(0));
@@ -70,7 +72,9 @@ export function ResearchAnalysis({
               const moves =
                 line &&
                 engineMoveRows(fen, line.moves, 6)
-                  .flatMap((row) => [row.white, row.black])
+                  .flatMap(({number, white, black}) => [
+                    numbered && (white ? number + "." : number + "..."), white, black,
+                  ])
                   .filter(Boolean);
               return (
                 <button

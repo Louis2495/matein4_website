@@ -120,6 +120,7 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
   ).toHaveCount(2, { timeout: 12000 });
   for (const line of await page.locator(".workshop-analysis .research-line").all()) {
     const moves = line.locator("span");
+    await expect(moves).toHaveText(/^\d+\. \S+ \S+ \d+\. /);
     await expect(line.locator("strong")).toHaveCSS(
       "font-size",
       await moves.evaluate((el) => getComputedStyle(el).fontSize),

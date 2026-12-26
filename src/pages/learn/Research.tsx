@@ -18,7 +18,9 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import { useApp } from "../../lib/context";
-import { initialFen, download } from "../../lib/store";
+import { useBackup } from "../../lib/accountBackup";
+import { readPart, savedImport, saveImport, streamLichess, writePart } from "../../lib/importProgress";
+import { initialFen, download, uid } from "../../lib/store";
 import { useEngine, scoreLabel } from "../../lib/engine";
 import { Board } from "../../components/Board";
 import { Card, Button, IconButton } from "../../components/UI";
@@ -38,13 +40,15 @@ function loadedStatus(count: number) {
 
 export default function Research() {
   const { library, tab } = useApp();
-  const [site, setSite] = useState("Chess.com"),
-    [username, setUsername] = useState(""),
-    [startDate, setStartDate] = useState(""),
+  const owner = useBackup()?.owner ?? "guest";
+  const [resume] = useState(() => savedImport("research", owner));
+  const [site, setSite] = useState(resume?.site ?? "Chess.com"),
+    [username, setUsername] = useState(resume?.username ?? ""),
+    [startDate, setStartDate] = useState(resume?.startDate ?? ""),
     [player, setPlayer] = useState<{site:string; name:string; country?:string}>(),
     [games, setGames] = useState<PublicGame[]>([]),
     [sourceOpen, setSourceOpen] = useState(true),
-    [side, setSide] = useState("w"),
+    [side, setSide] = useState(resume?.side ?? "w"),
     [busy, setBusy] = useState(false),
     [status, setStatus] = useState(""),
     [error, setError] = useState("");
@@ -52,7 +56,14 @@ export default function Research() {
   const [reportOpen,setReportOpen]=useState(false);
   useEffect(()=>{if(tab!=="research")setReportOpen(false)},[tab]);
   const controller = useRef<AbortController | null>(null);
-  useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => {
+    if (resume) void load(resume);
+    return () => {
+      const current = controller.current;
+      controller.current = null;
+      current?.abort();
+    };
+  }, []);
   const history = useExploration(initialFen);
   const { line, path, cursor, seek } = history;
   const c = useMemo(() => {
@@ -117,9 +128,9 @@ export default function Research() {
   }, [matching, path]);
   const continuation = line[cursor] ?? branches[0]?.move;
   const forward = () => { if (continuation) play(continuation); };
-  async function load() {
+  async function load(previous?: typeof resume) {
     if (!username.trim()) return;
-    const until = Date.now();
+    const until = previous?.started ?? Date.now();
     // Interpret the calendar day in the visitor's time zone, including DST.
     const since = startDate ? new Date(startDate + "T00:00:00").getTime() : undefined;
     if (since !== undefined && (!Number.isFinite(since) || since > until)) {
@@ -127,6 +138,9 @@ export default function Research() {
       return;
     }
     const inRange = (time: number) => since === undefined || (time >= since && time <= until);
+    let stopped = false;
+    const job = {id: previous?.id ?? uid(), started: until, site, username, startDate, side, active: true};
+    saveImport("research", owner, job);
     setBusy(true);
     setError("");
     setStatus(loadedStatus(0));
@@ -217,9 +231,10 @@ export default function Research() {
         }
         append(local);
       } else if (site === "Chess.com") {
-        const archives = await json(
+        const archives = await readPart<{archives:string[]}>(job.id, "archives") ?? await json(
           `https://api.chess.com/pub/player/${encodeURIComponent(name)}/games/archives`,
         );
+        await writePart(job.id, "archives", archives);
         const firstMonth = since === undefined ? "" : archiveMonth(since);
         const currentMonth = archiveMonth(until);
         const urls = (archives.archives as string[]).filter(url => {
@@ -233,7 +248,7 @@ export default function Research() {
             const url=urls[index],key=`v2:${name.toLowerCase()}:${url}`;
             // A filtered first month must never replace an all-time cache entry.
             const cacheable = !url.endsWith(currentMonth) && !(firstMonth && url.endsWith(firstMonth));
-            const cached = cacheable ? await cachedArchive(key) : null;
+            const cached = cacheable ? await cachedArchive(key) : await readPart<PublicGame[]>(job.id,url);
             if(ctrl.signal.aborted)throw new DOMException('Canceled','AbortError');
             if (cached) {
               append(cached, index);
@@ -251,40 +266,40 @@ export default function Research() {
               append(chunk, index);
             }
             if (cacheable) await cacheArchive(key, month);
+            else await writePart(job.id,url,month);
           }
         }));
       } else {
-        const r = await fetch(
-          `https://lichess.org/api/games/user/${encodeURIComponent(name)}?moves=true&clocks=false&evals=false&opening=false` +
-            (since === undefined ? "" : `&since=${since}&until=${until}`),
-          { signal: ctrl.signal, headers: { Accept: "application/x-ndjson" } },
-        );
-        if (!r.ok) throw new Error(`Lichess returned HTTP ${r.status}.`);
-        if (!r.body)
-          throw new Error("Streaming is unavailable. Try again later.");
-        const reader = r.body.getReader(),
-          decoder = new TextDecoder();
-        let buffer = "";
-        const add=async(lines:string[])=>{
+        type Player = {user?: {name?: string; id?: string}};
+        type Game = { id?: string; createdAt?: number; variant: string; moves: string;
+          winner?:string; status:string; players?:{white?:Player;black?:Player} };
+        await streamLichess<Game,PublicGame>(job.id, async cursor => {
+          const upper = cursor ?? (since === undefined ? undefined : until);
+          const r = await fetch(
+            `https://lichess.org/api/games/user/${encodeURIComponent(name)}?moves=true&clocks=false&evals=false&opening=false` +
+              (since === undefined ? "" : `&since=${since}`) + (upper ? `&until=${upper}` : ""),
+            { signal: ctrl.signal, headers: { Accept: "application/x-ndjson" } },
+          );
+          if (!r.ok) throw new Error(`Lichess returned HTTP ${r.status}.`);
+          return r;
+        }, async rows => {
           const pgns:string[]=[];
-          for(const line of lines){
-            if(!line.trim())continue;
-            const g=JSON.parse(line);if(g.variant!=='standard'||!g.moves||!inRange(g.createdAt))continue;
+          for(const g of rows){
+            if(g.variant!=='standard'||!g.moves||!inRange(g.createdAt ?? 0))continue;
             const white=g.players?.white?.user?.name||g.players?.white?.user?.id||'';
             const black=g.players?.black?.user?.name||g.players?.black?.user?.id||'';
             const result=g.winner==='white'?'1-0':g.winner==='black'?'0-1':['draw','stalemate'].includes(g.status)?'1/2-1/2':'*';
             const escape=(value:string)=>value.replace(/\\/g,'\\\\').replace(/"/g,'\\"');
             pgns.push(`[White "${escape(white)}"]\n[Black "${escape(black)}"]\n[Result "${result}"]\n\n${g.moves} ${result}`);
           }
-          for (let start = 0; start < pgns.length; start += 100)
-            append(await parse(pgns.slice(start, start + 100)));
-        };
-        while(true){
-          const {value,done}=await reader.read();if(done)break;
-          buffer+=decoder.decode(value,{stream:true});const lines=buffer.split('\n');buffer=lines.pop()||'';
-          await add(lines);
-        }
-        buffer+=decoder.decode();if(buffer.trim())await add([buffer]);
+          const parsed: PublicGame[] = [];
+          for (let start = 0; start < pgns.length; start += 100) {
+            const chunk = await parse(pgns.slice(start, start + 100));
+            parsed.push(...chunk);
+            append(chunk);
+          }
+          return parsed;
+        }, append, ctrl.signal);
       }
       if (controller.current !== ctrl) return;
       ctrl.signal.throwIfAborted();
@@ -307,6 +322,7 @@ export default function Research() {
       if (controller.current !== ctrl) return;
       if (ctrl.signal.aborted) {
         publish();
+        stopped = true;
         setStatus("Stopped · " + loadedStatus(count));
       } else {
         ctrl.abort();
@@ -319,6 +335,7 @@ export default function Research() {
         publish();
         if (count) setSide(current => batches.some(batch => batch.some(g => g.color === current || g.color === "both"))
           ? current : batches.find(batch => batch?.length)![0].color);
+        saveImport("research", owner, stopped ? undefined : {...job, active:false});
         setBusy(false);
         controller.current = null;
       }
@@ -472,7 +489,7 @@ export default function Research() {
             )}
             {status}
             {busy && (
-              <Button className="secondary" onClick={() => controller.current?.abort()}>
+              <Button className="secondary" onClick={() => { saveImport("research", owner); controller.current?.abort(); }}>
                 Stop
               </Button>
             )}

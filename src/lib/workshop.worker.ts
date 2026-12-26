@@ -1,11 +1,14 @@
 import {
   workshopIndex,
   type PublicGame,
+  type ImportedGame,
   type Candidate,
   type Local,
   type Source,
 } from "./workshopGames";
 import type { Repertoire, WorkshopAccounts } from "./types";
+
+import { readPart, writePart, streamLichess } from "./importProgress";
 
 function order(a: Candidate, b: Candidate) {
   return (
@@ -38,62 +41,60 @@ async function request(url: string) {
 
 async function chesscom(
   name: string,
-  add: (g: PublicGame) => void,
+  add: (g: PublicGame) => ImportedGame | undefined,
+  restore: (games: ImportedGame[]) => void,
+  job: string,
   since: number,
 ) {
   const root =
     "https://api.chess.com/pub/player/" +
     encodeURIComponent(name.toLowerCase()) +
     "/games/";
-  const { archives } = await (await request(root + "archives")).json();
+  const archives: string[] = await readPart<string[]>(job,"archives") ??
+    (await (await request(root + "archives")).json()).archives.map((url: string) =>
+      typeof url === "string" && url.toLowerCase().startsWith(root) ? url.slice(root.length) : "");
+  await writePart(job,"archives",archives);
   const firstMonth = new Date(since)
     .toISOString()
     .slice(0, 7)
     .replace("-", "/");
-  for (const url of archives.reverse()) {
-    if (
-      typeof url !== "string" ||
-      !url.toLowerCase().startsWith(root) ||
-      url.slice(root.length) < firstMonth ||
-      !/^\d{4}\/\d{2}$/.test(url.slice(root.length))
-    )
-      continue;
-    const { games } = await (await request(url)).json();
-    for (const g of games.reverse()) add(g);
+  for (const month of archives.reverse()) {
+    if (month < firstMonth || !/^\d{4}\/\d{2}$/.test(month)) continue;
+    const saved = await readPart<ImportedGame[]>(job,month);
+    if (saved) { restore(saved); continue; }
+    const { games } = await (await request(root + month)).json();
+    const records: ImportedGame[] = [];
+    for (const g of games.reverse()) {
+      const record = add(g);
+      if (record) records.push(record);
+    }
+    await writePart(job,month,records);
   }
 }
 
 async function lichess(
   name: string,
-  add: (g: PublicGame) => void,
+  add: (g: PublicGame) => ImportedGame | undefined,
+  restore: (games: ImportedGame[]) => void,
+  job: string,
   since: number,
 ) {
-  const response = await request(
-    "https://lichess.org/api/games/user/" +
-      encodeURIComponent(name) +
+  await streamLichess<PublicGame,ImportedGame>(job, until => request(
+    "https://lichess.org/api/games/user/" + encodeURIComponent(name) +
       "?moves=true&clocks=false&evals=false&opening=false&finished=true" +
-      (since ? "&since=" + since : ""),
-  );
-  if (!response.body) throw new Error("Game stream unavailable.");
-  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-  let pending = "";
-  while (true) {
-    const { value, done } = await reader.read();
-    pending += value ?? "";
-    const lines = pending.split("\n");
-    pending = done ? "" : lines.pop()!;
-    for (const line of lines) if (line.trim()) add(JSON.parse(line));
-    if (done) break;
-  }
+      (since ? "&since=" + since : "") + (until ? "&until=" + until : ""),
+  ), async rows => rows.flatMap(row => add(row) ?? []), restore);
 }
 
 async function load({
+  job,
   accounts,
   repertoire,
   local,
   since,
   reviewedKeys,
 }: {
+  job: string;
   accounts: WorkshopAccounts;
   repertoire: Repertoire[];
   local: Local[];
@@ -125,27 +126,26 @@ async function load({
     if (!name) return;
     let skipped = 0;
     try {
-      await stream(
-        name,
-        (g) => {
-          try {
-            index.add(site, name, g);
-          } catch {
-            skipped++;
-          }
-          const count = index.totals[site];
-          if (count % 100 === 1) progress();
-          // Start checking recent games while long archives are still streaming.
-          if (!preview && count >= 8) {
-            preview = true;
-            progress();
-            self.postMessage({
-              preview: repeated().slice(0, 24),
-            });
-          }
-        },
-        since,
-      );
+      function notify() {
+        const count = index.totals[site];
+        if (count <= 8 || count % 100 === 1) progress();
+        if (!preview && count >= 8) {
+          preview = true;
+          self.postMessage({ preview: repeated().slice(0, 24) });
+        }
+      }
+      await stream(name, g => {
+        try {
+          const record = index.add(site, name, g);
+          if (record) notify();
+          return record;
+        } catch { skipped++; }
+      }, games => {
+        for (const game of games) {
+          index.restore(game);
+          notify();
+        }
+      }, job, since);
     } catch (error) {
       errors.push(
         site +

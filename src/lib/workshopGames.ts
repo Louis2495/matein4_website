@@ -3,6 +3,7 @@ import { positionKey, repertoireIndex, type Drill } from "./workshop.ts";
 import type { Repertoire, SavedGame } from "./types";
 
 export type Source = "Chess.com" | "Lichess";
+export type ImportedGame = Pick<Drill["game"], "id" | "created" | "human" | "moves"> & { source: Source };
 export type Candidate = Pick<
   Drill,
   "game" | "ply" | "key" | "fen" | "played" | "count"
@@ -184,15 +185,21 @@ export function workshopIndex(
     if (!human || history[0]?.before !== DEFAULT_POSITION) return;
     if (ref) ids.add(ref);
     totals[source]++;
-    collect(history, {
-      source,
-      id: ref || source + totals[source],
-      human,
-      created,
-    });
+    const game: Omit<ImportedGame, "moves"> = {source, id: ref || source + totals[source], human, created};
+    collect(history, game);
+    return {...game, moves: history.map(m => m.lan)};
+  }
+  function restore(game: ImportedGame) {
+    if (ids.has(game.id)) return;
+    const board = new Chess();
+    const history = game.moves.map(move => board.move(move));
+    ids.add(game.id);
+    totals[game.source]++;
+    collect(history, game);
   }
   return {
     add,
+    restore,
     local,
     totals,
     deviations,

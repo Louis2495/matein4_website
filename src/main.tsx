@@ -1,5 +1,6 @@
 import { CompleteCountry } from "./components/AccountCountry";
-import { AccountBackup, BackupContext } from "./lib/accountBackup";
+import { savedImport } from "./lib/importProgress";
+import { AccountBackup, BackupContext, useBackup } from "./lib/accountBackup";
 import { pianoTracks } from "./lib/piano";
 import type { PuzzleSession } from "./pages/Puzzles";
 import { mainNav, useNavigation } from "./lib/navigation";
@@ -174,6 +175,7 @@ function AccountWorkspace({owner}:{owner:string}) {
 }
 
 function App() {
+  const importOwner = useBackup()?.owner ?? "guest";
   const navigation = useNavigation();
   const puzzleSession = useRef<PuzzleSession>({});
   const visibleNav = mainNav.filter(({ id }) => navigation.visible(id));
@@ -188,7 +190,10 @@ function App() {
     [showAppearance, setShowAppearance] = useState(false),
     [finderVisited, setFinderVisited] = useState(false),
     [researchVisited, setResearchVisited] = useState(
-      () => route().tab === "research",
+      () => route().tab === "research" || !!savedImport("research",importOwner)?.active,
+    ),
+    [workshopVisited, setWorkshopVisited] = useState(
+      () => route().tab === "workshop" || !!savedImport("workshop",importOwner)?.active,
     ),
     [focusMode, setFocusMode] = useState(false),
     [message, setMessage] = useState(""),
@@ -274,6 +279,7 @@ function App() {
     if (locationState.tab === "puzzles" && !locationState.detail.startsWith("eval"))
       puzzleSession.current.lastMode = locationState.detail;
     if (locationState.tab === "detective") setFinderVisited(true);
+    if (locationState.tab === "workshop") setWorkshopVisited(true);
     if (locationState.tab === "research") setResearchVisited(true);
   }, [locationState.tab, locationState.detail]);
   function toggleFocus() {
@@ -628,9 +634,7 @@ function App() {
       <Puzzles session={puzzleSession.current} />
     ) : tab === "learn" ? (
       <Learn />
-    ) : tab === "workshop" ? (
-      <Workshop />
-    ) : tab === "research" || tab === "detective" || tab === "signin" ? null : tab === "profile" ? (
+    ) : tab === "workshop" || tab === "research" || tab === "detective" || tab === "signin" ? null : tab === "profile" ? (
       <ProfilePage />
     ) : tab === "library" ? (
       <LibraryPage />
@@ -791,6 +795,13 @@ function App() {
               <div key="finder-view" hidden={tab !== "detective"}>
                 <Suspense fallback={<Loading />}>
                   <PageBoundary><PlayerFinder /></PageBoundary>
+                </Suspense>
+              </div>
+            )}
+            {(workshopVisited || tab === "workshop") && (
+              <div key="workshop-view" hidden={tab !== "workshop"}>
+                <Suspense fallback={<Loading />}>
+                  <PageBoundary><Workshop /></PageBoundary>
                 </Suspense>
               </div>
             )}

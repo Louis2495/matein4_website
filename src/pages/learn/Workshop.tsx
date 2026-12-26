@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { savedImport } from "../../lib/importProgress";
+import { useBackup } from "../../lib/accountBackup";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { Chess } from "chess.js";
 import {
   ArrowRight,
@@ -302,6 +304,7 @@ function Practice({
               lines={engine.lines}
               play={play}
               forward={forward}
+              numbered
               notationLabel="Workshop notation"
             />
           </div>
@@ -348,13 +351,28 @@ function Practice({
 }
 
 export default function Workshop() {
-  const { library, navigate } = useApp();
+  const { library: currentLibrary, tab } = useApp();
+  // Playing elsewhere changes activeGame on every move. Keep the running
+  // import on its original inputs until Workshop is visible again.
+  const snapshot = useRef(currentLibrary);
+  if (tab === "workshop") snapshot.current = currentLibrary;
+  const library = snapshot.current;
+  const sources = JSON.stringify([library.workshopAccounts?.chesscom,library.workshopAccounts?.lichess]);
+  return <WorkshopSession key={sources} sources={sources} library={library} />;
+}
+
+function WorkshopSession({sources, library}: {sources:string; library:ReturnType<typeof useApp>["library"]}) {
+  const { navigate, tab } = useApp();
   const { games, activeGame, repertoire } = library;
-  const [days, setDays] = useState(0);
-  const since = useMemo(
-    () => (days ? Date.now() - days * 86400000 : 0),
-    [days],
-  );
+  const owner = useBackup()?.owner ?? "guest";
+  const [{days,since}, setPeriod] = useState(() => {
+    const previous = savedImport("workshop", owner);
+    if (previous?.accounts !== sources) return {days:0, since:0};
+    return {days: previous.days, since: previous.since};
+  });
+  function setDays(days: number) {
+    setPeriod({days, since: days ? Date.now() - days * 86400000 : 0});
+  }
   const records = useMemo(
     () =>
       (activeGame && !games.some((g) => g.id === activeGame.id)
@@ -367,7 +385,7 @@ export default function Workshop() {
     () => workshop(records, repertoire),
     [records, repertoire],
   );
-  const scan = useWorkshopGames(records, library, since, data.mistakes);
+  const scan = useWorkshopGames(records, library, since, days, data.mistakes);
   const total = data.total + scan.totals["Chess.com"] + scan.totals.Lichess;
   const scanning = !scan.failed && (scan.size < 0 || scan.checked < scan.size);
   const [mode, setMode] = useState<"mistakes" | "deviations">("mistakes");
@@ -386,6 +404,7 @@ export default function Workshop() {
   useEffect(() => {
     if (current && !selected) select(current.key);
   }, [current, selected]);
+  if (tab !== "workshop") return null;
   const book = mode === "deviations";
   const waiting =
     !current && scanning && (!book || (scan.size < 0 && repertoire.length > 0));
