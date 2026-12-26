@@ -23,15 +23,16 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  await expect(page.locator('.review-notation th')).toHaveText(['#','White','Black']);await expect(page.locator('.review-notation .move-quality')).toHaveCount(moves.length);
  await expect(page.getByRole('region', { name: 'Moves' }).getByRole('heading')).toHaveCount(0);
  await expect(page.locator('.review-notation th').first()).toHaveCSS('position', 'static');
+ const compact = (await page.locator('.review-notation-card').boundingBox())!.width < 187;
  const row = page.locator('.review-notation tbody tr').first();
- await expect(row.locator('td').nth(1)).toHaveCSS('padding-inline-start', '8px');
- await expect(row.locator('td').nth(2)).toHaveCSS('padding-inline-start', '8px');
+ await expect(row.locator('td').nth(1)).toHaveCSS('padding-inline-start', compact ? '3px' : '8px');
+ await expect(row.locator('td').nth(2)).toHaveCSS('padding-inline-start', compact ? '3px' : '8px');
  const firstMove = page.locator('.review-notation td button').first();
  const book = firstMove.locator('.quality-book');
  await expect(book.locator('svg')).toBeVisible();
  const moveText = (await firstMove.locator('span').last().boundingBox())!;
  const badge = (await book.boundingBox())!;
- expect(moveText.x - (badge.x + badge.width)).toBeCloseTo(7, 0);
+ expect(moveText.x - (badge.x + badge.width)).toBeCloseTo(compact ? 3 : 7, 0);
  await expect(page.locator('.evaluation-graph polyline')).toHaveAttribute('points',/\S+ \S+/);
  const summaryToggle = page.getByRole('button',{name:'Show summary'});
  const share = page.getByRole('button',{name:'Share',exact:true});
@@ -118,8 +119,10 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  expect(roundBadges).toBe(true);
  await expect(page.locator('.review-graph-card').getByLabel('Move breakdown')).toHaveCount(0);
  const line = page.locator('.review-lines .engine-line');
- await expect(line).toHaveCount(1);
- const lineBox = (await line.boundingBox())!;
+ await expect(line).toHaveCount(3);
+ expect(await line.evaluateAll(cards => cards.map(card => getComputedStyle(card).borderColor)))
+   .toEqual(['rgb(230, 188, 80)', 'rgb(185, 196, 209)', 'rgb(205, 136, 86)']);
+ const lineBox = (await page.locator('.review-lines').boundingBox())!;
  await expect(dialogSummary).toHaveCount(0);
  expect(lineBox.height).toBeGreaterThanOrEqual(270);
  const comparisonBox=(await comparison.boundingBox())!;
@@ -226,12 +229,12 @@ test('game review runs real Stockfish when WASM is served as binary', async ({ p
     expect(moves.x).toBeGreaterThan(analysis.x + analysis.width);
     const controls = (await replay.boundingBox())!;
     expect(Math.abs(moves.y + moves.height - controls.y - controls.height)).toBeLessThan(1);
-    expect(Math.abs(moves.y - analysis.y)).toBeLessThan(1);
+    expect(Math.abs(moves.y - board.y)).toBeLessThan(1);
     const graph = (await page.locator('.review-graph-card').boundingBox())!;
     expect(Math.abs(graph.y - board.y)).toBeLessThan(1);
     expect(analysis.y).toBeGreaterThan(graph.y + graph.height);
     expect(graph.x).toBeCloseTo(analysis.x, 0);
-    expect(graph.x + graph.width).toBeCloseTo(moves.x + moves.width, 0);
+    expect(graph.x + graph.width).toBeCloseTo(analysis.x + analysis.width, 0);
     const checkPanelAlignment = async () => {
       await expect.poll(async () => page.locator('.game-review-layout').evaluate(layout => {
         const bottom = (selector: string) => layout.querySelector(selector)!.getBoundingClientRect().bottom;
@@ -246,7 +249,7 @@ test('game review runs real Stockfish when WASM is served as binary', async ({ p
       const workspace = el.closest('.workspace')!.getBoundingClientRect();
       const board = el.querySelector('.review-board-eval')!.getBoundingClientRect();
       const graph = el.querySelector('.review-graph-card')!.getBoundingClientRect();
-      return [board.left - workspace.left, graph.left - board.right, workspace.right - graph.right];
+      return [board.left - workspace.left, graph.left - board.right, workspace.right - el.querySelector('.review-notation-card')!.getBoundingClientRect().right];
     });
     for (const gap of gaps) expect(gap).toBeCloseTo(144, 0);
     await expect.poll(async () => {
@@ -337,7 +340,7 @@ test('Review explores, revisits and removes alternate moves without editing the 
   await expect(current).toContainText('c5');
   await expect(page.locator('.review-score')).toHaveText(/^[+-]/);
   const lines = page.locator('.review-lines .pv-heading > span');
-  await expect(lines).toHaveText([/^[A-Za-z]/],{timeout:15000});
+  await expect(lines).toHaveText(Array(3).fill(/^[A-Za-z]/),{timeout:15000});
   const after = new Chess(positions[1]);
   after.move('c5');
   for (const san of await lines.allTextContents()) expect(after.moves()).toContain(san);

@@ -391,13 +391,14 @@ function GameViewer({ game }: { game: SavedGame }) {
       const label = reviewLabel(game.positions[row.ply], row.move, row.label);
       return label === row.label ? row : { ...row, label };
     });
-  const terminal = useMemo(() => {
-    if (!standard) return;
+  const { terminal, lineCount } = useMemo(() => {
+    if (!standard) return { lineCount: 0 };
     const board = new Chess(fen);
-    if (board.isCheckmate()) return {score: board.turn() === "w" ? -100000 : 100000, label: "Mate"};
-    if (board.isDraw()) return {score: 0, label: "Draw"};
+    if (board.isCheckmate()) return { lineCount: 0, terminal: {score: board.turn() === "w" ? -100000 : 100000, label: "Mate"} };
+    if (board.isDraw()) return { lineCount: 0, terminal: {score: 0, label: "Draw"} };
+    return { lineCount: Math.min(3, board.moves().length) };
   }, [standard, fen]);
-  const liveEngine = useEngine(fen, standard && !terminal, 1, visiblePlies);
+  const liveEngine = useEngine(fen, lineCount > 0, lineCount || 1, visiblePlies);
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(()=>{if(!game.special && game.moves.length > 0 && (rows.some(r=>r.afterScore===undefined) || game.moves.length>rows.length)) void review();},[game.id]);
   async function review() {
@@ -717,9 +718,9 @@ function GameViewer({ game }: { game: SavedGame }) {
               <EvaluationGraph rows={rows} total={game.moves.length} cursor={cursor} onSelect={select} />
             </Card>
             <div className="review-summary">
-              <section className="review-lines" aria-label="Analysis">
+              <section className="review-lines" data-lines={lineCount} aria-label="Analysis">
                 {terminal ? <p>{terminal.label}</p> :
-                  <EngineLines fen={fen} lines={liveEngine.lines} lineCount={1} />}
+                  <EngineLines fen={fen} lines={liveEngine.lines} lineCount={lineCount} />}
                 <button className="review-arrow-toggle" role="switch" aria-label="Engine arrow"
                   aria-checked={showArrow} onClick={() => setShowArrow(value => !value)}>
                   Arrow <span aria-hidden="true" />
