@@ -59,10 +59,13 @@ test("Research keeps a running request across navigation and weights its move ar
     .locator(".board-marks line")
     .evaluateAll((es) => es.map((e) => Number(e.getAttribute("stroke-width"))));
   expect(widths[0]).toBe(widths[1]);
-  const opacity = await page
-    .locator(".board-marks g")
-    .evaluateAll((es) => es.map((e) => Number(e.getAttribute("opacity"))));
-  expect(opacity[0]).toBeGreaterThan(opacity[1]);
+  // SVG paint order can change. Compare the two actual moves by frequency.
+  const opacity = async (move: string) =>
+    Number(await page.locator(`.board-marks g[data-move="${move}"]`).getAttribute("opacity"));
+  const common = await opacity("e2e4");
+  const rare = await opacity("d2d4");
+  expect(common).toBeGreaterThan(rare);
+  expect(rare).toBeGreaterThan(0);
   await sq(page, "e4").click({ button: "right" });
   await expect(page.locator(".board-square[data-annotation]")).toHaveCount(1);
   await expect(page.locator(".board-marks line")).toHaveCount(2);

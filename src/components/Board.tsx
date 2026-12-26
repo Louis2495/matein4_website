@@ -795,6 +795,7 @@ export function Board({
             return (
               <g
                 key={i}
+                data-move={m.from + m.to}
                 stroke={m.color}
                 fill={m.color}
                 opacity={m.opacity ?? 1}

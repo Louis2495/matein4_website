@@ -709,14 +709,16 @@ test('Play lets a waiting player leave and routes variant rooms to Variants',asy
 });
 
 test("share selected repertoire lines with a friend, accept a share, and reject another", async ({ page }) => {
-  await connected(page);
-  await page.addInitScript(() => {
-    localStorage.setItem("novachess-library-v2", JSON.stringify({ repertoire: [{
+  const { backups } = await connected(page);
+  // Signed-in players load their own saved lines, never the guest library.
+  backups.repertoire = {
+    revision: 1,
+    data: { value: { repertoireCategories: [], repertoire: [{
       id: "my-line", name: "My Sicilian", side: "b",
       initial: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
       moves: ["e2e4", "c7c5"],
-    }] }));
-  });
+    }] } },
+  };
   const inbox = [
     { id: "accepted", username: "Opponent", screen_name: "Chess friend", pgn: '[Event "Shared Sicilian"]\n\n1. e4 c5 *' },
     { id: "rejected", username: "Opponent", screen_name: "Chess friend", pgn: '[Event "Shared French"]\n\n1. e4 e6 *' },
@@ -733,11 +735,8 @@ test("share selected repertoire lines with a friend, accept a share, and reject 
   });
   await page.route("**/rpc/send_repertoire_share", route => route.fulfill({ json: null }));
 
-  await page.goto("/#profile");
-  page.once('dialog',dialog=>dialog.accept());
-  await page.getByRole('button',{name:'Recover browser data'}).click();
-  await expect.poll(async()=> (await savedSection(page,'repertoire'))?.repertoire?.length).toBe(1);
   await page.goto("/#learn/repertoire");
+  await expect.poll(async()=> (await savedSection(page,'repertoire'))?.repertoire?.length).toBe(1);
   await page.getByRole("button", { name: "Share", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Share repertoire" });
   await dialog.getByRole("checkbox", { name: "My Sicilian" }).check();
@@ -1090,7 +1089,7 @@ test('Profile tabs stay mounted and aligned while switching sections as an admin
   await expect(bar.getByRole('button',{name:'Admin'})).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   const original = await bar.elementHandle();
-  for (const width of [1600, 390]) {
+  for (const width of [1600, 520, 390, 320]) {
     await page.setViewportSize({width,height:900});
     const bounds = await bar.boundingBox();
     for (const name of ['Controls','Customize','Admin','Analytics','Account']) {
