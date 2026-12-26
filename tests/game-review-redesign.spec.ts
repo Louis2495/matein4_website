@@ -249,11 +249,17 @@ test('game review runs real Stockfish when WASM is served as binary', async ({ p
       const workspace = el.closest('.workspace')!.getBoundingClientRect();
       const board = el.querySelector('.review-board-eval')!.getBoundingClientRect();
       const graph = el.querySelector('.review-graph-card')!.getBoundingClientRect();
-      return [board.left - workspace.left, graph.left - board.right, workspace.right - el.querySelector('.review-notation-card')!.getBoundingClientRect().right];
+      return [el.querySelector('.review-board-eval .eval-meter')!.getBoundingClientRect().left - workspace.left, graph.left - board.right, workspace.right - el.querySelector('.review-notation-card')!.getBoundingClientRect().right];
     });
     expect(gaps[0]).toBeCloseTo(68, 0);
     expect(gaps[1]).toBeCloseTo(68, 0);
-    expect(gaps[2]).toBeCloseTo(144, 0);
+    expect(gaps[2]).toBeCloseTo(gaps[0], 0);
+    const notation = (await layout.locator('.review-notation-card').boundingBox())!;
+    const boxes = await layout.locator('.review-lines .engine-line').evaluateAll(cards =>
+      cards.map(card => card.getBoundingClientRect().toJSON()));
+    expect(notation.x - boxes[2].right).toBeGreaterThan(12);
+    expect(boxes[1].left - boxes[0].right).toBeGreaterThan(24);
+    await expect(layout.locator('.review-lines .engine-line').first()).toHaveCSS('border-width', '5px');
     await expect.poll(async () => {
       const bounds = (await layout.boundingBox())!;
       const panel = (await page.locator('.review-notation-card').boundingBox())!;

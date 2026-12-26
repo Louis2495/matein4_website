@@ -650,7 +650,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 .review-lines { position:relative; min-width:0; }
 .review-lines .engine-line {
   padding-block:10px; min-height:0; overflow:auto; scrollbar-width:none;
-  border-width:4px; border-color:#e6bc50;
+  border-width:5px; border-color:#e6bc50;
 }
 .review-lines .engine-line:nth-child(2) { border-color:#b9c4d1; }
 .review-lines .engine-line:nth-child(3) { border-color:#cd8856; }
@@ -768,17 +768,16 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 @media(min-width:950px) {
   .app .workspace:has(.game-review-layout .review-panels) {
     padding-inline:0; container-type:inline-size;
-    --review-right-margin:clamp(16px, (100cqw - 1140px) / 3, 1.5in);
     --review-gap:clamp(16px, (100cqw - 1140px) / 6, 68px);
   }
   .app .workspace .game-review-layout.chess-layout:has(.review-panels) {
     --panel-min:clamp(350px, 100cqw - 505px, 565px);
-    width:auto; margin-inline:var(--review-gap) var(--review-right-margin); column-gap:var(--review-gap);
+    width:auto; margin-inline:var(--review-gap); column-gap:var(--review-gap);
     grid-template-columns:minmax(0,min(calc(100% - var(--review-gap) - var(--panel-min)),
       calc(min(var(--auto-board-limit,var(--board-max)),var(--board-max)) + var(--review-rail)))) minmax(var(--panel-min),1fr);
   }
   .workspace:has(.game-review-layout .review-panels) .page-title {
-    margin-right:var(--review-right-margin);
+    margin-right:var(--review-gap);
   }
   .workspace .game-review-layout.chess-layout > .side-panels:has(.review-panels) {
     min-height:0; min-width:0; margin-top:var(--board-layout-top,44px); padding:0;
@@ -786,7 +785,8 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   }
   .review-panels {
     display:grid; gap:inherit; grid-template-rows:auto minmax(0,1fr); min-height:100%;
-    grid-template-columns:minmax(0,1fr) max(174px,32%); column-gap:12px;
+    grid-template-columns:minmax(0,1fr) max(174px,32%);
+    column-gap:clamp(12px, 10cqi - 44px, 42px);
   }
 
   .game-review-layout .review-panels > .review-notation-card {
@@ -795,6 +795,9 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
     margin-bottom:calc(var(--review-board-height) - var(--review-moves-height));
   }
   .review-panels .review-summary { min-height:0; }
+  @container review-lines (width >= 350px) {
+    .review-lines .engine-lines { column-gap:clamp(16px, 10cqi - 14px, 34px); }
+  }
 
   @container review (height < 710px) {
     .game-review-layout .evaluation-graph svg { height:clamp(42px,100cqh - 520px,90px); }
