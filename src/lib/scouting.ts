@@ -2,6 +2,11 @@ import { Chess } from "chess.js";
 import { researchPlies, type ResearchGame } from "./researchGames.ts";
 import type { Opening } from "./types";
 
+// Engine scores are centipawns from White's perspective.
+export function hasScoutingEdge(score: number, preparing: "w" | "b") {
+  return (preparing === "w" ? score : -score) >= 50;
+}
+
 type RecordLine = {
   moves: string[];
   wins: number;

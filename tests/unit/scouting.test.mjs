@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { scout } from "../../src/lib/scouting.ts";
+import { hasScoutingEdge, scout } from "../../src/lib/scouting.ts";
 const moves = ["e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4"];
 const openings = [
   { name: "King's Pawn", moves: moves.slice(0, 1) },
@@ -159,4 +159,12 @@ test("Different branches are checked before more moves from the same variation",
   const { checks } = scout(games, "b", []);
   assert.deepEqual(checks.slice(0,2).map(c => c.moves[0]), ["e2e4","d2d4"]);
   assert.equal(checks.length, 10);
+});
+
+test("Scouting requires at least half a pawn for the preparing side", () => {
+  for (const side of ["w","b"]) {
+    const sign = side === "w" ? 1 : -1;
+    for (const cp of [-10000, -500, 0, 49]) assert.equal(hasScoutingEdge(sign * cp, side), false);
+    for (const cp of [50, 51, 10000]) assert.equal(hasScoutingEdge(sign * cp, side), true);
+  }
 });

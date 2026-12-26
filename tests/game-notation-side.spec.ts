@@ -2,6 +2,13 @@ import {test,expect} from '@playwright/test';
 for(const variant of ['chess','atomic','cvfog','speedrun'])test(`${variant} centers the board and places the game controls`,async({page,isMobile})=>{
  await page.addInitScript(variant=>{const initial='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';localStorage.setItem('novachess-library-v2',JSON.stringify({activeGame:{id:'layout',title:variant,kind:'game',variant:variant==='speedrun'?'chess':variant,initial,positions:[initial],moves:[],notation:[],result:'*',human:'w',folder:'Games',created:Date.now(),...(variant==='speedrun'?{speedrun:{elapsedMs:0,turnStartedAt:Date.now()}}:{})}}));},variant);
  await page.goto('/#play/resume');const board=page.locator('.play-match .board'),notation=page.locator(variant==='cvfog'?'.match-sidebar':'.match-notation');await expect(board).toBeVisible();await expect(notation).toBeVisible();
+ if(variant==='chess'){
+  const surface=(await board.boundingBox())!;
+  const top=(await page.locator('.play-match .board-player-label.player-top').boundingBox())!;
+  const bottom=(await page.locator('.play-match .board-player-label.player-bottom').boundingBox())!;
+  expect(surface.y-top.y-top.height).toBeCloseTo(10,0);
+  expect(bottom.y-surface.y-surface.height).toBeCloseTo(10,0);
+ }
  const actions=page.locator('.match-sidebar .game-actions');
  if(isMobile){
   const b=(await board.boundingBox())!,a=(await actions.boundingBox())!;

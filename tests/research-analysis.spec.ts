@@ -70,3 +70,32 @@ test("Research keeps sibling and nested continuations in play order across reset
   const bounds = await cards.evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect()));
   for (let i=1;i<3;i++) expect(bounds[i].top-bounds[i-1].bottom).toBeGreaterThanOrEqual(8);
 });
+
+test("Research lets long notation and branches extend down the page", async ({page,isMobile}) => {
+  if (!isMobile) await page.setViewportSize({width:1280,height:720});
+  await page.route("https://lichess.org/api/games/user/longline?*", r => r.fulfill({
+    body:JSON.stringify({variant:"standard",moves:"e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O h3 Na5 Bc2 c5 d4 Qc7 Nbd2 cxd4 cxd4 Nc6 Nb3 a5 Be3 a4 Nbd2 Bd7 Rc1 Qb7 Bb1 Rac8 a3 Rfe8 Bd3 Bf8 Qe2 Na7 d5",winner:"white",players:{white:{user:{name:"longline"}}}})
+  }));
+  await page.goto("/#research");
+  await page.getByRole("button",{name:"Lichess",exact:true}).click();
+  await page.getByLabel("Public username").fill("longline");
+  await page.getByRole("button",{name:"Load games",exact:true}).click();
+  await expect(page.locator(".research-branches")).toContainText("e4");
+  const nav = page.locator(".research-layout .board-navigation");
+  const table = page.getByRole("table",{name:"Research notation"});
+  await nav.getByRole("button",{name:"Forward"}).focus();
+  for (let i=0;i<43;i++) await page.keyboard.press("Enter");
+  await expect(table.locator("tbody tr")).toHaveCount(22);
+  await nav.getByRole("button",{name:"Back"}).click();
+  for (const sq of ["h3","h4"])
+    await page.locator('.research-layout .board [aria-label^="' + sq + ',"]').click();
+  await expect(table.locator(".exploration-branch")).toContainText("h4");
+  for (const selector of [".research-history",".research-notation",".research-form"]) {
+    const overflow=await page.locator(".research-layout "+selector).evaluate(el=>el.scrollHeight-el.clientHeight);
+    expect(overflow).toBeLessThanOrEqual(1);
+  }
+  const last = table.locator("tbody tr").last();
+  expect(await last.evaluate(el=>el.getBoundingClientRect().bottom+scrollY)).toBeGreaterThan(page.viewportSize()!.height);
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport();
+});

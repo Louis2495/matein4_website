@@ -6,7 +6,7 @@ import { base, useData } from "../lib/store";
 import { search } from "../lib/engine";
 import type { Opening } from "../lib/types";
 import type { ResearchGame } from "../lib/researchGames";
-import type { Candidate, Route, ScoutReport } from "../lib/scouting";
+import { hasScoutingEdge, type Candidate, type Route, type ScoutReport } from "../lib/scouting";
 import "./ScoutingReport.css";
 
 import ExpectedOpening, { notation } from "./ExpectedOpening";
@@ -45,6 +45,8 @@ async function checkLine(line: Candidate, worker: Worker, signal: AbortSignal): 
   }
   const a = before.lines[0], b = after.lines[0];
   if (!a || !b || before.best === move || !after.best) return;
+  const preparing = board.turn();
+  if (b.moves[0] !== after.best || !hasScoutingEdge(b.score, preparing)) return;
   const loss = sign * (a.score - b.score);
   // Scores are White-relative. Compare our best reply with our runner-up
   // at comparable depths, ignoring forced moves and alternate mates.
@@ -54,13 +56,19 @@ async function checkLine(line: Candidate, worker: Worker, signal: AbortSignal): 
     b.moves[0] === after.best && second.moves[0] !== after.best &&
     sign * (second.score - b.score) >= 80;
   if (
-    loss < (precise ? 80 : 120) || b.score * sign > 0 || a.mate ||
+    loss < (precise ? 80 : 120) || a.mate ||
     (!b.mate && Math.min(a.depth, b.depth) < 10)
   ) return;
   const reply = board.move(after.best).san;
   const moves = [...line.moves, after.best];
-  if (b.moves[0] === after.best) {
-    for (const step of b.moves.slice(1, 8)) {
+  // Confirm the advantage with the reply on the board and the opponent to move.
+  if (!board.isCheckmate()) {
+    if (board.isGameOver()) return;
+    const verified = await search(board.fen(), { ...options, depth: 17, time: 800 });
+    const answer = verified.lines[0];
+    if (!answer || !hasScoutingEdge(answer.score, preparing) ||
+        (!answer.mate && answer.depth < 10) || (b.mate && !answer.mate)) return;
+    for (const step of answer.moves.slice(0, 7)) {
       try {
         board.move(step);
       } catch {

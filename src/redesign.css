@@ -5404,8 +5404,8 @@ html { scrollbar-gutter:stable; }
 }
 .saved-game-card .saved-board-button { max-width:116px; margin:0; }
 .saved-game-card .saved-board-button .board-player-label { padding:0; width:100%; top:0; align-items:center; }
-.saved-game-card .player-top:where(:not(:has(+ .compact-frame .material-top))) { margin-bottom:-22px; }
-.saved-game-card .compact-frame:where(:not(:has(.material-imbalance))) + .player-bottom { margin-top:-22px; }
+.saved-game-card .player-top:where(:not(:has(+ .compact-frame .material-top))) { margin-bottom:-14px; }
+.saved-game-card .compact-frame:where(:not(:has(.material-imbalance))) + .player-bottom { margin-top:-14px; }
 .saved-game-details {
   min-width:0; align-self:stretch; display:flex; flex-direction:column; justify-content:center;
 }
@@ -5551,10 +5551,11 @@ html { scrollbar-gutter:stable; }
 .master-score { max-height:520px; overflow:auto; }
 .board-player-label.player-top { justify-content:flex-start; text-align:left; align-items:flex-end; }
 .board-player-label.player-bottom { align-items:flex-start; }
-/* Share the material gutter with the names so the board stays still as material changes. */
+/* Leave 10px between the player row and the squares inside the 22px material gutter. */
+.board-player-label, .online-player-strip { --player-inset:12px; }
 .board-player-label { position:relative; z-index:1; padding-inline-end:40px; }
-.board-player-label.player-top { top:17px; }
-.board-player-label.player-bottom { top:-17px; }
+.board-player-label.player-top { top:var(--player-inset); }
+.board-player-label.player-bottom { top:calc(-1 * var(--player-inset)); }
 .recent-game-preview > .board-frame { padding-block:22px; }
 .recent-game-preview > .board-frame > .material-top { top:0; }
 .recent-game-preview > .board-frame > .material-imbalance { bottom:0; }
@@ -5564,8 +5565,8 @@ html { scrollbar-gutter:stable; }
   text-overflow:ellipsis;
   white-space:nowrap;
 }
-.online-player-strip.player-top:not(:has(.turn-clock)) .online-player-identity { align-self:flex-end; transform:translateY(17px); }
-.online-player-strip.player-bottom:not(:has(.turn-clock)) .online-player-identity { align-self:flex-start; transform:translateY(-17px); }
+.online-player-strip.player-top:not(:has(.turn-clock)) .online-player-identity { align-self:flex-end; transform:translateY(var(--player-inset)); }
+.online-player-strip.player-bottom:not(:has(.turn-clock)) .online-player-identity { align-self:flex-start; transform:translateY(calc(-1 * var(--player-inset))); }
 .board-player-score { margin-left:0; margin-right:3px; }
 .online-player-strip.player-top .online-player-identity { order:0; margin-left:0; text-align:left; }
 .online-player-strip.player-top .online-player-identity > div { justify-content:flex-start; }
@@ -6451,8 +6452,7 @@ html { scrollbar-gutter:stable; }
     height:12px; min-height:12px; font-size:.63rem; line-height:1;
   }
   .master-board-slot { height:calc(min(100cqw, var(--board-max)) + 24px); }
-  .master-replay .board-player-label.player-top { top:7px; }
-  .master-replay .board-player-label.player-bottom { top:-7px; }
+  .master-replay .board-player-label { --player-inset:2px; }
 }
 
 .app .master-game-actions .master-explore:hover:not(:disabled) { transform:none; }
@@ -6662,8 +6662,8 @@ html { scrollbar-gutter:stable; }
   overflow:hidden;
   text-overflow:ellipsis;
 }
-.board-player-name[data-edge="top"] { top:0; }
-.board-player-name[data-edge="bottom"] { bottom:0; }
+.board-player-name[data-edge="top"] { top:-10px; }
+.board-player-name[data-edge="bottom"] { bottom:-10px; }
 .board-player-name::before {
   content:"";
   display:inline-block;
@@ -6726,6 +6726,7 @@ html { scrollbar-gutter:stable; }
 .research-form.is-loading .research-source-card { flex:1; }
 .research-form > .research-notation { flex:1 1 auto; min-height:128px; }
 .research-notation .research-history { flex:1 1 auto; }
+.research-layout .research-history { max-height:none; overflow:visible; }
 .research-analysis h3 {
   display:flex;
   align-items:center;
@@ -6781,10 +6782,7 @@ html { scrollbar-gutter:stable; }
 .research-history button[aria-current] { background:var(--button); color:var(--button-text); font-weight:800; }
 @media(min-width:900px) {
   .research-panels .research-form:not(.is-loading) {
-    height:max(410px,var(--research-board-height,60dvh));
-    max-height:calc(100dvh - 76px);
-    overflow-y:auto;
-    scrollbar-width:none;
+    min-height:max(410px,var(--research-board-height,60dvh));
   }
   .research-history { max-height:none; }
 }

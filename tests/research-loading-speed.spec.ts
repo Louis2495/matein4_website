@@ -30,8 +30,11 @@ test('Lichess opening parsing preserves player colors and game results',async({p
  await expect(bottom.locator(".player-country-flag")).toHaveAttribute("aria-label","Canada");
  const bounds = (await board.boundingBox())!;
  const upper = (await top.boundingBox())!;
- expect(upper.y + upper.height).toBeLessThanOrEqual(bounds.y + 1);
- expect((await bottom.boundingBox())!.y).toBeGreaterThanOrEqual(bounds.y + bounds.height - 1);
+ const lower = (await bottom.boundingBox())!;
+ const navigation = (await page.locator(".research-layout .board-navigation").boundingBox())!;
+ expect(bounds.y - upper.y - upper.height).toBeCloseTo(10,0);
+ expect(lower.y - bounds.y - bounds.height).toBeCloseTo(10,0);
+ expect(lower.y + lower.height).toBeLessThanOrEqual(navigation.y + 1);
  await page.getByLabel('Public username').fill('different');
  await expect(bottom).toHaveText('vet');
  await page.getByRole('group',{name:'Player’s color',exact:true}).getByRole('button',{name:'Black',exact:true}).click();await expect(page.locator('.research-branches')).toContainText('d4');await expect(page.locator('.research-branches')).toContainText('Black 1');
