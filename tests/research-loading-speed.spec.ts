@@ -41,3 +41,39 @@ test('Lichess opening parsing preserves player colors and game results',async({p
  await expect(top).toHaveText('Opponents');
  await expect(bottom).toHaveText('vet');
 });
+
+test('Research updates arrows and counts before a Lichess stream ends', async ({page}) => {
+  await page.addInitScript(() => {
+    const fetch = window.fetch;
+    window.fetch = (url, options) => {
+      if (!String(url).startsWith('https://lichess.org/api/games/user/streamer?'))
+        return fetch(url, options);
+      return Promise.resolve(new Response(new ReadableStream({
+        start(controller) {
+          const send = (moves: string) => controller.enqueue(new TextEncoder().encode(
+            JSON.stringify({variant:'standard',moves,players:{white:{user:{name:'streamer'}}}})+'\n'
+          ));
+          send('e4 e5');
+          window.addEventListener('nextGames', () => {
+            send('d4 d5');
+            send('d4 Nf6');
+          }, {once:true});
+          options?.signal?.addEventListener('abort', () => controller.error(options.signal?.reason));
+        }
+      })));
+    };
+  });
+  await page.goto('/#research');
+  await page.getByRole('button',{name:'Lichess',exact:true}).click();
+  await page.getByLabel('Public username').fill('streamer');
+  await page.getByRole('button',{name:'Load games',exact:true}).click();
+  const rows = page.locator('.research-branches button');
+  await expect(rows.first()).toContainText('e4');
+  await page.evaluate(() => window.dispatchEvent(new Event('nextGames')));
+  await expect(rows.first()).toContainText('d4');
+  await expect(rows.first()).toContainText('2 games');
+  await expect(page.locator('.research-layout .board-marks line')).toHaveCount(2);
+  await page.getByRole('button',{name:'Stop',exact:true}).click();
+  await expect(page.getByRole('status')).toContainText('Stopped · 3 games loaded');
+  await expect(rows).toHaveCount(2);
+});

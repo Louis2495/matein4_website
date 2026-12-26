@@ -10,7 +10,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import {
   Search,
-  X,
   ChevronDown,
   ChevronRight,
   ChevronLeft,
@@ -52,7 +51,7 @@ export default function Research() {
     return board;
   }, [path]);
   function replay(moves: string[]) {
-    if (!line.length && moves.length) setSourceOpen(false);
+    if (!busy && !line.length && moves.length) setSourceOpen(false);
     history.replay(moves);
   }
   function play(move: string) {
@@ -115,8 +114,33 @@ export default function Research() {
     setStatus(loadedStatus(0));
     const ctrl = new AbortController();
     controller.current = ctrl;
-    const loaded: PublicGame[] = [];
     const name = username.trim();
+    const target = {site, name};
+    // Keep archive order even when two months finish out of order.
+    const batches: PublicGame[][] = [];
+    let count = 0, published = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    function publish() {
+      clearTimeout(timer);
+      timer = undefined;
+      if (controller.current !== ctrl || published === count) return;
+      if (!published) {
+        setPlayer(target);
+        replay([]);
+      }
+      published = count;
+      setGames(batches.flat());
+      setStatus(loadedStatus(count));
+    }
+    function append(batch: PublicGame[], index = batches.length) {
+      if (!batch.length || ctrl.signal.aborted) return;
+      if (batches[index]) batches[index].push(...batch);
+      else batches[index] = batch;
+      count += batch.length;
+      // Show the first moves immediately, then coalesce rapid stream updates.
+      if (!published) publish();
+      else timer ??= setTimeout(publish, 250);
+    }
     let parser:ReturnType<typeof researchParser>|undefined;
     const parse=(pgns:string[]) => (parser??=researchParser(ctrl.signal)).parse(pgns,name);
     let retryAt=0;
@@ -148,11 +172,17 @@ export default function Research() {
           !library.games.some((g) => g.id === library.activeGame?.id)
             ? [...library.games, library.activeGame]
             : library.games;
+        let local: PublicGame[] = [];
         for (const g of records.filter(
           (g) =>
             isMatein4Game(g) &&
             ["chess", "blind", "blindtext"].includes(g.variant),
         )) {
+          if (local.length === 100) {
+            append(local);
+            local = [];
+            await pause(0);
+          }
           try {
             if(g.initial!==initialFen||!g.moves.length)continue;
             const opponent=screenName({name:g.opponent},g.opponent?'Opponent':'Computer');
@@ -164,15 +194,16 @@ export default function Research() {
             }else{
               const board=new Chess(g.initial);g.moves.forEach(move=>board.move(move));board.setHeader('White',white);board.setHeader('Black',black);board.setHeader('Result',g.result);pgn=board.pgn();
             }
-            loaded.push({moves:g.moves.slice(0,researchPlies),result:g.result,color:g.human,pgn});
+            local.push({moves:g.moves.slice(0,researchPlies),result:g.result,color:g.human,pgn});
           } catch {}
         }
+        append(local);
       } else if (site === "Chess.com") {
         const archives = await json(
           `https://api.chess.com/pub/player/${encodeURIComponent(name)}/games/archives`,
         );
         const urls:string[]=archives.archives;
-        const batches:PublicGame[][]=new Array(urls.length);let next=0,count=0;
+        let next=0;
         const now=new Date(),currentMonth=`/${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}`;
         await Promise.all(Array.from({length:Math.min(2,urls.length)},async()=>{
           while(!ctrl.signal.aborted){
@@ -180,17 +211,21 @@ export default function Research() {
             const url=urls[index],key=`v2:${name.toLowerCase()}:${url}`;
             const cached=url.endsWith(currentMonth)?null:await cachedArchive(key);
             if(ctrl.signal.aborted)throw new DOMException('Canceled','AbortError');
-            let games=cached;
-            if(!games){
-              const archive=await json(url);
-              games=await parse((archive.games||[]).filter((g:{rules?:string})=>!g.rules||g.rules==='chess').map((g:{pgn?:string})=>g.pgn||''));
-              if(!url.endsWith(currentMonth))await cacheArchive(key,games);
+            if (cached) {
+              append(cached, index);
+              continue;
             }
-            batches[index]=games;count+=games.length;
-            if(!ctrl.signal.aborted)setStatus(loadedStatus(count));
+            const archive=await json(url);
+            const pgns:string[]=(archive.games||[]).filter((g:{rules?:string})=>!g.rules||g.rules==='chess').map((g:{pgn?:string})=>g.pgn||'');
+            const month: PublicGame[] = [];
+            for (let start = 0; start < pgns.length; start += 100) {
+              const chunk = await parse(pgns.slice(start, start + 100));
+              month.push(...chunk);
+              append(chunk, index);
+            }
+            if(!url.endsWith(currentMonth))await cacheArchive(key,month);
           }
         }));
-        for(const batch of batches)for(const game of batch)loaded.push(game);
       } else {
         const r = await fetch(
           `https://lichess.org/api/games/user/${encodeURIComponent(name)}?moves=true&clocks=false&evals=false&opening=false`,
@@ -213,8 +248,8 @@ export default function Research() {
             const escape=(value:string)=>value.replace(/\\/g,'\\\\').replace(/"/g,'\\"');
             pgns.push(`[White "${escape(white)}"]\n[Black "${escape(black)}"]\n[Result "${result}"]\n\n${g.moves} ${result}`);
           }
-          if(pgns.length)loaded.push(...await parse(pgns));
-          if(!ctrl.signal.aborted)setStatus(loadedStatus(loaded.length));
+          for (let start = 0; start < pgns.length; start += 100)
+            append(await parse(pgns.slice(start, start + 100)));
         };
         while(true){
           const {value,done}=await reader.read();if(done)break;
@@ -224,11 +259,13 @@ export default function Research() {
         buffer+=decoder.decode();if(buffer.trim())await add([buffer]);
       }
       if (controller.current !== ctrl) return;
-      setGames(loaded);
-      if(loaded.length) setSide(current=>loaded.some(g=>g.color===current)?current:loaded[0].color);
-      const target = {site, name};
-      setPlayer(target);
-      if (loaded.length && site !== "Matein4") {
+      ctrl.signal.throwIfAborted();
+      if (!count) {
+        setGames([]);
+        setPlayer(target);
+        replay([]);
+      }
+      if (count && site !== "Matein4") {
         const chesscom = site === "Chess.com";
         const endpoint = chesscom ? "https://api.chess.com/pub/player/" : "https://lichess.org/api/user/";
         void fetch(endpoint + encodeURIComponent(name), {credentials:"omit",signal:ctrl.signal})
@@ -238,19 +275,22 @@ export default function Research() {
             if (typeof country === "string") setPlayer(current => current === target ? {...target,country} : current);
           }).catch(()=>{ /* Public profiles may omit the flag. */ });
       }
-      replay([]);
-      setStatus(loadedStatus(loaded.length));
     } catch (e) {
       if (controller.current !== ctrl) return;
-      ctrl.abort();
-      setError(
-        (e as Error).name === "AbortError"
-          ? "Loading canceled. Previous results retained."
-          : `${(e as Error).message}${site === "Matein4" ? "" : " Public access or browser CORS may be unavailable; try again later."}`,
-      );
+      if (ctrl.signal.aborted) {
+        publish();
+        setStatus("Stopped · " + loadedStatus(count));
+      } else {
+        ctrl.abort();
+        setError(`${(e as Error).message}${site === "Matein4" ? "" : " Public access or browser CORS may be unavailable. Try again later."}`);
+      }
     } finally {
       parser?.close();
+      clearTimeout(timer);
       if (controller.current === ctrl) {
+        publish();
+        if (count) setSide(current => batches.some(batch => batch.some(g => g.color === current || g.color === "both"))
+          ? current : batches.find(batch => batch?.length)![0].color);
         setBusy(false);
         controller.current = null;
       }
@@ -258,7 +298,7 @@ export default function Research() {
   }
   return (
     <>
-      <div className={`chess-layout research-layout ${games.length && !busy ? "research-loaded" : ""}`}>
+      <div className={`chess-layout research-layout ${games.length ? "research-loaded" : ""}`}>
         <div className="board-column">
           <div className="board-with-eval research-board-with-eval">
             <div className="eval-meter" role="img" aria-label={`Evaluation ${score}`}>
@@ -302,19 +342,18 @@ export default function Research() {
             >
               <ChevronLeft size={26} />
             </IconButton>
-            <span>{Math.ceil(path.length / 2)} {path.length > 0 && path.length <= 2 ? "move" : "moves"}</span>
-            <IconButton
-              label="Forward" disabled={!continuation}
-              title={line[cursor] || !continuation ? "Forward" : "Most played move · " + branches[0].san} onClick={forward}
-            >
-              <ChevronRight size={26} />
-            </IconButton>
             <IconButton
               label="Reset"
               disabled={!cursor}
               onClick={() => replay([])}
             >
               <RotateCcw size={26} />
+            </IconButton>
+            <IconButton
+              label="Forward" disabled={!continuation}
+              title={line[cursor] || !continuation ? "Forward" : "Most played move · " + branches[0].san} onClick={forward}
+            >
+              <ChevronRight size={26} />
             </IconButton>
           </div>
         </div>
@@ -395,7 +434,7 @@ export default function Research() {
             {status}
             {busy && (
               <Button className="secondary" onClick={() => controller.current?.abort()}>
-                <X size={16} />Cancel
+                Stop
               </Button>
             )}
           </p>
