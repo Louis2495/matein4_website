@@ -1,0 +1,76 @@
+import { test, expect } from "@playwright/test";
+
+test.use({ timezoneId: "America/Phoenix" });
+const midnight = Date.parse("2023-05-15T07:00:00Z");
+
+test("Research filters within a Chess.com archive without truncating the cache", async ({page}) => {
+  const base = "https://api.chess.com/pub/player/dated/games/";
+  let older = 0;
+  await page.route(base + "archives", r => r.fulfill({json:{archives:[base+"2023/04",base+"2023/05"]}}));
+  await page.route(base + "2023/04", r => {
+    older++;
+    return r.fulfill({json:{games:[]}});
+  });
+  await page.route(base + "2023/05", r => r.fulfill({json:{games:
+    ["d4 d5","e4 e5"].map((line,i) => ({
+      end_time: midnight/1000 + i - 1,
+      pgn: '[White "dated"]\n\n1. ' + line + " 1-0"
+    }))
+  }}));
+  await page.goto("/#research");
+  await page.getByLabel("Public username").fill("dated");
+  const date = page.getByLabel("Starting from");
+  const load = page.getByRole("button",{name:"Load games",exact:true});
+  const moves = page.locator(".research-branches b");
+  await date.fill("2023-05-15");
+  await load.click();
+  await expect(moves).toHaveText(["e4"]);
+  await expect(page.locator(".research-layout .board-marks line")).toHaveCount(1);
+  expect(older).toBe(0);
+  await page.locator(".research-date button").click();
+  await load.click();
+  await expect(moves).toHaveCount(2);
+  expect(older).toBe(1);
+  await date.fill("2023-05-15");
+  await load.click();
+  await expect(moves).toHaveText(["e4"]);
+});
+
+test("Research requests Lichess games from local midnight through now", async ({page}) => {
+  await page.route("https://lichess.org/api/games/user/dated?*", r => r.fulfill({
+    body: ["d4 d5","e4 e5","c4 e5"].map((moves,i) => JSON.stringify({
+      createdAt:[midnight-1,midnight,Date.now()+86400000][i],
+      variant:"standard",moves,winner:"white",players:{white:{user:{name:"dated"}}}
+    })).join("\n")
+  }));
+  await page.goto("/#research");
+  await page.getByRole("button",{name:"Lichess",exact:true}).click();
+  await page.getByLabel("Public username").fill("dated");
+  await page.getByLabel("Starting from").fill("2023-05-15");
+  const request = page.waitForRequest("https://lichess.org/api/games/user/dated?*");
+  await page.getByRole("button",{name:"Load games",exact:true}).click();
+  const params = new URL((await request).url()).searchParams;
+  expect(Number(params.get("since"))).toBe(midnight);
+  expect(Math.abs(Number(params.get("until")) - Date.now())).toBeLessThan(30000);
+  await expect(page.locator(".research-branches b")).toHaveText(["e4"]);
+});
+
+test("Research limits saved games and the scouting report to the selected dates", async ({page})=>{
+  await page.addInitScript(time => {
+    const games = ["d2d4","e2e4"].map((move,i) => ({
+      id:"dated-"+i, variant:"chess",origin:"novachess",kind:"game",human:"w",result:"1-0",
+      created:time+i-1,moves:[move],notation:[move.slice(2)],
+      initial:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    }));
+    localStorage.setItem("novachess-library-v2",JSON.stringify({profile:{name:"Tester"},games}));
+  },midnight);
+  await page.goto("/#research");
+  await page.getByRole("button",{name:"Matein4",exact:true}).click();
+  await page.getByLabel("Starting from").fill("2023-05-15");
+  await page.getByRole("button",{name:"Load games",exact:true}).click();
+  await expect(page.locator(".research-branches b")).toHaveText(["e4"]);
+  await page.getByRole("button",{name:"Scouting report",exact:true}).click();
+  const report=page.getByRole("dialog");
+  await report.getByRole("button",{name:"Black",exact:true}).click();
+  await expect(report).toContainText("1 game · 1W");
+});

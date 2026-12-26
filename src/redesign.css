@@ -6800,3 +6800,25 @@ html { scrollbar-gutter:stable; }
 .research-analysis .research-line { flex:none; }
 .research-layout .board-navigation .icon-btn:disabled { opacity:.52; }
 .research-layout .board-navigation .icon-btn:not(:disabled) { background:var(--accent-soft); }
+
+.research-date > span {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+.research-date button {
+  padding:0;
+  background:none;
+  border:none;
+  color:inherit;
+  font:inherit;
+  text-decoration:underline;
+  cursor:pointer;
+}
+.research-date input { width:100%; min-width:0; color-scheme:dark; }
+.research-panels .research-form .research-fields { gap:8px; }
+.research-panels .research-fields > .field:not(.research-source) {
+  min-height:0;
+  grid-template-rows:16px auto;
+  gap:4px;
+}

@@ -23,6 +23,15 @@ import { useEngine, scoreLabel } from "../../lib/engine";
 import { Board } from "../../components/Board";
 import { Card, Button, IconButton } from "../../components/UI";
 
+function localDay(date: Date) {
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+    .toISOString().slice(0, 10);
+}
+
+function archiveMonth(timestamp: number) {
+  return new Date(timestamp).toISOString().slice(0, 7).replace("-", "/");
+}
+
 function loadedStatus(count: number) {
   return count + (count === 1 ? " game loaded" : " games loaded");
 }
@@ -31,6 +40,7 @@ export default function Research() {
   const { library, tab } = useApp();
   const [site, setSite] = useState("Chess.com"),
     [username, setUsername] = useState(""),
+    [startDate, setStartDate] = useState(""),
     [player, setPlayer] = useState<{site:string; name:string; country?:string}>(),
     [games, setGames] = useState<PublicGame[]>([]),
     [sourceOpen, setSourceOpen] = useState(true),
@@ -109,6 +119,14 @@ export default function Research() {
   const forward = () => { if (continuation) play(continuation); };
   async function load() {
     if (!username.trim()) return;
+    const until = Date.now();
+    // Interpret the calendar day in the visitor's time zone, including DST.
+    const since = startDate ? new Date(startDate + "T00:00:00").getTime() : undefined;
+    if (since !== undefined && (!Number.isFinite(since) || since > until)) {
+      setError("Choose today or an earlier date.");
+      return;
+    }
+    const inRange = (time: number) => since === undefined || (time >= since && time <= until);
     setBusy(true);
     setError("");
     setStatus(loadedStatus(0));
@@ -175,7 +193,7 @@ export default function Research() {
         let local: PublicGame[] = [];
         for (const g of records.filter(
           (g) =>
-            isMatein4Game(g) &&
+            inRange(g.created) && isMatein4Game(g) &&
             ["chess", "blind", "blindtext"].includes(g.variant),
         )) {
           if (local.length === 100) {
@@ -202,33 +220,43 @@ export default function Research() {
         const archives = await json(
           `https://api.chess.com/pub/player/${encodeURIComponent(name)}/games/archives`,
         );
-        const urls:string[]=archives.archives;
+        const firstMonth = since === undefined ? "" : archiveMonth(since);
+        const currentMonth = archiveMonth(until);
+        const urls = (archives.archives as string[]).filter(url => {
+          const month = url.slice(-7);
+          return !firstMonth || (month >= firstMonth && month <= currentMonth);
+        });
         let next=0;
-        const now=new Date(),currentMonth=`/${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}`;
         await Promise.all(Array.from({length:Math.min(2,urls.length)},async()=>{
           while(!ctrl.signal.aborted){
             const index=next++;if(index>=urls.length)return;
             const url=urls[index],key=`v2:${name.toLowerCase()}:${url}`;
-            const cached=url.endsWith(currentMonth)?null:await cachedArchive(key);
+            // A filtered first month must never replace an all-time cache entry.
+            const cacheable = !url.endsWith(currentMonth) && !(firstMonth && url.endsWith(firstMonth));
+            const cached = cacheable ? await cachedArchive(key) : null;
             if(ctrl.signal.aborted)throw new DOMException('Canceled','AbortError');
             if (cached) {
               append(cached, index);
               continue;
             }
             const archive=await json(url);
-            const pgns:string[]=(archive.games||[]).filter((g:{rules?:string})=>!g.rules||g.rules==='chess').map((g:{pgn?:string})=>g.pgn||'');
+            const records: {rules?: string; pgn?: string; end_time: number}[] = archive.games || [];
+            const pgns = records
+              .filter(g => (!g.rules || g.rules === "chess") && inRange(g.end_time * 1000))
+              .map(g => g.pgn || "");
             const month: PublicGame[] = [];
             for (let start = 0; start < pgns.length; start += 100) {
               const chunk = await parse(pgns.slice(start, start + 100));
               month.push(...chunk);
               append(chunk, index);
             }
-            if(!url.endsWith(currentMonth))await cacheArchive(key,month);
+            if (cacheable) await cacheArchive(key, month);
           }
         }));
       } else {
         const r = await fetch(
-          `https://lichess.org/api/games/user/${encodeURIComponent(name)}?moves=true&clocks=false&evals=false&opening=false`,
+          `https://lichess.org/api/games/user/${encodeURIComponent(name)}?moves=true&clocks=false&evals=false&opening=false` +
+            (since === undefined ? "" : `&since=${since}&until=${until}`),
           { signal: ctrl.signal, headers: { Accept: "application/x-ndjson" } },
         );
         if (!r.ok) throw new Error(`Lichess returned HTTP ${r.status}.`);
@@ -241,7 +269,7 @@ export default function Research() {
           const pgns:string[]=[];
           for(const line of lines){
             if(!line.trim())continue;
-            const g=JSON.parse(line);if(g.variant!=='standard'||!g.moves)continue;
+            const g=JSON.parse(line);if(g.variant!=='standard'||!g.moves||!inRange(g.createdAt))continue;
             const white=g.players?.white?.user?.name||g.players?.white?.user?.id||'';
             const black=g.players?.black?.user?.name||g.players?.black?.user?.id||'';
             const result=g.winner==='white'?'1-0':g.winner==='black'?'0-1':['draw','stalemate'].includes(g.status)?'1/2-1/2':'*';
@@ -389,6 +417,17 @@ export default function Research() {
               placeholder="Username"
               maxLength={50}
             />
+          </div>
+          <div className="research-date field">
+            <span>
+              <label htmlFor="research-start">Starting from</label>
+              {startDate && !busy && (
+                <button type="button" onClick={() => setStartDate("")}>Clear</button>
+              )}
+            </span>
+            <input id="research-start" type="date" value={startDate}
+              max={localDay(new Date())} disabled={busy}
+              onChange={e => setStartDate(e.target.value)} />
           </div>
           <div className="research-color field">
             <span>Color</span>
