@@ -193,7 +193,8 @@
   color:var(--text);
   font:inherit;
 }
-.workshop-explore { width:100%; margin-top:10px; }
+.workshop-detail .workshop-analysis [role="status"] { margin:0; padding:9px 12px; }
+.workshop-detail { min-width:0; }
 .workshop-analysis, .workshop-analysis .research-analysis {
   display:flex;
   flex-direction:column;

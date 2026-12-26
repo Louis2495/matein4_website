@@ -65,9 +65,7 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
     )
     .click();
   await expect(page).toHaveURL(/#workshop$/);
-  await expect(page.locator(".workshop-detail")).toContainText(
-    "Black to move · 2 games",
-  );
+  await expect(page.locator(".workshop-list")).toContainText("×2");
   const range = page.getByLabel("Game history");
   await expect(range).toHaveValue("0");
   await expect(range.locator("option")).toHaveText([
@@ -82,7 +80,7 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
   await expect(page.getByText("No repeated mistakes found")).toBeVisible();
   await expect(page.locator(".workshop-detail")).toHaveCount(0);
   await page.getByRole("button", { name: "Show all time" }).click();
-  await expect(page.locator(".workshop-detail")).toContainText("2 games");
+  await expect(page.locator(".workshop-list")).toContainText("×2");
   const hint = page.getByRole("button", { name: "Hint", exact: true });
   await hint.click();
   await expect(page.locator(".board-square.hinted")).toHaveCount(1);
@@ -96,7 +94,7 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
   };
   await move("g8", "f6");
   await expect(page.getByRole("status")).toContainText("Nf6 is right");
-  await page.getByRole("button", { name: "Analyze position" }).click();
+  await expect(page.getByText("Analyze position")).toHaveCount(0);
   const moveTable = page.getByRole("table", { name: "Workshop notation" });
   await expect(moveTable).toContainText("Nf6");
   await expect(
@@ -113,14 +111,14 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
     .click();
   await move("b8", "c6");
   await expect(moveTable).toContainText("Nc6");
-  await page.getByRole("button", { name: "Back to practice" }).click();
-  await expect(page.getByRole("status")).toContainText("Nf6 is right");
+  await expect(page.getByRole("status")).toContainText("Nc6");
   await page.getByRole("button", { name: "Repertoire deviations" }).click();
   await move("e7", "e5");
   await expect(page.getByRole("status")).toContainText("Try again");
+  await page.getByRole("button", { name: "Try again", exact: true }).click();
   await move("e7", "e6");
   await expect(page.getByRole("status")).toContainText("e6 is right");
-  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  await page.getByRole("button", { name: "Try again", exact: true }).click();
   await page.getByRole("button", { name: "Show answer" }).click();
   await expect(page.getByRole("status")).toContainText("c5 or e6");
   expect(
@@ -265,7 +263,7 @@ test("Private Workshop usernames import standard games and show a live evaluatio
   await expect(page.locator(".workshop-detail")).toContainText("g4", {
     timeout: 12000,
   });
-  await expect(page.locator(".workshop-detail")).toContainText("9 games");
+  await expect(page.locator(".workshop-list")).toContainText("×9");
   const bar = page.locator(".workshop-board .eval-meter");
   await expect(bar).toHaveAccessibleName(/Evaluation [+-]/);
   const b = (await page.locator(".workshop .board").boundingBox())!,
@@ -274,7 +272,7 @@ test("Private Workshop usernames import standard games and show a live evaluatio
   expect(Math.abs(rail.height - b.height)).toBeLessThan(2);
   expect(Math.abs(rail.y - b.y)).toBeLessThan(2);
   await page.getByRole("button", { name: "Repertoire deviations" }).click();
-  await expect(page.locator(".workshop-detail")).toContainText("9 games");
+  await expect(page.locator(".workshop-list")).toContainText("×9");
   await expect(page.locator(".workshop-detail")).toContainText("f3");
   await page.getByLabel("Game history").selectOption("7");
   await expect(king).toBeHidden();
