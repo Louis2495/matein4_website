@@ -180,8 +180,14 @@
   justify-content:center;
   min-height:calc(100dvh - 48px);
 }
-.workshop-loading > .segmented-control { margin-bottom:clamp(26px,4dvh,44px); }
-.workshop-loading > .workshop-sources { margin-bottom:clamp(12px,3dvh,32px); }
+.workshop-loading > .segmented-control {
+  margin-bottom:clamp(26px,4dvh,44px);
+  translate:0 clamp(-36px,-4dvh,-12px);
+}
+.workshop-loading > .workshop-sources {
+  margin-bottom:clamp(12px,3dvh,32px);
+  translate:0 clamp(-22px,-2.5dvh,-7px);
+}
 .workshop-progress {
   display:grid;
   justify-items:center;
