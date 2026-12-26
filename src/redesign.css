@@ -4111,7 +4111,6 @@ select.theme-select {
 .review-move-breakdown tbody th { font-weight:600; padding:3px 0; }
 .review-move-breakdown .move-quality { width:20px; height:20px; margin:0; vertical-align:middle; }
 .review-move-breakdown td { text-align:center; font-weight:700; font-variant-numeric:tabular-nums; }
-.review-categories [data-empty="true"] { color:var(--muted); font-weight:500; }
 .review-status { margin:0; color:var(--muted); font-size:.75rem; }
 .evaluation-graph { position:relative; }
 .evaluation-graph svg { display:block; width:100%; }

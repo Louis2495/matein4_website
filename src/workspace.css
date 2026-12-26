@@ -617,7 +617,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   max-width:580px; max-height:calc(100dvh - 32px); padding:clamp(14px,3dvh,28px);
 }
 .modal:has(.review-count-card)::backdrop { background:#100c09c9; }
-.modal:has(.review-count-card) .modal-head { margin-bottom:clamp(4px,1dvh,12px); padding-left:36px; }
+.modal:has(.review-count-card) .modal-head { margin-bottom:clamp(10px,2dvh,20px); padding-left:36px; }
 .modal:has(.review-count-card) .modal-head h2 { flex:1; text-align:center; margin:0; }
 .review-count-card .review-move-breakdown {
   border-collapse:separate; border-spacing:0; font-size:clamp(.95rem,2dvh,1.15rem);
@@ -628,7 +628,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 }
 .review-performance td {
   padding:clamp(5px,1.2dvh,13px) 2px;
-  font-size:clamp(1.15rem,3dvh,1.6rem); font-weight:800; line-height:1.1;
+  font-size:clamp(1rem,2.5dvh,1.35rem); font-weight:800; line-height:1.1;
 }
 .review-performance td:first-child { background:#fff; color:#111; }
 .review-performance td:last-child { background:#101010; color:white; }
@@ -637,17 +637,19 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   padding-top:clamp(9px,2dvh,22px);
 }
 .review-performance tr:last-child td {
-  border-radius:0 0 12px 12px; border-top:1px solid #8885;
+  border-radius:0 0 12px 12px;
   padding-bottom:clamp(9px,2dvh,22px);
 }
-.review-count-card .review-categories th { padding-block:clamp(2px, .85dvh, 10px); }
-.review-count-card .review-categories tr:first-child th { padding-top:clamp(9px,2dvh,20px); }
+.review-count-card .review-categories :is(th,td) { padding-block:clamp(2px, .85dvh, 10px); }
+.review-count-card { --summary-gap:clamp(18px,3.4dvh,32px); }
+.review-count-card .review-categories tr:first-child > * { padding-top:var(--summary-gap); }
+.review-count-card .review-categories tr:last-child > * { padding-bottom:0; }
 @media (max-height:650px) {
-  .review-count-card .review-categories th { padding-block:2px; }
+  .review-count-card .review-categories :is(th,td) { padding-block:2px; }
   .review-count-card .review-performance td { padding-block:6px; }
 }
 .review-count-card .move-quality { width:clamp(22px,3.8dvh,34px); height:auto; aspect-ratio:1; }
-.review-count-card .btn { width:100%; font-size:1rem; font-weight:800; min-height:44px; margin-top:clamp(8px,2dvh,20px); }
+.review-count-card .btn { width:100%; font-size:1rem; font-weight:800; min-height:44px; margin-top:var(--summary-gap); }
 .review-count-card .review-status { margin-top:6px; text-align:center; }
 .review-lines { position:relative; min-width:0; }
 .review-lines .engine-line { padding-block:10px 60px; }

@@ -50,6 +50,10 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
   await expect(breakdown.locator('tbody tr').filter({ has: page.getByRole("img",{name:label,exact:true}) }).locator('td'))
     .toHaveText([0,1].map(side => String(badgeLabels.filter((name,i) => i%2 === side && name === label).length)));
  }
+ const countStyles = await breakdown.locator('.review-categories td').evaluateAll(cells =>
+   cells.map(cell => [getComputedStyle(cell).color, getComputedStyle(cell).fontWeight].join(' ')));
+ expect(new Set(countStyles).size).toBe(1);
+ await expect(breakdown.locator('.review-performance tr:last-child td').first()).toHaveCSS('border-top-width', '0px');
  await expect(breakdown.locator('.review-performance td[data-side]')).toHaveText([/^\d+$/, /^\d+$/]);
  await expect(breakdown.locator('.review-performance tr:last-child td')).toHaveText([/^\d+$/, /^\d+$/]);
  for (const quality of ['good', 'inaccuracy']) {

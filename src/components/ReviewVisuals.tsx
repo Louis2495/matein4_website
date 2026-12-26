@@ -44,9 +44,9 @@ export function MoveBreakdown({ white, black, players }: {
     </tbody>
     <tbody className="review-categories">{moveLabels.map(label => (
       <tr key={label}>
-        <td data-empty={!counts[0][reviewQuality(label)]}>{counts[0][reviewQuality(label)]}</td>
+        <td>{counts[0][reviewQuality(label)]}</td>
         <th scope="row"><MoveBadge label={label} /></th>
-        <td data-empty={!counts[1][reviewQuality(label)]}>{counts[1][reviewQuality(label)]}</td>
+        <td>{counts[1][reviewQuality(label)]}</td>
       </tr>
     ))}</tbody>
   </table>;
