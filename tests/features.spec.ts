@@ -663,3 +663,27 @@ test("Famous Games centers the board and move list and keeps playback and Explor
   await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
   await expect(playback).toBeInViewport({ ratio: 1 });
 });
+
+test("Controls show arrow icons and Esc after remapping", async ({ page }) => {
+  await page.goto("/#profile/controls");
+  const binding = (action: string) =>
+    page.locator(".control-row").filter({ hasText: action }).locator(".key-binding");
+  for (const [action, direction] of [
+    ["Previous move", "Left"],
+    ["Next move", "Right"],
+    ["First move", "Up"],
+    ["Last move", "Down"],
+  ]) {
+    await expect(binding(action).getByRole("img", { name: direction + " arrow" })).toBeVisible();
+    await expect(binding(action)).toHaveText("");
+  }
+  await expect(binding("Clear annotations")).toHaveText("Esc");
+  await binding("Last move").click();
+  await page.keyboard.press("Backspace");
+  await binding("Clear annotations").click();
+  await page.keyboard.press("ArrowDown");
+  await expect(binding("Clear annotations").getByRole("img", { name: "Down arrow" })).toBeVisible();
+  await binding("Last move").click();
+  await page.keyboard.press("Escape");
+  await expect(binding("Last move")).toHaveText("Esc");
+});

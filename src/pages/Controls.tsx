@@ -1,9 +1,32 @@
 import { useState } from "react";
-import { RotateCcw, Keyboard, MousePointer2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCcw, Keyboard, MousePointer2 } from "lucide-react";
 import { annotationColors } from "../lib/store";
 import { useApp } from "../lib/context";
 import { defaultControls, resolveControls } from "../lib/controls";
 import { ChoiceSelect, Button, Card, PageTitle } from "../components/UI";
+const arrowKeys = new Map([
+  ["ArrowLeft", ArrowLeft],
+  ["ArrowRight", ArrowRight],
+  ["ArrowUp", ArrowUp],
+  ["ArrowDown", ArrowDown],
+]);
+
+function keyLabel(key: string) {
+  const Icon = arrowKeys.get(key);
+  if (Icon) return (
+    <Icon
+      size={17}
+      strokeWidth={2.5}
+      aria-label={key.slice(5) + " arrow"}
+      role="img"
+      style={{ display: "block", marginInline: "auto" }}
+    />
+  );
+  if (key === "Escape") return "Esc";
+  if (key === " ") return "Space";
+  return key || "Unassigned";
+}
+
 const labels: Record<string, string> = {
   clearArrows: "Clear arrows and highlights",
   flip: "Flip board",
@@ -69,11 +92,7 @@ export default function Controls({ embedded = false }: { embedded?: boolean }) {
                 setCapture("");
               }}
             >
-              {capture === key
-                ? "Press a key"
-                : keys[key as keyof typeof keys] === " "
-                  ? "Space"
-                  : keys[key as keyof typeof keys] || "Unassigned"}
+              {capture === key ? "Press a key" : keyLabel(keys[key])}
             </button>
           </div>
         ))}
