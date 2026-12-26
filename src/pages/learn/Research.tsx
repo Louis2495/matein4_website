@@ -2,7 +2,7 @@ import { useExploration } from "../../components/Exploration";
 import { ResearchAnalysis } from "../../components/ResearchAnalysis";
 import ScoutingReport from "../../components/ScoutingReport";
 import {researchParser,cachedArchive,cacheArchive} from "../../lib/researchLoader";
-import type {ResearchGame as PublicGame} from "../../lib/researchGames";
+import {researchPlies, type ResearchGame as PublicGame} from "../../lib/researchGames";
 import ResearchLoadingAnimation from "../../components/ResearchLoadingAnimation";
 import {screenName} from "../../lib/screenName";
 import { isMatein4Game } from "../../lib/library";
@@ -164,7 +164,7 @@ export default function Research() {
             }else{
               const board=new Chess(g.initial);g.moves.forEach(move=>board.move(move));board.setHeader('White',white);board.setHeader('Black',black);board.setHeader('Result',g.result);pgn=board.pgn();
             }
-            loaded.push({moves:g.moves.slice(0,40),result:g.result,color:g.human,pgn});
+            loaded.push({moves:g.moves.slice(0,researchPlies),result:g.result,color:g.human,pgn});
           } catch {}
         }
       } else if (site === "Chess.com") {
@@ -177,7 +177,7 @@ export default function Research() {
         await Promise.all(Array.from({length:Math.min(2,urls.length)},async()=>{
           while(!ctrl.signal.aborted){
             const index=next++;if(index>=urls.length)return;
-            const url=urls[index],key=`v1:${name.toLowerCase()}:${url}`;
+            const url=urls[index],key=`v2:${name.toLowerCase()}:${url}`;
             const cached=url.endsWith(currentMonth)?null:await cachedArchive(key);
             if(ctrl.signal.aborted)throw new DOMException('Canceled','AbortError');
             let games=cached;

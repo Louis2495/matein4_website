@@ -1062,7 +1062,7 @@ test("Admin can show Detective, hide every main tab and still reopen settings", 
   const controls = page.getByRole("region",{name:"Navigation tabs"});
   const detective = controls.getByRole("checkbox",{name:"Detective"});
   const nav = page.getByRole("navigation",{name:"Main navigation"});
-  await expect(nav.locator("[data-nav]")).toHaveCount(10);
+  await expect(nav.locator("[data-nav]")).toHaveCount(11);
   const dailyChat=controls.getByRole("checkbox",{name:"Daily puzzle chat"});
   await expect(dailyChat).not.toBeChecked();
   await dailyChat.click();

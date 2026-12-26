@@ -126,3 +126,32 @@ test("Expected openings can end on either color and exclude earlier mistakes", (
   assert.equal(end.total.count, 2);
   assert.deepEqual([...end.families, ...end.picks, ...end.checks], []);
 });
+
+import { parseResearchPGN } from "../../src/lib/researchGames.ts";
+test("Deep repeated lines outrank common early losses, including after move 20", () => {
+  const deep = parseResearchPGN(
+    "1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Na5 10. Bc2 c5 11. d4 Qc7 12. Nbd2 cxd4 13. cxd4 Nc6 14. Nb3 a5 15. Be3 a4 16. Nbd2 Bd7 17. Rc1 Qb7 18. Bb1 Rac8 19. a3 Rfe8 20. Bd3 Bf8 21. Qe2 Na7 22. d5 1-0",
+  );
+  const games = Array.from({ length: 50 }, () =>
+    game("1-0", "b", deep.moves.slice(0, 5)),
+  );
+  const sample = { ...deep, color: "b" };
+  const r = scout([...games, sample, sample], "b", []);
+  assert.equal(r.picks[0].moves.length, 43);
+  assert.equal(r.checks[0].moves.length, 42);
+  assert.equal(r.checks[0].count, 2);
+  assert.equal(r.total.count, 52);
+});
+test("Transposed positions count distinct games even if the player recovered", () => {
+  const a = parseResearchPGN("1. Nf3 d5 2. d4 Nf6 3. c4 1-0");
+  const b = parseResearchPGN("1. d4 Nf6 2. Nf3 d5 3. c4 1-0");
+  const games = [a, b].map((g) => ({ ...g, color: "w" }));
+  const r = scout(games, "w", []);
+  assert.equal(r.checks[0].moves.at(-1), "c2c4");
+  assert.equal(r.checks[0].wins, 2);
+  assert.equal(scout(games, "w", [], [], ["d2d4"]).checks.length, 0);
+  const loop = parseResearchPGN(
+    "1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 0-1",
+  );
+  assert.equal(scout([{ ...loop, color: "b" }], "b", []).checks.length, 0);
+});

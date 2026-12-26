@@ -1,4 +1,5 @@
-import type { ResearchGame } from "./researchGames";
+import { Chess } from "chess.js";
+import { researchPlies, type ResearchGame } from "./researchGames.ts";
 import type { Opening } from "./types";
 
 type RecordLine = {
@@ -10,7 +11,7 @@ type RecordLine = {
 };
 export type Route = RecordLine & { name: string };
 export type ScoutReport = ReturnType<typeof scout>;
-type Entry = Pick<ResearchGame, "moves" | "result" | "color">;
+type Entry = Pick<ResearchGame, "moves" | "result" | "color" | "positions">;
 
 function record(moves: string[]): RecordLine {
   return { moves, wins: 0, draws: 0, losses: 0, count: 0 };
@@ -21,9 +22,36 @@ function add(line: RecordLine, outcome: "wins" | "draws" | "losses") {
   line[outcome]++;
 }
 
-// Rank repeated losses above isolated results, with a small cushion for tiny samples.
-function priority(line: RecordLine) {
-  return (line.losses - line.wins) / Math.sqrt(line.count + 4);
+// Reward specificity without letting very long games or common first moves dominate.
+function priority(line: RecordLine, start: number) {
+  const depth = Math.min(24, line.moves.length - start);
+  const evidence = Math.min(3, Math.log2(1 + line.count));
+  return (
+    depth / 6 + evidence + (2 * (line.losses - line.wins)) / (line.count + 2)
+  );
+}
+
+// Spread the first engine checks across different continuations. A long repeated
+// sequence should not exhaust the entire search budget before other lines run.
+function shortlist(routes: Route[], start: number) {
+  const ranked = routes.sort(
+    (a, b) =>
+      priority(b, start) - priority(a, start) ||
+      b.moves.length - a.moves.length,
+  );
+  const selected: Route[] = [];
+  const seen = new Set<string>();
+  for (const line of ranked) {
+    const key = line.moves.slice(0, start + 8).join(" ");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    selected.push(line);
+    if (selected.length === 8) break;
+  }
+  return [
+    ...selected,
+    ...ranked.filter((line) => !selected.includes(line)),
+  ].slice(0, 32);
 }
 
 export function scout(
@@ -41,7 +69,12 @@ export function scout(
   const offset = start + Number((start % 2 === 0) === (side === "w"));
   const next = offset + plan.length * 2;
   const last = Math.max(start - 1, next - 2);
-  const limit = 40;
+  const limit = researchPlies;
+  // Count one vote per game, including positions reached by transposition.
+  // Store only an outcome until a move has occurred in two different games.
+  type Outcome = "wins" | "draws" | "losses";
+  const byPosition = new Map<string, Outcome | Route>();
+  const checks: Route[] = [];
   const choices = new Map<
     string,
     { move: string; moves: string[]; count: number }
@@ -99,6 +132,8 @@ export function scout(
           ? "draws"
           : "losses";
     add(total, outcome);
+    const seen = new Set<string>();
+    const board = game.positions ? null : new Chess();
     let key = "",
       name = "Other openings";
     let openingMoves = game.moves.slice(0, 2);
@@ -109,7 +144,31 @@ export function scout(
         name = family;
         openingMoves = game.moves.slice(0, i + 1);
       }
+      const hash = game.positions?.[i] ?? board?.hash();
+      if (board) {
+        try {
+          board.move(game.moves[i]);
+        } catch {
+          break;
+        }
+      }
       if (i <= last) continue;
+      if ((i % 2 === 0) === (side === "w")) {
+        if (!hash || i === 0) continue;
+        const id = hash + ":" + game.moves[i];
+        if (seen.has(id)) continue;
+        seen.add(id);
+        const prior = byPosition.get(id);
+        if (!prior) byPosition.set(id, outcome);
+        else if (typeof prior === "string") {
+          const route = { ...record(game.moves.slice(0, i + 1)), name };
+          add(route, prior);
+          add(route, outcome);
+          byPosition.set(id, route);
+          checks.push(route);
+        } else add(prior, outcome);
+        continue;
+      }
       const line = (current[i] ??= { ...record([]), name });
       add(line, outcome);
       if (line.count === 2) {
@@ -133,57 +192,38 @@ export function scout(
   const families = [...groups.values()].sort(
     (a, b) => b.count - a.count || a.name.localeCompare(b.name),
   );
-  const replies: Route[] = [],
-    checks: Route[] = [];
-  for (const line of repeated) {
-    if (line.losses < 1) continue;
-    const n = line.moves.length;
-    if (n <= last + 1) continue;
-    const playerMoved = (n % 2 === 1) === (side === "w");
-    if (
-      playerMoved
-        ? n < 2
-        : n < 2 ||
-          n > Math.max(start + 16, last + 5) ||
-          line.losses < 2 ||
-          line.losses <= line.wins
-    )
-      continue;
-    (playerMoved ? checks : replies).push(line);
-  }
+  const replies = repeated.filter(
+    (line) =>
+      line.moves.length >= 2 && line.losses >= 2 && line.losses > line.wins,
+  );
   replies.sort(
     (a, b) =>
-      priority(b) - priority(a) ||
-      Math.abs(a.moves.length - Math.max(start + 6, next + 1)) -
-        Math.abs(b.moves.length - Math.max(start + 6, next + 1)),
+      priority(b, last + 1) - priority(a, last + 1) ||
+      b.moves.length - a.moves.length,
   );
+  const hasDeepReply = replies.some((r) => r.moves.length > 4);
   const picks: Route[] = [];
   for (const line of replies) {
+    // Do not repeat a shorter version of a recommendation. Keep distinct forks
+    // even when they belong to the same named opening.
     if (
-      picks.some(
-        (p) =>
-          (!start && !plan.length && p.name === line.name) ||
-          p.moves
-            .slice(
-              0,
-              Math.min(plan.length || start ? next + 1 : 4, line.moves.length),
-            )
-            .every((m, i) => line.moves[i] === m),
+      picks.some((p) =>
+        p.moves
+          .slice(0, Math.min(p.moves.length, line.moves.length))
+          .every((m, i) => line.moves[i] === m),
       )
     )
       continue;
+    if (line.moves.length <= 4 && hasDeepReply) continue;
     picks.push(line);
     if (picks.length === 3) break;
   }
-  checks.sort(
-    (a, b) => priority(b) - priority(a) || b.moves.length - a.moves.length,
-  );
   return {
     total,
     offset,
     families,
     picks,
     choices: [...choices.values()].sort((a, b) => b.count - a.count),
-    checks: checks.slice(0, 10),
+    checks: shortlist(checks, last + 1),
   };
 }

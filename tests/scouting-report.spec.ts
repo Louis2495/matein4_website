@@ -42,7 +42,10 @@ test.beforeEach(async ({ page }) => {
 test("Research starts the report after an opening, moves or the board position", async ({
   page,
 }) => {
-  const launch = page.getByRole("button", { name: "Scouting report", exact: true });
+  const launch = page.getByRole("button", {
+    name: "Scouting report",
+    exact: true,
+  });
   await expect(page.locator(".research-form > .card")).toHaveCount(4);
   await page.getByRole("button", { name: "Source", exact: true }).click();
   await expect(page.getByLabel("Public username")).toBeHidden();
@@ -94,7 +97,10 @@ test("Research starts the report after an opening, moves or the board position",
 test("Research separates colors, checks a repeated trap and opens it on the board", async ({
   page,
 }) => {
-  const launch = page.getByRole("button", { name: "Scouting report", exact: true });
+  const launch = page.getByRole("button", {
+    name: "Scouting report",
+    exact: true,
+  });
   const arrows = page.locator(".research-layout .board-marks g");
   await expect(arrows).toHaveCount(2);
   await launch.click();
@@ -129,4 +135,49 @@ test("Research separates colors, checks a repeated trap and opens it on the boar
   await expect(
     page.locator(".research-layout .board-navigation"),
   ).toContainText("1 move");
+});
+
+test("Scouting finds and replays a repeated move-ten blunder across move orders", async ({
+  page,
+}) => {
+  await page.route("https://lichess.org/api/games/user/deep?*", (route) =>
+    route.fulfill({
+      body: ["a3 a6 b3 b6", "b3 b6 a3 a6"]
+        .map((prefix) =>
+          JSON.stringify({
+            variant: "standard",
+            players: {
+              white: { user: { name: "deep" } },
+              black: { user: { name: "other" } },
+            },
+            winner: "black",
+            moves:
+              prefix +
+              " c3 c6 Bb2 Bb7 Qc2 Qc7 Qd1 Qd8 Bc1 Bc8 h3 h6 f3 e5 g4 Qh4#",
+          }),
+        )
+        .join("\n"),
+    }),
+  );
+  await page.getByRole("button", { name: "Lichess", exact: true }).click();
+  await page.getByLabel("Public username").fill("deep");
+  await page.getByRole("button", { name: "Load games", exact: true }).click();
+  await expect(page.locator(".research-results")).toContainText("deep");
+  await page
+    .getByRole("button", { name: "Scouting report", exact: true })
+    .click();
+  const report = page.getByRole("dialog");
+  await report.getByRole("button", { name: "Black", exact: true }).click();
+  const line = report.getByRole("button", {
+    name: /10\.g4 allows mate.*Play Qh4#/,
+  });
+  await expect(line).toBeVisible({ timeout: 15000 });
+  await expect(line).toContainText("2 games");
+  await line.click();
+  await expect(page.locator(".research-history [aria-current]")).toHaveText(
+    "Qh4#",
+  );
+  await expect(
+    page.locator(".research-layout .board-navigation"),
+  ).toContainText("10 moves");
 });

@@ -66,6 +66,7 @@ const SignIn = lazy(() => import("./pages/SignIn")),
   PlayerFinder = lazy(() => import("./pages/PlayerFinder")),
   Research = lazy(() => import("./pages/Research")),
   ProfilePage = lazy(() => import("./pages/Profile")),
+  Workshop = lazy(() => import("./pages/learn/Workshop")),
   Learn = lazy(() => import("./pages/Learn")),
   LibraryPage = lazy(() => import("./pages/Library")),
   Stats = lazy(() => import("./pages/Stats")),
@@ -84,6 +85,7 @@ function route() {
     : "";
   const publicRoute = Object.hasOwn(seoPages, pathname) ? pathname : "";
   const [routeName, ...rest] = (location.hash.slice(1) || publicRoute).split("/");
+  if (routeName === "learn" && rest[0] === "workshop") return {tab: "workshop" as Tab, detail: ""};
   const tab = routeName === "player-finder" ? "detective" : routeName;
   let detail = "";
   try {
@@ -601,6 +603,8 @@ function App() {
       <Puzzles session={puzzleSession.current} />
     ) : tab === "learn" ? (
       <Learn />
+    ) : tab === "workshop" ? (
+      <Workshop />
     ) : tab === "research" || tab === "detective" || tab === "signin" ? null : tab === "profile" ? (
       <ProfilePage />
     ) : tab === "library" ? (

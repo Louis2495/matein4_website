@@ -211,6 +211,7 @@ before(async () => {
   await pg.exec(readFileSync("supabase/migrations/202611180038_lobby_variants.sql", "utf8"));
   await pg.exec(readFileSync("supabase/migrations/202611180039_invitation_clock.sql", "utf8"));
   await pg.exec(readFileSync("supabase/migrations/202611180040_daily_chat_visibility.sql", "utf8"));
+  await pg.exec(readFileSync("supabase/migrations/202611180041_workshop.sql", "utf8"));
   let source = readFileSync("supabase/functions/chess/index.ts", "utf8");
   source = source
     .replace('"./queue-timer.ts"',JSON.stringify(pathToFileURL(resolve("supabase/functions/chess/queue-timer.ts")).href))
@@ -1153,6 +1154,7 @@ test("only admins change navigation and Detective starts hidden", async () => {
   const change = async (tab, on) => (await pg.query("select public.set_navigation_tab($1,$2) as tabs", [tab,on])).rows[0].tabs;
   const {tabs} = (await pg.query("select public.navigation_visibility() as tabs")).rows[0];
   assert.deepEqual(Object.keys(tabs).filter(key => !tabs[key]).sort(), ["detective","puzzle_chat"]);
+  assert.equal(tabs.workshop,true);
   try {
     await actor(users[1]);
     await assert.rejects(change("detective",true), /Administrator access required/);

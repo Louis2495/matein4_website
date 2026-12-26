@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Chess } from "chess.js";
 import { ArrowRight, Search } from "lucide-react";
-import type { ResearchGame } from "../lib/researchGames";
+import { researchPlies, type ResearchGame } from "../lib/researchGames";
 import type { Opening } from "../lib/types";
 
 export function notation(moves: string[], start = 0) {
@@ -24,7 +24,7 @@ function parseMoves(value: string) {
     .replace(/\d+\.(?:\.\.)?|\d+…/g, " ")
     .trim()
     .split(/\s+/);
-  if (tokens.length > 40) return;
+  if (tokens.length > researchPlies) return;
   const board = new Chess();
   try {
     return tokens.map((token) => {
@@ -158,7 +158,7 @@ export default function ExpectedOpening({
           Expected opening <span>· Optional</span>
         </label>
         <div className="scout-tools">
-          {!!boardMoves.length && boardMoves.length <= 40 && (
+          {!!boardMoves.length && boardMoves.length <= researchPlies && (
             <button type="button" onClick={() => apply(boardMoves)}>
               Use board moves
             </button>
@@ -211,7 +211,7 @@ export default function ExpectedOpening({
           {!options.length && (
             <small role="status">
               No match. Check the opening name or enter legal moves from move 1,
-              up to 20 moves per side.
+              up to {researchPlies / 2} moves per side.
             </small>
           )}
         </div>

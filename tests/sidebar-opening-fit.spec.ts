@@ -5,7 +5,7 @@ test('sidebar keeps links reachable at short and tall screen sizes',async({page}
   if(width<=760)await page.getByRole('button',{name:'Open navigation',exact:true}).click();
   const sidebar=page.locator('.sidebar');await expect(sidebar).toBeVisible();
   const buttons = sidebar.getByRole('button');
-  await expect(sidebar.locator('[data-nav]')).toHaveCount(10);
+  await expect(sidebar.locator('[data-nav]')).toHaveCount(11);
   for (const button of await buttons.all()) {
     await button.scrollIntoViewIfNeeded();
     await expect(button).toBeInViewport({ratio: 0.99});

@@ -5090,6 +5090,7 @@ html { scrollbar-gutter:stable; }
 [data-nav="variants"] { --nav-color:#ff9c43; }
 [data-nav="puzzles"] { --nav-color:#479fff; }
 [data-nav="learn"] { --nav-color:#f66fce; }
+[data-nav="workshop"] { --nav-color:#ffaa74; }
 [data-nav="research"] { --nav-color:#45deef; }
 [data-nav="stats"] { --nav-color:#ff6868; }
 [data-nav="library"] { --nav-color:#a47bff; }

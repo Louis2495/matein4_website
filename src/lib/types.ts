@@ -4,6 +4,7 @@ export type Tab =
   | "play"
   | "puzzles"
   | "learn"
+  | "workshop"
   | "library"
   | "stats"
   | "variants"

@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { Chess } from "chess.js";
 
 test("Workshop drills repeated errors and accepts a saved alternative as Black", async ({
-  page,
+  page, isMobile,
 }) => {
   const board = new Chess();
   const initial = board.fen();
@@ -56,7 +56,9 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
     library,
   );
   await page.goto("/#learn");
-  await page.getByRole("button", { name: "Workshop" }).click();
+  if (isMobile) await page.getByRole("button", {name:"Open navigation"}).click();
+  await page.locator('[data-nav="learn"] + [data-nav="workshop"]:has(+ [data-nav="research"])').click();
+  await expect(page).toHaveURL(/#workshop$/);
   await expect(page.locator(".workshop-detail")).toContainText(
     "Black to move · 2 games",
   );

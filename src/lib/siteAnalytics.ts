@@ -85,7 +85,7 @@ export function trackPage(page: string, detail = "") {
   }
   const arizona =
     Intl.DateTimeFormat().resolvedOptions().timeZone === "America/Phoenix";
-  const visit = { p_session: sessionId, p_page: page, p_arizona: arizona };
+  const visit = { p_session: sessionId, p_page: page === "workshop" ? "learn" : page, p_arizona: arizona };
   const p_source = sourceForSession();
   regionLookup ??= lookupRegion(client);
   void regionLookup

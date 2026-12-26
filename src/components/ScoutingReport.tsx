@@ -11,7 +11,13 @@ import "./ScoutingReport.css";
 
 import ExpectedOpening, { notation } from "./ExpectedOpening";
 
-type Finding = { moves: string[]; title: string; detail: string; loss: number };
+type Finding = {
+  moves: string[];
+  title: string;
+  detail: string;
+  continuation: string;
+  loss: number;
+};
 async function checkLine(line: Route, worker: Worker, signal: AbortSignal) {
   const board = new Chess();
   for (const move of line.moves.slice(0, -1)) board.move(move);
@@ -36,14 +42,28 @@ async function checkLine(line: Route, worker: Worker, signal: AbortSignal) {
   )
     return;
   const reply = board.move(after.best).san;
+  // Keep the recorded approach and the suggested reply distinct.
+  const moves = [...line.moves, after.best];
+  if (b.moves[0] === after.best) {
+    for (const step of b.moves.slice(1, 6)) {
+      try {
+        board.move(step);
+      } catch {
+        break;
+      }
+      moves.push(step);
+    }
+  }
   const number = Math.ceil(line.moves.length / 2) + (sign === 1 ? "." : "…");
   const cost = b.mate
     ? "allows mate"
     : "drops ≈" + (loss / 100).toFixed(1) + " pawns";
   return {
-    moves: [...line.moves, after.best],
+    moves,
+    continuation: notation(moves, line.moves.length),
     title: number + played + " " + cost + " · Play " + reply,
-    detail: line.name + " · Played " + line.count + " times",
+    detail:
+      line.name + " · " + line.count + " games · " + line.losses + " lost",
     loss,
   };
 }
@@ -61,6 +81,8 @@ function Mistakes({
   const [found, setFound] = useState<Finding[]>([]);
   const [status, setStatus] = useState("");
   useEffect(() => {
+    setFound([]);
+    setStatus("");
     if (!checks.length) return;
     const ctrl = new AbortController();
     async function run() {
@@ -80,6 +102,7 @@ function Mistakes({
             );
             checked.set(line, await checkLine(line, worker, ctrl.signal));
           }
+          if (ctrl.signal.aborted) return;
           const finding = checked.get(line);
           if (finding) {
             results.push(finding);
@@ -113,6 +136,7 @@ function Mistakes({
           <span>
             <strong>{f.title}</strong>
             <small>{f.detail}</small>
+            <span className="scout-reply">{f.continuation}</span>
           </span>
           <ChevronRight size={18} />
         </button>
@@ -257,7 +281,12 @@ export default function ScoutingReport({
       plan: plan.map((p) => p.move),
       games: games
         .filter((g) => g.color === side)
-        .map(({ moves, result, color }) => ({ moves, result, color })),
+        .map(({ moves, positions, result, color }) => ({
+          moves,
+          positions,
+          result,
+          color,
+        })),
       openings: (data || []).map(({ name, moves }) => ({ name, moves })),
     });
     return () => worker.terminate();
@@ -438,9 +467,10 @@ export default function ScoutingReport({
                         No further moves recorded from this position.
                       </small>
                     )}
+                    <Mistakes checks={report.checks} play={play} />
                     <section>
                       <h3>
-                        Lines to try as {side === "w" ? "Black" : "White"}
+                        Repeated wins as {side === "w" ? "Black" : "White"}
                       </h3>
                       {report.picks.length ? (
                         report.picks.map((p) => (
@@ -463,7 +493,13 @@ export default function ScoutingReport({
                                 Opponent lost {p.losses} of {p.count}
                               </small>
                             </span>
-                            <b>{notation(p.moves, start)}</b>
+                            <b>
+                              {p.moves.length - start > 8 ? "… " : ""}
+                              {notation(
+                                p.moves,
+                                Math.max(start, p.moves.length - 8),
+                              )}
+                            </b>
                             <ChevronRight size={18} />
                           </button>
                         ))
@@ -471,7 +507,6 @@ export default function ScoutingReport({
                         <small>No clear pattern of repeated losses yet.</small>
                       )}
                     </section>
-                    <Mistakes checks={report.checks} play={play} />
                     <small>
                       Tap a column or line to replay. Win rate includes draws in
                       the game count. Treat small samples cautiously.
