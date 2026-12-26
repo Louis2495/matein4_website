@@ -1,3 +1,4 @@
+import CountryFlag from "./CountryFlag";
 import {useState} from 'react';
 import {usePlayers,type Player} from '../lib/players';
 import {screenName} from '../lib/screenName';
@@ -27,7 +28,7 @@ export default function FriendPicker({onClose,onChoose,busy,submitError,teammate
             disabled={busy || (!!teammates && !picked && selected.length>=teammates.limit)}
             onClick={()=>onChoose ? onChoose(player) : setSelected(list=>picked ? list.filter(friend=>friend.id!==player.id) : [...list,player])}>
             <span className={`account-status-dot ${player.online?'online':'offline'}`}/>
-            <span>{screenName(player)}</span><small>{player.rating} Elo</small>
+            <span>{screenName(player)}<CountryFlag country={player.country}/></span><small>{player.rating} Elo</small>
           </Button>;
         })}
       </div>

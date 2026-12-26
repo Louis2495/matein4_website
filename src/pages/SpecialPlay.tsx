@@ -145,11 +145,11 @@ export default function SpecialPlay({
       <h1 className="sr-only">{names[variant]}</h1>
       <div className="chess-layout play-match special-match">
         <div className="board-column">
-          <BoardPlayer placement="top" side={boardFlipped?'w':'b'} name={(boardFlipped?'w':'b')===side?screenName(library.profile):'Computer'} rating={(boardFlipped?'w':'b')===side?library.localRating:undefined} result={state.result}/>
+          <BoardPlayer country={(boardFlipped?'w':'b')===side?library.profile.country:undefined} placement="top" side={boardFlipped?'w':'b'} name={(boardFlipped?'w':'b')===side?screenName(library.profile):'Computer'} rating={(boardFlipped?'w':'b')===side?library.localRating:undefined} result={state.result}/>
           <GameBoard history={state} variant={variant}
             fen={premove.preview}
             overlayId={saved.id + state.result}
-            overlay={<GameResult result={state.result} human={side}
+            overlay={<GameResult whiteCountry={side==="w"?library.profile.country:undefined} blackCountry={side==="b"?library.profile.country:undefined} result={state.result} human={side}
               whiteName={side === "w" ? screenName(library.profile,"You") : "Computer"}
               blackName={side === "b" ? screenName(library.profile,"You") : "Computer"}
               onReview={() => navigate("library", saved.id)} onNewGame={onBack}/>}
@@ -178,7 +178,7 @@ export default function SpecialPlay({
                 : undefined
             }
           />
-          <BoardPlayer placement="bottom" side={boardFlipped?'b':'w'} name={(boardFlipped?'b':'w')===side?screenName(library.profile):'Computer'} rating={(boardFlipped?'b':'w')===side?library.localRating:undefined} result={state.result}/>
+          <BoardPlayer country={(boardFlipped?'b':'w')===side?library.profile.country:undefined} placement="bottom" side={boardFlipped?'b':'w'} name={(boardFlipped?'b':'w')===side?screenName(library.profile):'Computer'} rating={(boardFlipped?'b':'w')===side?library.localRating:undefined} result={state.result}/>
           <PremoveQueue
             moves={premove.queue}
             undo={() => premove.setQueue((q) => q.slice(0, -1))}

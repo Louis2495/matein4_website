@@ -1,3 +1,4 @@
+import { AccountCountry } from "./AccountCountry";
 import { useBackup } from "../lib/accountBackup";
 import DeleteAccount from "./DeleteAccount";
 import { isGeneratedUsername } from "../lib/screenName";
@@ -32,6 +33,7 @@ export default function OnlineAccount() {
     ),
     [email, setEmail] = useState(""),
     [name, setName] = useState(""),
+    [country, setCountry] = useState(""),
     [password, setPassword] = useState(""),
     [confirm, setConfirm] = useState(""),
     [busy, setBusy] = useState(false),
@@ -326,6 +328,7 @@ export default function OnlineAccount() {
                 if (!reset && mode === "signup" && name.trim().length < 2)
                   throw Error("Choose a screen name with 2–32 characters.");
                 if (!reset && mode === "signup") {
+                  if (!country) throw Error("Choose a country.");
                   if (isGeneratedUsername(name))
                     throw Error(
                       "Choose a name that doesn’t start with player_.",
@@ -363,7 +366,7 @@ export default function OnlineAccount() {
                     options: {
                       emailRedirectTo:
                         location.origin + import.meta.env.BASE_URL,
-                      data: { screen_name: name.trim() },
+                      data: { screen_name: name.trim(), country },
                     },
                   });
                   if (error) throw error;
@@ -404,6 +407,9 @@ export default function OnlineAccount() {
                   onChange={(e) => setName(e.target.value)}
                 />
               </Field>
+            )}
+            {!reset && mode === "signup" && (
+              <AccountCountry value={country} onChange={setCountry} disabled={busy} />
             )}
             {!reset && (
               <Field label={mode === "signin" ? "Email or username" : "Email"}>

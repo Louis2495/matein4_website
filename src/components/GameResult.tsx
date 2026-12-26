@@ -1,8 +1,11 @@
+import CountryFlag from "./CountryFlag";
 import { Button } from "./UI";
 
-export default function GameResult({ result, human, whiteName, blackName, onReview, onNewGame }: {
+export default function GameResult({ result, human, whiteName, blackName, whiteCountry, blackCountry, onReview, onNewGame }: {
   result: string;
   human?: "w" | "b" | null;
+  whiteCountry?: string;
+  blackCountry?: string;
   whiteName: string;
   blackName: string;
   onReview: () => void;
@@ -25,9 +28,9 @@ export default function GameResult({ result, human, whiteName, blackName, onRevi
       </span>}
       <strong>{title}</strong>
       <div className="result-score">
-        <span title={whiteName}>{whiteName}</span>
+        <span title={whiteName}>{whiteName}<CountryFlag country={whiteCountry}/></span>
         <b>{score}</b>
-        <span title={blackName}>{blackName}</span>
+        <span title={blackName}>{blackName}<CountryFlag country={blackCountry}/></span>
       </div>
       <Button onClick={onReview}>Game review</Button>
       <Button className="secondary" onClick={onNewGame}>New game</Button>

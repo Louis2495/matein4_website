@@ -1,3 +1,4 @@
+import CountryFlag from "../components/CountryFlag";
 import PlayerSafetyActions from "../components/PlayerSafetyActions";
 import {useState} from 'react';
 import {UserPlus,Check,X,UserMinus,Play,Users} from 'lucide-react';
@@ -34,8 +35,8 @@ export default function Players(){
           role="img" aria-label={player.online ? 'Online' : 'Offline'} />
       </div>
       <div className="player-name-and-rating">
-        <NameHeading>{name}</NameHeading>
-        <p className="caption">{player.rating} Elo{player.country ? ` · ${player.country}` : ''}</p>
+        <NameHeading aria-label={name}>{name}<CountryFlag country={player.country}/></NameHeading>
+        <p className="caption">{player.rating} Elo</p>
       </div>
     </div>
     <div className="button-row player-actions">

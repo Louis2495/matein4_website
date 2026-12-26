@@ -1,3 +1,4 @@
+import { CompleteCountry } from "./components/AccountCountry";
 import { AccountBackup, BackupContext } from "./lib/accountBackup";
 import { pianoTracks } from "./lib/piano";
 import type { PuzzleSession } from "./pages/Puzzles";
@@ -294,10 +295,15 @@ function App() {
     [locationState.tab, locationState.detail],
   );
   const audio = useRef<HTMLAudioElement | null>(null);
+  const [countryRequiredFor,setCountryRequiredFor]=useState("");
   const piano = pianoTracks.find(track => track.id === appearance.pianoTrack) ?? pianoTracks[0];
   useEffect(()=>{
     if(!online || !session)return;let active=true;
     void online.from("profiles").select("username,screen_name,bio,country,avatar").eq("id",session.user.id).single().then(({data})=>{
+      if(active && data) {
+        const provider = session.user.app_metadata?.provider;
+        setCountryRequiredFor(!data.country && (provider==="google" || provider==="github") ? session.user.id : "");
+      }
       if(active && data)setLibrary(l=>({...l,profile:{...l.profile,name:screenName(data),bio:data.bio||"",country:data.country||"",avatar:data.avatar||""}}));
     });return()=>{active=false;};
   },[session?.user.id]);
@@ -636,7 +642,13 @@ function App() {
         className={`app ${manualBoardSize ? "manual-boards" : ""} ${focusMode ? "focus-mode" : ""} ${appearance.animation ? "" : "no-motion"} bg-${appearance.background.toLowerCase()}`}
         style={style}
       >
-        {tab === "signin" ? (
+        {session && countryRequiredFor===session.user.id && !recovery.active ? (
+          <CompleteCountry key={session.user.id} userId={session.user.id} onSave={country=>{
+            setLibrary(l=>({...l, profile:{...l.profile,country}}));
+            setCountryRequiredFor("");
+            navigate("home");
+          }}/>
+        ) : tab === "signin" ? (
           <main className="auth-screen">
             <Suspense fallback={<Loading />}>
               <SignIn key={detail} />

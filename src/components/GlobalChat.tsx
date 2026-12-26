@@ -1,3 +1,4 @@
+import CountryFlag from "./CountryFlag";
 import PlayerSafetyActions from "./PlayerSafetyActions";
 import { usePlayerBlocks } from "../lib/playerSafety";
 import { useGlobalChatSetting } from "../lib/globalChatSetting";
@@ -15,7 +16,7 @@ type Message = {
   body: string;
   created_at: string;
 };
-type Person = { id: string; username: string; screen_name?:string; avatar: string };
+type Person = { country?:string; id: string; username: string; screen_name?:string; avatar: string };
 type ChatBox = { left: number; top: number; width: number; height: number };
 function fitChat(box: ChatBox): ChatBox {
   const bottom = innerWidth <= 1000 ? 80 : 12;
@@ -84,7 +85,7 @@ function ChatDock() {
     async function authors(ids:string[]){
       for(const id of new Set(ids)){const p=knownPeople.get(id);if(p){knownPeople.delete(id);knownPeople.set(id,p);}}
       const missing=[...new Set(ids)].filter(id=>!knownPeople.has(id));if(!missing.length)return;
-      const {data}=await client.from("profiles").select("id,username,screen_name,avatar").in("id",missing);
+      const {data}=await client.from("profiles").select("id,username,screen_name,avatar,country").in("id",missing);
       if(!active)return;for(const p of data||[])knownPeople.set(p.id,p);
       while(knownPeople.size>200)knownPeople.delete(knownPeople.keys().next().value!);
       setPeople([...knownPeople.values()]);
@@ -193,7 +194,7 @@ function ChatDock() {
                   <div>
                     <div className="chat-entry-meta">
                       <b>
-                        {self ? screenName(library.profile) : screenName(p)}
+                        {self ? screenName(library.profile) : screenName(p)}<CountryFlag country={self ? library.profile.country : p?.country}/>
                       </b>
                       <time dateTime={m.created_at}>
                         {new Date(m.created_at).toLocaleTimeString([], {

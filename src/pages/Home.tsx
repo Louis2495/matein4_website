@@ -1,3 +1,4 @@
+import CountryFlag from "../components/CountryFlag";
 import {SavedBoardPlayer} from "../components/BoardPlayer";
 import {createPortal} from "react-dom";
 import {screenName} from "../lib/screenName";
@@ -164,6 +165,7 @@ function RecentGame({ game: g, open }: { game: SavedGame; open: () => void }) {
               role="img" aria-label={side === "w" ? "White" : "Black"} />
             <span className="recent-identity">
               <span className="recent-player-name" title={name}>{name}</span>
+              {g.origin !== "archive" && <CountryFlag country={yours ? library.profile.country : g.country}/> }
               {rating != null && <span className="recent-rating"> ({rating})</span>}
             </span>
             <span className="recent-player-score">{scores[i]}</span>

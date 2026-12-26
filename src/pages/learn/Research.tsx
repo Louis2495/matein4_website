@@ -32,7 +32,7 @@ export default function Research() {
   const { library, tab } = useApp();
   const [site, setSite] = useState("Chess.com"),
     [username, setUsername] = useState(""),
-    [player, setPlayer] = useState<{site:string; name:string}>(),
+    [player, setPlayer] = useState<{site:string; name:string; country?:string}>(),
     [games, setGames] = useState<PublicGame[]>([]),
     [sourceOpen, setSourceOpen] = useState(true),
     [side, setSide] = useState("w"),
@@ -226,7 +226,18 @@ export default function Research() {
       if (controller.current !== ctrl) return;
       setGames(loaded);
       if(loaded.length) setSide(current=>loaded.some(g=>g.color===current)?current:loaded[0].color);
-      setPlayer({site, name});
+      const target = {site, name};
+      setPlayer(target);
+      if (loaded.length && site !== "Matein4") {
+        const chesscom = site === "Chess.com";
+        const endpoint = chesscom ? "https://api.chess.com/pub/player/" : "https://lichess.org/api/user/";
+        void fetch(endpoint + encodeURIComponent(name), {credentials:"omit",signal:ctrl.signal})
+          .then(response => response.ok ? response.json() : null)
+          .then(profile => {
+            const country = chesscom ? profile?.country?.split("/").pop() : profile?.profile?.flag;
+            if (typeof country === "string") setPlayer(current => current === target ? {...target,country} : current);
+          }).catch(()=>{ /* Public profiles may omit the flag. */ });
+      }
       replay([]);
       setStatus(loadedStatus(loaded.length));
     } catch (e) {
@@ -256,6 +267,7 @@ export default function Research() {
           <Board
             moveNavigation
             fen={c.fen()}
+            playerCountries={player ? {[side]:player.site==="Matein4"?library.profile.country:player.country} : undefined}
             playerNames={player && games.length ? {
               w: side === "w" ? player.name : "Opponents",
               b: side === "b" ? player.name : "Opponents",

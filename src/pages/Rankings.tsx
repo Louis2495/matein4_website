@@ -1,3 +1,4 @@
+import CountryFlag from "../components/CountryFlag";
 import { federationURL } from "../lib/federations";
 import {screenName} from "../lib/screenName";
 import { FederationCards } from "../components/FederationProfiles";
@@ -115,7 +116,7 @@ export default function Rankings({ embedded = false }: { embedded?: boolean }) {
             <tbody>{rankings.map(r => (
               <tr key={r.id} className={r.id === session?.user.id ? "you" : ""}>
                 <td>#{country ? r.country_rank : r.global_rank}</td>
-                <td>{r.country && <span aria-hidden="true">{flag(r.country)} </span>}{screenName(r)}</td>
+                <td>{screenName(r)}<CountryFlag country={r.country}/></td>
                 <td><strong>{r.rating}</strong></td>
               </tr>
             ))}</tbody>
@@ -163,11 +164,4 @@ export default function Rankings({ embedded = false }: { embedded?: boolean }) {
       </div>
     </div>
   );
-}
-function flag(code: string) {
-  return /^[A-Z]{2}$/.test(code)
-    ? [...code]
-        .map((c) => String.fromCodePoint(c.charCodeAt(0) + 127397))
-        .join("")
-    : "";
 }

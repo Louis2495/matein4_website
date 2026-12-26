@@ -816,7 +816,7 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
               <GameBoard straightKnightArrows history={game} variant={game.variant} fogSide={game.variant === "cvfog" ? game.human : undefined}
                 fen={duck?.fen || premove.preview}
                 overlayId={game.id + game.result}
-                overlay={<GameResult result={game.result} human={game.human}
+                overlay={<GameResult whiteCountry={game.human==="w"?library.profile.country:undefined} blackCountry={game.human==="b"?library.profile.country:undefined} result={game.result} human={game.human}
                   whiteName={game.whiteName || (game.human === "w" ? screenName(library.profile,"You") : game.opponent || "Computer")}
                   blackName={game.blackName || (game.human === "b" ? screenName(library.profile,"You") : game.opponent || "Computer")}
                   onReview={() => navigate("library", game.id)} onNewGame={newGame}/>}

@@ -1,3 +1,4 @@
+import CountryFlag from "../components/CountryFlag";
 import { queueBotName } from "../lib/queueBots";
 import VariantSummary from "../components/VariantSummary";
 import GameBoard from "../components/GameBoard";
@@ -59,7 +60,7 @@ type Room = {
   marks: BoardMark[];
   settings: { lobby?:boolean; botAt?:number; bot: boolean; botRating?: number; invitedFriend?: string };
 };
-type Profile = { id: string; username: string;screen_name?:string; rating?:number };
+type Profile = { country?:string; id: string; username: string;screen_name?:string; rating?:number };
 // Keep clock ticks out of the board, notation and premove render path.
 function OnlineClock({side, amount, startedAt, speedrun = false, onExpire}: {
   side: "w" | "b"; amount: number; startedAt: number | null;
@@ -165,7 +166,7 @@ export default function Community({presetMode = "standard", presetVariant = "che
     if (!missing.length) return;
     missing.forEach(id => loadingProfiles.current.add(id));
     try {
-      const {data} = await online.from("profiles").select("id,username,screen_name,rating").in("id", missing);
+      const {data} = await online.from("profiles").select("id,username,screen_name,rating,country").in("id", missing);
       if (!data?.length) return;
       for (const p of data) profileCache.current.set(p.id, p);
       setProfiles([...profileCache.current.values()]);
@@ -463,6 +464,10 @@ export default function Community({presetMode = "standard", presetVariant = "che
       (room.variant !== "bughouse" || (member.board || 0) === (me?.board || 0)))
       .map(member => username(member.id)).join(", ") || "Player";
   }
+  function sideCountry(side: "w" | "b") {
+    const players = room?.members.filter(m => m.team===side && (room.variant!=="bughouse" || (m.board||0)===(me?.board||0)));
+    if (players?.length === 1) return profileCache.current.get(players[0].id)?.country;
+  }
   function recordedGame(previous = false) {
     if (!room) return;
     const state = previous && last ? last.position || roundHistory.current.get(last.id) : position;
@@ -470,7 +475,10 @@ export default function Community({presetMode = "standard", presetVariant = "che
     const human = previous && last ? (last.white === uid ? "w" : "b") : me?.team || "w";
     const id = `online-${room.id}-${previous && last ? last.id : state.gameKey || "game"}`;
     const played = previous && last ? uid === last.white || uid === last.black : !!me?.team;
+    const opponents = room.members.filter(m=>m.team && m.team!==human);
     const game: SavedGame = {
+      country: played && !previous && !room.settings.bot && opponents.length===1
+        ? profiles.find(p=>p.id===opponents[0].id)?.country : undefined,
       id, kind:"game", origin: played ? "novachess" : "archive", title:room.name, created:Date.now(),
       initial:state.initial || state.positions[0] || state.fen,
       variant:room.variant, moves:state.moves, notation:state.notation, positions:state.positions,
@@ -521,7 +529,7 @@ export default function Community({presetMode = "standard", presetVariant = "che
           startedAt={playing && canMove ? speedrun.startedAt : null} />}
       <div className="online-player-identity">{members.map(member => {
         const profile = profiles.find(p => p.id === member.id);
-        return <div key={member.id}><b><GameScore result={position?.result} side={side}/> {username(member.id)}</b><span className="caption">{profile?.rating ?? "—"}</span></div>;
+        return <div key={member.id}><b><GameScore result={position?.result} side={side}/> {username(member.id)}<CountryFlag country={profile?.country}/></b><span className="caption">{profile?.rating ?? "—"}</span></div>;
       })}{side === "b" && room.settings.bot && <div><b title={computerName}><GameScore result={position?.result} side={side}/> {computerName.replace(/ \(Bot\)$/, "")}</b><span className="caption">{clampTeamComputerRating(room.settings.botRating) === teamComputerMaxRating ? "Max strength" : clampTeamComputerRating(room.settings.botRating)}</span></div>}
       {!members.length && !(side === "b" && room.settings.bot) && <b>Waiting for opponent</b>}</div>
     </div>;
@@ -634,12 +642,14 @@ export default function Community({presetMode = "standard", presetVariant = "che
                   highlights={[]}
                   overlay={showLast && last ? <div className="throne-round-result">
                     <GameResult result={last.result} human={uid===last.white?"w":"b"}
+                      whiteCountry={profileCache.current.get(last.white)?.country} blackCountry={profileCache.current.get(last.black)?.country}
                       whiteName={username(last.white)} blackName={username(last.black)}
                       onReview={() => reviewGame(true)} onNewGame={() => navigate("variants")}/>
                     {last.resignedBy && <p>{last.resignedBy===uid?"You":username(last.resignedBy)} {last.reason==="left"?"left the game":"resigned"}.</p>}
                     <Button onClick={dismissResult}>Continue</Button>
                   </div> : <GameResult
                     result={room.variant === "bughouse" && me?.board === 1 && ["1-0","0-1"].includes(room.state.result) ? (room.state.result === "1-0" ? "0-1" : "1-0") : room.state.result}
+                    whiteCountry={sideCountry("w")} blackCountry={sideCountry("b")}
                     human={me?.team} whiteName={sideName("w")} blackName={sideName("b")}
                     onReview={() => reviewGame()} onNewGame={() => navigate(room.mode === "standard" && room.variant === "chess" ? "play" : "variants")}/>}
                   overlayId={showLast && last ? last.id : room.id + room.state.result}
@@ -755,7 +765,7 @@ export default function Community({presetMode = "standard", presetVariant = "che
                   )}
 
               </aside>
-                {room.mode==='throne' && <RoomChat roomId={room.id} uid={uid!} nameFor={username} loadProfiles={loadProfiles}/>}
+                {room.mode==='throne' && <RoomChat roomId={room.id} uid={uid!} nameFor={username} countryFor={id=>profileCache.current.get(id)?.country} loadProfiles={loadProfiles}/>}
                 <Card>
                   <h2>
                     {room.status === "waiting"

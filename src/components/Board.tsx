@@ -1,3 +1,4 @@
+import CountryFlag from "./CountryFlag";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { useApp } from "../lib/context";
@@ -62,6 +63,7 @@ export function Board({
   onFlip,
   materialFen,
   playerNames,
+  playerCountries,
   evaluation,
   guides = [],
   badge,
@@ -101,6 +103,7 @@ export function Board({
   premoveHighlights?: ReadonlyMap<string, PremoveHighlight>;
   onFlip?: () => void;
   materialFen?: string;
+  playerCountries?: Partial<Record<"w" | "b", string>>;
   playerNames?: Record<"w" | "b", string>;
   evaluation?: { label: string; whitePercent: number };
   guides?: BoardMark[];
@@ -565,8 +568,8 @@ export function Board({
       {playerNames && (["b", "w"] as const).map(color => (
         <span key={color} className="board-player-name" data-color={color}
           data-edge={(color === "w") === flipped ? "top" : "bottom"}
-          title={playerNames[color]}>
-          {playerNames[color]}
+          >
+          <span title={playerNames[color]}>{playerNames[color]}</span><CountryFlag country={playerCountries?.[color]}/>
         </span>
       ))}
       {historyLabel && <span className="history-label" role="status">{historyLabel}</span>}

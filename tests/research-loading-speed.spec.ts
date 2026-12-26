@@ -19,6 +19,7 @@ test('Research refreshes the current month while reusing older months',async({pa
  await page.goto('/#research');await page.getByLabel('Public username').fill('vet');for(let i=0;i<2;i++){await page.getByRole('button',{name:'Load games',exact:true}).click();await expect(page.getByRole('status')).toContainText('2 games loaded');await expect(page.getByRole('button',{name:'Load games',exact:true})).toBeEnabled();}expect(oldCalls).toBe(1);expect(currentCalls).toBe(2);
 });
 test('Lichess opening parsing preserves player colors and game results',async({page})=>{
+ await page.route("https://lichess.org/api/user/vet",r=>r.fulfill({json:{profile:{flag:"CA"}}}));
  await page.route('https://lichess.org/api/games/user/vet?*',r=>r.fulfill({contentType:'application/x-ndjson',body:[{variant:'standard',moves:'e4 e5 Nf3 Nc6',winner:'white',players:{white:{user:{name:'vet'}},black:{user:{name:'other'}}}},{variant:'standard',moves:'d4 d5 c4',winner:'black',players:{white:{user:{name:'other'}},black:{user:{name:'vet'}}}}].map(g=>JSON.stringify(g)).join('\n')}));
  await page.goto('/#research');await page.getByRole('button',{name:'Lichess',exact:true}).click();await page.getByLabel('Public username').fill('vet');await page.getByRole('button',{name:'Load games',exact:true}).click();await expect(page.getByRole('status')).toContainText('2 games loaded');await expect(page.locator('.research-branches')).toContainText('e4');
  const top = page.locator('.board-player-name[data-edge="top"]');
@@ -26,6 +27,7 @@ test('Lichess opening parsing preserves player colors and game results',async({p
  const board = page.locator('.research-layout .board');
  await expect(top).toHaveText('Opponents');
  await expect(bottom).toHaveText('vet');
+ await expect(bottom.locator(".player-country-flag")).toHaveAttribute("aria-label","Canada");
  const bounds = (await board.boundingBox())!;
  const upper = (await top.boundingBox())!;
  expect(upper.y + upper.height).toBeLessThanOrEqual(bounds.y + 1);

@@ -158,6 +158,16 @@ test('public player labels use screen names instead of generated account handles
  const env=await connected(page);
  await page.route('**/rest/v1/profiles?*',async r=>{const url=new URL(r.request().url()),filter=url.searchParams.get('id')||'';const people=[{id:uid,username:'player_ownerhash',screen_name:'Knight Owl',bio:'',country:'US',avatar:''},{id:peer,username:'player_peerhash',screen_name:'Fork Master',bio:'',country:'CA',avatar:''}].filter(p=>!filter || filter.includes(p.id));await r.fulfill({json:r.request().headers().accept?.includes('vnd.pgrst.object')?people[0]:people});});
  await page.goto('/#play/online/'+roomId);await expect(page.getByText('Fork Master',{exact:true})).toBeVisible();await expect(page.locator('.sidebar-bottom')).toContainText('Knight Owl');await expect(page.locator('body')).not.toContainText('player_ownerhash');await expect(page.locator('body')).not.toContainText('player_peerhash');
+ const opponent = page.locator('.online-player-identity').getByRole('img',{name:'Canada'});
+ await opponent.hover();
+ await expect(page.getByRole('tooltip')).toHaveText('Canada');
+ await page.mouse.move(0,0);
+ await expect(page.getByRole('tooltip')).toHaveCount(0);
+ const own = page.locator('.online-player-identity').getByRole('img',{name:'United States'});
+ await own.focus();
+ await expect(page.getByRole('tooltip')).toHaveText('United States');
+ await own.press('Escape');
+ await expect(page.getByRole('tooltip')).toHaveCount(0);
  await page.getByRole('button',{name:'Open global chat',exact:true}).click();await expect(page.locator('.chat-entry-meta b').first()).toHaveText('Fork Master');
  await page.goto('/#profile');await expect(page.getByLabel('Screen name',{exact:true})).toHaveValue('Knight Owl');
 });
@@ -167,7 +177,7 @@ test('admin password hashes are not prefetched and hide on request',async({page}
  await page.goto('/#profile/admin');await expect(page.getByRole('columnheader',{name:'Screen name',exact:true})).toBeVisible();await expect(page.getByText('Fork Master',{exact:true})).toBeVisible();expect(reads).toBe(0);await expect(page.locator('body')).not.toContainText('player_internal');await page.getByRole('button',{name:'Show password hash for Fork Master',exact:true}).click();await expect(page.locator('.admin-password-hash')).toHaveText(hash);expect(reads).toBe(1);expect(await page.evaluate(()=>JSON.stringify(localStorage))).not.toContain(hash);await page.getByRole('button',{name:'Hide password hash for Fork Master',exact:true}).click();await expect(page.locator('.admin-password-hash')).toHaveCount(0);
 });
 
-test('signup only needs a screen name, email and password, then shows a clean inbox step',async({page})=>{
+test('signup requires country and shows a clean inbox step',async({page})=>{
   await connected(page,false);
   await page.setViewportSize({width:375,height:740});
   let signup:any;
@@ -178,17 +188,20 @@ test('signup only needs a screen name, email and password, then shows a clean in
   await page.goto('/#signin/signup');
   const card=page.locator('.account-form');
   await expect(card.getByRole('button',{name:'Continue with Google'})).toBeVisible();
-  await expect(card.locator('input,select')).toHaveCount(3);
+  await expect(card.locator('input,select')).toHaveCount(4);
   await expect(card.getByRole('button',{name:'Create account',exact:true})).toBeInViewport();
   await page.getByLabel('Screen name',{exact:true}).fill('Queen Bee');
   await page.getByLabel('Email',{exact:true}).fill('new@example.test');
   await page.getByLabel('Password',{exact:true}).fill('Fake-password-123');
   await page.getByRole('button',{name:'Create account',exact:true}).click();
+  expect(signup).toBeUndefined();
+  await page.getByLabel('Country',{exact:true}).selectOption('CA');
+  await page.getByRole('button',{name:'Create account',exact:true}).click();
   await expect(card.getByRole('heading',{name:'Check your email'})).toBeVisible();
   await expect(card.getByRole('status')).toContainText('new@example.test');
   await expect(card.locator('input')).toHaveCount(0);
   await expect(card.getByRole('button',{name:/Resend in/})).toBeDisabled();
-  expect(signup.data).toEqual({screen_name:'Queen Bee'});
+  expect(signup.data).toEqual({screen_name:'Queen Bee',country:'CA'});
   await card.getByRole('button',{name:'Change email'}).click();
   await expect(page.getByLabel('Screen name',{exact:true})).toHaveValue('Queen Bee');
   await expect(page.getByLabel('Password',{exact:true})).toHaveValue('');
@@ -226,7 +239,7 @@ test('expired signup links offer resend without creating another account',async(
   expect(sent).toMatchObject({email:'new@example.test',type:'signup'});
 });
 
-test('new OAuth users go directly to Home without profile setup', async ({page}) => {
+for (const country of ["US",""]) test('OAuth users '+(country?'with a country go directly home':'must choose a missing country'), async ({page}) => {
   await connected(page,false);
   await page.addInitScript(uid=>{
     const now=Date.now();
@@ -237,7 +250,19 @@ test('new OAuth users go directly to Home without profile setup', async ({page})
       user:{id:uid,email:'new@example.test',app_metadata:{provider:'google'},user_metadata:{},aud:'authenticated',created_at:new Date(now).toISOString()},
     }));
   },uid);
+  let saved=country;
+  await page.route('**/rest/v1/profiles?*',async r=>{
+    if(r.request().method()==='PATCH')saved=r.request().postDataJSON().country;
+    await r.fulfill({json:{id:uid,screen_name:'Alex',country:saved}});
+  });
   await page.goto('/');
+  if (!country) {
+    const button=page.getByRole("button",{name:"Continue",exact:true});
+    await expect(button).toBeDisabled();
+    await page.getByLabel('Country',{exact:true}).selectOption('JP');
+    await button.click();
+    await expect.poll(()=>saved).toBe('JP');
+  }
   await expect(page.locator('.home-intro')).toBeVisible();
   await expect(page.getByRole('heading',{name:'Set up your profile'})).toHaveCount(0);
 });
@@ -1472,6 +1497,7 @@ test("hosted verification returns the original browser to Home and handles other
   const user={id:uid,email:"new@example.test",aud:"authenticated",app_metadata:{provider:"email"},user_metadata:{screen_name:"ClubPlayer"},created_at:new Date().toISOString()};
   await page.route("**/auth/v1/signup*",r=>r.fulfill({json:user}));
   await page.getByLabel("Screen name").fill("ClubPlayer");
+  await page.getByLabel("Country",{exact:true}).selectOption("US");
   await page.getByLabel("Email",{exact:true}).fill(user.email);
   await page.getByLabel("Password",{exact:true}).fill("Fake-password-123");
   await page.getByRole("button",{name:"Create account",exact:true}).click();

@@ -1,3 +1,4 @@
+import CountryFlag from "../components/CountryFlag";
 import { useEffect, useState } from "react";
 import TimeControlPicker from "../components/TimeControlPicker";
 import TimeCategoryIcon from "../components/TimeCategoryIcon";
@@ -40,6 +41,19 @@ export default function Lobby({ timeControl, onTimeChange }: { timeControl: stri
   const { session, ready } = useOnlineSession();
   const uid = session?.user.id;
   const [games, setGames] = useState<Challenge[] | null>(null);
+  const [countries, setCountries] = useState<Record<string, string>>({});
+  const hosts = [...new Set(games?.map(game => game.host))].sort().join(",");
+  // Refresh flags only when the list of hosts changes, outside the lobby poll.
+  useEffect(() => {
+    if (!online || !hosts) return;
+    const controller = new AbortController();
+    void online.from("profiles").select("id,country").in("id", hosts.split(","))
+      .abortSignal(controller.signal).then(({data}) => {
+        if (!controller.signal.aborted && Array.isArray(data))
+          setCountries(Object.fromEntries(data.map(p => [p.id, p.country])));
+      });
+    return () => controller.abort();
+  }, [hosts]);
   const [offline, setOffline] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -121,7 +135,7 @@ export default function Lobby({ timeControl, onTimeChange }: { timeControl: stri
       : !visible.length ? <p className="caption">No open challenges yet.</p>
       : <div className="challenge-list">{visible.map(game =>
         <div key={game.id} className="challenge-row">
-          <div><strong>{screenName(game)}</strong>
+          <div><strong>{screenName(game)}<CountryFlag country={countries[game.host]}/></strong>
             <span className="caption">{game.rating}</span></div>
           <div className="challenge-format">
             <strong>{variantName(game.variant)}</strong>

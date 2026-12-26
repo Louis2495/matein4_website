@@ -1,3 +1,4 @@
+import CountryFlag from "../components/CountryFlag";
 import { Bullet } from "../components/TimeCategoryIcon";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Clock3, Zap, ArrowUpRight, Search, X, LoaderCircle, GraduationCap } from "lucide-react";
@@ -68,7 +69,7 @@ export default function PlayerFinder() {
       <div className="finder-account" key={account.site + account.username}>
         <div>
           {account.country && <small>{countryName(account.country)}</small>}
-          <Link href={profileUrl(account.site, account.username)}>{account.username}</Link>
+          <Link href={profileUrl(account.site, account.username)}>{account.username}</Link><CountryFlag country={account.country && countryCode(account.country)}/>
         </div>
         <dl className="finder-ratings" aria-label={account.username + " ratings"}>
           {(["bullet", "blitz", "rapid"] as const).map((speed) => {
