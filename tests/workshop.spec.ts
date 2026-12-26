@@ -118,6 +118,14 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
   await expect(
     page.locator(".workshop-analysis .research-line:enabled"),
   ).toHaveCount(2, { timeout: 12000 });
+  for (const line of await page.locator(".workshop-analysis .research-line").all()) {
+    const moves = line.locator("span");
+    await expect(line.locator("strong")).toHaveCSS(
+      "font-size",
+      await moves.evaluate((el) => getComputedStyle(el).fontSize),
+    );
+    expect(await moves.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
   await move("d2", "d4");
   await expect(moveTable).toContainText("d4");
   await move("e5", "d4");
