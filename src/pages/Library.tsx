@@ -687,21 +687,6 @@ function GameViewer({ game }: { game: SavedGame }) {
         </div>
         <div className="side-panels">
           {standard && <div className="review-panels">
-            <Card className="review-performance" aria-label="Player performance">
-              <div className="review-player-metrics">
-                {playerMetrics.map(({ side, rating, loss, outcome, computer }) => (
-                  <dl key={side} className={`review-player-metric ${side}`}
-                    aria-label={side === "white" ? "White" : "Black"} aria-description={outcome}
-                    data-outcome={outcome?.toLowerCase()}>
-                    <dt title={computer ? undefined : "Estimated playing strength for this game only. Individual games can differ from your official rating."}>{computer ? "Computer rating" : "Estimated rating"}</dt>
-                    <dd>{rating ?? "—"}</dd>
-                    <dt>Average centipawn loss</dt>
-                    <dd>{loss ?? "—"}</dd>
-                  </dl>
-                ))}
-              </div>
-              {playerMetrics.some(({ rating }) => rating === null) && <p className="caption">{computerRating ? "Your estimate needs 8 non-book moves." : "Needs 8 non-book moves per side."}</p>}
-            </Card>
             <Card className="review-graph-card">
               <h2>Evaluation</h2>
               <EvaluationGraph rows={rows} total={game.moves.length} cursor={cursor} onSelect={select} />
@@ -717,7 +702,7 @@ function GameViewer({ game }: { game: SavedGame }) {
               </section>
               <Card className="review-count-card">
                 <h2>Summary</h2>
-                <MoveBreakdown white={sideRows("w")} black={sideRows("b")} />
+                <MoveBreakdown players={playerMetrics} white={sideRows("w")} black={sideRows("b")} />
               </Card>
               <Card className="review-comparison">
                 <span>Played: <strong>{played || "—"}</strong></span>

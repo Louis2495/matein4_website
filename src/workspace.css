@@ -596,10 +596,6 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 /* Game review keeps the actions level with the upper player label. */
 .game-review-layout .side-panels { gap:10px; }
 .game-review-layout .review-panels > .card { padding:10px; }
-.game-review-layout .review-player-metric { padding:9px 5px; }
-.game-review-layout .review-player-metric dt { font-size:.82rem; }
-.game-review-layout .review-player-metric dd { font-size:1.22rem; }
-.game-review-layout .review-player-metric dd:first-of-type { font-size:1.65rem; margin-bottom:3px; }
 .game-review-layout .board-navigation { padding-block:0; }
 .game-review-layout .board-navigation .icon-btn { height:34px; min-height:0; padding:4px; width:18%; }
 .game-review-layout .side-panels { container:review / inline-size; }
@@ -615,7 +611,15 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 .review-count-card .review-move-breakdown { flex:1; height:100%; }
 .review-lines { position:relative; min-width:0; }
 .review-lines .engine-line { padding-block:10px 60px; }
-.review-lines .pv-heading { margin-bottom:16px; }
+.game-review-layout .review-lines .pv-heading { gap:5px; margin:6px 0 14px; }
+.game-review-layout .review-lines .pv-heading > span {
+  color:var(--text); font-size:clamp(1.2rem,18cqi,1.55rem); font-weight:800;
+}
+.game-review-layout .review-lines .pv-heading strong {
+  color:var(--muted); font-size:1rem; font-weight:700;
+}
+.game-review-layout .review-lines .pv-heading > * { -webkit-text-stroke:0; }
+.review-lines .variation-moves tbody tr:nth-child(odd) { background:none; }
 .review-lines > p {
   display:grid; place-items:center; height:100%; margin:0; padding-bottom:42px;
   border:1px solid var(--border); border-radius:var(--radius); background:var(--panel);
@@ -644,12 +648,10 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   .review-lines .variation-moves :is(th,td) { padding-inline:1px; }
 }
 .review-lines > p { color:var(--muted); text-align:center; }
-.game-review-layout .review-performance .caption { margin-top:6px; font-size:.78rem; }
-.game-review-layout .review-graph-card h2 { margin-bottom:3px; }
+.game-review-layout .review-graph-card h2 { margin:0 0 2px; color:var(--muted); font-size:.8rem; }
+.game-review-layout .review-graph-card { border:0; background:none; box-shadow:none; }
+.game-review-layout .review-notation .move-quality { width:18px; height:18px; }
 .game-review-layout .evaluation-graph svg { max-height:98px; }
-@container review (max-width:430px) {
-  .game-review-layout .review-player-metric dt { font-size:.73rem; }
-}
 .review-notation-card .clear-review {
   position:sticky; top:0; z-index:1; width:100%; margin-bottom:8px; padding:7px;
   background:var(--button); color:var(--button-text); border-radius:8px; font-size:.84rem;
@@ -695,9 +697,6 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   }
 }
 @media(min-width:950px) and (max-width:1420px), (min-width:950px) and (max-height:740px) {
-  .game-review-layout .review-player-metrics { row-gap:2px; }
-  .game-review-layout .review-player-metric { padding:5px; }
-  .game-review-layout .review-player-metric dd:first-of-type { font-size:1.35rem; margin-bottom:0; }
   .game-review-layout .evaluation-graph svg { height:58px; }
   .game-review-layout .side-panels { gap:7px; }
   .game-review-layout .review-panels > .card { padding:7px; }
@@ -709,34 +708,22 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
     height:var(--review-board-height); container-type:size;
   }
   .review-panels {
-    display:grid; gap:inherit; grid-template-rows:auto auto 1fr; min-height:100%;
+    display:grid; gap:inherit; grid-template-rows:auto 1fr; min-height:100%;
   }
-  .review-panels .review-summary { min-height:340px; }
+  .review-panels .review-summary { min-height:318px; }
   @container review (height < 710px) {
-    .game-review-layout .review-player-metric {
-      grid-row:auto; grid-template-rows:auto auto; grid-template-columns:1fr auto;
-      text-align:left; align-items:center; gap:4px; padding:5px;
-    }
-    .game-review-layout .review-player-metric dd { font-size:.9rem; text-align:right; }
-    .game-review-layout .review-player-metric dd:first-of-type { font-size:1.05rem; margin:0; }
-    .game-review-layout .review-player-metric dt { font-size:.72rem; }
     .game-review-layout .evaluation-graph svg { height:clamp(42px,100cqh - 520px,90px); }
     .game-review-layout .review-panels > .card { padding:6px; }
   }
+  @container review (height < 430px) {
+    .game-review-layout .review-panels > .review-graph-card {
+      display:grid; grid-template-columns:auto 1fr; align-items:center; gap:4px; padding:0;
+    }
+    .game-review-layout .review-graph-card h2 { margin-bottom:16px; }
+    .game-review-layout .evaluation-graph svg { height:36px; }
+  }
   @container review (height < 465px) {
     .review-lines .variation-moves :is(th,td) { padding-block:1px; }
-  }
-  @container review (height < 590px) {
-    .review-panels { grid-template-columns:1.55fr 1fr; grid-template-rows:auto 1fr; }
-    .review-panels .review-summary { grid-column:1/-1; min-height:auto; }
-    .game-review-layout .review-player-metrics { row-gap:2px; }
-    .game-review-layout .review-performance .caption { font-size:.68rem; margin-top:3px; }
-    .game-review-layout .review-player-metric { grid-template-columns:1fr; grid-template-rows:subgrid; grid-row:span 4; padding:3px; row-gap:1px; text-align:center; }
-    .game-review-layout .review-player-metric dd { font-size:.8rem; line-height:1.15; text-align:center; }
-    .game-review-layout .review-player-metric dd:first-of-type { font-size:.9rem; }
-    .game-review-layout .review-player-metric dt { font-size:.68rem; }
-    .game-review-layout .review-graph-card { display:grid; align-content:center; }
-    .game-review-layout .evaluation-graph svg { height:48px; }
   }
 }
 @media(max-width:949px) {
@@ -1131,6 +1118,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   grid-template-rows: minmax(0, 1fr) auto;
 }
 .review-summary .review-comparison {
+  background:none; border:0; box-shadow:none;
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: 1fr 1fr;

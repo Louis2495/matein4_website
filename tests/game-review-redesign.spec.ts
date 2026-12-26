@@ -31,7 +31,7 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  await expect(page.getByRole("heading",{name:"Summary",exact:true})).toBeVisible();
  const breakdown = page.getByLabel('Move breakdown', { exact: true });
  await expect(breakdown.locator('thead th')).toHaveText(['White','','Black']);
- await expect(breakdown.locator('tbody th')).toHaveText(Array(8).fill(''));
+ await expect(breakdown.locator('.review-categories th')).toHaveText(Array(8).fill(''));
  expect(await breakdown.locator('tbody th .move-quality').evaluateAll(items=>items.map(i=>i.getAttribute('aria-label')))).toEqual(['Book','Brilliant','Great','Best','Good','Inaccuracy','Mistake','Blunder']);
  await expect(breakdown.locator('.move-quality svg')).toHaveCount(8);
  const symbols = await breakdown.locator('.move-quality').evaluateAll(badges =>
@@ -42,10 +42,8 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
   await expect(breakdown.locator('tbody tr').filter({ has: page.getByRole("img",{name:label,exact:true}) }).locator('td'))
     .toHaveText([0,1].map(side => String(badgeLabels.filter((name,i) => i%2 === side && name === label).length)));
  }
- await expect(page.locator('.review-performance .review-player-metric dd:first-of-type')).not.toHaveText(['—','—']);
- for (const panel of await page.locator('.review-performance dl').all()) {
-  await expect(panel).toHaveCSS('border-top-color', 'rgb(137, 141, 151)');
- }
+ await expect(breakdown.locator('.review-performance td[data-side]')).toHaveText([/^\d+$/, /^\d+$/]);
+ await expect(breakdown.locator('.review-performance tr:last-child td')).toHaveText([/^\d+$/, /^\d+$/]);
  const batch=await page.evaluate(()=>(window as any).__engineWorkers.filter((w:any)=>w.commands.filter((s:string)=>s.startsWith('go ')&&!s.includes('infinite')).length>1));expect(batch).toHaveLength(1);
  await page.locator('.review-notation td button').first().click();await expect(page.locator('.board-move-badge .move-quality')).toHaveAttribute('aria-label','Book');await expect(page.locator('.board-move-badge .quality-book svg')).toBeVisible();
  const bookColor = await page.locator('.board-move-badge .move-quality').evaluate(el => getComputedStyle(el).backgroundColor);
@@ -72,12 +70,25 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  const comparison = page.locator('.review-comparison');
  await expect(comparison.locator('strong')).toHaveText(['e5', new Chess(positions[1]).move(map[positions[1]].best).san]);
  await expect(page.locator('.review-status')).toHaveCount(0);
- const roundWhiteBadges = await page.locator('.game-review-layout .move-quality').evaluateAll(badges =>
+ const roundBadges = await page.locator('.game-review-layout .move-quality').evaluateAll(badges =>
    badges.every(el => {
      const style = getComputedStyle(el);
-     return style.borderRadius === '50%' && style.width === style.height && style.color === 'rgb(255, 255, 255)';
+     return style.borderRadius === '50%' && style.width === style.height;
    }));
- expect(roundWhiteBadges).toBe(true);
+ expect(roundBadges).toBe(true);
+ const contrast = await breakdown.locator('.quality-good, .quality-inaccuracy').evaluateAll(badges => {
+   function luminance(color: string) {
+     const [r,g,b] = color.match(/\d+/g)!.map(n => Number(n)/255)
+       .map(v => v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4);
+     return .2126*r + .7152*g + .0722*b;
+   }
+   return badges.map(el => {
+     const style = getComputedStyle(el);
+     return (luminance(style.backgroundColor)+.05)/(luminance(style.color)+.05);
+   });
+ });
+ expect(contrast).toHaveLength(2);
+ expect(Math.min(...contrast)).toBeGreaterThan(4.5);
  await expect(page.locator('.review-graph-card').getByLabel('Move breakdown')).toHaveCount(0);
  const line = page.locator('.review-lines .engine-line');
  await expect(line).toHaveCount(1);
@@ -143,25 +154,16 @@ test('game review runs real Stockfish when WASM is served as binary', async ({ p
   await expect(page.getByRole('heading', { name: 'Game information' })).toHaveCount(0);
   await expect(page.locator('.page-subtitle')).toHaveCount(0);
   await expect(page.getByText('Stockfish 19 Lite', { exact: false })).toHaveCount(0);
-  const stats = page.getByRole('region', { name: 'Player performance' });
-  for (const [side, fill, stripe] of [
-    ['White', 'rgb(255, 255, 255)', 'rgb(24, 217, 102)'],
-    ['Black', 'rgb(17, 19, 24)', 'rgb(255, 56, 91)'],
-  ]) {
-    const panel = stats.locator(`dl[aria-label="${side}"]`);
-    await expect(panel.locator('dt')).toHaveText(['Estimated rating', 'Average centipawn loss']);
-    await expect(panel.locator('dd')).toHaveCount(2);
-    await expect(panel).toHaveCSS('background-color', fill);
-    for (const edge of ['top', 'right', 'bottom', 'left']) {
-      await expect(panel).toHaveCSS(`border-${edge}-color`, stripe);
-      await expect(panel).toHaveCSS(`border-${edge}-width`, '3px');
-    }
+  const stats = page.locator('.review-count-card .review-performance');
+  await expect(stats.locator('th')).toHaveText(['Est. rating', /Avg. loss/]);
+  await expect(stats.locator('td[data-side]')).toHaveText(['—','—']);
+  await expect(page.locator('.review-move-breakdown thead th').first()).toHaveAttribute('aria-description','Win');
+  await expect(page.locator('.review-move-breakdown thead th').last()).toHaveAttribute('aria-description','Loss');
+  for (const side of [0,1]) {
+    const rating = (await stats.locator('td[data-side]').nth(side).boundingBox())!;
+    const count = (await page.locator('.review-categories tr').first().locator('td').nth(side).boundingBox())!;
+    expect(rating.x + rating.width/2).toBeCloseTo(count.x + count.width/2, 0);
   }
-  const [white, black] = await Promise.all([
-    stats.locator('dl[aria-label="White"]').boundingBox(),
-    stats.locator('dl[aria-label="Black"]').boundingBox(),
-  ]);
-  expect(Math.abs(white!.x + white!.width - black!.x)).toBeLessThan(1);
   const meter = page.locator('.review-board-eval .eval-meter');
   const score = meter.locator('.review-score');
   await expect(score).toHaveText(/^[+-][0-9.]+$/);
@@ -173,8 +175,8 @@ test('game review runs real Stockfish when WASM is served as binary', async ({ p
   expect(label.y + label.height).toBeLessThanOrEqual(rail.y + rail.height);
   if (!isMobile) expect(rail.y).toBeLessThan(80);
 
-  const sizes = await stats.locator('dl').first().evaluate(panel => {
-    const [rating, loss] = panel.querySelectorAll('dd');
+  const sizes = await stats.evaluate(panel => {
+    const [rating, loss] = panel.querySelectorAll('tr td:first-child');
     return { rating: parseFloat(getComputedStyle(rating).fontSize), loss: parseFloat(getComputedStyle(loss).fontSize) };
   });
   expect(sizes.rating).toBeGreaterThan(sizes.loss);
@@ -189,7 +191,9 @@ test('game review runs real Stockfish when WASM is served as binary', async ({ p
     const controls = (await replay.boundingBox())!;
     expect(Math.abs(moves.y + moves.height - controls.y - controls.height)).toBeLessThan(1);
     expect(Math.abs(moves.y - board.y)).toBeLessThan(1);
-    expect(Math.abs(rating.y - board.y)).toBeLessThan(1);
+    const graph = (await page.locator('.review-graph-card').boundingBox())!;
+    expect(Math.abs(graph.y - board.y)).toBeLessThan(1);
+    expect(rating.y).toBeGreaterThan(graph.y + graph.height);
     const checkPanelAlignment = async () => {
       await expect.poll(async () => page.locator('.game-review-layout').evaluate(layout => {
         const bottom = (selector: string) => layout.querySelector(selector)!.getBoundingClientRect().bottom;

@@ -4096,7 +4096,8 @@ select.theme-select {
 .quality-great { --quality:#3179df; }
 .quality-good { --quality:#a5df80; }
 .quality-inaccuracy { --quality:#ffda58; }
-.move-quality.quality-inaccuracy svg { filter:drop-shadow(0 1px 1px #a46100ab); }
+.move-quality.quality-good { color:#174526; }
+.move-quality.quality-inaccuracy { color:#593706; }
 .quality-mistake { --quality:#ff802a; }
 .quality-blunder { --quality:#cf2139; }
 .game-review-layout .board-navigation { width:var(--actual-board-width,calc(100% - var(--review-rail))); margin:8px 0 0 var(--review-rail); }
@@ -4111,7 +4112,12 @@ select.theme-select {
 .review-move-breakdown tbody th { font-weight:600; padding:3px 0; }
 .review-move-breakdown .move-quality { width:20px; height:20px; margin:0; vertical-align:middle; }
 .review-move-breakdown td { text-align:center; font-weight:700; font-variant-numeric:tabular-nums; }
-.review-move-breakdown tbody tr:nth-child(odd) { background:color-mix(in srgb,var(--text) 4%,transparent); }
+.review-move-breakdown .review-performance { border-bottom:1px solid var(--border); }
+.review-move-breakdown .review-performance th {
+  font-weight:600; color:var(--muted); font-size:.7rem; line-height:1.1; white-space:nowrap;
+}
+.review-performance tr:first-child td { font-size:1rem; font-weight:800; }
+.review-categories [data-empty="true"] { color:var(--muted); font-weight:500; }
 .review-status { margin:0; color:var(--muted); font-size:.75rem; }
 .evaluation-graph { position:relative; }
 .evaluation-graph svg { display:block; width:100%; }
@@ -4135,26 +4141,6 @@ select.theme-select {
 .puzzle-board.solved,.puzzle-board.wrong { border-color:transparent; }
 .puzzle-board.solved .board { outline:3px solid #f8d953; outline-offset:0; }
 .puzzle-board.wrong .board { outline:3px solid #f15b68; outline-offset:0; }
-.side-panels > .review-performance { padding:16px; }
-.review-performance > .caption { margin:12px 0 0; font-size:.9rem; }
-.review-player-metrics {
-  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:7px;
-  border-radius:9px; overflow:hidden;
-}
-.review-player-metric {
-  display:grid; grid-template-rows:subgrid; grid-row:span 4;
-  margin:0; padding:15px 6px;
-  border:3px solid var(--review-outcome,transparent); text-align:center;
-}
-.review-player-metric.white { background:#fff; color:#111318; }
-.review-player-metric.black { background:#111318; color:#fff; }
-.review-player-metric[data-outcome="win"] { --review-outcome:#18d966; }
-.review-player-metric[data-outcome="loss"] { --review-outcome:#ff385b; }
-.review-player-metric[data-outcome="draw"] { --review-outcome:#898d97; }
-.review-player-metric dt { font-size:.95rem; font-weight:600; line-height:1.25; }
-.review-player-metric dd { margin:0; font-size:1.5rem; font-weight:800; font-variant-numeric:tabular-nums; }
-.review-player-metric dd:first-of-type { margin-bottom:8px; font-size:clamp(1.8rem,2.2vw,2.45rem); line-height:1.15; }
-
 /* Research controls share the same label, gap, control height, and baseline. */
 .research-fields > .field { display:grid; grid-template-rows:20px 44px; gap:8px; margin:0; align-content:start; }
 .research-fields > .field > span { display:block; line-height:20px; margin:0; }

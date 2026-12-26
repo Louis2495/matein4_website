@@ -27,10 +27,10 @@ test('computer game result can be dismissed outside the message and opened for r
   await message.getByRole('button', {name:'Game review',exact:true}).click();
   await expect(page).toHaveURL(/#library\/finished-local/);
   await expect(page.locator('.game-review-layout')).toBeVisible();
-  const computer = page.locator('.review-player-metric.black');
-  await expect(computer.locator('dt').first()).toHaveText('Computer rating');
-  await expect(computer.locator('dd').first()).toHaveText('1023');
-  await expect(page.locator('.review-player-metric.white dt').first()).toHaveText('Estimated rating');
+  const computer = page.locator('.review-performance [data-side=black]');
+  await expect(computer).toHaveAccessibleName('Computer rating 1023');
+  await expect(computer).toHaveText('1023');
+  await expect(page.locator('.review-performance [data-side=white]')).toHaveAccessibleName(/^Estimated rating/);
   await expect(page.getByText('Game details', {exact:true})).toHaveCount(0);
 });
 
@@ -60,6 +60,6 @@ test("a custom 1023 computer game keeps its setting through play and review", as
     return [saved.activeGame?.humanRating, saved.localRating, saved.localRatedGames];
   })).toEqual([1023,923,1]);
   await page.getByRole("button",{name:"Game review",exact:true}).click();
-  await expect(page.locator(".review-player-metric.white dd").first()).toHaveText("1023");
-  await expect(page.locator(".review-player-metric.black dt").first()).toHaveText("Estimated rating");
+  await expect(page.locator(".review-performance [data-side=white]")).toHaveText("1023");
+  await expect(page.locator(".review-performance [data-side=black]")).toHaveAccessibleName(/^Estimated rating/);
 });

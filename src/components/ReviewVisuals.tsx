@@ -2,19 +2,51 @@ import { reviewQuality } from "../lib/gameReview";
 import type { ReviewRow } from "../lib/types";
 import { MoveBadge, moveLabels } from "./ReviewSymbols";
 
-export function MoveBreakdown({ white, black }: { white: ReviewRow[]; black: ReviewRow[] }) {
+type PlayerMetrics = {
+  side: string;
+  computer: boolean;
+  rating: number | null;
+  loss: number | null;
+  outcome?: string;
+};
+
+export function MoveBreakdown({ white, black, players }: {
+  white: ReviewRow[]; black: ReviewRow[]; players: PlayerMetrics[];
+}) {
+  const ratingCell = ({ computer, rating, side }: PlayerMetrics) => {
+    const label = computer ? "Computer rating" : "Estimated rating";
+    const hint = rating == null ? "Needs 8 non-book moves." : "Playing strength in this game.";
+    return <td title={computer ? label : label + ". " + hint}
+      aria-label={label + " " + (rating ?? hint)} data-side={side}>{rating ?? "—"}</td>;
+  };
   const counts = [white, black].map(rows => {
     const totals = { book: 0, brilliant: 0, best: 0, great: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 };
     for (const row of rows) totals[reviewQuality(row.label)]++;
     return totals;
   });
   return <table className="review-move-breakdown" aria-label="Move breakdown">
-    <thead><tr><th scope="col">White</th><th scope="col" aria-label="Category" /><th scope="col">Black</th></tr></thead>
-    <tbody>{moveLabels.map(label => (
+    <thead><tr>
+      <th scope="col" aria-description={players[0].outcome}>White</th>
+      <th scope="col" aria-label="Category" />
+      <th scope="col" aria-description={players[1].outcome}>Black</th>
+    </tr></thead>
+    <tbody className="review-performance" aria-label="Player performance">
+      <tr>
+        {ratingCell(players[0])}
+        <th scope="row">{players.some(p => p.computer) ? "Rating" : "Est. rating"}</th>
+        {ratingCell(players[1])}
+      </tr>
+      <tr>
+        <td>{players[0].loss ?? "—"}</td>
+        <th scope="row" title="Average centipawn loss" aria-label="Average centipawn loss">Avg. loss<br/> (cp)</th>
+        <td>{players[1].loss ?? "—"}</td>
+      </tr>
+    </tbody>
+    <tbody className="review-categories">{moveLabels.map(label => (
       <tr key={label}>
-        <td>{counts[0][reviewQuality(label)]}</td>
+        <td data-empty={!counts[0][reviewQuality(label)]}>{counts[0][reviewQuality(label)]}</td>
         <th scope="row"><MoveBadge label={label} /></th>
-        <td>{counts[1][reviewQuality(label)]}</td>
+        <td data-empty={!counts[1][reviewQuality(label)]}>{counts[1][reviewQuality(label)]}</td>
       </tr>
     ))}</tbody>
   </table>;
