@@ -26,9 +26,9 @@ export function MoveBreakdown({ white, black, players }: {
   });
   return <table className="review-move-breakdown" aria-label="Move breakdown">
     <thead><tr>
-      <th scope="col" aria-description={players[0].outcome}>White</th>
+      <th scope="col" aria-description={players[0].outcome} aria-label="White" />
       <th scope="col" aria-label="Category" />
-      <th scope="col" aria-description={players[1].outcome}>Black</th>
+      <th scope="col" aria-description={players[1].outcome} aria-label="Black" />
     </tr></thead>
     <tbody className="review-performance" aria-label="Player performance">
       <tr>

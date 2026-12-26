@@ -217,11 +217,13 @@ export function Modal({
   children,
   onClose,
   wide = false,
+  showCloseButton = true,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   wide?: boolean;
+  showCloseButton?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -259,9 +261,11 @@ export function Modal({
     >
       <div className="modal-head">
         <h2>{title}</h2>
-        <IconButton label="Close" onClick={onClose}>
-          <X size={20} />
-        </IconButton>
+        {showCloseButton && (
+          <IconButton label="Close" onClick={onClose}>
+            <X size={20} />
+          </IconButton>
+        )}
       </div>
       {children}
     </dialog>

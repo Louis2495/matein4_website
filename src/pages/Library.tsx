@@ -610,10 +610,22 @@ function GameViewer({ game }: { game: SavedGame }) {
         title="Game review"
       >
         {game.variant === "cvfog" && <Toggle label="Fog" checked={fogEnabled} onChange={setFogEnabled} />}
-        <Button className="secondary" onClick={() => setSharing(true)}><Share2 size={16}/>Share</Button>
+        {standard && (
+          <Button className="secondary review-action" aria-label="Show summary" title="Show summary"
+            aria-haspopup="dialog" onClick={() => setSummaryOpen(true)}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="4" />
+              <path d="M7 8h10M7 12h3m4 0h3M7 16h3m4 0h3" />
+            </svg>
+          </Button>
+        )}
+        <Button className="secondary review-action" aria-label="Share" title="Share"
+          aria-haspopup="dialog" onClick={() => setSharing(true)}>
+          <Share2 size={18} aria-hidden="true" />
+        </Button>
       </PageTitle>
       {standard && summaryOpen && (
-        <Modal title="Summary" onClose={closeSummary}>
+        <Modal title="Summary" onClose={closeSummary} showCloseButton={false}>
           <div className="review-count-card">
             <MoveBreakdown players={playerMetrics} white={sideRows("w")} black={sideRows("b")} />
             {status && <p role="status" className="review-status">{status}</p>}
@@ -701,18 +713,6 @@ function GameViewer({ game }: { game: SavedGame }) {
             <Card className="review-graph-card">
               <h2>Evaluation</h2>
               <EvaluationGraph rows={rows} total={game.moves.length} cursor={cursor} onSelect={select} />
-              <button
-                className="review-summary-toggle"
-                aria-label="Show summary"
-                title="Show summary"
-                aria-haspopup="dialog"
-                onClick={() => setSummaryOpen(true)}
-              >
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
-                  <rect x="3" y="3" width="18" height="18" rx="4" />
-                  <path d="M7 8h10M7 12h3m4 0h3M7 16h3m4 0h3" />
-                </svg>
-              </button>
             </Card>
             <div className="review-summary">
               <section className="review-lines" aria-label="Analysis">
