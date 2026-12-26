@@ -5,7 +5,7 @@ import type { Repertoire, SavedGame } from "./types";
 export type Source = "Chess.com" | "Lichess";
 export type Candidate = Pick<
   Drill,
-  "game" | "key" | "fen" | "played" | "count"
+  "game" | "ply" | "key" | "fen" | "played" | "count"
 > & { move: string; priority: number };
 export type Local = Pick<
   SavedGame,
@@ -43,16 +43,23 @@ export function workshopIndex(
   const book = repertoireIndex(repertoire);
   const deviations = new Map<string, Drill>();
   const queue = new Map<string, Candidate>();
-  // Most positions only occur once. Keep only a key and a shared game
-  // reference until a second game makes the move worth analyzing.
-  const first = new Map<string, Drill["game"]>();
+  // Keep only the position key until a second game qualifies for replay.
+  const first = new Set<string>();
   const ids = new Set<string>();
   const totals = { "Chess.com": 0, Lichess: 0 };
   function collect(
     history: Move[],
-    game: Drill["game"],
+    game: Omit<Drill["game"], "initial" | "moves">,
     reviewed = new Set<number>(),
   ) {
+    let replay: Drill["game"] | undefined;
+    function sample() {
+      return (replay ??= {
+        ...game,
+        initial: history[0].before,
+        moves: history.map((m) => m.lan),
+      });
+    }
     const seen = new Set<string>();
     let departed = false;
     for (const [ply, m] of history.entries()) {
@@ -68,7 +75,8 @@ export function workshopIndex(
         if (prior) prior.count++;
         else
           deviations.set(key, {
-            game,
+            game: sample(),
+            ply,
             key,
             fen: m.before,
             played: m.san,
@@ -84,9 +92,9 @@ export function workshopIndex(
         prior.count++;
         continue;
       }
-      const previous = first.get(key);
+      const previous = first.has(key);
       if (!previous && !reviewedKeys.has(key)) {
-        first.set(key, game);
+        first.add(key);
         continue;
       }
       first.delete(key);
@@ -99,7 +107,8 @@ export function workshopIndex(
             ? 1
             : 0;
       queue.set(key, {
-        game: previous ?? game,
+        game: sample(),
+        ply,
         key,
         fen: m.before,
         played: m.san,

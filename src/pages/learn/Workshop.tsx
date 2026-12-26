@@ -120,8 +120,12 @@ function Practice({
   const book = label === "Deviation";
   const flipped = game.human === "b";
   const answer = answers[0];
-  const [exploring, setExploring] = useState(false);
-  const history = useExploration(drill.fen);
+  const [analyzing, setExploring] = useState(false);
+  const [showGame, setShowGame] = useState(false);
+  const exploring = analyzing || showGame;
+  const practice = useExploration(drill.fen);
+  const original = useExploration(game.initial);
+  const history = showGame ? original : practice;
   const number = new Chess(drill.fen).moveNumber() + (flipped ? "… " : ". ");
   const solutions = answers
     .map((m) => new Chess(drill.fen).move(m).san)
@@ -151,8 +155,10 @@ function Practice({
   const last = path.at(-1);
   function play(move: string) {
     if (!cursor && !exploring && answers.includes(move)) finish();
-    setExploring(true);
-    setHint(0);
+    if (!showGame) {
+      setExploring(true);
+      setHint(0);
+    }
     if (move === line[cursor]) seek(cursor + 1);
     else replay([...path, move]);
   }
@@ -171,9 +177,9 @@ function Practice({
             flipped={flipped}
             fen={fen}
             disabled={!!terminal}
-            hint={hint ? answer.slice(0, 2) : undefined}
+            hint={!showGame && hint ? answer.slice(0, 2) : undefined}
             guides={
-              hint >= 2
+              !showGame && hint >= 2
                 ? [
                     {
                       from: answer.slice(0, 2),
@@ -256,30 +262,38 @@ function Practice({
         {book && <p className="muted">{drill.topic}</p>}
         {exploring ? (
           <div className="workshop-analysis">
-            <p role="status" className={correct ? "workshop-success" : ""}>
-              {correct ? (
-                <>
-                  <Check size={18} /> {feedback} is right!
-                </>
-              ) : first ? (
-                feedback +
-                (book
-                  ? " isn’t in your repertoire. Try again."
-                  : " wasn’t the engine’s choice. Try again.")
-              ) : (
-                solutions
-              )}
-            </p>
-            <div className="button-row">
-              <Button className="secondary" onClick={retry}>
-                Try again
+            {showGame ? (
+              <Button className="secondary" onClick={() => setShowGame(false)}>
+                <ChevronLeft size={16} /> Back to drill
               </Button>
-              {multiple && (
-                <Button onClick={next}>
-                  Next <ArrowRight size={16} />
-                </Button>
-              )}
-            </div>
+            ) : (
+              <>
+                <p role="status" className={correct ? "workshop-success" : ""}>
+                  {correct ? (
+                    <>
+                      <Check size={18} /> {feedback} is right!
+                    </>
+                  ) : first ? (
+                    feedback +
+                    (book
+                      ? " isn’t in your repertoire. Try again."
+                      : " wasn’t the engine’s choice. Try again.")
+                  ) : (
+                    solutions
+                  )}
+                </p>
+                <div className="button-row">
+                  <Button className="secondary" onClick={retry}>
+                    Try again
+                  </Button>
+                  {multiple && (
+                    <Button onClick={next}>
+                      Next <ArrowRight size={16} />
+                    </Button>
+                  )}
+                </div>
+              </>
+            )}
             <ResearchAnalysis
               history={history}
               fen={fen}
@@ -293,21 +307,32 @@ function Practice({
           </div>
         ) : (
           <>
-            <p role="status">
-              {book
-                ? "Play any move you prepared for this position."
-                : "Find the engine’s best move."}
-            </p>
+            {book && (
+              <p role="status">Play any move you prepared for this position.</p>
+            )}
             <div className="button-row">
-              {hint < 2 ? (
-                <Button onClick={() => setHint(hint + 1)}>
-                  <Lightbulb size={16} /> Hint
-                </Button>
-              ) : (
-                <Button onClick={() => setExploring(true)}>Show answer</Button>
-              )}
+              <Button
+                onClick={() => {
+                  setHint(hint + 1);
+                  if (hint === 1) setExploring(true);
+                }}
+              >
+                <Lightbulb size={16} /> Hint
+              </Button>
             </div>
           </>
+        )}
+        {!showGame && (
+          <Button
+            className="secondary"
+            style={{ marginTop: 10 }}
+            onClick={() => {
+              original.loadGame(game.moves, drill.ply);
+              setShowGame(true);
+            }}
+          >
+            Show game <ArrowRight size={15} />
+          </Button>
         )}
         {!game.source && (
           <Button

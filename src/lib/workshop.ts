@@ -31,13 +31,14 @@ export function repertoireIndex(lines: Repertoire[]) {
 }
 
 export type Drill = {
+  ply: number;
   key: string;
   fen: string;
   played: string;
   answers: string[];
   label: string;
   topic: string;
-  game: Pick<SavedGame, "id" | "created" | "human"> & {
+  game: Pick<SavedGame, "id" | "created" | "human" | "initial" | "moves"> & {
     source?: "Chess.com" | "Lichess";
   };
   count: number;
@@ -80,6 +81,7 @@ export function workshop(games: SavedGame[], repertoire: Repertoire[]) {
           const legal = answers.map((m) => new Chess(fen).move(m).lan);
           if (legal.length && !legal.includes(move))
             group.set(key, {
+              ply,
               key,
               fen,
               played,

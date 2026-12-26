@@ -48,6 +48,8 @@ export function useExploration(initial: string) {
     replay,
     edit,
     seek: (ply: number) => go(index, ply),
+    loadGame: (moves: string[], ply: number) =>
+      set({ paths: [moves], index: 0, ply }),
     newPosition: () => set(empty),
   };
 }

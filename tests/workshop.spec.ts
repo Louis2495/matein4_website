@@ -66,6 +66,12 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
     .click();
   await expect(page).toHaveURL(/#workshop$/);
   await expect(page.locator(".workshop-list")).toContainText("×2");
+  await page.getByRole("button", { name: "Show game" }).click();
+  const replay = page.getByRole("table", { name: "Workshop notation" });
+  await expect(replay.locator("[aria-current]")).toHaveText("Nf3");
+  await page.getByRole("button", { name: "Next move", exact: true }).click();
+  await expect(replay.locator("[aria-current]")).toHaveText("Nc6");
+  await page.getByRole("button", { name: "Back to drill" }).click();
   const range = page.getByLabel("Game history");
   await expect(range).toHaveValue("0");
   await expect(range.locator("option")).toHaveText([
@@ -92,9 +98,12 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
     await hint.click();
     await expect(page.locator(".board-square.hinted")).toHaveCount(1);
     await expect(page.locator(".board-marks g")).toHaveCount(1);
-    await expect(answer).toBeVisible();
+    await expect(answer).toHaveCount(0);
+    await expect(hint).toHaveCount(0);
   }
+  await expect(page.getByText("Find the engine’s best move.")).toHaveCount(0);
   await useHints();
+  await expect(page.getByRole("status")).toHaveText("Nf6");
   const move = async (from: string, to: string) => {
     for (const sq of [from, to])
       await page
@@ -115,7 +124,9 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
   const material = page.locator(".workshop .material-imbalance");
   await expect(material).toHaveText("+1");
   const count = (await material.boundingBox())!;
-  const controls = (await page.locator(".workshop .board-navigation").boundingBox())!;
+  const controls = (await page
+    .locator(".workshop .board-navigation")
+    .boundingBox())!;
   expect(controls.y - count.y - count.height).toBeGreaterThanOrEqual(3);
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft");
@@ -136,7 +147,7 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
   await expect(page.getByRole("status")).toContainText("e6 is right");
   await page.getByRole("button", { name: "Try again", exact: true }).click();
   await useHints();
-  await answer.click();
+
   await expect(page.getByRole("status")).toContainText("c5 or e6");
   expect(
     await page.evaluate(
@@ -296,6 +307,13 @@ test("Private Workshop usernames import standard games and show a live evaluatio
     timeout: 12000,
   });
   await expect(page.locator(".workshop-list")).toContainText("×9");
+  await page.getByRole("button", { name: "Show game" }).click();
+  const replay = page.getByRole("table", { name: "Workshop notation" });
+  await expect(replay.locator("[aria-current]")).toHaveText("e5");
+  await expect(replay).toContainText("Qh4#");
+  await page.keyboard.press("ArrowRight");
+  await expect(replay.locator("[aria-current]")).toHaveText("g4");
+  await page.getByRole("button", { name: "Back to drill" }).click();
   const bar = page.locator(".workshop-board .eval-meter");
   await expect(bar).toHaveAccessibleName(/Evaluation [+-]/);
   const b = (await page.locator(".workshop .board").boundingBox())!,
