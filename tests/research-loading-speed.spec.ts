@@ -10,7 +10,7 @@ test('Research honors Retry-After and retries an archive without losing its game
  let calls=0;
  await page.route('https://api.chess.com/pub/player/vet/games/archives',r=>r.fulfill({json:{archives:['https://api.chess.com/pub/player/vet/games/2020/01']}}));
  await page.route('https://api.chess.com/pub/player/vet/games/2020/01',r=>{calls++;return calls===1?r.fulfill({status:429,headers:{'Retry-After':'1'},json:{}}):r.fulfill({json:{games:[{rules:'chess',pgn:'[White "vet"]\n\n1. e4 e5 1-0'}]}});});
- await page.goto('/#research');await page.getByLabel('Public username').fill('vet');await page.getByRole('button',{name:'Load games',exact:true}).click();await expect(page.getByRole('status')).toContainText('1 games loaded');expect(calls).toBe(2);await expect(page.getByRole('alert')).toHaveCount(0);
+ await page.goto('/#research');await page.getByLabel('Public username').fill('vet');await page.getByRole('button',{name:'Load games',exact:true}).click();await expect(page.getByRole('status')).toContainText('1 game loaded');expect(calls).toBe(2);await expect(page.getByRole('alert')).toHaveCount(0);
 });
 test('Research refreshes the current month while reusing older months',async({page})=>{
  const now=new Date(),current=`https://api.chess.com/pub/player/vet/games/${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}`,past='https://api.chess.com/pub/player/vet/games/2020/01';let oldCalls=0,currentCalls=0;

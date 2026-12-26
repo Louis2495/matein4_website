@@ -21,7 +21,7 @@ for(const reduce of [false,true])test(`Research shows its reading king only whil
   expect(Math.abs(form.y-board.y)).toBeLessThan(1);expect(Math.abs(form.y+form.height-board.y-board.height)).toBeLessThan(1);expect(Math.abs(art.y+art.height/2-a.y-a.height/2)).toBeLessThan(1);expect(art.height).toBeGreaterThan(180);expect(art.width).toBeLessThanOrEqual(a.width-31);
  }
 
- finish();await expect(page.getByRole('status')).toContainText('1 games loaded');await expect(animation).toHaveCount(0);await expect(page.locator('.research-branches')).toContainText('e4');
+ finish();await expect(page.getByRole('status')).toContainText('1 game loaded');await expect(animation).toHaveCount(0);await expect(page.locator('.research-branches')).toContainText('e4');
 });
 test('Cancel removes the reading animation',async({page})=>{
  let finish!:()=>void;const pending=new Promise<void>(r=>finish=r);

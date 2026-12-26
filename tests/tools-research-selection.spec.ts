@@ -84,7 +84,7 @@ test("Research source/color toggles align with username and Matein4 explores rea
   expect(userBox.y + userBox.height).toBeLessThan(colorBox.y);
   await page.getByRole("button", { name: "Load games", exact: true }).click();
   await expect(
-    page.getByRole("status").filter({ hasText: "1 games loaded" }),
+    page.getByRole("status").filter({ hasText: "1 game loaded" }),
   ).toBeVisible();
   await expect(page.locator(".research-branches")).toContainText("e4");
   await color.getByRole("button", { name: "Black", exact: true }).click();

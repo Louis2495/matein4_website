@@ -1,3 +1,4 @@
+import { ResearchAnalysis } from "../../components/ResearchAnalysis";
 import ScoutingReport from "../../components/ScoutingReport";
 import {researchParser,cachedArchive,cacheArchive} from "../../lib/researchLoader";
 import type {ResearchGame as PublicGame} from "../../lib/researchGames";
@@ -9,6 +10,7 @@ import { Chess } from "chess.js";
 import {
   Search,
   X,
+  ChevronDown,
   ChevronRight,
   ChevronLeft,
   RotateCcw,
@@ -17,9 +19,13 @@ import {
 } from "lucide-react";
 import { useApp } from "../../lib/context";
 import { initialFen, download } from "../../lib/store";
-import { useEngine, useSettledEvaluation, scoreLabel } from "../../lib/engine";
+import { useEngine, scoreLabel } from "../../lib/engine";
 import { Board } from "../../components/Board";
 import { Card, Button, IconButton } from "../../components/UI";
+
+function loadedStatus(count: number) {
+  return count + (count === 1 ? " game loaded" : " games loaded");
+}
 
 export default function Research() {
   const { library, tab } = useApp();
@@ -27,7 +33,9 @@ export default function Research() {
     [username, setUsername] = useState(""),
     [player, setPlayer] = useState<{site:string; name:string}>(),
     [games, setGames] = useState<PublicGame[]>([]),
-    [path, setPath] = useState<string[]>([]),
+    [line, setLine] = useState<string[]>([]),
+    [cursor, seek] = useState(0),
+    [sourceOpen, setSourceOpen] = useState(true),
     [side, setSide] = useState("w"),
     [busy, setBusy] = useState(false),
     [status, setStatus] = useState(""),
@@ -37,10 +45,32 @@ export default function Research() {
   useEffect(()=>{if(tab!=="research")setReportOpen(false)},[tab]);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
-  const c=useMemo(()=>{const board=new Chess();path.forEach(move=>board.move(move));return board;},[path]);
-  const engine = useEngine(c.fen(), tab === "research" && !busy && !reportOpen);
-  const evaluation = useSettledEvaluation(c.fen(), engine.lines[0]);
-  const white = evaluation?.score || 0;
+  const path = useMemo(() => line.slice(0, cursor), [line, cursor]);
+  const notation = useMemo(() => {
+    const board = new Chess();
+    return line.map(move => board.move(move).san);
+  }, [line]);
+  const c = useMemo(() => {
+    const board = new Chess();
+    path.forEach(move => board.move(move));
+    return board;
+  }, [path]);
+  function replay(moves: string[]) {
+    if (!line.length && moves.length) setSourceOpen(false);
+    setLine(moves);
+    seek(moves.length);
+  }
+  function play(move: string) {
+    if (line[cursor] === move) seek(cursor + 1);
+    else replay([...path, move]);
+  }
+  const back = () => seek(n => Math.max(0, n - 1));
+  const forward = () => seek(n => Math.min(line.length, n + 1));
+  const terminal = useMemo(() => c.isCheckmate() ? "Checkmate" : c.isDraw() ? "Draw" : "", [c]);
+  const engine = useEngine(c.fen(), tab === "research" && !busy && !reportOpen && !terminal, 2, 6);
+  const evaluation = engine.lines[0];
+  const score = terminal === "Checkmate" ? (c.turn()==="w" ? "0–1" : "1–0") : terminal ? "0.00" : scoreLabel(evaluation);
+  const white = terminal === "Checkmate" ? (c.turn()==="w" ? -100 : 100) : terminal ? 0 : evaluation?.score || 0;
   const matching = useMemo(
     () =>
       games.filter(
@@ -85,7 +115,7 @@ export default function Research() {
     if (!username.trim()) return;
     setBusy(true);
     setError("");
-    setStatus("0 games loaded");
+    setStatus(loadedStatus(0));
     const ctrl = new AbortController();
     controller.current = ctrl;
     const loaded: PublicGame[] = [];
@@ -160,7 +190,7 @@ export default function Research() {
               if(!url.endsWith(currentMonth))await cacheArchive(key,games);
             }
             batches[index]=games;count+=games.length;
-            if(!ctrl.signal.aborted)setStatus(`${count} games loaded`);
+            if(!ctrl.signal.aborted)setStatus(loadedStatus(count));
           }
         }));
         for(const batch of batches)for(const game of batch)loaded.push(game);
@@ -187,7 +217,7 @@ export default function Research() {
             pgns.push(`[White "${escape(white)}"]\n[Black "${escape(black)}"]\n[Result "${result}"]\n\n${g.moves} ${result}`);
           }
           if(pgns.length)loaded.push(...await parse(pgns));
-          if(!ctrl.signal.aborted)setStatus(`${loaded.length} games loaded`);
+          if(!ctrl.signal.aborted)setStatus(loadedStatus(loaded.length));
         };
         while(true){
           const {value,done}=await reader.read();if(done)break;
@@ -200,8 +230,8 @@ export default function Research() {
       setGames(loaded);
       if(loaded.length) setSide(current=>loaded.some(g=>g.color===current)?current:loaded[0].color);
       setPlayer({site, name});
-      setPath([]);
-      setStatus(`${loaded.length} games loaded`);
+      replay([]);
+      setStatus(loadedStatus(loaded.length));
     } catch (e) {
       if (controller.current !== ctrl) return;
       ctrl.abort();
@@ -223,10 +253,11 @@ export default function Research() {
       <div className={`chess-layout research-layout ${games.length && !busy ? "research-loaded" : ""}`}>
         <div className="board-column">
           <div className="board-with-eval research-board-with-eval">
-            <div className="eval-meter" role="img" aria-label={`Evaluation ${scoreLabel(evaluation)}`}>
+            <div className="eval-meter" role="img" aria-label={`Evaluation ${score}`}>
               <div style={{height:`${50 + Math.tanh(white / 450) * 46}%`}}/>
             </div>
           <Board
+            moveNavigation
             fen={c.fen()}
             playerNames={player && games.length ? {
               w: side === "w" ? player.name : "Opponents",
@@ -249,7 +280,7 @@ export default function Research() {
                   to,
                   promotion: promotion || "q",
                 });
-                setPath((v) => [...v, m.from + m.to + (m.promotion || "")]);
+                play(m.from + m.to + (m.promotion || ""));
               } catch {}
             }}
           />
@@ -258,15 +289,20 @@ export default function Research() {
             <IconButton
               label="Back"
               disabled={!path.length}
-              onClick={() => setPath((v) => v.slice(0, -1))}
+              onClick={back}
             >
               <ChevronLeft size={26} />
             </IconButton>
             <span>{Math.ceil(path.length / 2)} {path.length > 0 && path.length <= 2 ? "move" : "moves"}</span>
             <IconButton
+              label="Forward" disabled={cursor === line.length} onClick={forward}
+            >
+              <ChevronRight size={26} />
+            </IconButton>
+            <IconButton
               label="Reset"
-              disabled={!path.length}
-              onClick={() => setPath([])}
+              disabled={!line.length}
+              onClick={() => replay([])}
             >
               <RotateCcw size={26} />
             </IconButton>
@@ -274,9 +310,12 @@ export default function Research() {
         </div>
         <div className="side-panels research-panels">
       <Card className={`research-form${busy ? " is-loading" : ""}`}>
-        <div className="research-fields">
+        <button type="button" className="research-source-toggle" aria-expanded={sourceOpen}
+          aria-controls="research-fields" onClick={() => setSourceOpen(!sourceOpen)}>
+          Source <ChevronDown size={16}/>
+        </button>
+        <div id="research-fields" className="research-fields" hidden={!sourceOpen}>
           <div className="research-source field">
-            <span>Source</span>
             <div className="segmented-control" role="group" aria-label="Source">
               {["Matein4", "Chess.com", "Lichess"].map((value) => (
                 <button
@@ -355,23 +394,26 @@ export default function Research() {
             {error}
           </p>
         )}
-        {games.length>0 && !busy && tab==="research" && <ScoutingReport boardMoves={path} games={games} identity={identity} side={side} setSide={setSide} open={reportOpen} setOpen={setReportOpen} replay={setPath}/>}
+        {games.length>0 && !busy && tab==="research" && <ScoutingReport boardMoves={path} games={games} identity={identity} side={side} setSide={setSide} open={reportOpen} setOpen={setReportOpen} replay={replay}/>}
+        {!busy && tab === "research" && <ResearchAnalysis fen={c.fen()} lines={engine.lines} score={score}
+          status={terminal || engine.error} notation={notation} cursor={cursor} seek={seek}
+          play={play} />}
       </Card>
         {games.length > 0 && <Card className="research-results">
           <div className="card-heading">
             <h2>{identity || "Opening explorer"}</h2>
-            <span className="pill">{matching.length} games</span>
+            <span className="pill">{matching.length} {matching.length === 1 ? "game" : "games"}</span>
           </div>
           <div className="research-branches">
             {branches.map((b) => (
               <button
                 key={b.move}
-                onClick={() => setPath((v) => [...v, b.move])}
+                onClick={() => play(b.move)}
               >
                 <b>{b.san}</b>
                 <div>
                   <span>
-                    {b.count} games ·{" "}
+                    {b.count} {b.count === 1 ? "game" : "games"} ·{" "}
                     {Math.round((b.count / Math.max(1, matching.length)) * 100)}
                     %
                   </span>
