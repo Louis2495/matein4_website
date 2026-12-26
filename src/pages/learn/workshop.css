@@ -2,6 +2,9 @@
   width: min(100%, 1320px);
   margin-inline: auto;
 }
+.workshop[data-mode="deviations"] {
+  margin-top: 1.5in;
+}
 .workshop > .segmented-control {
   width: min(100%, 460px);
   margin: 0 auto 18px;
@@ -72,6 +75,13 @@
 .workshop-detail .workshop-success {
   background: #41b68026;
 }
+.workshop-detail .workshop-error {
+  background: #a42a38;
+  color: #fff;
+}
+.workshop-analysis .workshop-retry {
+  margin-bottom: clamp(24px, 4dvh, 48px);
+}
 .workshop-detail svg {
   vertical-align: middle;
 }
@@ -134,7 +144,24 @@
   white-space: normal;
   font-size: 0.82rem;
 }
+/* Balance the board between the filters and the bottom of the workspace. */
+@media (min-width: 1101px) {
+  .workshop:has(> .workshop-content) {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - 40px);
+  }
+  .workshop:has(> .workshop-content) > .workshop-sources {
+    margin-bottom: 2px;
+  }
+  .workshop-content {
+    margin-block: auto;
+  }
+}
 @media (max-width: 1100px) {
+  .workshop-content {
+    padding-top: 16px;
+  }
   .workshop-content {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -146,6 +173,9 @@
   }
 }
 @media (max-width: 700px) {
+  .workshop[data-mode="deviations"] {
+    margin-top: 6dvh;
+  }
   .workshop-practice {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -237,3 +267,28 @@
 }
 .workshop-analysis .research-analysis { padding:12px; }
 .workshop-analysis .research-history { max-height:clamp(108px,24dvh,250px); }
+
+/* Center the king independently of the taller controls above it. */
+.workshop-loading[data-mode="deviations"] {
+  margin-top: 0;
+  display: grid;
+  grid-template-rows: 1fr auto auto 1fr;
+  min-height: calc(100dvh - 40px);
+}
+.workshop-loading[data-mode="deviations"] > .segmented-control {
+  align-self: end;
+  translate: none;
+}
+.workshop-loading[data-mode="deviations"] > .workshop-sources {
+  translate: none;
+  margin-bottom: 12px;
+}
+.workshop-loading[data-mode="deviations"] .research-reading-animation > :is(video,img) {
+  width: min(100%, 460px);
+  height: min(38dvh, 345px);
+}
+@media (max-width: 760px) {
+  .workshop-loading[data-mode="deviations"] {
+    min-height: calc(100dvh - 116px);
+  }
+}

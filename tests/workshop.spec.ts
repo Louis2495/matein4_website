@@ -153,6 +153,11 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
   await move("b8", "c6");
   await expect(moveTable).toContainText("Nc6");
   await expect(page.getByRole("status")).toContainText("Nc6");
+  await expect(page.getByRole("status")).toHaveCSS("background-color", "rgb(164, 42, 56)");
+  await expect(page.getByRole("button", { name: /^(Previous|Next) position$/ })).toHaveCount(0);
+  const retry = await page.getByRole("button", { name: "Try again", exact: true }).boundingBox();
+  const lines = await page.locator(".workshop-analysis .research-analysis").first().boundingBox();
+  expect(lines!.y - retry!.y - retry!.height).toBeGreaterThan(30);
   await page.getByRole("button", { name: "Repertoire deviations" }).click();
   await move("e7", "e5");
   await expect(page.getByRole("status")).toContainText("Try again");
@@ -316,6 +321,11 @@ test("Private Workshop usernames import standard games and show a live evaluatio
   await expect(page.locator(".workshop-sources")).not.toContainText(
     /Matein4 ·|Chess.com ·|Lichess ·|Checking repeated moves|My accounts/,
   );
+  await page.getByRole("button", { name: "Repertoire deviations" }).click();
+  const largeKing = (await king.boundingBox())!;
+  expect(largeKing.height).toBeGreaterThan(artwork.height);
+  expect(Math.abs(largeKing.y + largeKing.height / 2 - page.viewportSize()!.height / 2)).toBeLessThan(50);
+  await page.getByRole("button", { name: "Mistakes & blunders" }).click();
   release();
   await expect(page.locator(".workshop-detail")).toContainText("g4", {
     timeout: 12000,

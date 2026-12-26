@@ -94,15 +94,9 @@ function Meter({
 function Practice({
   drill,
   finish,
-  next,
-  previous,
-  multiple,
 }: {
   drill: Drill;
   finish: () => void;
-  next: () => void;
-  previous: () => void;
-  multiple: boolean;
 }) {
   const { navigate } = useApp();
   const [hint, setHint] = useState(0);
@@ -223,7 +217,7 @@ function Practice({
         {book && <p className="muted">{drill.topic}</p>}
         <div className="workshop-analysis">
           {exploring && (first || (atDrill && hint >= 2)) && (
-            <p role="status" className={correct ? "workshop-success" : ""}>
+            <p role="status" className={correct ? "workshop-success" : first ? "workshop-error" : ""}>
               {correct ? (
                 <>
                   <Check size={18} /> {feedback} is right!
@@ -242,13 +236,8 @@ function Practice({
             <p role="status">Play any move you prepared for this position.</p>
           )}
           <div className="button-row">
-            {multiple && (
-              <IconButton label="Previous position" onClick={previous}>
-                <ChevronLeft />
-              </IconButton>
-            )}
             {exploring || !atDrill ? (
-              <Button className="secondary" onClick={retry}>
+              <Button className="secondary workshop-retry" onClick={retry}>
                 {exploring ? "Try again" : "Back to drill"}
               </Button>
             ) : (
@@ -260,11 +249,6 @@ function Practice({
               >
                 <Lightbulb size={16} /> Hint
               </Button>
-            )}
-            {multiple && (
-              <IconButton label="Next position" onClick={next}>
-                <ChevronRight />
-              </IconButton>
             )}
           </div>
           <ResearchAnalysis
@@ -371,7 +355,10 @@ function WorkshopSession({sources, library}: {sources:string; library:ReturnType
     </Button>
   );
   return (
-    <section className={waiting ? "workshop workshop-loading" : "workshop"}>
+    <section
+      className={waiting ? "workshop workshop-loading" : "workshop"}
+      data-mode={mode}
+    >
       <div
         className="segmented-control"
         role="group"
@@ -467,11 +454,6 @@ function WorkshopSession({sources, library}: {sources:string; library:ReturnType
           <Practice
             key={mode + current.key + ":" + current.game.id + ":" + current.ply}
             drill={current}
-            multiple={list.length > 1}
-            previous={() =>
-              select(list[(index + list.length - 1) % list.length].key)
-            }
-            next={() => select(list[(index + 1) % list.length].key)}
             finish={() => mark((prev) => new Set(prev).add(mode + current.key))}
           />
           <Card className="workshop-list">
