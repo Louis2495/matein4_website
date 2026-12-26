@@ -97,5 +97,6 @@ test("black-to-move positions face the mover in Analysis and Guess the Eval, and
   await page.goto("/#puzzles/eval");
   await expect(squares(page).last()).toHaveAttribute("aria-label", /^a8,/);
   await page.goto("/#library/black-start");
+  await page.getByRole('button',{name:'See Game',exact:true}).click();
   await expect(squares(page).last()).toHaveAttribute("aria-label", /^h1,/);
 });

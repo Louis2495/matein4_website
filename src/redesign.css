@@ -4102,7 +4102,7 @@ select.theme-select {
 .game-review-layout .board-navigation { width:var(--actual-board-width,calc(100% - var(--review-rail))); margin:8px 0 0 var(--review-rail); }
 .game-review-layout .side-panels { gap:14px; }
 .review-graph-card h2 { font-size:.9rem; margin-bottom:12px; }
-.review-summary { display:grid; grid-template-columns:minmax(0,9fr) minmax(164px,11fr); gap:10px; min-height:clamp(350px,42dvh,410px); }
+.review-summary { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; min-height:clamp(350px,42dvh,410px); }
 .review-summary > .card { min-width:0; padding:10px; }
 .review-summary h2 { font-size:.9rem; margin:0 0 8px; }
 .review-move-breakdown { width:100%; border-collapse:collapse; font-size:.75rem; }

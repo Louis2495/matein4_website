@@ -11,7 +11,6 @@ import { RepertoireTrainer } from "./learn/Repertoire";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import {
-  X,
   FolderOpen,
   FolderPlus,
   LibraryBig,
@@ -380,7 +379,7 @@ function GameViewer({ game }: { game: SavedGame }) {
   const moves = useReviewMoves(game);
   const { cursor, active, fen, playing, select } = moves;
   const [summaryOpen, setSummaryOpen] = useState(true);
-  const summaryToggle = useRef<HTMLButtonElement>(null);
+  const closeSummary = () => setSummaryOpen(false);
   const [showArrow, setShowArrow] = useState(false),
     [fogEnabled, setFogEnabled] = useState(true),
     [sharing, setSharing] = useState(false),
@@ -613,6 +612,15 @@ function GameViewer({ game }: { game: SavedGame }) {
         {game.variant === "cvfog" && <Toggle label="Fog" checked={fogEnabled} onChange={setFogEnabled} />}
         <Button className="secondary" onClick={() => setSharing(true)}><Share2 size={16}/>Share</Button>
       </PageTitle>
+      {standard && summaryOpen && (
+        <Modal title="Summary" onClose={closeSummary}>
+          <div className="review-count-card">
+            <MoveBreakdown players={playerMetrics} white={sideRows("w")} black={sideRows("b")} />
+            {status && <p role="status" className="review-status">{status}</p>}
+            <Button onClick={closeSummary}>See Game</Button>
+          </div>
+        </Modal>
+      )}
       {sharing && <Modal title="Share game" onClose={()=>setSharing(false)}>
         <div className="button-row"><Button onClick={()=>download("novachess-game.pgn",gamePGN(game),"application/x-chess-pgn")}><Download size={16}/>Download PGN</Button>
         <GameGIFButton positions={game.positions} blocked={game.special?.blocked} flipped={flipped}/></div>
@@ -694,13 +702,11 @@ function GameViewer({ game }: { game: SavedGame }) {
               <h2>Evaluation</h2>
               <EvaluationGraph rows={rows} total={game.moves.length} cursor={cursor} onSelect={select} />
               <button
-                ref={summaryToggle}
                 className="review-summary-toggle"
-                aria-label={summaryOpen ? "Hide summary" : "Show summary"}
-                title={summaryOpen ? "Hide summary" : "Show summary"}
-                aria-expanded={summaryOpen}
-                aria-controls="review-breakdown"
-                onClick={() => setSummaryOpen(open => !open)}
+                aria-label="Show summary"
+                title="Show summary"
+                aria-haspopup="dialog"
+                onClick={() => setSummaryOpen(true)}
               >
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
                   <rect x="3" y="3" width="18" height="18" rx="4" />
@@ -717,23 +723,13 @@ function GameViewer({ game }: { game: SavedGame }) {
                   Arrow <span aria-hidden="true" />
                 </button>
               </section>
-              <Card id="review-breakdown" className="review-count-card" hidden={!summaryOpen}>
-                <h2>Summary</h2>
-                <button className="review-summary-close" aria-label="Close summary" onClick={() => {
-                  setSummaryOpen(false);
-                  summaryToggle.current?.focus({ preventScroll: true });
-                }}>
-                  <X size={16} aria-hidden="true" />
-                </button>
-                <MoveBreakdown players={playerMetrics} white={sideRows("w")} black={sideRows("b")} />
-              </Card>
               <Card className="review-comparison">
                 <span>Played: <strong>{played || "—"}</strong></span>
                 <span>Best: <strong>{bestSan || "—"}</strong></span>
               </Card>
             </div>
           </div>}
-          {status && <p role="status" className="review-status">{status}</p>}
+          {status && !(standard && summaryOpen) && <p role="status" className="review-status">{status}</p>}
           {isStudy(game) && !!game.branches?.length && (
             <Card>
               <h2>Saved variations</h2>

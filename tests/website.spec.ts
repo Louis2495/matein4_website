@@ -580,6 +580,7 @@ test("saved games replay and engine review persist real results", async ({
   await page
     .getByRole("button", { name: "Review", exact: true })
     .click();
+  await page.getByRole('button',{name:'See Game',exact:true}).click();
   await page.getByRole("button", { name: "Next move", exact: true }).click();
   await expect(
     page.getByRole("slider", { name: "Replay position" }),
