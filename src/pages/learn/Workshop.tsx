@@ -299,21 +299,13 @@ function Practice({
                 : "Find the engine’s best move."}
             </p>
             <div className="button-row">
-              <Button
-                className="secondary"
-                disabled={hint >= 2}
-                onClick={() => setHint(hint + 1)}
-              >
-                <Lightbulb size={16} /> Hint
-              </Button>
-              <Button
-                onClick={() => {
-                  setHint(3);
-                  setExploring(true);
-                }}
-              >
-                Show answer
-              </Button>
+              {hint < 2 ? (
+                <Button onClick={() => setHint(hint + 1)}>
+                  <Lightbulb size={16} /> Hint
+                </Button>
+              ) : (
+                <Button onClick={() => setExploring(true)}>Show answer</Button>
+              )}
             </div>
           </>
         )}

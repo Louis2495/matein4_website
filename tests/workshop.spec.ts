@@ -82,10 +82,19 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
   await page.getByRole("button", { name: "Show all time" }).click();
   await expect(page.locator(".workshop-list")).toContainText("×2");
   const hint = page.getByRole("button", { name: "Hint", exact: true });
-  await hint.click();
-  await expect(page.locator(".board-square.hinted")).toHaveCount(1);
-  await hint.click();
-  await expect(page.locator(".board-marks g")).toHaveCount(1);
+  const answer = page.getByRole("button", { name: "Show answer" });
+  async function useHints() {
+    await expect(answer).toHaveCount(0);
+    await hint.click();
+    await expect(page.locator(".board-square.hinted")).toHaveCount(1);
+    await expect(page.locator(".board-marks g")).toHaveCount(0);
+    await expect(answer).toHaveCount(0);
+    await hint.click();
+    await expect(page.locator(".board-square.hinted")).toHaveCount(1);
+    await expect(page.locator(".board-marks g")).toHaveCount(1);
+    await expect(answer).toBeVisible();
+  }
+  await useHints();
   const move = async (from: string, to: string) => {
     for (const sq of [from, to])
       await page
@@ -119,7 +128,8 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
   await move("e7", "e6");
   await expect(page.getByRole("status")).toContainText("e6 is right");
   await page.getByRole("button", { name: "Try again", exact: true }).click();
-  await page.getByRole("button", { name: "Show answer" }).click();
+  await useHints();
+  await answer.click();
   await expect(page.getByRole("status")).toContainText("c5 or e6");
   expect(
     await page.evaluate(
