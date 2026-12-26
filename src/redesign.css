@@ -5545,6 +5545,8 @@ html { scrollbar-gutter:stable; }
 .master-score { max-height:520px; overflow:auto; }
 .board-player-label.player-top { justify-content:flex-start; text-align:left; align-items:flex-end; }
 .board-player-label.player-bottom { align-items:flex-start; }
+.board-player-label.player-top > :is(b, .board-rating) { align-self:last baseline; }
+.board-player-label.player-bottom > :is(b, .board-rating) { align-self:baseline; }
 /* Leave 10px between the player row and the squares inside the 22px material gutter. */
 .board-player-label, .online-player-strip { --player-inset:12px; }
 .board-player-label { position:relative; z-index:1; padding-inline-end:40px; }

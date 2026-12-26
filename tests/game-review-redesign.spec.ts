@@ -265,7 +265,7 @@ test('saved reviews show both second-move king advances as Brilliant', async ({p
  const review = notation.map((move,ply) => ({
    move,ply,label:'Mistake',loss:130,score:0,afterScore:0,best:moves[ply],concept:'Opening play'
  }));
- const game = {id:'kings',title:'King moves',country:'CA',opponent:'Maple',opponentRating:1823,initial:positions[0],positions,notation,moves,review,
+ const game = {id:'kings',title:'King moves',country:'CA',opponent:'Maple',humanRating:1600,opponentRating:1823,initial:positions[0],positions,notation,moves,review,
    variant:'chess',human:'w',result:'*',created:Date.now(),folder:'Games',kind:'game'};
  await page.addInitScript(game => localStorage.setItem('novachess-library-v2',JSON.stringify({games:[game]})),game);
  await page.goto('/#library/kings');
@@ -277,6 +277,19 @@ test('saved reviews show both second-move king advances as Brilliant', async ({p
  const rating = player.locator('.board-rating');
  await expect(rating).toHaveText('1823');
  await expect(rating).not.toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+ const offsets = await page.locator('.game-review-layout .board-player-label .board-rating').evaluateAll(ratings =>
+   ratings.map(rating => {
+     const baseline = (element: Element) => {
+       const marker = document.createElement('span');
+       marker.style.display = 'inline-block';
+       element.append(marker);
+       const y = marker.getBoundingClientRect().bottom;
+       marker.remove();
+       return y;
+     };
+     return baseline(rating) - baseline(rating.previousElementSibling!);
+   }));
+ expect(offsets).toEqual([0, 0]);
  const badges = page.locator('.review-notation .quality-brilliant');
  await expect(badges).toHaveCount(2);
  await expect(page.locator('.review-notation tbody tr').nth(1).getByRole('img',{name:'Brilliant'})).toHaveCount(2);
