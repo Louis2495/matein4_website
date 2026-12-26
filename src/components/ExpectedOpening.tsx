@@ -62,7 +62,6 @@ export default function ExpectedOpening({
   play: (moves: string[]) => void;
 }) {
   const [query, setQuery] = useState("");
-  const [editing, setEditing] = useState(false);
   const catalogue = useMemo(
     () =>
       openings
@@ -116,7 +115,6 @@ export default function ExpectedOpening({
   );
   function apply(moves: string[]) {
     setQuery("");
-    setEditing(false);
     choose(moves);
   }
   const match = useMemo(() => {
@@ -127,17 +125,13 @@ export default function ExpectedOpening({
         selected.every((move, i) => o.moves[i] === move),
     );
   }, [catalogue, selected]);
-  if (selected.length && !editing)
+  if (selected.length)
     return (
       <section className="scout-expected">
         <div className="scout-row">
           <strong>{match?.name || "Expected opening"}</strong>
           <div className="scout-tools">
-            <button onClick={() => apply(selected.slice(0, -1))}>
-              Back one move
-            </button>
-            <button onClick={() => setEditing(true)}>Change</button>
-            <button onClick={() => apply([])}>All openings</button>
+            <button onClick={() => apply([])}>Change</button>
           </div>
         </div>
         <button className="scout-position" onClick={() => play(selected)}>
@@ -161,17 +155,6 @@ export default function ExpectedOpening({
           {!!boardMoves.length && boardMoves.length <= researchPlies && (
             <button type="button" onClick={() => apply(boardMoves)}>
               Use board moves
-            </button>
-          )}
-          {editing && (
-            <button
-              type="button"
-              onClick={() => {
-                setQuery("");
-                setEditing(false);
-              }}
-            >
-              Cancel
             </button>
           )}
         </div>

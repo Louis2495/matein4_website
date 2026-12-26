@@ -61,7 +61,11 @@ test("Research starts the report after an opening, moves or the board position",
   await dialog.getByRole("button", { name: "Black", exact: true }).click();
   await expect(dialog).toContainText("2 games · 1W / 1D / 0L");
   await expect(dialog).toContainText("No further moves");
-  await dialog.getByText("Back one move").click();
+  await expect(dialog.getByText(/Back one move|All openings/)).toHaveCount(0);
+  await dialog.getByText("Change", { exact: true }).click();
+  await input.fill("1. e4");
+  await input.press("Enter");
+  await expect(dialog.locator(".scout-plan")).toHaveCount(0);
   await expect(dialog).toContainText("Most played against them");
   await expect(dialog.locator(".scout-chart")).toContainText("1… c5");
   await dialog.getByText("Change", { exact: true }).click();
@@ -84,14 +88,12 @@ test("Research starts the report after an opening, moves or the board position",
   await dialog.getByText("Continue from here").click();
   await expect(dialog.locator(".scout-chart")).toContainText("2… Qh4#");
   await dialog.locator(".scout-chart button").first().click();
-  await expect(
-    page.locator(".research-layout .board-navigation"),
-  ).toContainText("2 moves");
+  await expect(page.locator(".research-history tbody tr")).toHaveCount(2);
   await launch.click();
-  await dialog.getByText("All openings").click();
+  await dialog.getByText("Change", { exact: true }).click();
   await dialog.getByText("Use board moves").click();
   await expect(dialog).toContainText("No further moves");
-  await dialog.getByText("All openings").click();
+  await dialog.getByText("Change", { exact: true }).click();
   await expect(dialog).toContainText("4 games · 1W / 1D / 2L");
 });
 test("Research separates colors, checks a repeated trap and opens it on the board", async ({
@@ -125,16 +127,12 @@ test("Research separates colors, checks a repeated trap and opens it on the boar
     await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1),
   ).toBeTruthy();
   await trap.click();
-  await expect(
-    page.locator(".research-layout .board-navigation"),
-  ).toContainText("2 moves");
+  await expect(page.locator(".research-history tbody tr")).toHaveCount(2);
   await launch.click();
   await dialog.getByText("White", { exact: true }).click();
   await expect(dialog).toContainText("0W / 0D / 1L");
   await dialog.getByRole("button", { name: /0%.*Sicilian/ }).click();
-  await expect(
-    page.locator(".research-layout .board-navigation"),
-  ).toContainText("1 move");
+  await expect(page.locator(".research-history [aria-current]")).toHaveText("c5");
 });
 
 test("Scouting finds and replays a repeated move-ten blunder across move orders", async ({
@@ -177,7 +175,5 @@ test("Scouting finds and replays a repeated move-ten blunder across move orders"
   await expect(page.locator(".research-history [aria-current]")).toHaveText(
     "Qh4#",
   );
-  await expect(
-    page.locator(".research-layout .board-navigation"),
-  ).toContainText("10 moves");
+  await expect(page.locator(".research-history tbody tr")).toHaveCount(10);
 });

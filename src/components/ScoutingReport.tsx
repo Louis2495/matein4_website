@@ -360,11 +360,9 @@ export default function ScoutingReport({
             />
             {chosenSide && (
               <>
-                {(plan.length > 0 || !!report?.choices.length) && (
+                {!start && (plan.length > 0 || !!report?.choices.length) && (
                   <div className="scout-plan">
-                    <strong>
-                      {start ? "Your next moves" : "Your opening moves"}
-                    </strong>
+                    <strong>Your opening moves</strong>
                     {plan.map((step, i) => (
                       <button
                         key={i}
@@ -397,11 +395,7 @@ export default function ScoutingReport({
                         }}
                       >
                         <option value="">
-                          {plan.length
-                            ? "Add next move"
-                            : start
-                              ? "Any move"
-                              : "Any opening"}
+                          {plan.length ? "Add next move" : "Any opening"}
                         </option>
                         {report.choices.map((c) => (
                           <option key={c.move} value={c.move}>
@@ -429,7 +423,7 @@ export default function ScoutingReport({
                   start ? (
                     <small role="status">
                       No finished games match this exact move order for this
-                      color. Go back one move or try a different opening.
+                      color. Try a different opening.
                     </small>
                   ) : (
                     "No finished games for this color."
