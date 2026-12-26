@@ -1,0 +1,179 @@
+.learn-group-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  gap: 6px;
+}
+.learn-group-heading .learn-group-title {
+  margin: 0;
+}
+.learn-group-heading .workshop-tab {
+  min-height: 32px;
+  padding: 6px 12px;
+  font-size: 0.88rem;
+}
+.workshop {
+  width: min(100%, 1320px);
+  margin-inline: auto;
+}
+.workshop > .segmented-control {
+  width: min(100%, 460px);
+  margin: 0 auto 18px;
+}
+.workshop > .segmented-control button {
+  white-space: normal;
+  padding: 7px;
+}
+.workshop-empty {
+  max-width: 530px;
+  margin: 8vh auto 0;
+  text-align: center;
+  padding: clamp(20px, 4vw, 48px);
+}
+.workshop-empty h2 {
+  margin: 12px 0;
+}
+.workshop-empty p {
+  line-height: 1.6;
+  margin: 0 0 20px;
+  color: var(--muted);
+}
+.workshop-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(225px, 22vw, 302px);
+  gap: clamp(14px, 2vw, 32px);
+  align-items: start;
+}
+.workshop-practice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(210px, 21vw, 292px);
+  align-items: center;
+  gap: clamp(14px, 2vw, 32px);
+}
+.workshop-practice .board-column {
+  min-width: 0;
+  width: 100%;
+  max-width: max(200px, calc(100dvh - 260px));
+  justify-self: center;
+}
+.workshop-practice .board-navigation {
+  width: var(--actual-board-width, 100%);
+  margin: 0 auto;
+  padding: 2px 10px;
+}
+.workshop-detail {
+  overflow-wrap: anywhere;
+}
+.workshop-detail h2 {
+  margin: 6px 0 16px;
+  font-size: clamp(1.2rem, 2vw, 1.65rem);
+}
+.workshop-detail small,
+.workshop-list small {
+  color: var(--muted);
+}
+.workshop-detail p {
+  margin: 6px 0;
+}
+.workshop-detail [role="status"] {
+  padding: 14px;
+  margin-block: 18px;
+  background: var(--input);
+  border-radius: 12px;
+  line-height: 1.45;
+}
+.workshop-detail .workshop-success {
+  background: #41b68026;
+}
+.workshop-detail svg {
+  vertical-align: middle;
+}
+.workshop-detail .btn {
+  font-size: 0.85rem;
+  padding: 9px 12px;
+}
+.workshop-detail .text-button {
+  margin-top: 10px;
+}
+.workshop-list {
+  margin-top: 22px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.workshop-list h3 {
+  font-size: 1rem;
+  margin: 0;
+}
+.workshop-list > div {
+  max-height: calc(100dvh - 380px);
+  min-height: 90px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.workshop-list > div button {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  width: 100%;
+  gap: 9px;
+  align-items: center;
+  text-align: left;
+  background: transparent;
+  border: none;
+  padding: 10px;
+  color: inherit;
+  font-size: 0.9rem;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.workshop-list .move-quality {
+  width: 23px;
+  height: 23px;
+}
+.workshop-list small {
+  display: block;
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+.workshop-list > div button:is(:hover, [aria-pressed="true"]) {
+  background: var(--accent-soft);
+}
+.workshop-list > div button[aria-pressed="true"] {
+  box-shadow: inset 3px 0 var(--accent);
+}
+.workshop-list .btn {
+  white-space: normal;
+  font-size: 0.82rem;
+}
+@media (max-width: 1100px) {
+  .workshop-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workshop-list {
+    margin-top: 0;
+  }
+  .workshop-list > div {
+    max-height: 280px;
+  }
+}
+@media (max-width: 700px) {
+  .workshop-practice {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workshop > .segmented-control {
+    margin-bottom: 4px;
+    font-size: 0.8rem;
+  }
+  .workshop-detail [role="status"] {
+    margin-block: 10px;
+  }
+  .workshop-detail h2 {
+    margin-bottom: 8px;
+  }
+  .learn-group-heading .workshop-tab {
+    padding-inline: 8px;
+  }
+}

@@ -1,3 +1,4 @@
+import { positionKey, repertoireIndex } from "../lib/workshop";
 import { resolvePlayColor } from "../lib/playColor";
 import {SavedBoardPlayer} from "../components/BoardPlayer";
 import {screenName} from "../lib/screenName";
@@ -359,25 +360,6 @@ function StudyTraining({
     </>
   );
 }
-function repertoireChoice(
-  fen: string,
-  library: ReturnType<typeof useApp>["library"],
-) {
-  const key = fen.split(" ").slice(0, 4).join(" "),
-    out: { move: string; name: string }[] = [];
-  for (const line of library.repertoire) {
-    const c = new Chess(line.initial);
-    for (const m of line.moves) {
-      if (
-        c.fen().split(" ").slice(0, 4).join(" ") === key &&
-        c.turn() === line.side
-      )
-        out.push({ move: m, name: line.name });
-      c.move(m);
-    }
-  }
-  return out;
-}
 function material(fen: string) {
   const v: Record<string, number> = {
     p: 100,
@@ -422,6 +404,7 @@ function GameViewer({ game }: { game: SavedGame }) {
     controller.current = ctrl;
     let worker: Worker | undefined;
     const openings = standard ? await loadData<import("../lib/types").Opening[]>("openings").catch(() => []) : [];
+    const bookMoves = repertoireIndex(library.repertoire);
     const cache = new Map<string, Awaited<ReturnType<typeof search>>>();
     const evaluate = async (fen: string, deeper = false) => {
       if (!deeper && cache.has(fen)) return cache.get(fen)!;
@@ -525,7 +508,7 @@ function GameViewer({ game }: { game: SavedGame }) {
         }
         let expected = "";
         if (standard && before.split(" ")[1] === game.human) {
-          const choices = repertoireChoice(before, library);
+          const choices = bookMoves.get(positionKey(before)) ?? [];
           if (
             choices.length &&
             !choices.some((x) => x.move === game.moves[i])

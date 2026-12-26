@@ -1,0 +1,83 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { Chess } from "chess.js";
+import { workshop } from "../../src/lib/workshop.ts";
+
+const initial = new Chess().fen();
+function game(id, moves, human = "w") {
+  const board = new Chess();
+  const positions = [initial];
+  const notation = moves.map((move) => {
+    const played = board.move(move);
+    positions.push(board.fen());
+    return played.san;
+  });
+  return {
+    id,
+    created: Number(id),
+    moves,
+    positions,
+    notation,
+    human,
+    variant: "chess",
+    result: "1-0",
+    initial,
+    origin: "novachess",
+  };
+}
+test("Workshop ranks recurring personal errors and ignores studies, opponents and unfinished games", () => {
+  const g = game("1", ["f2f3", "e7e5", "g2g4", "d8h4"]);
+  g.review = [
+    { ply: 1, label: "Mistake", best: "d7d5", move: "e5" },
+    { ply: 2, label: "Blunder", best: "e2e4", move: "g4" },
+  ];
+  const other = { ...g, id: "2", created: 2 };
+  const one = { ...g, id: "3", created: 3, human: "b" };
+  const report = workshop(
+    [
+      g,
+      other,
+      one,
+      { ...g, kind: "study" },
+      { ...g, result: "*" },
+      { ...g, origin: "archive" },
+    ],
+    [],
+  );
+  assert.deepEqual(
+    report.mistakes.map((m) => [m.played, m.count, m.game.id]),
+    [
+      ["g4", 2, "2"],
+      ["e5", 1, "3"],
+    ],
+  );
+});
+test("Workshop accepts prepared sidelines, compares by position and skips opponents' departures", () => {
+  const lines = [
+    {
+      initial,
+      side: "b",
+      name: "Sicilian",
+      moves: ["e2e4", "c7c5", "g1f3", "d7d6"],
+      branches: [["e2e4", "e7e6"]],
+    },
+  ];
+  const games = [
+    game("1", ["e2e4", "e7e6"], "b"),
+    game("2", ["e2e4", "c7c5", "c2c3", "d7d5"], "b"),
+    game("3", ["e2e4", "e7e5"], "b"),
+  ];
+  const report = workshop(games, lines);
+  assert.equal(report.deviations.length, 1);
+  assert.deepEqual(report.deviations[0].answers, ["c7c5", "e7e6"]);
+  assert.equal(report.deviations[0].played, "e5");
+  assert.equal(report.pending.id, "3");
+});
+test("Matching after a transposition uses the first prepared position missed", () => {
+  const g = game("1", ["g1f3", "d7d5", "d2d4", "g8f6", "c2c4"]);
+  const lines = [
+    { initial: g.positions[4], side: "w", name: "London", moves: ["c1f4"] },
+  ];
+  const other = game("2", ["d2d4", "g8f6", "g1f3", "d7d5", "c2c4"]);
+  assert.equal(workshop([g, other], lines).deviations[0].count, 2);
+});

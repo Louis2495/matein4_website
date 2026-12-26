@@ -6775,3 +6775,5 @@ html { scrollbar-gutter:stable; }
 }
 .research-form:has(.research-fields[hidden]) .research-line span { white-space:normal; }
 .research-analysis .research-line { flex:none; }
+.research-layout .board-navigation .icon-btn:disabled { opacity:.52; }
+.research-layout .board-navigation .icon-btn:not(:disabled) { background:var(--accent-soft); }

@@ -3,7 +3,7 @@ import { scoreLabel, type EngineLine } from "../lib/engine";
 import { useControl } from "../lib/controls";
 import { engineMoveRows } from "../lib/engineNotation";
 
-export function ResearchAnalysis({ fen, lines, score, status, notation, cursor, seek, play }: {
+export function ResearchAnalysis({ fen, lines, score, status, notation, cursor, seek, play, forward }: {
   fen: string;
   lines: EngineLine[];
   score: string;
@@ -11,10 +11,11 @@ export function ResearchAnalysis({ fen, lines, score, status, notation, cursor, 
   notation: string[];
   cursor: number;
   seek: (ply: number) => void;
+  forward: () => void;
   play: (move: string) => void;
 }) {
   useControl("previous", () => seek(Math.max(0, cursor-1)));
-  useControl("next", () => seek(Math.min(notation.length, cursor+1)));
+  useControl("next", forward);
   useControl("first", () => seek(0));
   useControl("last", () => seek(notation.length));
   const list = useRef<HTMLDivElement>(null);

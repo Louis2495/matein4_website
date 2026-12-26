@@ -65,7 +65,7 @@ export default function Research() {
     else replay([...path, move]);
   }
   const back = () => seek(n => Math.max(0, n - 1));
-  const forward = () => seek(n => Math.min(line.length, n + 1));
+
   const terminal = useMemo(() => c.isCheckmate() ? "Checkmate" : c.isDraw() ? "Draw" : "", [c]);
   const engine = useEngine(c.fen(), tab === "research" && !busy && !reportOpen && !terminal, 2, 6);
   const evaluation = engine.lines[0];
@@ -111,6 +111,8 @@ export default function Research() {
     }
     return [...map.values()].sort((a, b) => b.count - a.count);
   }, [matching, path]);
+  const continuation = line[cursor] ?? branches[0]?.move;
+  const forward = () => { if (continuation) play(continuation); };
   async function load() {
     if (!username.trim()) return;
     setBusy(true);
@@ -295,7 +297,8 @@ export default function Research() {
             </IconButton>
             <span>{Math.ceil(path.length / 2)} {path.length > 0 && path.length <= 2 ? "move" : "moves"}</span>
             <IconButton
-              label="Forward" disabled={cursor === line.length} onClick={forward}
+              label="Forward" disabled={!continuation}
+              title={line[cursor] || !continuation ? "Forward" : "Most played move · " + branches[0].san} onClick={forward}
             >
               <ChevronRight size={26} />
             </IconButton>
@@ -397,7 +400,7 @@ export default function Research() {
         {games.length>0 && !busy && tab==="research" && <ScoutingReport boardMoves={path} games={games} identity={identity} side={side} setSide={setSide} open={reportOpen} setOpen={setReportOpen} replay={replay}/>}
         {!busy && tab === "research" && <ResearchAnalysis fen={c.fen()} lines={engine.lines} score={score}
           status={terminal || engine.error} notation={notation} cursor={cursor} seek={seek}
-          play={play} />}
+          play={play} forward={forward} />}
       </Card>
         {games.length > 0 && <Card className="research-results">
           <div className="card-heading">
