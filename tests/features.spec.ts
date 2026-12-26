@@ -596,6 +596,7 @@ test("Train an opening shows three Stockfish lines and a left-side evaluation ba
   const lines = panel.getByRole("list", { name: "Top engine lines" }).getByRole("listitem");
   await expect(lines).toHaveCount(3);
   await expect(lines.last()).toContainText(/[+-]\d+\.\d+/, { timeout: 15000 });
+  await expect(lines.first().locator("span")).toHaveText(/^1\. \S+ \S+ 2\. /);
   await expect(panel.locator("[aria-label='Evaluation value']")).toHaveText(/[+-]\d+\.\d+/);
   const meter = (await page.getByRole("img", { name: /^Evaluation [+-]/ }).boundingBox())!;
   const board = (await page.locator(".opening-training .board").boundingBox())!;

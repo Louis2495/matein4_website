@@ -20,3 +20,11 @@ export function engineMoveRows(fen: string, moves: string[], limit = visiblePlie
   }
   return rows;
 }
+
+export function numberedEngineMoves(fen: string, moves: string[], limit: number) {
+  return engineMoveRows(fen, moves, limit).flatMap(({ number, white, black }) => {
+    const tokens = white ? [number + ".", white] : [number + "..."];
+    if (black) tokens.push(black);
+    return tokens;
+  });
+}

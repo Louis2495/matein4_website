@@ -3,7 +3,7 @@ import { ExplorationHistory, type useExploration } from "./Exploration";
 import { Card } from "./UI";
 import { scoreLabel, type EngineLine } from "../lib/engine";
 import { useControl } from "../lib/controls";
-import { engineMoveRows } from "../lib/engineNotation";
+import { numberedEngineMoves } from "../lib/engineNotation";
 
 export function ResearchAnalysis({
   fen,
@@ -14,11 +14,9 @@ export function ResearchAnalysis({
   play,
   forward,
   showLines = true,
-  numbered = false,
   notationLabel = "Research notation",
 }: {
   showLines?: boolean;
-  numbered?: boolean;
   notationLabel?: string;
   fen: string;
   lines: EngineLine[];
@@ -54,7 +52,7 @@ export function ResearchAnalysis({
     const observer = new ResizeObserver(fit);
     observer.observe(box);
     return () => observer.disconnect();
-  }, [fen, lines, status, numbered, showLines]);
+  }, [fen, lines, status, showLines]);
   useControl("previous", () => seek(Math.max(0, cursor - 1)));
   useControl("next", forward);
   useControl("first", () => seek(0));
@@ -72,13 +70,7 @@ export function ResearchAnalysis({
             <div className="research-suggestions" ref={suggestions}>
               {[0, 1].map((i) => {
                 const line = lines[i];
-                const moves =
-                  line &&
-                  engineMoveRows(fen, line.moves, 6)
-                    .flatMap(({number, white, black}) => [
-                      numbered && (white ? number + "." : number + "..."), white, black,
-                    ])
-                    .filter(Boolean);
+                const moves = line && numberedEngineMoves(fen, line.moves, 6);
                 return (
                   <button
                     type="button"
@@ -89,8 +81,8 @@ export function ResearchAnalysis({
                     onClick={() => play(line.moves[0])}
                   >
                     <span>
-                      <strong>{moves?.[0] ?? "…"}</strong>{" "}
-                      {moves?.slice(1).join(" ")}
+                      {moves?.[0]} <strong>{moves?.[1] ?? "…"}</strong>{" "}
+                      {moves?.slice(2).join(" ")}
                     </span>
                     <b>{scoreLabel(line)}</b>
                   </button>

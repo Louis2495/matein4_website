@@ -16,6 +16,7 @@ test("Research keeps notation and engine lines while navigating or toggling Sour
   await expect(source).toHaveAttribute("aria-expanded","false");
   await expect(history.locator("button")).toHaveText(["e4", "c5", "Nf3"]);
   await expect(panel.locator(".research-line b")).toHaveText([/^[+-]/,/^[+-]/], {timeout:15000});
+  await expect(panel.locator(".research-line span").first()).toHaveText(/^2\.\.\. \S+ 3\. /);
   await history.getByText("e4").click();
   await expect(history.locator("button")).toHaveCount(3);
   await page.keyboard.press("ArrowRight");

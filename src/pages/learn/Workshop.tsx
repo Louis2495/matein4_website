@@ -275,7 +275,6 @@ function Practice({
             lines={engine.lines}
             play={play}
             forward={forward}
-            numbered
             showLines={exploring}
             notationLabel="Workshop notation"
           />

@@ -20,7 +20,8 @@ import {
 } from "lucide-react";
 import { useApp } from "../../lib/context";
 import { useData, initialFen, uid, download } from "../../lib/store";
-import { useEngine, useSettledEvaluation, scoreLabel, sanLine } from "../../lib/engine";
+import { useEngine, useSettledEvaluation, scoreLabel } from "../../lib/engine";
+import { numberedEngineMoves } from "../../lib/engineNotation";
 import { useControl } from "../../lib/controls";
 import { positionKey, type OpeningPositionMatch } from "../../lib/openingPositionSearch";
 import type { Opening } from "../../lib/types";
@@ -478,10 +479,10 @@ function LessonWorkspace({
               <ol aria-label="Top engine lines">
                 {[0, 1, 2].map(index => {
                   const line = engine.lines[index];
-                  const [first, ...rest] = line ? sanLine(fen, line.moves.slice(0, 8)).split(" ") : ["—"];
+                  const [number, first, ...rest] = line ? numberedEngineMoves(fen, line.moves, 8) : [];
                   return <li key={index}>
                     <strong>{scoreLabel(line)}</strong>
-                    <span><b>{first}</b> {rest.join(" ")}</span>
+                    <span>{number} <b>{first ?? "—"}</b> {rest.join(" ")}</span>
                   </li>;
                 })}
               </ol>}
