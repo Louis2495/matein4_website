@@ -243,8 +243,18 @@ test('game review runs real Stockfish when WASM is served as binary', async ({ p
     };
     await checkPanelAlignment();
     const layout = page.locator('.game-review-layout');
-    await page.setViewportSize({ width: 1920, height: 1000 });
-    await checkPanelAlignment();
+    for (const width of [1280, 1600, 1920]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await checkPanelAlignment();
+      await expect.poll(() => layout.evaluate(el => {
+        const board = el.querySelector('.board')!.getBoundingClientRect();
+        const lines = el.querySelectorAll('.review-lines .engine-line');
+        const moves = el.querySelector('.review-notation-card')!.getBoundingClientRect();
+        const left = lines[0].getBoundingClientRect().left - board.right;
+        const right = moves.left - lines[2].getBoundingClientRect().right;
+        return Math.abs(left - right);
+      })).toBeLessThan(1);
+    }
     const gaps = await layout.evaluate(el => {
       const workspace = el.closest('.workspace')!.getBoundingClientRect();
       const board = el.querySelector('.review-board-eval')!.getBoundingClientRect();
@@ -252,12 +262,12 @@ test('game review runs real Stockfish when WASM is served as binary', async ({ p
       return [el.querySelector('.review-board-eval .eval-meter')!.getBoundingClientRect().left - workspace.left, graph.left - board.right, workspace.right - el.querySelector('.review-notation-card')!.getBoundingClientRect().right];
     });
     expect(gaps[0]).toBeCloseTo(68, 0);
-    expect(gaps[1]).toBeCloseTo(68, 0);
+    expect(gaps[1]).toBeCloseTo(44, 0);
     expect(gaps[2]).toBeCloseTo(gaps[0], 0);
     const notation = (await layout.locator('.review-notation-card').boundingBox())!;
     const boxes = await layout.locator('.review-lines .engine-line').evaluateAll(cards =>
       cards.map(card => card.getBoundingClientRect().toJSON()));
-    expect(notation.x - boxes[2].right).toBeGreaterThan(12);
+    expect(notation.x - boxes[2].right).toBeCloseTo(gaps[1], 0);
     expect(boxes[1].left - boxes[0].right).toBeGreaterThan(24);
     await expect(layout.locator('.review-lines .engine-line').first()).toHaveCSS('border-width', '5px');
     await expect.poll(async () => {

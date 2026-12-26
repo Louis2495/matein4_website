@@ -768,25 +768,27 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 @media(min-width:950px) {
   .app .workspace:has(.game-review-layout .review-panels) {
     padding-inline:0; container-type:inline-size;
-    --review-gap:clamp(16px, (100cqw - 1140px) / 6, 68px);
+    --review-margin:clamp(16px, (100cqw - 1140px) / 6, 68px);
+    --review-gap:clamp(16px, (100cqw - 1140px) / 10, 44px);
   }
   .app .workspace .game-review-layout.chess-layout:has(.review-panels) {
     --panel-min:clamp(350px, 100cqw - 505px, 565px);
-    width:auto; margin-inline:var(--review-gap); column-gap:var(--review-gap);
+    width:auto; margin-inline:var(--review-margin); column-gap:var(--review-gap);
     grid-template-columns:minmax(0,min(calc(100% - var(--review-gap) - var(--panel-min)),
       calc(min(var(--auto-board-limit,var(--board-max)),var(--board-max)) + var(--review-rail)))) minmax(var(--panel-min),1fr);
   }
   .workspace:has(.game-review-layout .review-panels) .page-title {
-    margin-right:var(--review-gap);
+    margin-right:var(--review-margin);
   }
   .workspace .game-review-layout.chess-layout > .side-panels:has(.review-panels) {
     min-height:0; min-width:0; margin-top:var(--board-layout-top,44px); padding:0;
     height:var(--review-board-height); container-type:size;
+    /* Pass the computed board gap through to the nested notation grid. */
+    column-gap:inherit;
   }
   .review-panels {
     display:grid; gap:inherit; grid-template-rows:auto minmax(0,1fr); min-height:100%;
     grid-template-columns:minmax(0,1fr) max(174px,32%);
-    column-gap:clamp(12px, 10cqi - 44px, 42px);
   }
 
   .game-review-layout .review-panels > .review-notation-card {
