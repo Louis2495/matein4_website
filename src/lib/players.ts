@@ -19,10 +19,10 @@ export function usePlayers(query:string,section:string,page=0,enabled=true){
      if(section==='everyone'||rows.length<50||collected.size===before)break;
      cursor++;
     }
-    if(active)setPlayers([...collected.values()]);
+    if(active){setError("");setPlayers([...collected.values()]);}
    }catch(e){if(active)setError((e as Error).message);}finally{inFlight=false;if(active)setLoading(false);}
   };
-  const delay=window.setTimeout(()=>void load(),200),timer=window.setInterval(()=>void load(),15000);
+  const delay=window.setTimeout(()=>void load(),200),timer=window.setInterval(()=>{if(!document.hidden)void load();},15000);
   return()=>{active=false;window.clearTimeout(delay);window.clearInterval(timer);};
  },[query,section,page,version,enabled]);
  return {players,loading,error,refresh};

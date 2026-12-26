@@ -14,6 +14,7 @@ const all = (await files("dist"))
   .filter(
     (p) =>
       !p.endsWith("/sw.js") &&
+      p !== "dist/_headers" && p !== "dist/_redirects" &&
       !p.includes("/guide-cards/") &&
       // Optional artwork is cached by the fetch handler when first displayed.
       !p.includes("/flags/") &&
@@ -40,6 +41,8 @@ function usable(url,response) {
   if (!response || !response.ok) return false;
   const path = new URL(url).pathname;
   const type = response.headers.get('content-type') || '';
+  // Missing data or images can also get a successful SPA fallback response.
+  if (type.includes('text/html') && !path.endsWith('.html') && !path.endsWith('/')) return false;
   if (path.endsWith('.js')) return type.includes('javascript') || type.includes('ecmascript');
   if (path.endsWith('.css')) return type.includes('text/css');
   if (path.endsWith('.wasm')) return type.includes('application/wasm');

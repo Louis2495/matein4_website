@@ -28,6 +28,7 @@ export function dailyPuzzle(puzzles: PuzzleData[]) {
   const choices = puzzles
     .filter((p) => p.sourceRating >= 1000 && p.sourceRating <= 2200)
     .sort((a, b) => a.id.localeCompare(b.id));
+  if (!choices.length) return puzzles[0];
   let hash = 14695981039346656037n;
   for (const b of new TextEncoder().encode(today()))
     hash = BigInt.asUintN(64, (hash ^ BigInt(b)) * 1099511628211n);
@@ -36,33 +37,44 @@ export function dailyPuzzle(puzzles: PuzzleData[]) {
 export default function HomePage() {
   const { library, navigate, appearance } = useApp();
   const { data } = useData<PuzzleData[]>("puzzles");
-  const puzzle = useMemo(() => (data ? dailyPuzzle(data) : null), [data]);
-  let fen = "";
-  if (puzzle) {
+  const date = today();
+  const fen = useMemo(() => {
+    if (!data?.length) return "";
+    const puzzle = dailyPuzzle(data);
     const c = new Chess(puzzle.fen);
     c.move(puzzle.moves[0]);
-    fen = c.fen();
-  }
-  const daily = !!library.progress.daily?.[today()]?.completed;
+    return c.fen();
+  }, [data, date]);
+  const daily = !!library.progress.daily?.[date]?.completed;
   const resumable = library.activeGame?.result === "*";
   const name = screenName(library.profile, "");
   const owner = useBackup()?.owner;
   const signupName = useSignupWelcome(owner);
   const welcome = signupName ? `Welcome, ${signupName}!` : name && name !== emptyLibrary.profile.name ? `Welcome back, ${name}!` : "Welcome to Matein4";
-  const games = library.games.filter(game => !isStudy(game) && game.folder !== "Studies");
-  const recent = [...games].sort((a, b) => b.created - a.created).slice(0, 3);
-  const lastSavedVariant = [...games, ...(library.activeGame ? [library.activeGame] : [])]
-    .filter(game => game.origin !== "archive" && !isStudy(game) && (game.moves.length || game.partner?.moves.length))
-    .sort((a, b) => b.created - a.created)
-    .map(game => {
+  const games = useMemo(() => library.games
+    .filter(game => !isStudy(game) && game.folder !== "Studies")
+    .sort((a, b) => b.created - a.created), [library.games]);
+  const recent = games.slice(0, 3);
+  const lastPlayed = useMemo(() => {
+    if (library.lastPlayedVariant) return library.lastPlayedVariant;
+    function shortcut(game: SavedGame) {
+      if (game.origin === "archive" || isStudy(game) || !(game.moves.length || game.partner?.moves.length)) return;
       const online = game.id.startsWith("online-");
       const mode = online && game.variant === "chess"
         ? Object.entries(multiplayerVariants).find(([, variant]) => variant === game.title)?.[0]
         : undefined;
-      return { id: game.speedrun ? "speedrun" : mode ?? game.variant, online };
-    })
-    .find(game => game.id !== "vote" && variantShortcut(game.id));
-  const lastPlayed = library.lastPlayedVariant ?? lastSavedVariant;
+      const id = game.speedrun ? "speedrun" : mode ?? game.variant;
+      if (id !== "vote" && variantShortcut(id)) return { id, online };
+    }
+    const active = library.activeGame;
+    const current = active && shortcut(active);
+    for (const game of games) {
+      if (current && active.created > game.created) return current;
+      const candidate = shortcut(game);
+      if (candidate) return candidate;
+    }
+    return current;
+  }, [games, library.activeGame, library.lastPlayedVariant]);
   const recentVariant = lastPlayed && lastPlayed.id !== "vote" ? variantShortcut(lastPlayed.id) : undefined;
   const appStoreUrl = import.meta.env.VITE_APP_STORE_URL?.trim();
   const showMemes = appearance.showMemes && !("Matein4Native" in window);

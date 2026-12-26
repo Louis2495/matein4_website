@@ -24,8 +24,10 @@ async function updateArchive(update: (archive?: GameArchive) => GameArchive) {
     let result: GameArchive;
     const request = store.get("games");
     request.onsuccess = () => {
-      result = update(request.result);
-      store.put(result, "games");
+      const stored = request.result;
+      result = update(stored);
+      // Loading an existing library must not rewrite every game or require spare quota.
+      if (result !== stored) store.put(result, "games");
     };
     transaction.oncomplete = () => resolve(result);
     transaction.onabort = () => reject(transaction.error);

@@ -984,6 +984,11 @@ test("Stats has dedicated navigation and derives charts from completed local gam
 
 test("Library migrates old games and persists new games past the localStorage quota", async ({ page }) => {
   await page.addInitScript(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      if (this.name === "archive" && args[1] === "games") performance.mark("archive-write");
+      return Reflect.apply(put, this, args);
+    };
     const key = "novachess-library-v2";
     const write = Storage.prototype.setItem;
     if (!sessionStorage.getItem("seeded-library")) {
@@ -1006,6 +1011,7 @@ test("Library migrates old games and persists new games past the localStorage qu
   await expect.poll(async () => (await stored(page)).games.length).toBe(0);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Legacy game", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => performance.getEntriesByName("archive-write").length)).toBe(0);
   await page.getByRole("button", { name: "Delete Legacy game" }).click();
   await expect(page.getByRole("heading", { name: "Legacy game", exact: true })).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => new Promise<number>(resolve => {

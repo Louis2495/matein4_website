@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Session } from "@supabase/supabase-js";
 const url = import.meta.env.VITE_SUPABASE_URL,
   key = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -15,9 +15,20 @@ function setRecovery(patch:Partial<RecoveryState>){
  if(patch.active!==undefined)try {if(patch.active)sessionStorage.setItem(recoveryKey,String(Date.now()+15*60*1000));else sessionStorage.removeItem(recoveryKey);}catch{}
  for(const listener of recoveryListeners)listener(recoveryState);
 }
-online?.auth.onAuthStateChange(event=>{
+// Supabase emits INITIAL_SESSION after restoring storage, then publishes changes.
+// Share that stream so mounting another page never starts a competing session read.
+let snapshot: {session: Session | null; ready: boolean} = {session: null, ready: !online};
+const readSession = () => snapshot;
+const sessionListeners = new Set<() => void>();
+function subscribeSession(listener: () => void) {
+  sessionListeners.add(listener);
+  return () => { sessionListeners.delete(listener); };
+}
+online?.auth.onAuthStateChange((event, session)=>{
+ snapshot = {session, ready: true};
  if(event==="PASSWORD_RECOVERY")setRecovery({active:true,error:""});
  else if(event==="SIGNED_OUT")setRecovery({active:false});
+ for (const listener of sessionListeners) listener();
 });
 const recoveryParams=new URLSearchParams(location.search),recoveryToken=recoveryParams.get('token_hash');
 if(recoveryToken && recoveryParams.get('type')==='recovery'){
@@ -90,21 +101,7 @@ function verifySignupLink() {
 export const signupVerification = verifySignupLink();
 
 export function useOnlineSession() {
-  const [session, setSession] = useState<Session | null>(null),
-    [ready, setReady] = useState(!online);
-  useEffect(() => {
-    if (!online) return;
-    online.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setReady(true);
-    });
-    const { data } = online.auth.onAuthStateChange((_, s) => {
-      setSession(s);
-      setReady(true);
-    });
-    return () => data.subscription.unsubscribe();
-  }, []);
-  return { session, ready };
+  return useSyncExternalStore(subscribeSession, readSession);
 }
 export async function onlineAction(body: Record<string, unknown>, timeout?: number) {
   if (!online) throw Error("Online play is not connected yet.");

@@ -59,3 +59,18 @@ test("Home opens Daily while the Puzzles tab always returns to Adaptive Practice
   await openPractice();
   await expect(board).toHaveAttribute("data-puzzle-id", id!);
 });
+
+test("empty puzzle downloads can be retried and a small puzzle pool still works", async ({page}) => {
+  let calls = 0;
+  await page.route("**/data/puzzles.json", route => route.fulfill({json: ++calls === 1 ? [] : [{
+    id: "outside", fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    moves: ["e2e4","e7e5"], sourceRating: 2300, themes: ["opening"]
+  }]}));
+  await page.goto("/#puzzles/daily");
+  await expect(page.getByText(/No puzzles loaded/)).toBeVisible();
+  await page.goto("/#home");
+  await expect(page.locator(".daily-position .board")).toBeVisible();
+  await page.locator(".daily-position").click();
+  await expect(page.locator(".puzzle-board")).toHaveAttribute("data-puzzle-id","outside");
+  expect(calls).toBe(2);
+});

@@ -7,6 +7,7 @@ test('a new offline release reuses unchanged assets and fetches only changed fil
    mkdirSync(join(root, "dist", folder));
    writeFileSync(join(root, "dist", folder, "optional.png"), "on demand");
  }
+ for (const file of ['_headers','_redirects']) writeFileSync(join(root,'dist',file),'Pages configuration');
  try{await install();assert.deepEqual(fetches.sort(),['/icon.png','/index.html']);fetches.length=0;writeFileSync(join(root,'dist/index.html'),'version two');await install();assert.deepEqual(fetches,['/index.html']);}finally{rmSync(root,{recursive:true,force:true});}
 });
 
@@ -42,6 +43,8 @@ test('offline refresh uses bundled scripts despite Vary: Origin and rejects HTML
     }
     assert.equal(await request('app.js'),'app');
     await request('missing.js');
+    await request('data/missing.json');
+    await request('missing.webp');
     assert.equal(saved,0);
   } finally {
     rmSync(root,{recursive:true,force:true});

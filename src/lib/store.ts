@@ -174,13 +174,18 @@ export function loadData<T>(name: string): Promise<T> {
   if (!cached.has(name))
     cached.set(
       name,
-      fetch(`${base}data/${name}.json`)
+      fetch(`${base}data/${name}.json`, {signal: AbortSignal.timeout(30000)})
         .then((r) => {
           if (!r.ok)
             throw new Error(
               `Could not load ${name}. Check the connection and retry.`,
             );
           return r.json();
+        })
+        .then(data => {
+          if (name === "puzzles" && (!Array.isArray(data) || !data.length))
+            throw Error("No puzzles loaded. Check the connection and retry.");
+          return data;
         })
         .catch((e) => {
           cached.delete(name);

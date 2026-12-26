@@ -20,7 +20,7 @@ export function useGlobalChatSetting() {
       setEnabled((event as CustomEvent<boolean>).detail);
     };
     void refresh();
-    const timer = window.setInterval(refresh, 15000);
+    const timer = window.setInterval(() => { if (!document.hidden) void refresh(); }, 15000);
     window.addEventListener(eventName, synchronize);
     window.addEventListener("focus", refresh);
     return () => {

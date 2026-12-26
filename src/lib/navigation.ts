@@ -58,7 +58,7 @@ export function useNavigation() {
     };
     void refresh();
     window.addEventListener("focus", refresh);
-    const timer = window.setInterval(refresh, 30000);
+    const timer = window.setInterval(() => { if (!document.hidden) void refresh(); }, 30000);
     return () => {
       version.current++;
       window.removeEventListener("focus", refresh);

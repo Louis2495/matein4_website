@@ -6,8 +6,11 @@ export function engineMoveRows(fen: string, moves: string[], limit = visiblePlie
     rows: { number: number; white?: string; black?: string }[] = [];
   for (const uci of moves.slice(0, limit)) {
     try {
-      const number = Number(board.fen().split(" ")[5]) || 1;
-      const move = board.move(uci);
+      const number = board.moveNumber();
+      // UCI already gives both squares. Avoid matching every legal SAN string.
+      const move = /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)
+        ? board.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] })
+        : board.move(uci);
       let row = rows.at(-1);
       if (!row || row.number !== number) {
         row = { number };
