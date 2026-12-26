@@ -6706,8 +6706,7 @@ html { scrollbar-gutter:stable; }
 }
 .research-form:not(.is-loading) .research-fields { gap:9px; }
 .research-form:not(.is-loading) :is(.scout-launch,.research-loading) { margin:0; }
-.research-form:not(.is-loading) .scout-launch { padding:8px; gap:6px; }
-.research-form .scout-launch small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.research-form > .scout-launch { flex:none; padding:clamp(10px, 1.6vh, 16px); gap:9px; }
 .research-form .scout-launch span { min-width:0; }
 .workspace .research-panels .research-form:not(.is-loading),
 .workspace .research-panels .research-form.is-loading {

@@ -278,18 +278,9 @@ export default function ScoutingReport({
   const start = opening.length;
   return (
     <>
-      <button className="scout-launch" onClick={() => setOpen(true)}>
+      <button className="card scout-launch" onClick={() => setOpen(true)}>
         <ChartColumn size={20} />
-        <span>
-          Scouting report
-          <small>
-            {start
-              ? "After " + notation(opening, Math.max(0, start - 2))
-              : report?.picks[0] && report.picks[0].name !== "Other openings"
-                ? "Try " + report.picks[0].name
-                : "Openings & weaknesses"}
-          </small>
-        </span>
+        <span>Scouting report</span>
         <ChevronRight size={17} />
       </button>
       {open && (

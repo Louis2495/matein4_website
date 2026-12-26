@@ -34,8 +34,7 @@
 .scout-line svg {
   flex: none;
 }
-.scout small,
-.scout-launch small {
+.scout small {
   display: block;
   font-size: 0.82rem;
   font-weight: 500;

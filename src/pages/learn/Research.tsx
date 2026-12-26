@@ -393,8 +393,8 @@ export default function Research() {
             {error}
           </p>
         )}
-        {games.length>0 && !busy && tab==="research" && <ScoutingReport boardMoves={path} games={games} identity={identity} side={side} setSide={setSide} open={reportOpen} setOpen={setReportOpen} replay={replay}/>}
       </Card>
+        {games.length>0 && !busy && tab==="research" && <ScoutingReport boardMoves={path} games={games} identity={identity} side={side} setSide={setSide} open={reportOpen} setOpen={setReportOpen} replay={replay}/>}
         {!busy && tab === "research" && <ResearchAnalysis fen={c.fen()} lines={engine.lines} score={score}
           status={terminal || engine.error} history={history}
           play={play} forward={forward} />}

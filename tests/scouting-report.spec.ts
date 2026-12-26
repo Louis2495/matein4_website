@@ -42,7 +42,11 @@ test.beforeEach(async ({ page }) => {
 test("Research starts the report after an opening, moves or the board position", async ({
   page,
 }) => {
-  const launch = page.getByRole("button", { name: /Scouting report/ });
+  const launch = page.getByRole("button", { name: "Scouting report", exact: true });
+  await expect(page.locator(".research-form > .card")).toHaveCount(4);
+  await page.getByRole("button", { name: "Source", exact: true }).click();
+  await expect(page.getByLabel("Public username")).toBeHidden();
+  await expect(page.locator(".research-form > .scout-launch")).toBeVisible();
   await launch.click();
   const dialog = page.getByRole("dialog");
   const input = dialog.getByLabel(/Expected opening/);
@@ -90,7 +94,7 @@ test("Research starts the report after an opening, moves or the board position",
 test("Research separates colors, checks a repeated trap and opens it on the board", async ({
   page,
 }) => {
-  const launch = page.getByRole("button", { name: /Scouting report/ });
+  const launch = page.getByRole("button", { name: "Scouting report", exact: true });
   const arrows = page.locator(".research-layout .board-marks g");
   await expect(arrows).toHaveCount(2);
   await launch.click();
