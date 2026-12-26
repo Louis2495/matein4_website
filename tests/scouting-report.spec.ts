@@ -170,10 +170,42 @@ test("Scouting finds and replays a repeated move-ten blunder across move orders"
     name: /10\.g4 allows mate.*Play Qh4#/,
   });
   await expect(line).toBeVisible({ timeout: 15000 });
-  await expect(line).toContainText("2 games");
+  await expect(line).toContainText("2 of 2 games here");
+  await expect(line).toContainText("multiple move orders");
+  await expect(line).toContainText("How to get there");
+  await expect(line).toContainText("Engine line");
   await line.click();
   await expect(page.locator(".research-history [aria-current]")).toHaveText(
     "Qh4#",
   );
   await expect(page.locator(".research-history tbody tr")).toHaveCount(10);
+});
+
+test("A repeated queen loss is found even when the opponent recovered", async ({page}) => {
+  await page.route("https://lichess.org/api/games/user/recovered?*", route =>
+    route.fulfill({
+      body: ["Qxe5+ Nxe5", "Qxe5+ Nxe5", "Bc4 Nf6"].map((end, index) =>
+        JSON.stringify({
+          id: String(index),
+          variant: "standard",
+          players: {white:{user:{name:"recovered"}}, black:{user:{name:"other"}}},
+          winner: index === 0 ? "white" : "black",
+          moves: "e4 e5 Qh5 Nc6 " + end,
+        })
+      ).join("\n")
+    })
+  );
+  await page.getByRole("button",{name:"Lichess",exact:true}).click();
+  await page.getByLabel("Public username").fill("recovered");
+  await page.getByRole("button",{name:"Load games",exact:true}).click();
+  await expect(page.locator(".research-results")).toContainText("recovered");
+  await page.getByRole("button",{name:"Scouting report",exact:true}).click();
+  const report = page.getByRole("dialog");
+  await report.getByRole("button",{name:"Black",exact:true}).click();
+  const finding = report.locator(".scout-finding").filter({hasText:"Qxe5+"});
+  await expect(finding).toBeVisible({timeout:15000});
+  await expect(finding).toContainText("2 of 3 games here");
+  await expect(finding).toContainText("Play Nxe5");
+  await expect(finding).toContainText("1. e4 e5 2. Qh5 Nc6");
+  expect(await report.evaluate(d => d.scrollWidth <= d.clientWidth + 1)).toBeTruthy();
 });

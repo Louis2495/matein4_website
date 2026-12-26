@@ -155,3 +155,35 @@ test("Transposed positions count distinct games even if the player recovered", (
   );
   assert.equal(scout([{ ...loop, color: "b" }], "b", []).checks.length, 0);
 });
+
+test("Frequency counts all decisions here, including alternatives, and shows the most common route", () => {
+  const games = [
+    "1. d4 Nf6 2. Nf3 d5 3. c4 1-0",
+    "1. Nf3 d5 2. d4 Nf6 3. c4 0-1",
+    "1. Nf3 d5 2. d4 Nf6 3. c4 1/2-1/2",
+    "1. d4 Nf6 2. Nf3 d5 3. e3 1-0",
+  ].map(pgn => ({ ...parseResearchPGN(pgn), color:"w" }));
+  const route = scout(games, "w", []).checks.find(r => r.moves.at(-1) === "c2c4");
+  assert.equal(route.count, 3);
+  assert.equal(route.opportunities, 4);
+  assert.equal(route.approachCount, 2);
+  assert.deepEqual(route.moves, games[1].moves);
+});
+
+test("Repeated positions in a game contribute only one opportunity", () => {
+  const loop = parseResearchPGN("1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 0-1");
+  const sample = {...loop, color:"b"};
+  const route = scout([sample, sample], "b", []).checks.find(r => r.moves.at(-1) === "g8f6");
+  assert.equal(route.count, 2);
+  assert.equal(route.opportunities, 2);
+});
+
+test("The scan retains repeated candidates beyond the first 32", () => {
+  const games = [];
+  for (const first of ["a2a3","b2b3","c2c3","d2d3","e2e3","f2f3"]) {
+    for (const reply of ["a7a6","b7b6","c7c6","d7d6","e7e6","f7f6"]) {
+      games.push(game("1-0","b",[first,reply]),game("0-1","b",[first,reply]));
+    }
+  }
+  assert.equal(scout(games, "b", []).checks.length, 36);
+});

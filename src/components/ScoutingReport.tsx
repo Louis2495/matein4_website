@@ -6,46 +6,53 @@ import { base, useData } from "../lib/store";
 import { search } from "../lib/engine";
 import type { Opening } from "../lib/types";
 import type { ResearchGame } from "../lib/researchGames";
-import type { Route, ScoutReport } from "../lib/scouting";
+import type { Candidate, Route, ScoutReport } from "../lib/scouting";
 import "./ScoutingReport.css";
 
 import ExpectedOpening, { notation } from "./ExpectedOpening";
 
 type Finding = {
   moves: string[];
-  title: string;
-  detail: string;
+  approach: string;
+  played: string;
+  reply: string;
+  cost: string;
   continuation: string;
-  loss: number;
+  line: Candidate;
+  priority: number;
 };
-async function checkLine(line: Route, worker: Worker, signal: AbortSignal) {
+
+async function checkLine(line: Candidate, worker: Worker, signal: AbortSignal): Promise<Finding | undefined> {
   const board = new Chess();
   for (const move of line.moves.slice(0, -1)) board.move(move);
-  const fen = board.fen(),
-    sign = board.turn() === "w" ? 1 : -1;
+  const fen = board.fen();
+  const sign = board.turn() === "w" ? 1 : -1;
   const move = line.moves.at(-1)!;
   const played = board.move(move).san;
   if (board.isGameOver()) return;
   const options = { worker, signal, time: 250, depth: 14 };
-  const before = await search(fen, options);
-  const a = before.lines[0];
-  if (!a || before.best === move) return;
-  const after = await search(board.fen(), options);
-  const b = after.lines[0];
-  if (!b || !after.best) return;
+  let before = await search(fen, options);
+  if (before.best === move || !before.lines[0]) return;
+  let after = await search(board.fen(), options);
+  if (!after.lines[0]) return;
+  // Spend more time on potential findings than on routine moves.
+  if (!after.lines[0].mate) {
+    if (sign * (before.lines[0].score - after.lines[0].score) < 90) return;
+    const deeper = { ...options, depth: 17, time: 700 };
+    before = await search(fen, deeper);
+    after = await search(board.fen(), deeper);
+  }
+  const a = before.lines[0], b = after.lines[0];
+  if (!a || !b || before.best === move || !after.best) return;
   const loss = sign * (a.score - b.score);
   if (
-    loss < 120 ||
-    b.score * sign > 0 ||
-    a.mate ||
-    (!b.mate && Math.min(a.depth, b.depth) < 9)
-  )
-    return;
+    loss < 120 || b.score * sign > 0 || a.mate ||
+    (!b.mate && Math.min(a.depth, b.depth) < 10)
+  ) return;
   const reply = board.move(after.best).san;
-  // Keep the recorded approach and the suggested reply distinct.
   const moves = [...line.moves, after.best];
   if (b.moves[0] === after.best) {
-    for (const step of b.moves.slice(1, 6)) {
+    for (const step of b.moves.slice(1, 8)) {
       try {
         board.move(step);
       } catch {
@@ -54,94 +61,99 @@ async function checkLine(line: Route, worker: Worker, signal: AbortSignal) {
       moves.push(step);
     }
   }
-  const number = Math.ceil(line.moves.length / 2) + (sign === 1 ? "." : "…");
-  const cost = b.mate
-    ? "allows mate"
-    : "drops ≈" + (loss / 100).toFixed(1) + " pawns";
+  const ply = line.moves.length;
+  const number = Math.ceil(ply / 2) + (sign === 1 ? "." : "…");
   return {
-    moves,
-    continuation: notation(moves, line.moves.length),
-    title: number + played + " " + cost + " · Play " + reply,
-    detail:
-      line.name + " · " + line.count + " games · " + line.losses + " lost",
-    loss,
+    moves, line, reply,
+    played: number + played,
+    cost: b.mate ? "allows mate" : "loses ≈" + (loss / 100).toFixed(1) + " pawns",
+    approach: notation(line.moves.slice(0, -1)),
+    continuation: notation(moves, ply),
+    // A rare mate should not bury a mistake the opponent makes habitually.
+    priority: Math.log2(line.count + 1) + 3 * line.count / (line.opportunities + 2)
+      + Math.min(ply, 24) / 12 + Math.min(loss, 500) / 200,
   };
 }
 
-// Returning from the board should resume the same report without repeating searches.
-const checked = new WeakMap<Route, Finding | undefined>();
+// Reopening a line resumes the scan without repeating completed searches.
+const checked = new WeakMap<Candidate, Finding | undefined>();
 
-function Mistakes({
-  checks,
-  play,
-}: {
-  checks: Route[];
+function Mistakes({ checks, play }: {
+  checks: Candidate[];
   play: (moves: string[]) => void;
 }) {
   const [found, setFound] = useState<Finding[]>([]);
-  const [status, setStatus] = useState("");
+  const [done, setDone] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [limit, setLimit] = useState(4);
   useEffect(() => {
-    setFound([]);
-    setStatus("");
-    if (!checks.length) return;
+    if (paused || !checks.length) return;
     const ctrl = new AbortController();
     async function run() {
       let worker: Worker | undefined;
       const results: Finding[] = [];
       try {
         for (const [i, line] of checks.entries()) {
-          setStatus(
-            "Checking repeated moves · " + (i + 1) + " / " + checks.length,
-          );
           if (!checked.has(line)) {
             worker ??= new Worker(
-              new URL(
-                base + "engine/stockfish-19-lite-single.js",
-                document.baseURI,
-              ),
+              new URL(base + "engine/stockfish-19-lite-single.js", document.baseURI),
             );
-            checked.set(line, await checkLine(line, worker, ctrl.signal));
+            const finding = await checkLine(line, worker, ctrl.signal);
+            if (ctrl.signal.aborted) return;
+            checked.set(line, finding);
           }
-          if (ctrl.signal.aborted) return;
           const finding = checked.get(line);
           if (finding) {
             results.push(finding);
-            setFound([...results].sort((a, b) => b.loss - a.loss).slice(0, 3));
+            setFound([...results].sort((a, b) => b.priority - a.priority));
           }
+          setDone(i + 1);
         }
-        setStatus(
-          results.length
-            ? ""
-            : "No clear mistakes in the repeated moves checked.",
-        );
       } finally {
         worker?.terminate();
       }
     }
     run().catch(() => {
-      if (!ctrl.signal.aborted) setStatus("Engine check unavailable.");
+      if (!ctrl.signal.aborted) setFailed(true);
     });
     return () => ctrl.abort();
-  }, [checks]);
-  if (!checks.length) return null;
+  }, [checks, paused]);
+  const scanning = done < checks.length && !failed;
   return (
-    <section>
-      <h3>Repeated mistakes</h3>
-      {found.map((f) => (
-        <button
-          className="scout-line"
-          key={f.moves.join()}
-          onClick={() => play(f.moves)}
-        >
-          <span>
-            <strong>{f.title}</strong>
-            <small>{f.detail}</small>
-            <span className="scout-reply">{f.continuation}</span>
+    <section className="scout-findings">
+      <div className="scout-row">
+        <h3>Repeated mistakes</h3>
+        {scanning && <button onClick={() => setPaused(!paused)}>
+          {paused ? "Resume" : "Pause"}
+        </button>}
+      </div>
+      {scanning && <progress value={done} max={checks.length} />}
+      <small>
+        {failed ? "Engine check interrupted." : !checks.length
+          ? "No move repeated in the same position across two games. Try a wider opening."
+          : scanning ? (paused ? "Paused" : "Checking repeated moves") + " · " + done + " / " + checks.length
+          : found.length ? found.length + " found in " + done + " repeated moves"
+          : "No clear mistakes found in " + done + " repeated moves."}
+      </small>
+      {found.slice(0, limit).map(f => (
+        <button className="scout-finding" key={f.moves.join()} onClick={() => play(f.moves)}>
+          <span className="scout-row">
+            <strong>{f.line.name === "Other openings" ? "Move " + Math.ceil(f.line.moves.length / 2) : f.line.name}</strong>
+            <span className="scout-rate">{f.line.count} of {f.line.opportunities} games here</span>
           </span>
-          <ChevronRight size={18} />
+          <span className="scout-duel">
+            <span><small>They played</small><strong>{f.played}</strong> {f.cost}</span>
+            <span><small>Your reply</small><strong>Play {f.reply}</strong></span>
+          </span>
+          <small>How to get there{f.line.approachCount < f.line.count ? " · multiple move orders" : ""}</small>
+          <span className="scout-path">{f.approach} <b>{f.played}</b></span>
+          <small>Engine line</small>
+          <span className="scout-path">{f.continuation}</span>
+          <span className="scout-replay">Replay line <ChevronRight size={16}/></span>
         </button>
       ))}
-      {status && <small>{status}</small>}
+      {found.length > limit && <button className="scout-more" onClick={() => setLimit(limit + 4)}>Show more lines</button>}
     </section>
   );
 }
@@ -320,13 +332,13 @@ export default function ScoutingReport({
                 <strong>{identity}</strong>
                 {chosenSide && total && (
                   <small>
-                    {total.count} {total.count === 1 ? "game" : "games"} ·{" "}
+                    Opponent · {total.count} {total.count === 1 ? "game" : "games"} ·{" "}
                     {total.wins}W / {total.draws}D / {total.losses}L
                   </small>
                 )}
               </div>
               <div className="scout-side">
-                <strong>Which color will you play?</strong>
+                <strong>You play</strong>
                 <div
                   className="segmented-control"
                   role="group"
@@ -430,6 +442,7 @@ export default function ScoutingReport({
                   )
                 ) : (
                   <>
+                    <Mistakes checks={report.checks} play={play} />
                     {!!start && common && total && !plan.length && (
                       <section>
                         <h3>
@@ -461,11 +474,9 @@ export default function ScoutingReport({
                         No further moves recorded from this position.
                       </small>
                     )}
-                    <Mistakes checks={report.checks} play={play} />
-                    <section>
-                      <h3>
-                        Repeated wins as {side === "w" ? "Black" : "White"}
-                      </h3>
+                    <details className="scout-results">
+                      <summary>Lines they lost repeatedly</summary>
+                      <small>Game results alone don’t identify the mistake.</small>
                       {report.picks.length ? (
                         report.picks.map((p) => (
                           <button
@@ -500,11 +511,7 @@ export default function ScoutingReport({
                       ) : (
                         <small>No clear pattern of repeated losses yet.</small>
                       )}
-                    </section>
-                    <small>
-                      Tap a column or line to replay. Win rate includes draws in
-                      the game count. Treat small samples cautiously.
-                    </small>
+                    </details>
                   </>
                 )}
               </>

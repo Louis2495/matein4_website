@@ -10,6 +10,7 @@ type RecordLine = {
   count: number;
 };
 export type Route = RecordLine & { name: string };
+export type Candidate = Route & { opportunities: number; approachCount: number };
 export type ScoutReport = ReturnType<typeof scout>;
 type Entry = Pick<ResearchGame, "moves" | "result" | "color" | "positions">;
 
@@ -31,27 +32,16 @@ function priority(line: RecordLine, start: number) {
   );
 }
 
-// Spread the first engine checks across different continuations. A long repeated
-// sequence should not exhaust the entire search budget before other lines run.
-function shortlist(routes: Route[], start: number) {
-  const ranked = routes.sort(
-    (a, b) =>
-      priority(b, start) - priority(a, start) ||
-      b.moves.length - a.moves.length,
+// Prioritize recurring, reachable positions without using the eventual result
+// as a proxy for move quality. Keep the whole queue for the engine.
+function rankChecks(routes: Candidate[], start: number) {
+  const priority = (r: Candidate) =>
+    Math.min(24, r.moves.length - start) / 5 +
+    Math.min(4, Math.log2(1 + r.count)) +
+    (2 * r.count) / (r.opportunities + 2);
+  return routes.sort((a, b) =>
+    priority(b) - priority(a) || b.moves.length - a.moves.length,
   );
-  const selected: Route[] = [];
-  const seen = new Set<string>();
-  for (const line of ranked) {
-    const key = line.moves.slice(0, start + 8).join(" ");
-    if (seen.has(key)) continue;
-    seen.add(key);
-    selected.push(line);
-    if (selected.length === 8) break;
-  }
-  return [
-    ...selected,
-    ...ranked.filter((line) => !selected.includes(line)),
-  ].slice(0, 32);
 }
 
 export function scout(
@@ -73,8 +63,10 @@ export function scout(
   // Count one vote per game, including positions reached by transposition.
   // Store only an outcome until a move has occurred in two different games.
   type Outcome = "wins" | "draws" | "losses";
-  const byPosition = new Map<string, Outcome | Route>();
-  const checks: Route[] = [];
+  const byPosition = new Map<string, Outcome | Candidate>();
+  const visits = new Map<string, number>();
+  const checks: Candidate[] = [];
+  const prefixes: number[] = [];
   const choices = new Map<
     string,
     { move: string; moves: string[]; count: number }
@@ -124,6 +116,7 @@ export function scout(
     )
       shared++;
     current.length = shared;
+    prefixes.length = shared;
     previous = game.moves;
     const outcome =
       game.result === win
@@ -133,6 +126,7 @@ export function scout(
           : "losses";
     add(total, outcome);
     const seen = new Set<string>();
+    const visited = new Set<string>();
     const board = game.positions ? null : new Chess();
     let key = "",
       name = "Other openings";
@@ -155,18 +149,34 @@ export function scout(
       if (i <= last) continue;
       if ((i % 2 === 0) === (side === "w")) {
         if (!hash || i === 0) continue;
+        if (!visited.has(hash)) {
+          visited.add(hash);
+          visits.set(hash, (visits.get(hash) ?? 0) + 1);
+        }
         const id = hash + ":" + game.moves[i];
         if (seen.has(id)) continue;
         seen.add(id);
+        // Sorted games with an identical approach are adjacent. Show the
+        // most common real path to a transposition, never a synthetic line.
+        const frequency = prefixes[i] = (prefixes[i] ?? 0) + 1;
         const prior = byPosition.get(id);
-        if (!prior) byPosition.set(id, outcome);
-        else if (typeof prior === "string") {
-          const route = { ...record(game.moves.slice(0, i + 1)), name };
+        if (!prior) {
+          byPosition.set(id, outcome);
+          continue;
+        }
+        let route: Candidate;
+        if (typeof prior === "string") {
+          route = { ...record([]), name, opportunities: 0, approachCount: 0 };
           add(route, prior);
-          add(route, outcome);
           byPosition.set(id, route);
           checks.push(route);
-        } else add(prior, outcome);
+        } else route = prior;
+        add(route, outcome);
+        if (frequency > route.approachCount) {
+          route.moves = game.moves.slice(0, i + 1);
+          route.name = name;
+          route.approachCount = frequency;
+        }
         continue;
       }
       const line = (current[i] ??= { ...record([]), name });
@@ -188,6 +198,10 @@ export function scout(
     const group = groups.get(name) ?? { ...record(openingMoves), name };
     add(group, outcome);
     groups.set(name, group);
+  }
+  for (const [id, candidate] of byPosition) {
+    if (typeof candidate !== "string")
+      candidate.opportunities = visits.get(id.split(":")[0]) ?? candidate.count;
   }
   const families = [...groups.values()].sort(
     (a, b) => b.count - a.count || a.name.localeCompare(b.name),
@@ -224,6 +238,6 @@ export function scout(
     families,
     picks,
     choices: [...choices.values()].sort((a, b) => b.count - a.count),
-    checks: shortlist(checks, last + 1),
+    checks: rankChecks(checks, last + 1),
   };
 }
