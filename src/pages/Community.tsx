@@ -529,8 +529,8 @@ export default function Community({presetMode = "standard", presetVariant = "che
           startedAt={playing && canMove ? speedrun.startedAt : null} />}
       <div className="online-player-identity">{members.map(member => {
         const profile = profiles.find(p => p.id === member.id);
-        return <div key={member.id}><b><GameScore result={position?.result} side={side}/> {username(member.id)}<CountryFlag country={profile?.country}/></b><span className="caption">{profile?.rating ?? "—"}</span></div>;
-      })}{side === "b" && room.settings.bot && <div><b title={computerName}><GameScore result={position?.result} side={side}/> {computerName.replace(/ \(Bot\)$/, "")}</b><span className="caption">{clampTeamComputerRating(room.settings.botRating) === teamComputerMaxRating ? "Max strength" : clampTeamComputerRating(room.settings.botRating)}</span></div>}
+        return <div key={member.id}><b><GameScore result={position?.result} side={side}/> <CountryFlag country={profile?.country}/>{username(member.id)}</b><span className={profile?.rating != null ? "board-rating" : "caption"}>{profile?.rating ?? "—"}</span></div>;
+      })}{side === "b" && room.settings.bot && <div><b title={computerName}><GameScore result={position?.result} side={side}/> {computerName.replace(/ \(Bot\)$/, "")}</b><span className="board-rating">{clampTeamComputerRating(room.settings.botRating) === teamComputerMaxRating ? "Max strength" : clampTeamComputerRating(room.settings.botRating)}</span></div>}
       {!members.length && !(side === "b" && room.settings.bot) && <b>Waiting for opponent</b>}</div>
     </div>;
   }

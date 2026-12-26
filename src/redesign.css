@@ -5537,6 +5537,18 @@ html { scrollbar-gutter:stable; }
 .analysis-layout > .board-column > .board-player-label { margin-left:29px; }
 .game-review-layout > .board-column:has(.has-eval) > .board-player-label { margin-left:var(--review-rail); }
 .saved-game-card .board-player-label { font-size:.72rem; min-height:22px; gap:4px; }
+.board-rating {
+  flex:none;
+  padding:.14em .48em;
+  border-radius:6px;
+  background:#58432f;
+  color:#ffe2ad;
+  font-size:.88em;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+  line-height:1.15;
+  white-space:nowrap;
+}
 .board-player-label b { min-width:0; overflow-wrap:anywhere; }
 .board-player-label > span { white-space:nowrap; }
 .master-score { max-height:520px; overflow:auto; }

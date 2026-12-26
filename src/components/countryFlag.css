@@ -12,6 +12,9 @@
   box-shadow: inset 0 0 0 1px #8884;
   cursor: help;
 }
+:is(.board-player-label, .online-player-identity, .board-player-name) .player-country-flag {
+  margin-inline: 0 .36em;
+}
 .player-country-flag:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;

@@ -569,7 +569,7 @@ export function Board({
         <span key={color} className="board-player-name" data-color={color}
           data-edge={(color === "w") === flipped ? "top" : "bottom"}
           >
-          <span title={playerNames[color]}>{playerNames[color]}</span><CountryFlag country={playerCountries?.[color]}/>
+          <CountryFlag country={playerCountries?.[color]}/><span title={playerNames[color]}>{playerNames[color]}</span>
         </span>
       ))}
       {historyLabel && <span className="history-label" role="status">{historyLabel}</span>}
