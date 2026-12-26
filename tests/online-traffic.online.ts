@@ -154,7 +154,7 @@ test('only administrators can open the account directory, search and send a rese
  await page.route('**/rest/v1/rpc/is_site_admin',r=>r.fulfill({json:false}));await page.reload();await expect(page.getByText('Administrator access required.',{exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Admin',exact:true})).toHaveCount(0);await expect(page.getByRole('cell',{name:'friend@example.test',exact:true})).toHaveCount(0);
 });
 
-test('public player labels use screen names instead of generated account handles',async({page})=>{
+test('public player labels use usernames instead of generated account handles',async({page})=>{
  const env=await connected(page);
  await page.route('**/rest/v1/profiles?*',async r=>{const url=new URL(r.request().url()),filter=url.searchParams.get('id')||'';const people=[{id:uid,username:'player_ownerhash',screen_name:'Knight Owl',bio:'',country:'US',avatar:''},{id:peer,username:'player_peerhash',screen_name:'Fork Master',bio:'',country:'CA',avatar:''}].filter(p=>!filter || filter.includes(p.id));await r.fulfill({json:r.request().headers().accept?.includes('vnd.pgrst.object')?people[0]:people});});
  await page.goto('/#play/online/'+roomId);await expect(page.getByText('Fork Master',{exact:true})).toBeVisible();await expect(page.locator('.sidebar-bottom')).toContainText('Knight Owl');await expect(page.locator('body')).not.toContainText('player_ownerhash');await expect(page.locator('body')).not.toContainText('player_peerhash');
@@ -169,12 +169,12 @@ test('public player labels use screen names instead of generated account handles
  await own.press('Escape');
  await expect(page.getByRole('tooltip')).toHaveCount(0);
  await page.getByRole('button',{name:'Open global chat',exact:true}).click();await expect(page.locator('.chat-entry-meta b').first()).toHaveText('Fork Master');
- await page.goto('/#profile');await expect(page.getByLabel('Screen name',{exact:true})).toHaveValue('Knight Owl');
+ await page.goto('/#profile');await expect(page.getByLabel('Username',{exact:true})).toHaveValue('Knight Owl');
 });
 
 test('admin password hashes are not prefetched and hide on request',async({page})=>{
  await connected(page);await page.route('**/rest/v1/rpc/is_site_admin',r=>r.fulfill({json:true}));await page.route('**/rest/v1/rpc/admin_accounts',r=>r.fulfill({json:{total:1,users:[{id:peer,username:'player_internal',screen_name:'Fork Master',email:'friend@example.test',created_at:null,last_sign_in_at:null,email_confirmed_at:null,provider:'email'}]}}));let reads=0;const hash='$2b$12$test-hash-not-a-real-password';await page.route('**/rest/v1/rpc/admin_password_hash',async r=>{reads++;expect(r.request().postDataJSON()).toEqual({p_user:peer});await r.fulfill({json:hash});});
- await page.goto('/#profile/admin');await expect(page.getByRole('columnheader',{name:'Screen name',exact:true})).toBeVisible();await expect(page.getByText('Fork Master',{exact:true})).toBeVisible();expect(reads).toBe(0);await expect(page.locator('body')).not.toContainText('player_internal');await page.getByRole('button',{name:'Show password hash for Fork Master',exact:true}).click();await expect(page.locator('.admin-password-hash')).toHaveText(hash);expect(reads).toBe(1);expect(await page.evaluate(()=>JSON.stringify(localStorage))).not.toContain(hash);await page.getByRole('button',{name:'Hide password hash for Fork Master',exact:true}).click();await expect(page.locator('.admin-password-hash')).toHaveCount(0);
+ await page.goto('/#profile/admin');await expect(page.getByRole('columnheader',{name:'Username',exact:true})).toBeVisible();await expect(page.getByText('Fork Master',{exact:true})).toBeVisible();expect(reads).toBe(0);await expect(page.locator('body')).not.toContainText('player_internal');await page.getByRole('button',{name:'Show password hash for Fork Master',exact:true}).click();await expect(page.locator('.admin-password-hash')).toHaveText(hash);expect(reads).toBe(1);expect(await page.evaluate(()=>JSON.stringify(localStorage))).not.toContain(hash);await page.getByRole('button',{name:'Hide password hash for Fork Master',exact:true}).click();await expect(page.locator('.admin-password-hash')).toHaveCount(0);
 });
 
 test('instant signup enters Home with a recovery email and no verification',async({page})=>{
@@ -191,11 +191,17 @@ test('instant signup enters Home with a recovery email and no verification',asyn
     return r.fulfill({json:{access_token:'e30.'+payload+'.test',refresh_token:'test-refresh',expires_in:3600,token_type:'bearer',user}});
   });
   await page.goto('/#signin/signup');
-  await page.getByLabel('Screen name',{exact:true}).fill('Queen Bee');
+  await page.getByLabel('Username',{exact:true}).fill('Queen Bee');
   await page.getByLabel('Country',{exact:true}).selectOption('CA');
   const email=page.getByLabel('Email',{exact:true});
-  await expect(email).toHaveAccessibleDescription('For password recovery only.');
+  await expect(email).toHaveAccessibleDescription('For sign-in and password recovery.');
   await email.fill(user.email);
+  for (const weak of ['Short123', 'onlyletters', '1234567890']) {
+    await page.getByLabel('Password',{exact:true}).fill(weak);
+    await page.getByRole('button',{name:'Create account',exact:true}).click();
+    await expect(page.getByRole('alert')).toContainText('Use at least 10 characters');
+    expect(signup).toBeUndefined();
+  }
   await page.getByLabel('Password',{exact:true}).fill('Fake-password-123');
   await page.getByRole('button',{name:'Create account',exact:true}).click();
   await expect(page).toHaveURL(/#home$/);
@@ -227,7 +233,7 @@ test('signup requires country and shows a clean inbox step',async({page})=>{
   await expect(card.getByRole('button',{name:'Continue with Google'})).toBeVisible();
   await expect(card.locator('input,select')).toHaveCount(4);
   await expect(card.getByRole('button',{name:'Create account',exact:true})).toBeInViewport();
-  await page.getByLabel('Screen name',{exact:true}).fill('Queen Bee');
+  await page.getByLabel('Username',{exact:true}).fill('Queen Bee');
   await page.getByLabel('Email',{exact:true}).fill('new@example.test');
   await page.getByLabel('Password',{exact:true}).fill('Fake-password-123');
   await page.getByRole('button',{name:'Create account',exact:true}).click();
@@ -242,7 +248,7 @@ test('signup requires country and shows a clean inbox step',async({page})=>{
   await expect(card.getByRole('button',{name:/Resend in/})).toBeDisabled();
   expect(signup.data).toEqual({screen_name:'Queen Bee',country:'CA'});
   await card.getByRole('button',{name:'Change email'}).click();
-  await expect(page.getByLabel('Screen name',{exact:true})).toHaveValue('Queen Bee');
+  await expect(page.getByLabel('Username',{exact:true})).toHaveValue('Queen Bee');
   await expect(page.getByLabel('Password',{exact:true})).toHaveValue('');
 });
 
@@ -269,7 +275,7 @@ test('restricted email and resend rate limits keep other sign-in options availab
   await connected(page,false);
   await page.route('**/auth/v1/signup*',r=>r.fulfill({status:403,json:{error_code:'email_address_not_authorized',msg:'Email address not authorized'}}));
   await page.goto('/#signin/signup');
-  await page.getByLabel('Screen name',{exact:true}).fill('Queen Bee');
+  await page.getByLabel('Username',{exact:true}).fill('Queen Bee');
   await page.getByLabel('Country',{exact:true}).selectOption('CA');
   await page.getByLabel('Email',{exact:true}).fill('new@example.test');
   await page.getByLabel('Password',{exact:true}).fill('Fake-password-123');
@@ -1106,7 +1112,7 @@ test('guests can register from Home on desktop and log in on mobile', async ({pa
       await page.getByRole('button',{name:'Create an account',exact:true}).click();
     } else await page.locator('.sidebar').getByRole('button',{name:'Create account'}).click();
     await expect(page.getByRole('heading', {name:'Create account',level:1})).toBeVisible();
-    await expect(page.getByLabel('Screen name')).toBeVisible();
+    await expect(page.getByLabel('Username',{exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Already have an account?'}).click();
     await expect(page.getByRole('heading', {name:'Sign in',level:1})).toBeVisible();
   }
@@ -1436,7 +1442,7 @@ test("both players get a score after a bot wins", async ({page}) => {
 for (const login of ['gAmBiT king', 'chess@example.test']) {
   test('sign in opens Home and keeps the saved name for ' + login, async ({ page }) => {
     await connected(page, false);
-    const password = 'test-password-only';
+    const password = 'legacy7';
     const user = { id: uid, email:'chess@example.test', app_metadata:{provider:'email'}, user_metadata:{}, aud:'authenticated' };
     const payload = Buffer.from(JSON.stringify({sub:uid,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})).toString('base64url');
     const tokens = {access_token:'e30.'+payload+'.dGVzdA',refresh_token:'test-refresh'};
@@ -1464,7 +1470,7 @@ for (const login of ['gAmBiT king', 'chess@example.test']) {
     await button.click();
     await expect(page).toHaveURL(/#home$/);
     await page.goto('/#profile');
-    await expect(page.getByLabel('Screen name',{exact:true})).toHaveValue('Gambit King');
+    await expect(page.getByLabel('Username',{exact:true})).toHaveValue('Gambit King');
   });
 }
 
@@ -1554,7 +1560,7 @@ test("hosted verification returns the original browser to Home and handles other
   await page.goto("/#signin/signup");
   const user={id:uid,email:"new@example.test",aud:"authenticated",app_metadata:{provider:"email"},user_metadata:{screen_name:"ClubPlayer"},created_at:new Date().toISOString()};
   await page.route("**/auth/v1/signup*",r=>r.fulfill({json:user}));
-  await page.getByLabel("Screen name").fill("ClubPlayer");
+  await page.getByLabel("Username",{exact:true}).fill("ClubPlayer");
   await page.getByLabel("Country",{exact:true}).selectOption("US");
   await page.getByLabel("Email",{exact:true}).fill(user.email);
   await page.getByLabel("Password",{exact:true}).fill("Fake-password-123");
@@ -1772,7 +1778,7 @@ test('Workshop names sync privately without reaching public profiles',async({pag
     if(r.url().includes('/rest/v1/profiles') && r.method()==='PATCH')patches.push(r.postData()??'');
   });
   await page.goto('/#profile');
-  await expect(page.getByLabel("Screen name",{exact:true})).toHaveValue("Player");
+  await expect(page.getByLabel("Username",{exact:true})).toHaveValue("Player");
   await page.getByLabel("Chess.com username").fill("PrivateOne");
   await page.getByLabel("Lichess username").fill("PrivateTwo");
   await page.getByRole('button',{name:'Save',exact:true}).click();

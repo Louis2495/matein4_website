@@ -4,7 +4,7 @@ test("Reset settings requires confirmation, preserves profile, and persists", as
   page,
 }) => {
   await page.goto("/#profile");
-  await page.getByLabel("Screen name", { exact: true }).fill("Avery");
+  await page.getByLabel("Username", { exact: true }).fill("Avery");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   const moves = page.getByRole("checkbox", { name: "Show legal moves", exact: true });
   await moves.check({ force: true });
@@ -30,7 +30,7 @@ test("Reset settings requires confirmation, preserves profile, and persists", as
   await expect(page.getByRole("button", { name: "Oak", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Account", exact: true }).click();
   await expect(moves).not.toBeChecked();
-  await expect(page.getByLabel("Screen name", { exact: true })).toHaveValue("Avery");
+  await expect(page.getByLabel("Username", { exact: true })).toHaveValue("Avery");
 });
 
 test("settings and all customize sections fit narrow phones", async ({ page }) => {

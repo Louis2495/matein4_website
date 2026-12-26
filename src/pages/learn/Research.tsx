@@ -198,7 +198,7 @@ export default function Research() {
     try {
       if (site === "Matein4") {
         if (name.toLowerCase() !== screenName(library.profile).toLowerCase())
-          throw Error("No games saved on Matein4 for that screen name.");
+          throw Error("No games saved on Matein4 for that username.");
         const records =
           library.activeGame &&
           !library.games.some((g) => g.id === library.activeGame?.id)

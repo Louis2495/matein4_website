@@ -100,7 +100,7 @@ for (const fallback of [false, true]) {
 }
 
 for (const kind of ["uscf", "fide"]) {
-  test(`loading ${kind} fills both verified profiles and saves them with the screen name`, async ({ page }) => {
+  test(`loading ${kind} fills both verified profiles and saves them with the username`, async ({ page }) => {
     const url = "https://example-project.supabase.co/functions/v1/federation-records";
     const ids = { uscf: "12641216", fide: "1503014" };
     await page.route("**/federation-lookup.json", r => r.fulfill({ json: { url } }));
@@ -111,14 +111,14 @@ for (const kind of ["uscf", "fide"]) {
       id: ids.uscf, name: "Test Player", fideId: ids.fide, source: "uscf", standard: 2300,
     } }));
     await page.goto("/#profile");
-    await page.getByLabel("Screen name", { exact: true }).fill("Club player");
+    await page.getByLabel("Username", { exact: true }).fill("Club player");
     await page.getByLabel(kind.toUpperCase() + " profile", { exact: true }).fill(ids[kind as keyof typeof ids]);
     await page.getByRole("button", { name: "Load " + kind.toUpperCase() + " profile" }).click();
     await expect(page.getByLabel("USCF regular rating")).toHaveValue("2300");
     await expect(page.getByLabel("FIDE standard rating")).toHaveValue("2200");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await page.reload();
-    await expect(page.getByLabel("Screen name", { exact: true })).toHaveValue("Club player");
+    await expect(page.getByLabel("Username", { exact: true })).toHaveValue("Club player");
     await expect(page.getByLabel("USCF profile", { exact:true })).toHaveValue(ids.uscf);
     await expect(page.getByLabel("FIDE profile", { exact:true })).toHaveValue(ids.fide);
   });

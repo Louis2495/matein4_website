@@ -280,7 +280,7 @@ test("Private Workshop usernames import standard games and show a live evaluatio
   if (page.viewportSize()!.width < 600) await privacy.tap();
   else await privacy.hover();
   await expect(note).toBeVisible();
-  await page.getByLabel("Screen name", { exact: true }).fill("Sunny");
+  await page.getByLabel("Username", { exact: true }).fill("Sunny");
   await page.getByLabel("Chess.com username").fill("Sun");
   await page.getByLabel("Lichess username").fill("Moon");
   await page.getByRole("button", { name: "Save", exact: true }).click();

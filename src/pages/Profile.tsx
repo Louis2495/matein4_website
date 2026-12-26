@@ -283,7 +283,11 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (name.trim().length < 2 || isGeneratedUsername(name)) {
-                  notify("Choose a screen name with 2–32 characters.");
+                  notify("Choose a username with 2–32 characters.");
+                  return;
+                }
+                if (name.includes("@")) {
+                  notify("Choose a username without @.");
                   return;
                 }
                 if (!validAccounts()) return;
@@ -324,15 +328,15 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
                 }
               }}
             >
-              <Field label="Screen name">
+              <Field label="Username">
                 <input
                   required
                   value={name}
                   maxLength={32}
                   minLength={2}
-                  placeholder="Choose a screen name"
+                  placeholder="Choose a username"
                   onChange={(e) => setName(e.target.value)}
-                  autoComplete="nickname"
+                  autoComplete="username"
                 />
               </Field>
               <Field label="Bio">

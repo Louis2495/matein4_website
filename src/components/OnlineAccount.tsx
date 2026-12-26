@@ -17,6 +17,8 @@ import { useApp } from "../lib/context";
 import { Button, Card, Field } from "./UI";
 import PasswordField from "./PasswordField";
 import { MailCheck } from "lucide-react";
+const passwordRule = "Use at least 10 characters, including a letter and a number.";
+
 function mailError(error: { code?: string; status?: number; message?: string }) {
   if (error.code === "over_email_send_rate_limit" || error.status === 429)
     return "Too many email requests. Please try again later.";
@@ -337,21 +339,24 @@ export default function OnlineAccount() {
               setError("");
               setMessage("");
               try {
+                if ((reset || mode === "signup") &&
+                    (Array.from(password).length < 10 || !/[a-z]/i.test(password) || !/[0-9]/.test(password)))
+                  throw Error(passwordRule);
                 if (!reset && mode === "signup" && name.trim().length < 2)
-                  throw Error("Choose a screen name with 2–32 characters.");
+                  throw Error("Choose a username with 2–32 characters.");
                 if (!reset && mode === "signup") {
                   if (!country) throw Error("Choose a country.");
                   if (isGeneratedUsername(name))
                     throw Error(
-                      "Choose a name that doesn’t start with player_.",
+                      "Choose a username that doesn’t start with player_.",
                     );
                   if (name.includes("@"))
-                    throw Error("Choose a public screen name without @.");
+                    throw Error("Choose a username without @.");
                   const { data } = await online!.rpc("username_is_reserved", {
                     p_name: name.trim(),
                   });
                   if (data === true)
-                    throw Error("That screen name is taken. Try another.");
+                    throw Error("That username is taken. Try another.");
                 }
                 if (reset) {
                   if (password !== confirm)
@@ -408,7 +413,7 @@ export default function OnlineAccount() {
             }}
           >
             {!reset && mode === "signup" && (
-              <Field label="Screen name">
+              <Field label="Username">
                 <input
                   required
                   minLength={2}
@@ -417,7 +422,7 @@ export default function OnlineAccount() {
                   autoCorrect="off"
                   spellCheck={false}
                   disabled={busy}
-                  autoComplete="nickname"
+                  autoComplete="username"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                 />
@@ -443,20 +448,15 @@ export default function OnlineAccount() {
                   />
                 </Field>
                 {mode === "signup" && !confirmationRequired && (
-                  <small id="recovery-hint" className="caption">For password recovery only.</small>
+                  <small id="recovery-hint" className="caption">For sign-in and password recovery.</small>
                 )}
               </div>
             )}
             {mode !== "forgot" || reset ? (
               <PasswordField
                 label={reset ? "New password" : "Password"}
-                placeholder={
-                  mode === "signup" || reset
-                    ? "At least 8 characters"
-                    : undefined
-                }
                 required
-                minLength={8}
+                aria-describedby={reset || mode === "signup" ? "password-rule" : undefined}
                 autoComplete={
                   reset || mode === "signup"
                     ? "new-password"
@@ -467,12 +467,14 @@ export default function OnlineAccount() {
                 onChange={(e) => setPassword(e.target.value)}
               />
             ) : null}
+            {(reset || mode === "signup") && (
+              <small id="password-rule" className="caption">{passwordRule}</small>
+            )}
             {reset && (
               <PasswordField
                 id="confirm-password"
                 label="Confirm password"
                 required
-                minLength={8}
                 autoComplete="new-password"
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
