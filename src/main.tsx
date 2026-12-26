@@ -276,12 +276,10 @@ function App() {
     });
   }, []);
   useEffect(() => {
-    if (locationState.tab === "puzzles" && !locationState.detail.startsWith("eval"))
-      puzzleSession.current.lastMode = locationState.detail;
     if (locationState.tab === "detective") setFinderVisited(true);
     if (locationState.tab === "workshop") setWorkshopVisited(true);
     if (locationState.tab === "research") setResearchVisited(true);
-  }, [locationState.tab, locationState.detail]);
+  }, [locationState.tab]);
   function toggleFocus() {
     if (focusMode) {
       setFocusMode(false);
@@ -716,7 +714,7 @@ function App() {
                 data-nav={id}
                 className={tab === id ? "active" : ""}
                 aria-current={tab === id ? "page" : undefined}
-                onClick={() => navigate(id, id === "puzzles" ? puzzleSession.current.lastMode : undefined)}
+                onClick={() => navigate(id)}
               >
                 <Icon size={19} />
                 <span>{label}</span>

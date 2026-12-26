@@ -38,7 +38,6 @@ type PuzzleProgress = {
   graded: boolean;
 };
 export type PuzzleSession = {
-  lastMode?: string;
   adaptive?: PuzzleProgress;
   daily?: PuzzleProgress & { date: string };
 };

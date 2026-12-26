@@ -27,6 +27,9 @@ for (const route of ["puzzles", "puzzles/daily"]) test(`${route} resumes the sam
   await page.goto("/#library");
   await expect(page.locator(".library-page")).toBeVisible();
   await page.locator('[data-nav="puzzles"]').evaluate(el => (el as HTMLElement).click());
+  await expect(page).toHaveURL(/#puzzles$/);
+  if (route === "puzzles/daily")
+    await page.getByRole("button", { name: "Daily puzzle", exact: true }).click();
   await expect(board).toHaveAttribute("data-puzzle-id",id!);
   await expect(page.locator(".puzzle-navigation span")).toHaveText("0 / 2");
   await page.getByRole("button",{name:"Last puzzle position"}).click();
@@ -34,4 +37,25 @@ for (const route of ["puzzles", "puzzles/daily"]) test(`${route} resumes the sam
   for (const square of ["b8","c6"]) await board.getByRole("button",{name:new RegExp("^"+square+",")}).click();
   await expect(board).toHaveClass(/solved/);
   expect(await attempts()).toBe(graded);
+});
+
+test("Home opens Daily while the Puzzles tab always returns to Adaptive Practice", async ({ page, isMobile }) => {
+  async function openPractice() {
+    if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
+    await page.locator('[data-nav="puzzles"]').click();
+    await expect(page).toHaveURL(/#puzzles$/);
+    await expect(page.getByRole("button", { name: "Skip", exact: true })).toBeVisible();
+  }
+
+  await page.goto("/#home");
+  await page.locator(".daily-position").click();
+  await expect(page).toHaveURL(/#puzzles\/daily$/);
+  await expect(page.locator(".daily-puzzle-layout")).toBeVisible();
+  await openPractice();
+  const board = page.locator(".puzzle-board");
+  const id = await board.getAttribute("data-puzzle-id");
+  await page.getByRole("button", { name: "Guess the eval", exact: true }).click();
+  await expect(page).toHaveURL(/#puzzles\/eval$/);
+  await openPractice();
+  await expect(board).toHaveAttribute("data-puzzle-id", id!);
 });
