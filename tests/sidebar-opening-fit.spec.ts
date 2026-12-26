@@ -35,7 +35,7 @@ test('computer Play separates Start game from the compact settings', async ({ pa
   await expect(sides.first()).toHaveCSS('background-color', 'rgb(199, 180, 154)');
   await sides.first().press('ArrowRight');
   await expect(sides.nth(1)).toHaveAttribute('aria-pressed','true');
-  await expect(sides.nth(1).locator('svg')).toBeVisible();
+  await expect(sides.locator('svg')).toHaveCount(0);
   await sides.last().click();
   await expect(sides.last()).toHaveAttribute('aria-pressed','true');
   await expect(settings.locator('.opponent-choices label > span').first()).toHaveCSS('justify-content', 'center');
@@ -51,7 +51,13 @@ test('computer Play separates Start game from the compact settings', async ({ pa
   expect(startCenter).toBeLessThan(0.85);
 });
 test('time control labels use compact chess notation and main boards stay inside the viewport',async({page})=>{
- await page.goto('/#play');await page.getByRole('button',{name:'Online',exact:true}).click();await page.locator('.clock-trigger').click();await expect(page.getByRole('group',{name:'Blitz'}).getByRole('button')).toHaveText(['3','3|1','3|2','5','5|3','5|5']);
+ await page.goto('/#play');await page.getByRole('button',{name:'Online',exact:true}).click();await page.locator('.clock-trigger').click();
+ for (const [name, labels] of Object.entries({
+   Bullet: ['1','1|1','2','2|1'],
+   Blitz: ['3','3|2','5','5|3'],
+   Rapid: ['10','10|10','15','20'],
+   Standard: ['30','60','60|30','90|30'],
+ })) await expect(page.getByRole('group',{name,exact:true}).getByRole('button')).toHaveText(labels);
  await expect(page.getByText(/minutes per player/i)).toHaveCount(0);
  await page.getByRole('button',{name:'3|2',exact:true}).click();
  await expect(page.getByText(/minutes per player/i)).toHaveCount(0);

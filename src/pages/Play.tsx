@@ -14,7 +14,6 @@ import { usePremoves } from "../lib/usePremoves";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FairyStockfish } from "ffish-es6";
 import {
-  Check,
   RotateCcw,
   Flag,
   LogOut,
@@ -648,7 +647,6 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
         value={colorChoice} onChange={e => setColorChoice(e.target.value)}>
         {[["random", "Random"], ["w", "White"], ["b", "Black"]].map(([value, label]) => (
           <option key={value} value={value} title={label}>
-            {colorChoice === value && <Check size={15} strokeWidth={2.6} aria-hidden="true" />}
             <span className={`side-swatch ${value}`} aria-hidden="true" />
           </option>
         ))}

@@ -277,22 +277,22 @@
   margin-inline: auto;
 }
 .workspace .standard-play-hub.setup-active:has(> .quick-online-play, > .challenge-lobby, .standard-game-settings, .online-modes) {
-  width: min(100%, 500px);
+  width: min(100%, 468px);
   margin-block: 12px;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: clamp(20px,4vw,40px);
+  padding: clamp(16px,3vw,30px);
 }
 .workspace .standard-play-hub.setup-active > .play-hub-heading {
   display: flex;
   position: static;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
-  margin: 0 auto 20px;
+  gap: 14px;
+  margin: 0 auto 16px;
 }
-.standard-play-hub .play-hub-heading :is(h1,.game-heading) { font-size: 2rem; line-height: 1.25; font-weight: 700; letter-spacing: -.04em; }
+.standard-play-hub .play-hub-heading :is(h1,.game-heading) { font-size: 1.8rem; line-height: 1.25; font-weight: 700; letter-spacing: -.04em; }
 .standard-play-hub .play-hub-heading .play-opponent-toggle { order: 0; }
 .standard-play-hub .play-hub-heading .friend-settings-slot { order: 3; }
 .standard-play-hub.setup-active > .quick-online-play .new-game-primary {
@@ -306,8 +306,8 @@
 .standard-play-hub.computer-opponent .standard-game-settings { padding: 0; }
 .workspace .standard-play-hub.setup-active.computer-opponent .setup-launch { margin-top: 36px; }
 .standard-play-hub.computer-opponent .setup-launch .play-feature-copy .new-game-primary {
-  font-size: 1.16rem;
-  min-height: 58px;
+  font-size: 1.08rem;
+  min-height: 52px;
   padding: 12px;
 }
 
@@ -441,7 +441,6 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 }
 .game-options .play-color-choice button:not([aria-pressed=true]):hover { background:#ffffff1a; }
 .game-options .play-color-choice button[aria-pressed=true] { background:#c7b49a; color:#201c18; }
-.play-color-choice button svg { position:absolute; right:8%; }
 .side-swatch {
   width:24px;
   height:24px;
@@ -1167,7 +1166,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 .clock-trigger {
   --speed:#ffd43b;
   display:flex; align-items:center; gap:10px; margin:auto;
-  width:min(276px,100%); min-height:58px; padding:9px 14px 9px 10px;
+  width:min(260px,100%); min-height:52px; padding:6px 12px 6px 9px;
   background:linear-gradient(110deg,color-mix(in srgb,var(--speed) 8%,var(--panel)),var(--panel) 80%);
   border:1px solid color-mix(in srgb,var(--speed) 18%,var(--border)); border-radius:17px;
   font-size:1.04rem; font-weight:700; color:var(--text);
@@ -1187,11 +1186,14 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 .clock-trigger[aria-expanded=true] > svg { transform:rotate(180deg); }
 .clock-trigger:hover, .clock-trigger[aria-expanded=true] { border-color:color-mix(in srgb,var(--speed) 58%,var(--border)); }
 .clock-options {
-  margin-top:10px; padding:12px; display:grid; gap:12px; text-align:left;
+  margin-top:8px; padding:10px; display:grid; gap:8px; text-align:left;
   background:var(--input); border:1px solid var(--border); border-radius:14px;
 }
 .clock-options span { display:flex; align-items:center; gap:7px; color:var(--muted); font-size:.85rem; font-weight:600; }
-.clock-presets { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; margin-top:5px; }
+.clock-options > [role="group"] {
+  display:grid; grid-template-columns: 96px minmax(0,1fr); align-items:center; gap:6px;
+}
+.clock-presets { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
 .clock-presets button {
   min-height:40px; padding:0; border-radius:8px; background:var(--panel);
   border:1px solid var(--border); font-size:.9rem; font-variant-numeric:tabular-nums;
@@ -1199,8 +1201,13 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 .clock-presets button:hover { border-color:var(--muted); }
 .clock-presets button[aria-pressed=true] { background:var(--button); color:var(--button-text); }
 @media(max-width:520px) {
-  .clock-options { max-height:52dvh; overflow:auto; }
-  .clock-presets { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .clock-options { padding:8px; gap:6px; }
+  .clock-options > [role="group"] { grid-template-columns:52px minmax(0,1fr); }
+  .clock-options span { flex-direction:column; font-size:.68rem; gap:2px; }
+  .workspace .standard-play-hub.setup-active:has(.clock-options) > .play-hub-heading {
+    gap:8px; margin-bottom:8px;
+  }
+  .clock-presets button { font-size:.82rem; }
 }
 
 /* Keep actions distinct when a chosen surface matches the button fill. */

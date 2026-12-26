@@ -1664,14 +1664,19 @@ test('Search switches to Lobby where all variants appear together and can be pos
 test('Mobile clock dropdown remembers the last preset across reloads and Lobby',async({page})=>{
   const env=await connected(page);
   await page.setViewportSize({width:360,height:720});
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("matein4.lastOnlineClock"))
+      localStorage.setItem("matein4.lastOnlineClock", "900:10");
+  });
   await page.goto('/#play');
   const trigger=page.locator('.clock-trigger');
+  await expect(trigger.locator('strong')).toHaveText('3');
   await trigger.click();
-  await expect(page.locator('.clock-presets button')).toHaveCount(24);
-  await page.getByRole('button',{name:'15|10',exact:true}).click();
+  await expect(page.locator('.clock-presets button')).toHaveCount(16);
+  await page.getByRole('button',{name:'10|10',exact:true}).click();
   await expect(trigger).toHaveAttribute('aria-expanded','false');
   await page.reload();
-  await expect(trigger).toContainText('15|10');
+  await expect(trigger).toContainText('10|10');
   await page.getByRole('button',{name:'Lobby',exact:true}).click();
   await page.getByRole('button',{name:'Create challenge'}).click();
   await expect(trigger).toContainText('Rapid');
@@ -1681,7 +1686,7 @@ test('Mobile clock dropdown remembers the last preset across reloads and Lobby',
   await trigger.click();
   await expect(page.locator('.clock-options')).toBeVisible();
   await page.locator('.challenge-lobby').getByRole('button',{name:'Play',exact:true}).click();
-  await expect.poll(()=>env.actions[0]).toMatchObject({timeControlSeconds:900,incrementSeconds:10});
+  await expect.poll(()=>env.actions[0]).toMatchObject({timeControlSeconds:600,incrementSeconds:10});
 });
 
 test("two players exchange live moves before the first HTTP acknowledgement", async ({page, browser}) => {
