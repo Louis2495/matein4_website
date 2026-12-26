@@ -74,7 +74,7 @@ async function checkLine(line: Candidate, worker: Worker, signal: AbortSignal): 
   return {
     moves, line, reply, precise,
     played: number + played,
-    cost: b.mate ? "allows mate" : "loses ≈" + (loss / 100).toFixed(1) + " pawns",
+    cost: b.mate ? "allows mate" : "loses ≈ " + (loss / 100).toFixed(1) + " pawns",
     approach: notation(line.moves.slice(0, -1)),
     continuation: notation(moves, ply),
     // A rare mate should not bury a mistake the opponent makes habitually.
@@ -169,7 +169,6 @@ function Mistakes({ checks, play, start }: {
           <span className="scout-path">{f.approach} <b>{f.played}</b></span>
           <small>Engine line</small>
           <span className="scout-path">{f.continuation}</span>
-          <span className="scout-replay">Replay line <ChevronRight size={16}/></span>
         </button>
       ))}
       {found.length > limit && <button className="scout-more" onClick={() => setLimit(limit + 4)}>Show more lines</button>}

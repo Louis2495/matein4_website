@@ -114,6 +114,7 @@ test("Research separates colors, checks a repeated trap and opens it on the boar
   await expect(dialog.locator(".scout-plan, .scout-results")).toHaveCount(0);
   const trap = dialog.getByRole("button", { name: /g4 allows mate.*Qh4/ });
   await expect(trap).toBeVisible({ timeout: 15000 });
+  await expect(trap).not.toContainText("Replay line");
   expect(
     await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1),
   ).toBeTruthy();
@@ -198,6 +199,7 @@ test("Scouting shows multiple repeated traps including a queen loss the opponent
   await expect(report.locator(".scout-finding").filter({hasText:"Play Qh4#"})).toBeVisible({timeout:15000});
   await expect(finding).toContainText("2 of 3 games here");
   await expect(finding).toContainText("Play Nxe5");
+  await expect(finding).toContainText(/loses ≈ [0-9]+[.][0-9] pawns/);
   await expect(finding).toContainText("1. e4 e5 2. Qh5 Nc6");
   expect(await report.evaluate(d => d.scrollWidth <= d.clientWidth + 1)).toBeTruthy();
 });
