@@ -13,9 +13,13 @@ import { useVariationMenu } from "./VariationMenu";
 
 const empty = { paths: [[]] as string[][], index: 0, ply: 0 };
 
-export function useExploration(initial: string) {
+export function useExploration(initial: string, initialMoves: string[] = []) {
   const [root, setRoot] = useState(initial);
-  const [state, set] = useState(empty);
+  const [state, set] = useState(() => ({
+    paths: [initialMoves],
+    index: 0,
+    ply: initialMoves.length,
+  }));
   if (root !== initial) {
     setRoot(initial);
     set(empty);

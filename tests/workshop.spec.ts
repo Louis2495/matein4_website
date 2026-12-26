@@ -66,12 +66,16 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
     .click();
   await expect(page).toHaveURL(/#workshop$/);
   await expect(page.locator(".workshop-list")).toContainText("×2");
-  await page.getByRole("button", { name: "Show game" }).click();
+  await expect(page.getByRole("button", { name: "Show game" })).toHaveCount(0);
   const replay = page.getByRole("table", { name: "Workshop notation" });
   await expect(replay.locator("[aria-current]")).toHaveText("Nf3");
-  await page.getByRole("button", { name: "Next move", exact: true }).click();
-  await expect(replay.locator("[aria-current]")).toHaveText("Nc6");
-  await page.getByRole("button", { name: "Back to drill" }).click();
+  await expect(replay).not.toContainText("Nc6");
+  const forward = page.getByRole("button", { name: "Next move", exact: true });
+  await expect(forward).toBeDisabled();
+  await page.getByRole("button", { name: "Previous move", exact: true }).click();
+  await expect(replay.locator("[aria-current]")).toHaveText("e5");
+  await forward.click();
+  await expect(replay.locator("[aria-current]")).toHaveText("Nf3");
   const range = page.getByLabel("Game history");
   await expect(range).toHaveValue("0");
   await expect(range.locator("option")).toHaveText([
@@ -317,13 +321,16 @@ test("Private Workshop usernames import standard games and show a live evaluatio
     timeout: 12000,
   });
   await expect(page.locator(".workshop-list")).toContainText("×9");
-  await page.getByRole("button", { name: "Show game" }).click();
+  await expect(page.getByRole("button", { name: "Show game" })).toHaveCount(0);
   const replay = page.getByRole("table", { name: "Workshop notation" });
   await expect(replay.locator("[aria-current]")).toHaveText("e5");
-  await expect(replay).toContainText("Qh4#");
+  await expect(replay).not.toContainText(/g4|Qh4#/);
   await page.keyboard.press("ArrowRight");
-  await expect(replay.locator("[aria-current]")).toHaveText("g4");
-  await page.getByRole("button", { name: "Back to drill" }).click();
+  await expect(replay.locator("[aria-current]")).toHaveText("e5");
+  await page.keyboard.press("ArrowLeft");
+  await expect(replay.locator("[aria-current]")).toHaveText("f3");
+  await page.keyboard.press("ArrowRight");
+  await expect(replay.locator("[aria-current]")).toHaveText("e5");
   const bar = page.locator(".workshop-board .eval-meter");
   await expect(bar).toHaveAccessibleName(/Evaluation [+-]/);
   const b = (await page.locator(".workshop .board").boundingBox())!,

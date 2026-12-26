@@ -13,9 +13,11 @@ export function ResearchAnalysis({
   history,
   play,
   forward,
+  showLines = true,
   numbered = false,
   notationLabel = "Research notation",
 }: {
+  showLines?: boolean;
   numbered?: boolean;
   notationLabel?: string;
   fen: string;
@@ -52,50 +54,52 @@ export function ResearchAnalysis({
     const observer = new ResizeObserver(fit);
     observer.observe(box);
     return () => observer.disconnect();
-  }, [fen, lines, status, numbered]);
+  }, [fen, lines, status, numbered, showLines]);
   useControl("previous", () => seek(Math.max(0, cursor - 1)));
   useControl("next", forward);
   useControl("first", () => seek(0));
   useControl("last", () => seek(line.length));
   return (
     <>
-      <Card className="research-analysis" aria-label="Top lines">
-        <h3>
-          Top lines <strong>{score}</strong>
-        </h3>
-        {status ? (
-          <small>{status}</small>
-        ) : (
-          <div className="research-suggestions" ref={suggestions}>
-            {[0, 1].map((i) => {
-              const line = lines[i];
-              const moves =
-                line &&
-                engineMoveRows(fen, line.moves, 6)
-                  .flatMap(({number, white, black}) => [
-                    numbered && (white ? number + "." : number + "..."), white, black,
-                  ])
-                  .filter(Boolean);
-              return (
-                <button
-                  type="button"
-                  className="research-line"
-                  key={i}
-                  disabled={!moves?.length}
-                  title={moves?.join(" ")}
-                  onClick={() => play(line.moves[0])}
-                >
-                  <span>
-                    <strong>{moves?.[0] ?? "…"}</strong>{" "}
-                    {moves?.slice(1).join(" ")}
-                  </span>
-                  <b>{scoreLabel(line)}</b>
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </Card>
+      {showLines && (
+        <Card className="research-analysis" aria-label="Top lines">
+          <h3>
+            Top lines <strong>{score}</strong>
+          </h3>
+          {status ? (
+            <small>{status}</small>
+          ) : (
+            <div className="research-suggestions" ref={suggestions}>
+              {[0, 1].map((i) => {
+                const line = lines[i];
+                const moves =
+                  line &&
+                  engineMoveRows(fen, line.moves, 6)
+                    .flatMap(({number, white, black}) => [
+                      numbered && (white ? number + "." : number + "..."), white, black,
+                    ])
+                    .filter(Boolean);
+                return (
+                  <button
+                    type="button"
+                    className="research-line"
+                    key={i}
+                    disabled={!moves?.length}
+                    title={moves?.join(" ")}
+                    onClick={() => play(line.moves[0])}
+                  >
+                    <span>
+                      <strong>{moves?.[0] ?? "…"}</strong>{" "}
+                      {moves?.slice(1).join(" ")}
+                    </span>
+                    <b>{scoreLabel(line)}</b>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </Card>
+      )}
       <Card
         className="research-analysis research-notation"
         aria-label="Notation"

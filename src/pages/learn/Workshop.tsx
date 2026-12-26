@@ -14,7 +14,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { useApp } from "../../lib/context";
-import { useControl } from "../../lib/controls";
+import { sharedPlies } from "../../lib/variations";
 import { workshop, repeatedDrills, type Drill } from "../../lib/workshop";
 import { useExploration } from "../../components/Exploration";
 import { ResearchAnalysis } from "../../components/ResearchAnalysis";
@@ -91,18 +91,6 @@ function Meter({
   );
 }
 
-function PracticeShortcuts({
-  previous,
-  next,
-}: {
-  previous: () => void;
-  next: () => void;
-}) {
-  useControl("previous", previous);
-  useControl("next", next);
-  return null;
-}
-
 function Practice({
   drill,
   finish,
@@ -122,12 +110,10 @@ function Practice({
   const book = label === "Deviation";
   const flipped = game.human === "b";
   const answer = answers[0];
-  const [analyzing, setExploring] = useState(false);
-  const [showGame, setShowGame] = useState(false);
-  const exploring = analyzing || showGame;
-  const practice = useExploration(drill.fen);
-  const original = useExploration(game.initial);
-  const history = showGame ? original : practice;
+  const [exploring, setExploring] = useState(false);
+  // Keep the recorded continuation out of both notation and forward navigation.
+  const leadIn = useMemo(() => game.moves.slice(0, drill.ply), [game.moves, drill.ply]);
+  const history = useExploration(game.initial, leadIn);
   const number = new Chess(drill.fen).moveNumber() + (flipped ? "… " : ". ");
   const solutions = answers
     .map((m) => new Chess(drill.fen).move(m).san)
@@ -145,22 +131,22 @@ function Practice({
       ? "Draw"
       : "";
   const engine = useEngine(fen, exploring && !terminal, 2, 6);
-  const first = path[0];
+  const onGamePath = sharedPlies(path, leadIn) === leadIn.length;
+  const atDrill = onGamePath && cursor === leadIn.length;
+  const first = onGamePath ? path[leadIn.length] : undefined;
   const correct = first && answers.includes(first);
-  const feedback = first ? new Chess(initial).move(first).san : "";
+  const feedback = first ? new Chess(drill.fen).move(first).san : "";
   function retry() {
-    seek(0);
+    replay(leadIn);
     setHint(0);
     setExploring(false);
   }
   const best = engine.lines[0] ?? engine.liveLine;
   const last = path.at(-1);
   function play(move: string) {
-    if (!cursor && !exploring && answers.includes(move)) finish();
-    if (!showGame) {
-      setExploring(true);
-      setHint(0);
-    }
+    if (atDrill && !exploring && answers.includes(move)) finish();
+    setExploring(true);
+    setHint(0);
     if (move === line[cursor]) seek(cursor + 1);
     else replay([...path, move]);
   }
@@ -179,9 +165,9 @@ function Practice({
             flipped={flipped}
             fen={fen}
             disabled={!!terminal}
-            hint={!showGame && hint ? answer.slice(0, 2) : undefined}
+            hint={atDrill && hint ? answer.slice(0, 2) : undefined}
             guides={
-              !showGame && hint >= 2
+              atDrill && hint >= 2
                 ? [
                     {
                       from: answer.slice(0, 2),
@@ -202,52 +188,25 @@ function Practice({
             }}
           />
         </div>
-        {exploring ? (
-          <div className="board-navigation">
-            <IconButton
-              label="Previous move"
-              disabled={!cursor}
-              onClick={() => seek(cursor - 1)}
-            >
-              <ChevronLeft />
-            </IconButton>
-            <IconButton
-              label="Return to starting position"
-              disabled={!cursor}
-              onClick={() => seek(0)}
-            >
-              <RotateCcw size={18} />
-            </IconButton>
-            <IconButton
-              label="Next move"
-              disabled={cursor === line.length}
-              onClick={forward}
-            >
-              <ChevronRight />
-            </IconButton>
-          </div>
-        ) : (
-          <div className="board-navigation">
-            <PracticeShortcuts previous={previous} next={next} />
-            <IconButton
-              label="Previous position"
-              disabled={!multiple}
-              onClick={previous}
-            >
-              <ChevronLeft />
-            </IconButton>
-            <IconButton label="Retry" onClick={retry}>
-              <RotateCcw size={18} />
-            </IconButton>
-            <IconButton
-              label="Next position"
-              disabled={!multiple}
-              onClick={next}
-            >
-              <ChevronRight />
-            </IconButton>
-          </div>
-        )}
+        <div className="board-navigation">
+          <IconButton
+            label="Previous move"
+            disabled={!cursor}
+            onClick={() => seek(cursor - 1)}
+          >
+            <ChevronLeft />
+          </IconButton>
+          <IconButton label="Return to starting position" onClick={retry}>
+            <RotateCcw size={18} />
+          </IconButton>
+          <IconButton
+            label="Next move"
+            disabled={cursor === line.length}
+            onClick={forward}
+          >
+            <ChevronRight />
+          </IconButton>
+        </div>
       </div>
       <div className="workshop-detail">
         {!exploring && (
@@ -262,58 +221,37 @@ function Practice({
           · {label}
         </p>
         {book && <p className="muted">{drill.topic}</p>}
-        {exploring ? (
-          <div className="workshop-analysis">
-            {showGame ? (
-              <Button className="secondary" onClick={() => setShowGame(false)}>
-                <ChevronLeft size={16} /> Back to drill
+        <div className="workshop-analysis">
+          {exploring && (first || (atDrill && hint >= 2)) && (
+            <p role="status" className={correct ? "workshop-success" : ""}>
+              {correct ? (
+                <>
+                  <Check size={18} /> {feedback} is right!
+                </>
+              ) : first ? (
+                feedback +
+                (book
+                  ? " isn’t in your repertoire. Try again."
+                  : " wasn’t the engine’s choice. Try again.")
+              ) : (
+                solutions
+              )}
+            </p>
+          )}
+          {book && !exploring && atDrill && (
+            <p role="status">Play any move you prepared for this position.</p>
+          )}
+          <div className="button-row">
+            {multiple && (
+              <IconButton label="Previous position" onClick={previous}>
+                <ChevronLeft />
+              </IconButton>
+            )}
+            {exploring || !atDrill ? (
+              <Button className="secondary" onClick={retry}>
+                {exploring ? "Try again" : "Back to drill"}
               </Button>
             ) : (
-              <>
-                <p role="status" className={correct ? "workshop-success" : ""}>
-                  {correct ? (
-                    <>
-                      <Check size={18} /> {feedback} is right!
-                    </>
-                  ) : first ? (
-                    feedback +
-                    (book
-                      ? " isn’t in your repertoire. Try again."
-                      : " wasn’t the engine’s choice. Try again.")
-                  ) : (
-                    solutions
-                  )}
-                </p>
-                <div className="button-row">
-                  <Button className="secondary" onClick={retry}>
-                    Try again
-                  </Button>
-                  {multiple && (
-                    <Button onClick={next}>
-                      Next <ArrowRight size={16} />
-                    </Button>
-                  )}
-                </div>
-              </>
-            )}
-            <ResearchAnalysis
-              history={history}
-              fen={fen}
-              score={terminal ? "" : scoreLabel(best)}
-              status={terminal || engine.error}
-              lines={engine.lines}
-              play={play}
-              forward={forward}
-              numbered
-              notationLabel="Workshop notation"
-            />
-          </div>
-        ) : (
-          <>
-            {book && (
-              <p role="status">Play any move you prepared for this position.</p>
-            )}
-            <div className="button-row">
               <Button
                 onClick={() => {
                   setHint(hint + 1);
@@ -322,21 +260,26 @@ function Practice({
               >
                 <Lightbulb size={16} /> Hint
               </Button>
-            </div>
-          </>
-        )}
-        {!showGame && (
-          <Button
-            className="secondary"
-            style={{ marginTop: 10 }}
-            onClick={() => {
-              original.loadGame(game.moves, drill.ply);
-              setShowGame(true);
-            }}
-          >
-            Show game <ArrowRight size={15} />
-          </Button>
-        )}
+            )}
+            {multiple && (
+              <IconButton label="Next position" onClick={next}>
+                <ChevronRight />
+              </IconButton>
+            )}
+          </div>
+          <ResearchAnalysis
+            history={history}
+            fen={fen}
+            score={terminal ? "" : scoreLabel(best)}
+            status={terminal || engine.error}
+            lines={engine.lines}
+            play={play}
+            forward={forward}
+            numbered
+            showLines={exploring}
+            notationLabel="Workshop notation"
+          />
+        </div>
         {!game.source && (
           <Button
             className="text-button"
@@ -523,7 +466,7 @@ function WorkshopSession({sources, library}: {sources:string; library:ReturnType
       ) : (
         <div className="workshop-content">
           <Practice
-            key={mode + current.key}
+            key={mode + current.key + ":" + current.game.id + ":" + current.ply}
             drill={current}
             multiple={list.length > 1}
             previous={() =>
