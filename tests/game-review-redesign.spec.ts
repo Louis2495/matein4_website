@@ -260,7 +260,7 @@ test('saved reviews show both second-move king advances as Brilliant', async ({p
  await expect(player.locator('b')).toHaveText('Maple');
  await expect(player.locator('b > .player-country-flag:first-child')).toHaveAccessibleName('Canada');
  const rating = player.locator('.board-rating');
- await expect(rating).toHaveText('(1823)');
+ await expect(rating).toHaveText('1823');
  await expect(rating).not.toHaveCSS('background-color','rgba(0, 0, 0, 0)');
  const badges = page.locator('.review-notation .quality-brilliant');
  await expect(badges).toHaveCount(2);

@@ -48,7 +48,7 @@ test("a custom 1023 computer game keeps its setting through play and review", as
   await page.getByLabel("Rating", {exact:true}).fill("1023");
   await page.getByRole("group",{name:"Your color"}).getByRole("button",{name:"Black",exact:true}).click();
   await start.click();
-  await expect(page.locator(".play-match .board-player-label.player-top")).toContainText("(1023)");
+  await expect(page.locator(".play-match .board-player-label.player-top .board-rating")).toHaveText("1023");
   await expect.poll(() => page.evaluate(() =>
     JSON.parse(localStorage.getItem("novachess-library-v2") || "{}").activeGame?.moves.length,
   ),{timeout:15000}).toBe(1);

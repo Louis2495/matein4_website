@@ -16,7 +16,7 @@ test('Speedrun rating squares start a local game at the selected Elo',async({pag
  await page.goto('/#stats');await page.getByRole('group',{name:'Stats sections'}).getByRole('button',{name:'Variants',exact:true}).click();await page.getByRole('button',{name:'Play Speedrun at 3050 Elo',exact:true}).click();
  await expect(page.locator('.play-match')).toBeVisible();
  await expect(page).toHaveURL(/#variants\/speedrun%2F3050$/);
- await expect(page.locator('.play-match .board-player-label.player-top')).toContainText('(3050)');
+ await expect(page.locator('.play-match .board-player-label.player-top .board-rating')).toHaveText('3050');
  await expect(page.getByRole('timer', {name:'Your move time'})).toBeVisible();
 });
 test('variant breakdown uses display names',async({page})=>{

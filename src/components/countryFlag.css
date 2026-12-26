@@ -13,7 +13,7 @@
   cursor: help;
 }
 :is(.board-player-label, .online-player-identity, .board-player-name) .player-country-flag {
-  margin-inline: 0 .36em;
+  margin-inline: 0 .65em;
 }
 .player-country-flag:focus-visible {
   outline: 2px solid currentColor;
