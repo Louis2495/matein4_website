@@ -172,7 +172,34 @@
 .workshop-sources button { font-size:inherit; padding:6px 10px; min-height:36px; }
 .workshop-sources .research-reading-animation { width:44px; padding:0; }
 .workshop-sources .research-reading-animation > :is(video,img) { width:44px; height:36px; }
-.workshop > .research-reading-animation { margin-top:6vh; }
+/* Center the loading controls and king together, leaving the drill layout unchanged. */
+.workshop-loading {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  min-height:calc(100dvh - 48px);
+}
+.workshop-loading > .segmented-control { margin-bottom:clamp(26px,4dvh,44px); }
+.workshop-loading > .workshop-sources { margin-bottom:clamp(12px,3dvh,32px); }
+.workshop-progress {
+  display:grid;
+  justify-items:center;
+  text-align:center;
+  color:var(--muted);
+  font-size:.93rem;
+  font-variant-numeric:tabular-nums;
+}
+.workshop-loading .research-reading-animation > :is(video,img) {
+  height:clamp(80px,31dvh,210px);
+}
+.workshop-sources .workshop-progress { font-size:.78rem; }
+@media(max-width:760px) {
+  .workshop-loading { min-height:calc(100dvh - 116px); }
+}
+@media(max-height:480px) {
+  .workshop-loading .research-reading-animation { padding:4px; }
+  .workshop-loading .research-reading-animation > :is(video,img) { height:22dvh; }
+}
 .workshop-board { display:flex; gap:8px; justify-content:center; min-width:0; }
 .workshop-board > .board-frame { width:min(calc(100% - 46px),var(--board-max)) !important; min-width:0; }
 .workshop-board > .eval-meter {

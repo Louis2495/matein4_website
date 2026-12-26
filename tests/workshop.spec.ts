@@ -256,6 +256,21 @@ test("Private Workshop usernames import standard games and show a live evaluatio
   await page.goto("/#workshop");
   const king = page.getByRole("img", { name: /king wearing glasses/ });
   await expect(king).toBeVisible();
+  const progress = page.locator(".workshop-progress [role=status]");
+  await expect(progress).toHaveText("1 game loaded");
+  const toggle = (await page
+    .getByRole("group", { name: "Workshop section" })
+    .boundingBox())!;
+  const filters = (await page.locator(".workshop-sources").boundingBox())!;
+  const artwork = (await king.boundingBox())!;
+  const caption = (await progress.boundingBox())!;
+  expect(filters.y - toggle.y - toggle.height).toBeGreaterThan(24);
+  expect(caption.y).toBeGreaterThanOrEqual(artwork.y + artwork.height - 1);
+  expect(
+    Math.abs(
+      (toggle.y + caption.y + caption.height - page.viewportSize()!.height) / 2,
+    ),
+  ).toBeLessThan(50);
   await expect(page.locator(".workshop-sources")).not.toContainText(
     /Matein4 ·|Chess.com ·|Lichess ·|Checking repeated moves|My accounts/,
   );

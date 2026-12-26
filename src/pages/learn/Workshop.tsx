@@ -372,6 +372,18 @@ export default function Workshop() {
   const book = mode === "deviations";
   const waiting =
     !current && scanning && (!book || (scan.size < 0 && repertoire.length > 0));
+  const progress = scanning && (
+    <div className="workshop-progress">
+      <ResearchLoadingAnimation />
+      <span role={waiting ? "status" : undefined}>
+        {scan.size < 0
+          ? total
+            ? `${total.toLocaleString()} ${total === 1 ? "game" : "games"} loaded`
+            : "Loading games…"
+          : `${Math.floor((100 * scan.checked) / scan.size)}%${waiting ? " of repeated moves checked" : ""}`}
+      </span>
+    </div>
+  );
   const reviewNext = data.pending && (
     <Button
       className="secondary"
@@ -381,7 +393,7 @@ export default function Workshop() {
     </Button>
   );
   return (
-    <section className="workshop">
+    <section className={waiting ? "workshop workshop-loading" : "workshop"}>
       <div
         className="segmented-control"
         role="group"
@@ -424,7 +436,7 @@ export default function Workshop() {
         >
           <UserPlus size={16} aria-hidden="true" /> Add usernames
         </Button>
-        {scanning && !waiting && <ResearchLoadingAnimation />}
+        {!waiting && progress}
         {scan.failed && current && <span>Scan stopped</span>}
         {(scan.failed || scan.errors.length > 0) && (
           <button className="text-button" onClick={scan.retry}>
@@ -436,7 +448,7 @@ export default function Workshop() {
         ))}
       </div>
       {waiting ? (
-        <ResearchLoadingAnimation />
+        progress
       ) : !current ? (
         <Card className="workshop-empty">
           {book ? <BookOpen size={32} /> : <Wrench size={32} />}
