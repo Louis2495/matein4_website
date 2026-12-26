@@ -38,7 +38,7 @@ export function MoveBreakdown({ white, black, players }: {
       </tr>
       <tr>
         <td>{players[0].loss ?? "—"}</td>
-        <th scope="row" title="Average centipawn loss" aria-label="Average centipawn loss">Avg. loss<br/> (cp)</th>
+        <th scope="row" title="Average centipawn loss" aria-label="Average centipawn loss">Avg. loss (cp)</th>
         <td>{players[1].loss ?? "—"}</td>
       </tr>
     </tbody>

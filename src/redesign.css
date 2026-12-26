@@ -4111,15 +4111,6 @@ select.theme-select {
 .review-move-breakdown tbody th { font-weight:600; padding:3px 0; }
 .review-move-breakdown .move-quality { width:20px; height:20px; margin:0; vertical-align:middle; }
 .review-move-breakdown td { text-align:center; font-weight:700; font-variant-numeric:tabular-nums; }
-.review-move-breakdown .review-performance {
-  background:color-mix(in srgb,var(--text) 7%,transparent);
-  border-block:1px solid var(--border);
-}
-.review-move-breakdown .review-performance th {
-  font-weight:700; color:var(--text); font-size:.74rem; line-height:1.1; white-space:nowrap;
-}
-.review-performance td { font-size:.96rem; font-weight:800; }
-.review-performance tr:first-child td { font-size:1.12rem; font-weight:900; }
 .review-categories [data-empty="true"] { color:var(--muted); font-weight:500; }
 .review-status { margin:0; color:var(--muted); font-size:.75rem; }
 .evaluation-graph { position:relative; }

@@ -158,7 +158,14 @@ test('game review runs real Stockfish when WASM is served as binary', async ({ p
   await expect(page.locator('.page-subtitle')).toHaveCount(0);
   await expect(page.getByText('Stockfish 19 Lite', { exact: false })).toHaveCount(0);
   const stats = page.locator('.review-count-card .review-performance');
-  await expect(stats.locator('th')).toHaveText(['Est. rating', /Avg. loss/]);
+  await expect(stats.locator('th')).toHaveText(['Est. rating', 'Avg. loss (cp)']);
+  await expect(stats.locator('th').last()).toHaveCSS('white-space', 'nowrap');
+  await expect(stats.locator('th br')).toHaveCount(0);
+  for (const row of await stats.locator('tr').all()) {
+    const cells = row.locator('td');
+    await expect(cells.first()).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(cells.last()).toHaveCSS('color', 'rgb(255, 255, 255)');
+  }
   await expect(stats.locator('td[data-side]')).toHaveText(['—','—']);
   await expect(page.locator('.review-move-breakdown thead th').first()).toHaveAttribute('aria-description','Win');
   await expect(page.locator('.review-move-breakdown thead th').last()).toHaveAttribute('aria-description','Loss');
@@ -194,10 +201,12 @@ test('game review runs real Stockfish when WASM is served as binary', async ({ p
     expect(moves.x).toBeGreaterThan(analysis.x + analysis.width);
     const controls = (await replay.boundingBox())!;
     expect(Math.abs(moves.y + moves.height - controls.y - controls.height)).toBeLessThan(1);
-    expect(Math.abs(moves.y - board.y)).toBeLessThan(1);
+    expect(Math.abs(moves.y - analysis.y)).toBeLessThan(1);
     const graph = (await page.locator('.review-graph-card').boundingBox())!;
     expect(Math.abs(graph.y - board.y)).toBeLessThan(1);
     expect(analysis.y).toBeGreaterThan(graph.y + graph.height);
+    expect(graph.x).toBeCloseTo(analysis.x, 0);
+    expect(graph.x + graph.width).toBeCloseTo(moves.x + moves.width, 0);
     const checkPanelAlignment = async () => {
       await expect.poll(async () => page.locator('.game-review-layout').evaluate(layout => {
         const bottom = (selector: string) => layout.querySelector(selector)!.getBoundingClientRect().bottom;
@@ -208,6 +217,13 @@ test('game review runs real Stockfish when WASM is served as binary', async ({ p
     const layout = page.locator('.game-review-layout');
     await page.setViewportSize({ width: 1920, height: 1000 });
     await checkPanelAlignment();
+    const gaps = await layout.evaluate(el => {
+      const workspace = el.closest('.workspace')!.getBoundingClientRect();
+      const board = el.querySelector('.review-board-eval')!.getBoundingClientRect();
+      const graph = el.querySelector('.review-graph-card')!.getBoundingClientRect();
+      return [board.left - workspace.left, graph.left - board.right, workspace.right - graph.right];
+    });
+    for (const gap of gaps) expect(gap).toBeCloseTo(144, 0);
     await expect.poll(async () => {
       const bounds = (await layout.boundingBox())!;
       const panel = (await page.locator('.review-notation-card').boundingBox())!;

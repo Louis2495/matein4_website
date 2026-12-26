@@ -595,7 +595,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 
 /* Game review keeps the actions level with the upper player label. */
 .game-review-layout .side-panels { gap:10px; }
-.game-review-layout .review-panels > .card { padding:10px; }
+.game-review-layout .review-panels > .review-graph-card { padding:10px; }
 .game-review-layout .board-navigation { padding-block:0; }
 .game-review-layout .board-navigation .icon-btn { height:34px; min-height:0; padding:4px; width:18%; }
 .game-review-layout .side-panels { container:review / inline-size; }
@@ -619,12 +619,33 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 .modal:has(.review-count-card)::backdrop { background:#100c09c9; }
 .modal:has(.review-count-card) .modal-head { margin-bottom:clamp(4px,1dvh,12px); padding-left:36px; }
 .modal:has(.review-count-card) .modal-head h2 { flex:1; text-align:center; margin:0; }
-.review-count-card .review-move-breakdown { font-size:clamp(.95rem,2dvh,1.15rem); }
-.review-count-card .review-move-breakdown thead th { font-size:.95rem; padding-bottom:8px; }
-.review-count-card .review-performance th { font-size:.88rem; padding-block:clamp(3px,1dvh,10px); }
-.review-count-card .review-performance td { font-size:1.15rem; }
-.review-count-card .review-performance tr:first-child td { font-size:clamp(1.4rem,3.5dvh,2rem); }
-.review-count-card .review-categories th { padding-block:clamp(2px,1dvh,10px); }
+.review-count-card .review-move-breakdown {
+  border-collapse:separate; border-spacing:0; font-size:clamp(.95rem,2dvh,1.15rem);
+}
+.review-count-card .review-move-breakdown thead th { font-size:.95rem; padding-bottom:10px; }
+.review-count-card .review-performance th {
+  font-size:clamp(.76rem,3.5vw,.95rem); font-weight:700; white-space:nowrap; padding:0 6px;
+}
+.review-performance td {
+  padding:clamp(5px,1.2dvh,13px) 2px;
+  font-size:clamp(1.15rem,3dvh,1.6rem); font-weight:800; line-height:1.1;
+}
+.review-performance td:first-child { background:#fff; color:#111; }
+.review-performance td:last-child { background:#101010; color:white; }
+.review-performance tr:first-child td {
+  border-radius:12px 12px 0 0; font-size:clamp(1.4rem,4dvh,2.2rem); font-weight:900;
+  padding-top:clamp(9px,2dvh,22px);
+}
+.review-performance tr:last-child td {
+  border-radius:0 0 12px 12px; border-top:1px solid #8885;
+  padding-bottom:clamp(9px,2dvh,22px);
+}
+.review-count-card .review-categories th { padding-block:clamp(2px, .85dvh, 10px); }
+.review-count-card .review-categories tr:first-child th { padding-top:clamp(9px,2dvh,20px); }
+@media (max-height:650px) {
+  .review-count-card .review-categories th { padding-block:2px; }
+  .review-count-card .review-performance td { padding-block:6px; }
+}
 .review-count-card .move-quality { width:clamp(22px,3.8dvh,34px); height:auto; aspect-ratio:1; }
 .review-count-card .btn { width:100%; font-size:1rem; font-weight:800; min-height:44px; margin-top:clamp(8px,2dvh,20px); }
 .review-count-card .review-status { margin-top:6px; text-align:center; }
@@ -737,21 +758,43 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 @media(min-width:950px) and (max-width:1420px), (min-width:950px) and (max-height:740px) {
   .game-review-layout .evaluation-graph svg { height:58px; }
   .game-review-layout .side-panels { gap:7px; }
-  .game-review-layout .review-panels > .card { padding:7px; }
+  .game-review-layout .review-panels > .review-graph-card { padding:7px; }
   .review-lines .variation-moves :is(th,td) { padding-block:2px; }
 }
 /* Keep the review cards beside the playing surface. Status and study notes follow below. */
 @media(min-width:950px) {
-  .game-review-layout .side-panels:has(.review-panels) {
+  .app .workspace:has(.game-review-layout .review-panels) {
+    padding-inline:0; container-type:inline-size;
+    --review-gap:clamp(16px, (100cqw - 796px) / 3, 1.5in);
+  }
+  .app .workspace .game-review-layout.chess-layout:has(.review-panels) {
+    width:auto; margin-inline:var(--review-gap); column-gap:var(--review-gap);
+    grid-template-columns:minmax(0,min(calc(100% - var(--review-gap) - 350px),
+      calc(min(var(--auto-board-limit,var(--board-max)),var(--board-max)) + var(--review-rail)))) minmax(350px,1fr);
+  }
+  .workspace:has(.game-review-layout .review-panels) .page-title {
+    margin-right:var(--review-gap);
+  }
+  .workspace .game-review-layout.chess-layout > .side-panels:has(.review-panels) {
+    min-height:0; min-width:0; margin-top:var(--board-layout-top,44px); padding:0;
     height:var(--review-board-height); container-type:size;
   }
   .review-panels {
-    display:grid; gap:inherit; grid-template-rows:auto 1fr; min-height:100%;
+    display:grid; gap:inherit; grid-template-rows:auto minmax(0,1fr); min-height:100%;
+    grid-template-columns:minmax(0,1fr) minmax(176px,1.15fr); column-gap:12px;
   }
-  .review-panels .review-summary { min-height:318px; }
+  .review-panels > .review-graph-card { grid-column:1/-1; }
+  .game-review-layout .review-panels > .review-notation-card {
+    min-height:0; max-height:none; padding:8px 0;
+    margin-bottom:calc(var(--review-board-height) - var(--review-moves-height));
+  }
+  .review-panels .review-summary { min-height:0; }
+  @container review (height < 350px) {
+    .review-panels .review-summary { min-height:292px; }
+  }
   @container review (height < 710px) {
     .game-review-layout .evaluation-graph svg { height:clamp(42px,100cqh - 520px,90px); }
-    .game-review-layout .review-panels > .card { padding:6px; }
+    .game-review-layout .review-panels > .review-graph-card { padding:6px; }
   }
   @container review (height < 430px) {
     .game-review-layout .review-panels > .review-graph-card {
@@ -772,6 +815,19 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   .game-review-layout > .side-panels { display:contents; }
   .game-review-layout .review-summary { order:-2; }
   .game-review-layout .review-notation-card { order:-1; max-height:32dvh; }
+}
+@media(min-width:375px) and (max-width:949px) {
+  .game-review-layout .review-panels {
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(172px,1.2fr); gap:8px;
+  }
+  .review-panels .review-graph-card { grid-column:1/-1; }
+  .review-panels .review-notation-card { max-height:clamp(350px,42dvh,410px); padding:8px 0; }
+}
+.review-panels .review-notation-card { container:review-notation / inline-size; }
+@container review-notation (width < 200px) {
+  .review-notation { font-size:.75rem; }
+  .review-notation td:not([colspan]) button { padding-inline:0; }
+  .review-notation td:not([colspan]) button > span:last-child { white-space:nowrap; }
 }
 @media(max-width:389px) {
   .game-review-layout .review-summary { gap:6px; }

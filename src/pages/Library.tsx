@@ -728,6 +728,7 @@ function GameViewer({ game }: { game: SavedGame }) {
                 <span>Best: <strong>{bestSan || "—"}</strong></span>
               </Card>
             </div>
+            <ReviewNotation game={game} rows={rows} moves={moves} />
           </div>}
           {status && !(standard && summaryOpen) && <p role="status" className="review-status">{status}</p>}
           {isStudy(game) && !!game.branches?.length && (
@@ -759,7 +760,7 @@ function GameViewer({ game }: { game: SavedGame }) {
             </Card>
           )}
         </div>
-        <ReviewNotation game={game} rows={rows} moves={moves} />
+        {!standard && <ReviewNotation game={game} rows={rows} moves={moves} />}
       </div>
     </>
   );
