@@ -356,10 +356,6 @@ export function Board({
     onMove?.(from, to, choices.includes("q") ? "q" : choices[0]);
   }
   function click(square: string) {
-    if (suppressClick.current) {
-      suppressClick.current = false;
-      return;
-    }
     if (blocked.includes(square)) return;
     if (onSquare) {
       onSquare(square);
@@ -371,17 +367,14 @@ export function Board({
       choose(selected, target);
       return;
     }
-    const canSelect = hidden || moves!.some((m) => m.startsWith(square));
+    // Even a pinned or boxed-in piece can be inspected. Legal targets still
+    // come exclusively from moveTarget, including captures and castling.
+    const canSelect = hidden || (!!cells[square] && (!visible || visible.has(square))) ||
+      moves!.some((m) => m.startsWith(square));
     if (!canSelect && document.documentElement.hasAttribute("data-matein4-ios")) {
       onCancelPremoves?.(true);
     }
-    setSelected(
-      canSelect
-        ? selected === square
-          ? null
-          : square
-        : null,
-    );
+    setSelected(canSelect ? square : null);
   }
   const values: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9 },
     pieces =
@@ -621,8 +614,9 @@ export function Board({
         onPointerMove={(e) => {
           pointer.current = { x: e.clientX, y: e.clientY };
           const g = gesture.current;
-          if (!g) return;
-          if (Math.hypot(e.clientX - g.startX, e.clientY - g.startY) > 4)
+          if (!g || g.pointerId !== e.pointerId) return;
+          const threshold = e.pointerType === "touch" ? 10 : 4;
+          if (Math.hypot(e.clientX - g.startX, e.clientY - g.startY) > threshold)
             g.moving = true;
           if (!g.right && g.moving && cells[g.from])
             setDrag({
@@ -635,12 +629,19 @@ export function Board({
         }}
         onPointerUp={(e) => {
           const g = gesture.current;
-          if (!g) return;
+          if (!g || g.pointerId !== e.pointerId) return;
           gesture.current = null;
           setDrag(null);
           if (g.right) {
             const to = squareAt(e.clientX, e.clientY);
             if (to) mark(g.from, to, g.color);
+            return;
+          }
+          // A touch can finish without a browser click. Commit the tap once
+          // on release, even when the finger drifted within the same square.
+          if (e.pointerType === "touch" && (!g.moving || squareAt(e.clientX, e.clientY) === g.from)) {
+            suppressClick.current = true;
+            click(g.from);
             return;
           }
           if (g.moving) {
@@ -650,8 +651,9 @@ export function Board({
             else setSelected(g.from);
           }
         }}
-        onPointerCancel={() => {
+        onPointerCancel={(e) => {
           const g = gesture.current;
+          if (g?.pointerId !== e.pointerId) return;
           if (g && !g.right) setSelected(g.from);
           gesture.current = null;
           setDrag(null);
@@ -679,8 +681,12 @@ export function Board({
                 aria-disabled={
                   blocked.includes(square) || (disabled && !onSquare)
                 }
-                onClick={() => click(square)}
+                onClick={(e) => {
+                  if (!suppressClick.current || e.detail === 0) click(square);
+                  suppressClick.current = false;
+                }}
                 onPointerDown={(e) => {
+                  if (e.pointerType === "touch" && !e.isPrimary) return;
                   if (e.button === 0) suppressClick.current = false;
                   pointer.current = { x: e.clientX, y: e.clientY };
                   if (e.button === 2) {

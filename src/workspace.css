@@ -480,6 +480,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 .analysis-layout .card-heading { margin: 0 0 8px; padding: 0; border: 0; }
 .analysis-layout .card-heading h2 { font-size: 1.06rem; font-weight: 750; }
 .analysis-layout .analysis-summary-row {
+  margin-bottom:clamp(4px, 1dvh, 10px);
   grid-template-columns: 1fr auto;
   gap: 8px;
   align-items: center;
@@ -927,7 +928,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 .analysis-layout .analysis-notation .notation-table .muted {
   text-wrap:balance; text-align:center; line-height:1.45; margin:12px 0 4px;
 }
-.analysis-layout .analysis-summary-row .analysis-engine-label { margin:0 0 12px; line-height:1.3; }
+.analysis-layout .analysis-summary-row .analysis-engine-label { margin:clamp(4px, 1dvh, 10px) 0 12px; line-height:1.3; }
 .analysis-layout .analysis-summary-row .analysis-tools-menu { gap:4px; }
 @container notation (max-width:230px) {
   .analysis-notation .card-heading .pill { display:none; }
