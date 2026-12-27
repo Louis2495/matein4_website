@@ -37,10 +37,21 @@ const guideTemplate = template
 for (const [key, page] of entries) {
   const path = pathFor(key);
   const canonical = site + path;
-  const title = escape(page.title + " | Matein4");
+  const home = key === "home";
+  const title = escape(home ? page.title : page.title + " | Matein4");
+  const image = site + (home ? "icon-512.png" : "matein4-social-preview.png");
   const description = escape(page.description);
-  const schema = key === "home"
-    ? { "@context": "https://schema.org", "@type": "WebSite", name: "Matein4", url: site }
+  const schema = home
+    ? {
+        "@context": "https://schema.org",
+        "@graph": [
+          { "@type": "WebSite", name: "Matein4", url: site },
+          {
+            "@type": "WebPage", name: page.title, description: page.description, url: site,
+            primaryImageOfPage: { "@type": "ImageObject", url: image, width: 512, height: 512 },
+          },
+        ],
+      }
     : {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
@@ -66,6 +77,11 @@ for (const [key, page] of entries) {
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${description}" />
     <meta property="og:url" content="${canonical}" />
+    <meta property="og:image" content="${image}" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="${home ? 512 : 1200}" />
+    <meta property="og:image:height" content="${home ? 512 : 630}" />
+    <meta property="og:image:alt" content="Ivory and red M4 logo" />
     <meta name="twitter:title" content="${title}" />
     <meta name="twitter:description" content="${description}" />
     <script type="application/ld+json">${JSON.stringify(schema).replaceAll("<", "\\u003c")}</script>`;
@@ -95,7 +111,7 @@ for (const [key, page] of entries) {
     html = html
       .replaceAll("matein4-social-preview.png", card)
       .replace(
-        "Ivory and red M4 logo on a black background",
+        "Ivory and red M4 logo",
         escape(page.title),
       );
   }

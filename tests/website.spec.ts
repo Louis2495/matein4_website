@@ -33,7 +33,7 @@ test("dark Home provides tools, has no clock/camera/slogans, and fits responsive
   await expect(
     page.getByRole("heading", { name: "Welcome to Matein4", exact: true }),
   ).toBeVisible();
-  await expect(page).toHaveTitle("Play, Analyze & Learn Chess Online | Matein4");
+  await expect(page).toHaveTitle("Play, Analyze & Learn Chess Online");
   const logo = page.locator('.brand img:visible, .mobile-wordmark img:visible').first();
   await expect(logo).toBeVisible();
   await expect(logo).toHaveAttribute("src", /matein4-logo\.png$/);

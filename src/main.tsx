@@ -544,7 +544,7 @@ function App() {
     const page = seoPages[key as keyof typeof seoPages] ?? seoPages[tab as keyof typeof seoPages];
     const label = page?.title ?? mainNav.find((v) => v.id === tab)?.label
       ?? (tab === "signin" ? (detail === "signup" ? "Create account" : "Sign in") : tab === "profile" ? "Profile" : "Chess workspace");
-    document.title = `${label} | Matein4`;
+    document.title = tab === "home" ? label : `${label} | Matein4`;
   }, [tab, detail]);
 
   const panelHex = appearance.panelColor.replace("#", "");
