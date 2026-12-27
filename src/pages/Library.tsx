@@ -24,6 +24,7 @@ import {
   Play,
   Square,
   Share2,
+  ArrowUpRight,
   GitBranch,
 } from "lucide-react";
 import { useApp } from "../lib/context";
@@ -624,6 +625,14 @@ function GameViewer({ game }: { game: SavedGame }) {
       >
         {game.variant === "cvfog" && <Toggle label="Fog" checked={fogEnabled} onChange={setFogEnabled} />}
         {standard && (
+          <Button className="secondary review-action review-arrow-toggle" role="switch"
+            aria-label="Engine arrow" aria-checked={showArrow}
+            title={showArrow ? "Hide best move arrow" : "Show best move arrow"}
+            onClick={() => setShowArrow(value => !value)}>
+            <ArrowUpRight size={22} strokeWidth={2.6} aria-hidden="true" />
+          </Button>
+        )}
+        {standard && (
           <Button className="secondary review-action" aria-label="Show summary" title="Show summary"
             aria-haspopup="dialog" onClick={() => setSummaryOpen(true)}>
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
@@ -734,14 +743,10 @@ function GameViewer({ game }: { game: SavedGame }) {
               <section className="review-lines" data-lines={lineCount} aria-label="Analysis">
                 {terminal ? <p>{terminal.label}</p> :
                   <ReviewLines onPreview={setPreview} fen={fen} lines={liveEngine.lines} lineCount={lineCount} />}
-                <button className="review-arrow-toggle" role="switch" aria-label="Engine arrow"
-                  aria-checked={showArrow} onClick={() => setShowArrow(value => !value)}>
-                  Arrow <span aria-hidden="true" />
-                </button>
               </section>
               <Card className="review-comparison">
-                <span>Played: <strong>{played || "—"}</strong></span>
-                <span>Best: <strong>{bestSan || "—"}</strong></span>
+                <span>Played <strong>{played || "—"}</strong></span>
+                <span>Best <strong>{bestSan || "—"}</strong></span>
               </Card>
             </div>
             <ReviewNotation onPreview={previewNotation} game={game} rows={rows} moves={moves} />

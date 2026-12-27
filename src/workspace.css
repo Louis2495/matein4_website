@@ -607,7 +607,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 .review-notation tr > :first-child:not([colspan]) { width:36px; padding-inline:0; }
 .review-panels { display:contents; }
 .title-actions .btn.review-action {
-  width:40px; height:40px; flex:none; padding:0; justify-content:center;
+  width:36px; height:36px; min-height:36px; flex:none; padding:0; justify-content:center;
 }
 .modal:has(.review-count-card) {
   max-width:580px; max-height:calc(100dvh - 32px); padding:clamp(14px,3dvh,28px);
@@ -649,7 +649,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 .review-count-card .review-status { margin-top:6px; text-align:center; }
 /* One ranked list keeps the continuations as wide as the graph. */
 .review-lines {
-  display:grid; grid-template-rows:minmax(0,1fr) auto; min-width:0; min-height:0;
+  display:grid; grid-template-rows:minmax(0,1fr); min-width:0; min-height:0;
   container:review-lines / size;
 }
 .review-variations {
@@ -658,7 +658,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   font-variant-numeric:tabular-nums;
 }
 .review-variations li {
-  display:grid; grid-template-columns:minmax(0,1fr); align-content:center; gap:clamp(4px,1.7cqh,12px);
+  display:grid; grid-template-columns:minmax(0,1fr); align-content:center; gap:clamp(12px,3cqh,20px);
   padding:clamp(5px,2cqh,16px) clamp(10px,4cqi,22px);
 }
 .review-variations li + li { border-top:1px solid var(--border); }
@@ -681,7 +681,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   background:color-mix(in srgb,var(--text) 16%,transparent); border-radius:4px;
 }
 @container review-lines (height < 365px) or (width < 265px) {
-  .review-variations li { gap:3px; padding:4px 8px; }
+  .review-variations li { gap:clamp(7px,3.5cqh,11px); padding:2px 8px; }
   .review-candidate b { font-size:1.45rem; }
   .review-candidate strong { font-size:.9rem; padding:2px 7px; }
   .review-continuation > div { line-height:1.45; }
@@ -690,20 +690,12 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   display:grid; place-items:center; height:100%; margin:0;
   border:1px solid var(--border); border-radius:var(--radius); background:var(--panel);
 }
-.review-arrow-toggle {
-  display:flex; align-items:center; justify-content:center;
-  height:38px; gap:8px; font-size:.8rem; font-weight:700;
+.title-actions .btn.review-arrow-toggle[aria-checked="true"] {
+  color:white; background:#207552; border-color:#54bc91;
 }
-.review-arrow-toggle span {
-  display:flex; align-items:center; width:32px; height:18px; border-radius:10px;
-  background:color-mix(in srgb,var(--text) 32%,var(--panel)); padding:3px;
-}
-.review-arrow-toggle span::after {
-  content:""; width:12px; height:12px; border-radius:50%; background:white;
-}
-.review-arrow-toggle[aria-checked="true"] span { justify-content:flex-end; background:#21855b; }
 .review-lines > p { color:var(--muted); text-align:center; }
 .game-review-layout .review-graph-card {
+  margin-bottom:clamp(9px,1.5dvh,16px);
   display:grid; grid-template-columns:minmax(0,1fr);
   border:4px solid color-mix(in srgb,var(--text) 32%,var(--panel));
   border-radius:var(--radius); background:var(--panel); box-shadow:none; }
@@ -747,7 +739,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 @media(min-width:950px) {
   .app .workspace:has(.game-review-layout) { padding:8px 16px; }
   .workspace:has(.game-review-layout) .page-title {
-    position:relative; z-index:2; width:fit-content; margin:0 0 -40px auto; min-height:40px;
+    position:relative; z-index:2; width:fit-content; margin:0 0 -30px auto; min-height:36px;
   }
   .game-review-layout .board-player-label { max-width:calc(100% - var(--review-rail)); }
 }
@@ -816,8 +808,6 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
       min-height:var(--review-moves-height); gap:6px;
     }
     .game-review-layout .review-panels > .review-notation-card { grid-area:auto; margin-bottom:0; contain:size; }
-    .review-summary .review-comparison { padding-block:4px; }
-    .review-arrow-toggle { height:28px; }
   }
   @container review (height < 710px) {
     .game-review-layout .evaluation-graph svg { height:clamp(42px,100cqh - 520px,90px); }
@@ -853,8 +843,8 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   .game-review-layout .review-panels { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto auto; }
   .review-panels .review-notation-card { grid-area:auto; height:auto; max-height:48dvh; contain:none; }
   .review-panels .review-summary { min-height:0; grid-template-rows:auto auto; }
-  .review-lines { container-type:inline-size; grid-template-rows:auto auto; }
-  .review-variations li { min-height:92px; padding-block:14px; gap:7px; }
+  .review-lines { container-type:inline-size; grid-template-rows:auto; }
+  .review-variations li { min-height:96px; padding-block:14px; gap:13px; }
 }
 .review-panels .review-notation-card { container:review-notation / inline-size; }
 @container review-notation (width < 200px) {
@@ -874,7 +864,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 }
 @media(max-width:760px) {
   .app .workspace:has(.game-review-layout) { padding-top:6px; }
-  .workspace:has(.game-review-layout) .page-title { margin-bottom:-12px; }
+  .workspace:has(.game-review-layout) .page-title { margin-bottom:0; }
   .game-review-layout:has(.has-eval) { --review-rail:29px; }
   .review-score { writing-mode:vertical-rl; transform:rotate(180deg); padding:6px 0; width:100%; line-height:19px; font-size:12px; }
 }
@@ -1261,24 +1251,24 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   grid-template-rows: minmax(0, 1fr) auto;
 }
 .review-summary .review-comparison {
-  background:none; border:0; box-shadow:none;
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  padding: 10px 4px;
-  text-align: center;
-  color: var(--muted);
-  font-size: .88rem;
+  grid-column:1 / -1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px; padding:0; border:0; background:none; box-shadow:none;
 }
-.review-comparison span + span { border-left: 1px solid var(--border); }
-.review-comparison strong { color: var(--text); margin-left: 4px; }
+.review-comparison span {
+  display:flex; align-items:center; justify-content:center; flex-wrap:wrap;
+  gap:2px 10px; padding:11px 6px; border-radius:12px; background:var(--panel);
+  border:1px solid var(--border); color:var(--muted); font-size:.9rem; font-weight:700;
+}
+.review-comparison strong { font-size:1.25rem; line-height:1.2; font-weight:900; color:var(--text); }
+.review-comparison span:last-child {
+  background:color-mix(in srgb,#38ce87 9%,var(--panel));
+  border-color:color-mix(in srgb,#38ce87 28%,var(--border));
+}
 @container review (height < 620px) {
-  .review-summary .review-comparison { padding-block: 6px; }
+  .review-comparison span { padding-block:7px; }
 }
-
 @container review (height < 465px) {
-  .review-arrow-toggle { height: 32px; }
-  .review-summary { gap: 6px; }
+  .review-summary { gap:8px; }
 }
 
 /* Give the first move and score the same emphasis in each engine view. */

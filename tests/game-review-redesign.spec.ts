@@ -39,6 +39,12 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  await expect(share).toHaveText('');
  await expect(share.locator('svg')).toBeVisible();
  const summaryBox = (await summaryToggle.boundingBox())!;
+ const toggle = page.getByRole('switch', { name: 'Engine arrow' });
+ const arrowBox = (await toggle.boundingBox())!;
+ expect(arrowBox.y).toBeCloseTo(summaryBox.y,0);
+ expect(arrowBox.width).toBeCloseTo(summaryBox.width,0);
+ expect(arrowBox.x + arrowBox.width).toBeLessThan(summaryBox.x);
+ await expect(toggle.locator('svg')).toBeVisible();
  const shareBox = (await share.boundingBox())!;
  expect(summaryBox.y).toBeCloseTo(shareBox.y,0);
  expect(summaryBox.width).toBeCloseTo(shareBox.width,0);
@@ -95,7 +101,6 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  const number = page.locator('.review-notation tbody tr:first-child > :first-child');
  await expect(number).toHaveCSS('text-align','center');
  expect((await number.boundingBox())!.x - card.x).toBeLessThanOrEqual(2);
- const toggle = page.getByRole('switch', { name: 'Engine arrow' });
  const arrow = page.locator('.game-review-layout .board-marks > g > path');
  const checkArrow = async (ply: number) => {
    const move = map[positions[ply]].best;
@@ -129,6 +134,13 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  const lineBox = (await page.locator('.review-lines').boundingBox())!;
  await expect(dialogSummary).toHaveCount(0);
  expect(lineBox.height).toBeGreaterThanOrEqual(270);
+ const graphBox = (await page.locator('.review-graph-card').boundingBox())!;
+ expect(lineBox.y - graphBox.y - graphBox.height).toBeGreaterThanOrEqual(14);
+ const toolbar = (await summaryToggle.boundingBox())!;
+ expect(graphBox.y - toolbar.y - toolbar.height).toBeGreaterThanOrEqual(14);
+ const heading = (await line.first().locator('.review-candidate').boundingBox())!;
+ const sequence = (await line.first().locator('.review-continuation').boundingBox())!;
+ expect(sequence.y - heading.y - heading.height).toBeGreaterThanOrEqual(9);
  const comparisonBox=(await comparison.boundingBox())!;
  expect(comparisonBox.y).toBeGreaterThan(lineBox.y+lineBox.height-1);
  expect(comparisonBox.x).toBeCloseTo(lineBox.x,0);
