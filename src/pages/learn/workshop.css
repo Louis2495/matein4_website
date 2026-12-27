@@ -6,12 +6,19 @@
   margin-top: 1.5in;
 }
 .workshop > .segmented-control {
-  width: min(100%, 460px);
+  width: min(100%, 640px);
+  min-height: clamp(56px, 8dvh, 64px);
+  padding: 5px;
+  border-radius: 14px;
   margin: 0 auto 18px;
 }
 .workshop > .segmented-control button {
   white-space: normal;
-  padding: 7px;
+  padding: 8px;
+  font-size: clamp(.95rem, 1.4vw, 1.15rem);
+  font-weight: 700;
+  line-height: 1.25;
+  border-radius: 9px;
 }
 .workshop-empty {
   max-width: 530px;
@@ -181,7 +188,6 @@
   }
   .workshop > .segmented-control {
     margin-bottom: 4px;
-    font-size: 0.8rem;
   }
   .workshop-detail [role="status"] {
     margin-block: 10px;
