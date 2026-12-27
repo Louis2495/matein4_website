@@ -8,6 +8,8 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   Lightbulb,
   RotateCcw,
   UserPlus,
@@ -183,6 +185,9 @@ function Practice({
           />
         </div>
         <div className="board-navigation">
+          <IconButton label="First position" disabled={!cursor} onClick={() => seek(0)}>
+            <ChevronsLeft size={18} />
+          </IconButton>
           <IconButton
             label="Previous move"
             disabled={!cursor}
@@ -200,19 +205,18 @@ function Practice({
           >
             <ChevronRight />
           </IconButton>
+          <IconButton label="Last position" disabled={cursor === line.length} onClick={() => seek(line.length)}>
+            <ChevronsRight size={18} />
+          </IconButton>
         </div>
       </div>
       <div className="workshop-detail">
         {!exploring && (
           <h2>{book ? "Recall your line" : "Find a better move"}</h2>
         )}
-        <p>
-          You played{" "}
-          <b>
-            {number}
-            {played}
-          </b>{" "}
-          · {label}
+        <p className="workshop-played">
+          <span>You played <b>{number}{played}</b></span>
+          <span>{label}</span>
         </p>
         {book && <p className="muted">{drill.topic}</p>}
         <div className="workshop-analysis">

@@ -5,6 +5,7 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
   page,
   isMobile,
 }) => {
+  test.slow(); // Exercises both drill modes and waits for live engine lines.
   const board = new Chess();
   const initial = board.fen();
   const positions = [initial];
@@ -71,6 +72,16 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
   await expect(replay.locator("[aria-current]")).toHaveText("Nf3");
   await expect(replay).not.toContainText("Nc6");
   const forward = page.getByRole("button", { name: "Next move", exact: true });
+  const nav = page.locator(".workshop .board-navigation");
+  const start = nav.getByRole("button", { name: "First position" });
+  const end = nav.getByRole("button", { name: "Last position" });
+  await expect(nav.getByRole("button")).toHaveCount(5);
+  await expect(end).toBeDisabled();
+  await start.click();
+  await expect(start).toBeDisabled();
+  await expect(page.locator('.workshop .board [aria-label="e2, white pawn"]')).toBeVisible();
+  await end.click();
+  await expect(replay.locator("[aria-current]")).toHaveText("Nf3");
   await expect(forward).toBeDisabled();
   await page.getByRole("button", { name: "Previous move", exact: true }).click();
   await expect(replay.locator("[aria-current]")).toHaveText("e5");

@@ -2,6 +2,9 @@
   width: min(100%, 1320px);
   margin-inline: auto;
 }
+.workshop:not(.workshop-loading) {
+  padding-top: clamp(12px, 2svh, 22px);
+}
 .workshop[data-mode="deviations"] {
   margin-top: 1.5in;
 }
@@ -56,14 +59,21 @@
   width: var(--actual-board-width, 100%);
   top: 0;
   margin: 4px auto 0;
-  padding: 2px 10px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  justify-items: center;
+  padding: 2px 6px;
 }
 .workshop-detail {
   overflow-wrap: anywhere;
+  min-width: 0;
+  container-type: inline-size;
 }
 .workshop-detail h2 {
-  margin: 6px 0 16px;
-  font-size: clamp(1.2rem, 2vw, 1.65rem);
+  margin: 6px 0 12px;
+  font-size: clamp(1rem, 8.5cqi, 1.45rem);
+  line-height: 1.2;
+  letter-spacing: -.025em;
 }
 /* Match the top inset of the board frame while the drill prompt is visible. */
 @media (min-width: 701px) {
@@ -74,15 +84,9 @@
     padding-top: 22px;
   }
   .workshop-detail h2 { margin-top: 0; }
-  .workshop-detail:has(> h2) .workshop-analysis {
-    flex: 1;
-  }
-  .workshop-detail:has(> h2) .research-notation {
-    margin-block: auto;
-  }
 }
 .workshop-detail:has(> h2) .workshop-analysis > .button-row {
-  margin-bottom: clamp(14px, 3dvh, 32px);
+  margin-bottom: clamp(14px, 2dvh, 22px);
 }
 .workshop-detail small,
 .workshop-list small {
@@ -91,6 +95,25 @@
 .workshop-detail p {
   margin: 6px 0;
 }
+.workshop-detail .workshop-played {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+  font-size: .9rem;
+  color: var(--muted);
+}
+.workshop-played b { color: var(--text); }
+.workshop-played > span:last-child {
+  background: var(--input);
+  border: 1px solid var(--border);
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: .78rem;
+}
+.workshop-analysis > .button-row > .btn { width: 100%; }
 .workshop-detail [role="status"] {
   padding: 14px;
   margin-block: 18px;
@@ -287,7 +310,7 @@
   font:inherit;
 }
 .workshop-detail .workshop-analysis [role="status"] { margin:0; padding:9px 12px; }
-.workshop-detail { min-width:0; }
+
 .workshop-analysis, .workshop-analysis .research-analysis {
   display:flex;
   flex-direction:column;
