@@ -140,7 +140,7 @@ function Practice({
   const best = engine.lines[0] ?? engine.liveLine;
   const last = path.at(-1);
   function play(move: string) {
-    if (atDrill && !exploring && answers.includes(move)) finish();
+    if (atDrill && answers.includes(move)) finish();
     setExploring(true);
     setHint(0);
     if (move === line[cursor]) seek(cursor + 1);
@@ -470,7 +470,7 @@ function WorkshopSession({sources, library}: {sources:string; library:ReturnType
                   onClick={() => select(item.key)}
                 >
                   {done.has(mode + item.key) ? (
-                    <Check size={21} />
+                    <Check size={21} aria-label="Corrected" />
                   ) : book ? (
                     <BookOpen size={19} />
                   ) : (

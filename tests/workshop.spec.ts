@@ -134,7 +134,10 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
         .locator('.workshop .board [aria-label^="' + sq + ',"]')
         .click();
   };
+  const corrected = page.locator('.workshop-list button[aria-pressed="true"]').getByLabel("Corrected");
+  await expect(corrected).toHaveCount(0);
   await move("g8", "f6");
+  await expect(corrected).toBeVisible();
   await expect(page.getByRole("status")).toContainText("Nf6 is right");
   await expect(page.getByText("Analyze position")).toHaveCount(0);
   const moveTable = page.getByRole("table", { name: "Workshop notation" });
