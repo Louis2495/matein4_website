@@ -439,11 +439,13 @@ export default function Research() {
           <div className="research-date field">
             <span>
               <label htmlFor="research-start">Starting from</label>
+              {!startDate && <span id="research-all-time">All time</span>}
               {startDate && !busy && (
                 <button type="button" onClick={() => setStartDate("")}>Clear</button>
               )}
             </span>
             <input id="research-start" type="date" value={startDate}
+              aria-describedby={startDate ? undefined : "research-all-time"}
               max={localDay(new Date())} disabled={busy}
               onChange={e => setStartDate(e.target.value)} />
           </div>

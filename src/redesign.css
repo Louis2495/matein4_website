@@ -6791,6 +6791,7 @@ html { scrollbar-gutter:stable; }
 .research-layout .board-navigation .icon-btn:not(:disabled) { background:var(--accent-soft); }
 
 .research-fields > .research-date > span {
+  min-height:24px;
   display:flex;
   align-items:center;
   justify-content:space-between;

@@ -20,9 +20,12 @@ test("Research filters within a Chess.com archive without truncating the cache",
   await page.goto("/#research");
   await page.getByLabel("Public username").fill("dated");
   const date = page.getByLabel("Starting from");
+  const allTime = page.locator(".research-date").getByText("All time", {exact:true});
+  await expect(allTime).toBeVisible();
   const load = page.getByRole("button",{name:"Load games",exact:true});
   const moves = page.locator(".research-branches b");
   await date.fill("2023-05-15");
+  await expect(allTime).toBeHidden();
   await load.click();
   await expect(moves).toHaveText(["e4"]);
   await expect(page.locator(".research-layout .board-marks line")).toHaveCount(1);
@@ -36,6 +39,7 @@ test("Research filters within a Chess.com archive without truncating the cache",
   expect(button.y + button.height).toBeLessThan(field.y);
   await clear.click();
   await expect(date).toHaveValue("");
+  await expect(allTime).toBeVisible();
   await load.click();
   await expect(moves).toHaveCount(2);
   expect(older).toBe(1);
