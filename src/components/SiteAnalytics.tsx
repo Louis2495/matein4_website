@@ -144,7 +144,7 @@ export default function SiteAnalytics() {
               {snapshot.days.map((d,i) => {
                 const label = dateLabel(d.day);
                 const percent = d[metric] / peak * 100;
-                return <button key={d.day} data-date={d.day} type="button" aria-pressed={selected === d.day}
+                return <button key={d.day} data-date={d.day} data-peak={d === busiest && d[metric] > 0 || undefined} type="button" aria-pressed={selected === d.day}
                   aria-label={`${label} · ${number.format(d[metric])} ${metrics[metric].toLowerCase()}`}
                   onMouseEnter={() => setHover(d.day)} onMouseLeave={() => setHover("")}
                   onFocus={() => setHover(d.day)} onBlur={() => setHover("")}
@@ -166,7 +166,7 @@ export default function SiteAnalytics() {
           {day ? <div className="traffic-detail">
             <div className="traffic-heading"><strong>{dateLabel(day.day)}</strong>
               <button onClick={() => {setSelected("");setHover("");}}>Show full period</button></div>
-            <div>{keys.map(key => <span key={key}>{metrics[key]} <b>{number.format(day[key])}</b></span>)}</div>
+            <div>{keys.map(key => <span key={key} data-metric={key}>{metrics[key]} <b>{number.format(day[key])}</b></span>)}</div>
           </div> : <p className="caption">Select a bar to explore that day’s activity and top pages.</p>}
           <details><summary>Daily figures</summary><div className="admin-account-table">
             <table><thead><tr><th>Date (UTC)</th><th>Views</th><th>Sessions</th><th>New accounts</th><th>Rated games</th></tr></thead>
@@ -177,7 +177,7 @@ export default function SiteAnalytics() {
             </table>
           </div></details>
         </section>
-        <section aria-label="Top pages" data-metric={pageMetric}>
+        <section className="traffic-pages" aria-label="Top pages" data-metric={pageMetric}>
           <div className="traffic-heading"><h3>Top pages</h3>
             <span className="caption">{day && snapshot.pageDays ? dateLabel(day.day) : "Full period"} · {pageMetric}</span>
           </div>
@@ -196,7 +196,7 @@ export default function SiteAnalytics() {
         <p className="caption">Full period · Tool use is the share of sessions that opened Play, Variants, Analysis, Puzzles, Learn or Research.</p>
         <div><table>
           <thead><tr><th>Source</th><th>Sessions</th><th>Tools</th><th>Guides</th><th>Both</th><th>Tool use</th></tr></thead>
-          <tbody>{sources.map(row => <tr key={row.source}>
+          <tbody>{sources.map(row => <tr key={row.source} data-source={row.source}>
             <th scope="row">{sourceNames[row.source] ?? "Unattributed"}</th>
             <td>{number.format(row.sessions)}</td><td>{number.format(row.tools)}</td>
             <td>{number.format(row.guides)}</td><td>{number.format(row.both_pages)}</td>

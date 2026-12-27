@@ -457,12 +457,12 @@
 .traffic-detail > div { display:flex; flex-wrap:wrap; gap:10px; }
 .traffic-detail button { text-decoration:underline; font-size:.82rem; }
 .traffic-detail span { color:var(--muted); }
-.traffic-detail b { color:var(--text); }
+.traffic-detail b { color:var(--accent); }
 .site-analytics-panels ol { max-height:312px; overflow:auto; scrollbar-width:thin; padding-right:6px; }
 .site-analytics-panels ol li { position:relative; padding:9px 0; line-height:20px; font-size:.86rem; }
 .site-analytics-panels ol i { position:absolute; bottom:0; left:0; height:3px; border-radius:3px; background:var(--accent); }
 .traffic-ideas > div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:12px; margin-top:12px; }
-.traffic-ideas article { background:color-mix(in srgb,var(--accent) 7%,var(--panel)); border-top:3px solid var(--accent); }
+.traffic-ideas article { border-top:3px solid var(--accent); }
 .traffic-ideas p { margin-top:8px; color:var(--muted); font-size:.86rem; line-height:1.55; }
 .site-analytics-filters .toggle-row { padding:14px 0; }
 .site-analytics-filters h3 + .toggle-row { border-top:0; }
@@ -520,7 +520,7 @@
   .settings-heading { flex-direction:column; align-items:flex-start; min-height:86px; }
 }
 
-.traffic-locations { --accent:#39cfb4; }
+
 .traffic-locations ol { max-height:320px; overflow:auto; scrollbar-width:thin; }
 .traffic-locations ol li {
   display:grid;
@@ -620,22 +620,63 @@
 .metric-comparison b[data-direction="1"] { --accent:#65e6b6; }
 .metric-comparison b[data-direction="-1"] { --accent:#ff99a7; }
 .site-analytics-bars .traffic-fill { background:linear-gradient(var(--accent),color-mix(in srgb,var(--accent) 62%,#162a50)); border-radius:5px 5px 1px 1px; }
-.site-analytics-bars button[aria-pressed=true] .traffic-fill { background:#fff; }
+
 .site-analytics-panels ol { margin-top:15px; max-height:350px; }
 .site-analytics-panels ol li { padding:12px 0; border-bottom:0; }
 .site-analytics-panels ol li::before { content:""; position:absolute; inset:auto 0 0; height:5px; background:var(--border); border-radius:5px; }
-.site-analytics-panels ol i { height:5px; }
-.site-analytics-panels ol li:nth-child(4n+2) i { background:#61ddba; }
-.site-analytics-panels ol li:nth-child(4n+3) i { background:#ccabff; }
-.site-analytics-panels ol li:nth-child(4n+4) i { background:#ffbe72; }
-.traffic-sources { --accent:#78e7d1; }
+.site-analytics-panels ol i { height:5px; background:var(--rank); }
+.traffic-pages li { --rank:#ffb2d6; }
+.traffic-pages li:nth-child(4n+2) { --rank:#75ebcd; }
+.traffic-pages li:nth-child(4n+3) { --rank:#d5b6ff; }
+.traffic-pages li:nth-child(4n+4) { --rank:#ffcb88; }
+.traffic-pages li strong { color:var(--rank); }
+.traffic-sources { --accent:#78e7d1; --surface:#103531; }
+.traffic-sources tr[data-source] th::before {
+  content:""; display:inline-block; width:9px; height:9px; border-radius:50%;
+  margin-right:8px; background:var(--source-color,#bed1dc);
+}
+.traffic-sources [data-source=search] { --source-color:#7bcaff; }
+.traffic-sources [data-source=club] { --source-color:#ffcd74; }
+.traffic-sources [data-source=referral] { --source-color:#bca6ff; }
+.traffic-sources [data-source=newsletter] { --source-color:#ffa4cd; }
+.traffic-sources [data-source=reddit] { --source-color:#ff986e; }
+.traffic-sources [data-source=social] { --source-color:#76eaca; }
+.traffic-sources [data-source=share] { --source-color:#d0ef87; }
+.traffic-sources tr > :nth-child(2) { color:#87efd8; }
+.traffic-sources tr > :nth-child(3) { color:#99d5ff; }
+.traffic-sources tr > :nth-child(4) { color:#ffcf86; }
+.traffic-sources tr > :nth-child(5) { color:#dec0ff; }
 .traffic-sources select { width:auto; font-size:.82rem; border:1px solid var(--border); background:var(--input); padding:8px; border-radius:9px; }
 .traffic-sources .caption { margin:10px 0; }
 .traffic-sources td { height:43px; }
 .traffic-sources tbody tr:hover { background:var(--input); }
-.traffic-locations { --accent:#aca2ff; }
+/* Group related figures by section, independently of the player's board theme. */
+.site-analytics-panels section:first-child {
+  --surface:color-mix(in srgb,var(--accent) 16%,#0d1627);
+  --peak:#ffca72;
+}
+.site-analytics-panels [data-metric=ratedGames] { --peak:#87eaff; }
+.site-analytics .peak-day, .site-analytics-bars [data-peak] { --accent:var(--peak); }
+.site-analytics-bars button[aria-pressed=true] .traffic-fill {
+  outline:2px solid white; outline-offset:2px;
+}
+.site-analytics .traffic-pages { --surface:#40253b; --accent:#ffb2d6; }
+.traffic-locations { --surface:#302959; --accent:#c7baff; }
+.traffic-locations li strong { color:#9be1ff; }
+.traffic-locations li small { color:#e0d6ff; font-weight:700; }
+.site-analytics-filters { --surface:#382c21; --accent:#ffca8a; }
+.site-analytics :is(.site-analytics-panels > section,.traffic-sources,.traffic-locations,.site-analytics-filters) {
+  background:linear-gradient(120deg,var(--surface),color-mix(in srgb,var(--surface) 55%,#0b1220));
+  --muted:#cdd7e6;
+  --border:color-mix(in srgb,var(--accent) 24%,var(--surface));
+  border-color:var(--border);
+}
+.site-analytics h3 { color:var(--accent); }
+.traffic-ideas h3 { color:#ffcf79; }
+.traffic-ideas article:nth-child(4) { --accent:#ffb18e; }
+.traffic-ideas article:nth-child(5) { --accent:#ffabc3; }
 .traffic-locations li i { background:linear-gradient(90deg,#9784ff,#71ceff); }
-.traffic-ideas article { line-height:1.4; }
+.traffic-ideas article { line-height:1.4; background:color-mix(in srgb,var(--accent) 16%,#101626); --muted:#d9e1ef; }
 .traffic-ideas article strong { color:var(--accent); }
 @container settings (max-width:930px) {
   .site-analytics-totals > * { padding:12px; }
@@ -650,6 +691,11 @@
   .site-analytics-totals > div small { display:none; }
   .site-analytics-totals > div span::after { content:" · All time"; font-weight:400; }
   .site-analytics-bars { height:150px; }
+  .traffic-sources table { font-size:.76rem; }
+  .traffic-sources :is(th,td) { padding-inline:3px; }
+  .traffic-sources .source-rate { padding:4px; font-size:inherit; }
+  .traffic-sources tr[data-source] th::before { display:none; }
+  .traffic-sources tr[data-source] th { color:var(--source-color,var(--text)); }
 }
 
 .profile-settings .workshop-accounts { grid-column:1 / -1; }
