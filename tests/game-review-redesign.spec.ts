@@ -376,6 +376,16 @@ test('Review explores, revisits and removes alternate moves without editing the 
   const squares = page.locator('.game-review-layout .board-square');
   const snapshot = () => squares.evaluateAll(items => items.map(item => item.getAttribute('aria-label')));
   const original = await snapshot();
+  const timeline = page.getByRole('slider', {name:'Replay position'});
+  const width = (await timeline.boundingBox())!.width;
+  await timeline.hover({position:{x:2, y:8}});
+  await expect(square('e2')).toHaveAttribute('aria-label', 'e2, white pawn');
+  await timeline.hover({position:{x:width - 2, y:8}});
+  await expect(square('f3')).toHaveAttribute('aria-label', 'f3, white knight');
+  await expect(timeline).toHaveValue('1');
+  await expect(current).toContainText('c5');
+  await page.mouse.move(0,0);
+  await expect.poll(snapshot).toEqual(original);
   await page.locator('.review-notation tbody tr').first().locator('button').first().hover();
   await expect(square('c5')).toHaveAttribute('aria-label', 'c5, empty');
   await page.mouse.move(0,0);
@@ -444,6 +454,10 @@ test('Review explores, revisits and removes alternate moves without editing the 
   await expect(square('c7')).toHaveAttribute('aria-label','c7, black pawn');
   await page.keyboard.press('ArrowRight');
   await expect(current).toContainText('e5');
+  await timeline.click({position:{x:width - 2, y:8}});
+  await page.mouse.move(0,0);
+  await expect(timeline).toHaveValue('3');
+  await expect(square('f3')).toHaveAttribute('aria-label', 'f3, white knight');
   const game = await page.evaluate(() => JSON.parse(localStorage.getItem('novachess-library-v2')!).games[0]);
   expect(game.moves).toEqual(moves);
   expect(game.positions).toEqual(positions);

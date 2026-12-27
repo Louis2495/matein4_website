@@ -378,7 +378,14 @@ function GameViewer({ game }: { game: SavedGame }) {
   const { library, setLibrary, navigate, notify } = useApp();
   const moves = useReviewMoves(game);
   const { cursor, active, fen, playing, select } = moves;
-  const [preview, setPreview] = useState<Pick<Move, "after" | "lan"> | null>(null);
+  const [preview, setPreview] = useState<(Pick<Move, "after" | "lan"> & {ply?: number}) | null>(null);
+  function previewGraph(ply: number | null) {
+    if (ply === null || (ply === cursor && !active)) {
+      setPreview(null);
+      return;
+    }
+    setPreview({ply, after: game.positions[ply] ?? game.initial, lan: game.moves[ply - 1] ?? ""});
+  }
   function previewNotation(move: Pick<Move, "after" | "lan"> | null) {
     setPreview(previous => previous?.after === move?.after && previous?.lan === move?.lan ? previous : move);
   }
@@ -720,7 +727,8 @@ function GameViewer({ game }: { game: SavedGame }) {
         <div className="side-panels">
           {standard && <div className="review-panels">
             <Card className="review-graph-card">
-              <EvaluationGraph rows={rows} total={game.moves.length} cursor={cursor} onSelect={select} />
+              <EvaluationGraph rows={rows} total={game.moves.length} cursor={cursor} onSelect={select}
+                previewPly={preview?.ply} onPreview={previewGraph} />
             </Card>
             <div className="review-summary">
               <section className="review-lines" data-lines={lineCount} aria-label="Analysis">
