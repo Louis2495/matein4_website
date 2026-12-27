@@ -241,7 +241,7 @@
 .workshop-sources {
   display:flex;
   flex-wrap:wrap;
-  gap:6px 16px;
+  gap:10px clamp(24px, 3vw, 32px);
   align-items:center;
   justify-content:center;
   color:var(--muted);

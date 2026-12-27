@@ -121,7 +121,7 @@
   .stats-dashboard .stats-achievement-progress { grid-column:2; }
 }
 .stats-dashboard .stats-header {
-  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:12px;
 }
 .stats-dashboard .activity-card { margin-top:16px; }
 .stats-dashboard :is(.throne-stat,.speedrun-stats) h2 {

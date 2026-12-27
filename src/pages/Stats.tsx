@@ -192,7 +192,7 @@ export default function Stats() {
   return (
     <div className={`stats-page stats-dashboard${tab === "World map" ? " stats-map-active" : ""}`}>
       <header className="stats-header">
-        <h1>Stats</h1>
+        <h1 className="sr-only">Stats</h1>
         <div className="activity-range">
           <ChoiceSelect aria-label="Stats period" value={period} onChange={event => setPeriod(event.target.value)}>
             <option value="all">All time</option>
