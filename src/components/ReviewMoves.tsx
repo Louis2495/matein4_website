@@ -153,13 +153,25 @@ export function ReviewNotation({
   game,
   rows,
   moves,
+  onPreview,
 }: {
+  onPreview?: (move: {after: string; lan: string} | null) => void;
   game: SavedGame;
   rows: ReviewRow[];
   moves: ReturnType<typeof useReviewMoves>;
 }) {
   const { lines, line, ply, go } = moves;
   const main = lines[0];
+  function preview(path: MoveLine, index: number) {
+    return {
+      onPointerMove: (event: React.PointerEvent) => {
+        if (event.pointerType === "mouse" && !event.buttons && (path !== line || index + 1 !== ply) && path.positions[index + 1])
+          onPreview?.({after: path.positions[index + 1], lan: path.moves[index]});
+      },
+      onPointerLeave: () => onPreview?.(null),
+      onPointerDown: () => onPreview?.(null),
+    };
+  }
   const menu = useVariationMenu(moves.edit);
   const table = useRef<HTMLTableElement>(null);
   useEffect(() => {
@@ -205,6 +217,7 @@ export function ReviewNotation({
         >
           <button
             className={current === index && ply === i + 1 ? "current" : ""}
+            {...preview(alt, i)}
             onClick={() => go(index, i + 1)}
           >
             {prefix && <span>{prefix}</span>}
@@ -263,6 +276,7 @@ export function ReviewNotation({
                                 ? "current"
                                 : ""
                             }
+                            {...preview(main, index)}
                             onClick={() => go(0, index + 1)}
                             onContextMenu={e => menu.open(e, main.moves.slice(0, index + 1))}
                           >

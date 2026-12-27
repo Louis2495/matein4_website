@@ -658,29 +658,33 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   font-variant-numeric:tabular-nums;
 }
 .review-variations li {
-  display:grid; align-content:center; gap:clamp(4px,1.7cqh,12px);
+  display:grid; grid-template-columns:minmax(0,1fr); align-content:center; gap:clamp(4px,1.7cqh,12px);
   padding:clamp(5px,2cqh,16px) clamp(10px,4cqi,22px);
 }
 .review-variations li + li { border-top:1px solid var(--border); }
 .review-candidate { display:flex; align-items:baseline; gap:6px; line-height:1.2; }
-.review-candidate b { font-size:clamp(1.1rem,5cqi,1.4rem); font-weight:850; }
+.review-candidate b { font-size:clamp(1.55rem,7.5cqi,2rem); font-weight:900; }
 .review-candidate strong {
   margin-left:auto; padding:3px 9px; border-radius:7px;
   background:color-mix(in srgb,var(--text) 9%,transparent);
   font-size:1rem; font-weight:800;
 }
 .review-variations li:first-child strong { background:var(--text); color:var(--panel); }
-.review-continuation {
-  display:flex; flex-wrap:wrap; gap:2px .9em; font-size:clamp(.9rem,4cqi,1.04rem);
-  line-height:1.55; font-weight:650; word-spacing:.13em;
+.review-continuation { min-width:0; overflow:clip; }
+.review-continuation > div {
+  display:flex; align-items:baseline; width:max-content; transform-origin:left center;
+  white-space:nowrap; font-size:.875rem; font-weight:650; line-height:1.65;
 }
-.review-continuation span { white-space:nowrap; }
-.review-variations small { color:var(--muted); font-size:.85em; font-weight:600; }
+.review-continuation span { padding-inline:.17em; border-radius:4px; }
+.review-continuation small { color:var(--muted); font-size:.84em; margin-right:.14em; }
+.review-candidate b:hover, .review-continuation span:hover {
+  background:color-mix(in srgb,var(--text) 16%,transparent); border-radius:4px;
+}
 @container review-lines (height < 365px) or (width < 265px) {
   .review-variations li { gap:3px; padding:4px 8px; }
-  .review-candidate b { font-size:1rem; }
+  .review-candidate b { font-size:1.45rem; }
   .review-candidate strong { font-size:.9rem; padding:2px 7px; }
-  .review-continuation { font-size:.84rem; line-height:1.3; gap:1px .65em; }
+  .review-continuation > div { line-height:1.45; }
 }
 .review-lines > p {
   display:grid; place-items:center; height:100%; margin:0;
@@ -699,10 +703,10 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 }
 .review-arrow-toggle[aria-checked="true"] span { justify-content:flex-end; background:#21855b; }
 .review-lines > p { color:var(--muted); text-align:center; }
-.game-review-layout .review-graph-card h2 { margin:0 0 2px; color:var(--muted); font-size:.8rem; }
 .game-review-layout .review-graph-card {
   display:grid; grid-template-columns:minmax(0,1fr);
-  border:0; background:none; box-shadow:none; }
+  border:4px solid color-mix(in srgb,var(--text) 32%,var(--panel));
+  border-radius:var(--radius); background:var(--panel); box-shadow:none; }
 .game-review-layout .review-notation .move-quality { width:18px; height:18px; }
 .game-review-layout .evaluation-graph svg { max-height:98px; }
 .review-notation-card .clear-review {
@@ -804,11 +808,16 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
     margin-bottom:calc(var(--review-board-height) - var(--review-moves-height));
   }
   .review-panels .review-summary { min-height:0; }
-  /* Use the space beside the board controls on compact laptops. */
-  @container review (width < 425px) {
-    .game-review-layout .review-panels { grid-template-columns:minmax(0,1fr) 150px; min-height:var(--review-moves-height); }
-    .game-review-layout .review-panels > .review-notation-card { margin-bottom:0; }
-    .review-variations { grid-auto-rows:auto; }
+  /* Keep a full line readable when the side panel is too narrow for two columns. */
+  @container review (width < 485px) {
+    .game-review-layout .review-panels {
+      grid-template-columns:minmax(0,1fr);
+      grid-template-rows:auto minmax(250px, 1fr) minmax(94px, 28%);
+      min-height:var(--review-moves-height); gap:6px;
+    }
+    .game-review-layout .review-panels > .review-notation-card { grid-area:auto; margin-bottom:0; contain:size; }
+    .review-summary .review-comparison { padding-block:4px; }
+    .review-arrow-toggle { height:28px; }
   }
   @container review (height < 710px) {
     .game-review-layout .evaluation-graph svg { height:clamp(42px,100cqh - 520px,90px); }
@@ -816,9 +825,8 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   }
   @container review (height < 430px) {
     .game-review-layout .review-panels > .review-graph-card {
-      grid-template-columns:auto minmax(0,1fr); align-items:center; gap:4px; padding:0;
+      padding:3px;
     }
-    .game-review-layout .review-graph-card h2 { margin-bottom:16px; }
     .game-review-layout .evaluation-graph svg { height:36px; }
   }
 }

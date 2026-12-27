@@ -65,6 +65,6 @@ export function EvaluationGraph({rows,total,cursor,onSelect}:{rows:ReviewRow[];t
       {samples.filter(s=>s.index===cursor).map(s=><circle key={s.index} cx={x(s.index)} cy={y(s.score)} r="5" fill="var(--accent)"/>)}
     </svg>
     <input type="range" min={0} max={total} value={cursor} aria-label="Replay position" onChange={e=>onSelect(+e.target.value)}/>
-    <div className="graph-labels"><span>0</span><span>{Math.ceil(total/4)}</span><span>{Math.ceil(total/2)} moves</span></div>
+    <div className="graph-labels"><span>0</span><span>{Math.ceil(total/4)}</span><span>{Math.ceil(total/2)}</span></div>
   </div>;
 }

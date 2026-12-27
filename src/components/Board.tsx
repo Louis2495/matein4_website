@@ -62,6 +62,7 @@ export function Board({
   premoveHighlights,
   onFlip,
   materialFen,
+  previewFen,
   playerNames,
   playerCountries,
   evaluation,
@@ -103,6 +104,7 @@ export function Board({
   premoveHighlights?: ReadonlyMap<string, PremoveHighlight>;
   onFlip?: () => void;
   materialFen?: string;
+  previewFen?: string;
   playerCountries?: Partial<Record<"w" | "b", string>>;
   playerNames?: Record<"w" | "b", string>;
   evaluation?: { label: string; whitePercent: number };
@@ -162,7 +164,7 @@ export function Board({
   const initialFlip =
     preferredFlip ?? (disabled ? fen.split(" ")[1] === "b" : startingFlip);
   const flipped = initialFlip !== flipOffset,
-    cells = squares(fen),
+    cells = squares(previewFen ?? fen),
     turn = fen.split(" ")[1],
     files = flipped ? "hgfedcba" : "abcdefgh",
     ranks = flipped ? "12345678" : "87654321";
@@ -212,11 +214,11 @@ export function Board({
     } catch {
       moves = [];
     }
-  const active = externalSelected ?? drag?.from ?? selected,
+  const active = previewFen ? null : externalSelected ?? drag?.from ?? selected,
     targets = active
       ? moves.filter((m) => m.startsWith(active)).map((m) => m.slice(2, 4))
       : [];
-  const currentMarks = externalMarks || marks;
+  const currentMarks = previewFen ? [] : externalMarks || marks;
   function updateMarks(next: BoardMark[]) {
     setMarks(next);
     onMarksChange?.(next);
@@ -382,8 +384,8 @@ export function Board({
   }
   const values: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9 },
     pieces =
-      Object.values(squares(materialFen || fen)).join("") +
-      ((materialFen || fen).split(" ")[0].match(/\[([^\]]*)\]/)?.[1] || ""),
+      Object.values(squares(materialFen || previewFen || fen)).join("") +
+      ((materialFen || previewFen || fen).split(" ")[0].match(/\[([^\]]*)\]/)?.[1] || ""),
     imbalance =
       [...pieces].reduce(
         (s, p) =>

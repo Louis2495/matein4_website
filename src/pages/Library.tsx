@@ -10,7 +10,7 @@ import { EvaluationGraph, MoveBreakdown } from "../components/ReviewVisuals";
 import { isMatein4Game, isStudy, libraryKind, variationMoves, variationStart } from "../lib/library";
 import { RepertoireTrainer } from "./learn/Repertoire";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Chess } from "chess.js";
+import { Chess, type Move } from "chess.js";
 import {
   FolderOpen,
   FolderPlus,
@@ -378,6 +378,11 @@ function GameViewer({ game }: { game: SavedGame }) {
   const { library, setLibrary, navigate, notify } = useApp();
   const moves = useReviewMoves(game);
   const { cursor, active, fen, playing, select } = moves;
+  const [preview, setPreview] = useState<Pick<Move, "after" | "lan"> | null>(null);
+  function previewNotation(move: Pick<Move, "after" | "lan"> | null) {
+    setPreview(previous => previous?.after === move?.after && previous?.lan === move?.lan ? previous : move);
+  }
+  useEffect(() => setPreview(null), [fen, moves.lines]);
   const [summaryOpen, setSummaryOpen] = useState(true);
   const closeSummary = () => setSummaryOpen(false);
   const [showArrow, setShowArrow] = useState(false),
@@ -601,9 +606,9 @@ function GameViewer({ game }: { game: SavedGame }) {
   const live = liveEngine.liveLine;
   const evaluation = terminal?.score ?? live?.score ?? (active ? 0 : recorded ?? 0);
   const evaluationLabel = terminal?.label ?? (live || active ? scoreLabel(live) : `${evaluation>=0?"+":""}${(evaluation/100).toFixed(2)}`);
-  const lastMove = active?.uci ?? game.moves[cursor-1]?.split(",")[0];
+  const lastMove = preview?.lan ?? active?.uci ?? game.moves[cursor-1]?.split(",")[0];
   const selectedMove = lastMove?.slice(2,4);
-  const quality = !active && selected && selectedMove ? reviewQuality(selected.label) : undefined;
+  const quality = !preview && !active && selected && selectedMove ? reviewQuality(selected.label) : undefined;
   const suggestion = liveEngine.lines[0]?.moves[0] ?? live?.moves[0];
   return (
     <>
@@ -648,13 +653,14 @@ function GameViewer({ game }: { game: SavedGame }) {
             </p>
           )}
           <SavedBoardPlayer game={game} side={flipped?'w':'b'} placement="top"/>
-          <div className={`review-board-eval ${standard ? "has-eval" : ""} ${quality ? "quality-" + quality : ""}`}>
+          <div onPointerEnter={() => setPreview(null)} className={`review-board-eval ${standard ? "has-eval" : ""} ${quality ? "quality-" + quality : ""}`}>
             {standard && <div className="eval-meter" style={{justifyContent:flipped?"flex-start":"flex-end"}} role="img" aria-label={`Evaluation ${evaluationLabel}`}>
               <div style={{height:`${50+Math.tanh(evaluation/450)*46}%`}}/>
               <strong className="review-score" data-end={(evaluation < 0) !== flipped ? "top" : "bottom"}
                 data-side={evaluation < 0 ? "black" : "white"}>{evaluationLabel}</strong>
             </div>}
           <Board moveNavigation
+            previewFen={preview?.after}
             fen={fen}
             visible={game.variant === "cvfog" && fogEnabled ? fog(game.positions[cursor] || game.initial, game.human) : undefined}
             blocked={
@@ -662,11 +668,11 @@ function GameViewer({ game }: { game: SavedGame }) {
             }
             disabled={!standard || !!terminal}
             onMove={moves.play}
-            guides={showArrow && suggestion ? [{
+            guides={!preview && showArrow && suggestion ? [{
               from: suggestion.slice(0, 2), to: suggestion.slice(2, 4),
               color: "#38ce87", opacity: .86, weight: 2,
             }] : []}
-            badge={!active && selected && selectedMove ? {square:selectedMove, content:<MoveBadge label={selected.label}/>} : undefined}
+            badge={!preview && !active && selected && selectedMove ? {square:selectedMove, content:<MoveBadge label={selected.label}/>} : undefined}
             flipped={flipped}
             onFlip={() => setFlipped((v) => !v)}
             highlights={lastMove && !(game.variant === "cvfog" && fogEnabled)
@@ -714,13 +720,12 @@ function GameViewer({ game }: { game: SavedGame }) {
         <div className="side-panels">
           {standard && <div className="review-panels">
             <Card className="review-graph-card">
-              <h2>Evaluation</h2>
               <EvaluationGraph rows={rows} total={game.moves.length} cursor={cursor} onSelect={select} />
             </Card>
             <div className="review-summary">
               <section className="review-lines" data-lines={lineCount} aria-label="Analysis">
                 {terminal ? <p>{terminal.label}</p> :
-                  <ReviewLines fen={fen} lines={liveEngine.lines} lineCount={lineCount} />}
+                  <ReviewLines onPreview={setPreview} fen={fen} lines={liveEngine.lines} lineCount={lineCount} />}
                 <button className="review-arrow-toggle" role="switch" aria-label="Engine arrow"
                   aria-checked={showArrow} onClick={() => setShowArrow(value => !value)}>
                   Arrow <span aria-hidden="true" />
@@ -731,7 +736,7 @@ function GameViewer({ game }: { game: SavedGame }) {
                 <span>Best: <strong>{bestSan || "—"}</strong></span>
               </Card>
             </div>
-            <ReviewNotation game={game} rows={rows} moves={moves} />
+            <ReviewNotation onPreview={previewNotation} game={game} rows={rows} moves={moves} />
           </div>}
           {status && !(standard && summaryOpen) && <p role="status" className="review-status">{status}</p>}
           {isStudy(game) && !!game.branches?.length && (
