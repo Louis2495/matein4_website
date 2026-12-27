@@ -313,15 +313,28 @@ test("Private Workshop usernames import standard games and show a live evaluatio
   const caption = (await progress.boundingBox())!;
   expect(filters.y - toggle.y - toggle.height).toBeGreaterThan(24);
   expect(caption.y).toBeGreaterThanOrEqual(artwork.y + artwork.height - 1);
-  expect(
-    Math.abs(
-      (toggle.y + caption.y + caption.height - page.viewportSize()!.height) / 2,
-    ),
-  ).toBeLessThan(50);
+  expect(toggle.y).toBeGreaterThan(0);
+  const checkLift = async () => {
+    const controls = page.locator(".workshop > .segmented-control, .workshop > .workshop-sources");
+    const positions = () => controls.evaluateAll(rows => rows.map(row => row.getBoundingClientRect().top));
+    const lifted = await positions();
+    const kingY = (await king.boundingBox())!.y;
+    const style = await page.addStyleTag({content: ".workshop-loading > :is(.segmented-control,.workshop-sources) { transform:none !important; }"});
+    const original = await positions();
+    const lift = original[0] - lifted[0];
+    expect(lift).toBeGreaterThan(20);
+    if (page.viewportSize()!.width > 760) expect(lift).toBeCloseTo(75.6, 0);
+    expect(original[1] - lifted[1]).toBeCloseTo(lift, 0);
+    expect(lifted[0]).toBeGreaterThan(0);
+    expect((await king.boundingBox())!.y).toBeCloseTo(kingY, 0);
+    await style.evaluate(el => el.remove());
+  };
+  await checkLift();
   await expect(page.locator(".workshop-sources")).not.toContainText(
     /Matein4 ·|Chess.com ·|Lichess ·|Checking repeated moves|My accounts/,
   );
   await page.getByRole("button", { name: "Repertoire deviations" }).click();
+  await checkLift();
   const largeKing = (await king.boundingBox())!;
   expect(largeKing.height).toBeGreaterThan(artwork.height);
   expect(Math.abs(largeKing.y + largeKing.height / 2 - page.viewportSize()!.height / 2)).toBeLessThan(50);
