@@ -60,7 +60,7 @@
 @media (min-width:761px) and (max-height:880px) {
   .workspace .stats-dashboard:not(.stats-map-active) { padding-bottom:0; }
   .workspace .stats-dashboard .stats-header h1 { font-size:1.85rem; }
-  .workspace .stats-dashboard .stats-tabs { margin:6px 0 12px; }
+  .workspace .stats-dashboard .stats-header { margin:6px 0 12px; }
   .workspace .stats-dashboard .stats-tabs button { padding-block:6px; }
   .workspace .stats-dashboard .stats-overview .stats-metrics { margin-bottom:12px; }
   .workspace .stats-dashboard .stats-overview .stats-metrics > div:nth-child(n) { padding:1.5dvh 12px; gap:3px; }

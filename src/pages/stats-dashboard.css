@@ -10,8 +10,7 @@
 .stats-dashboard .stats-section-heading h2 { margin:0; }
 .stats-dashboard .stats-header h1 { font-size:clamp(1.9rem,4vw,2.8rem); letter-spacing:-.045em; }
 .stats-dashboard .stats-tabs {
-  display:flex; flex-wrap:wrap; gap:2px 16px; margin:14px 0 24px;
-  border-bottom:1px solid var(--border);
+  display:flex; flex-wrap:wrap; gap:2px clamp(6px, 1.3vw, 16px); min-width:0;
 }
 .stats-dashboard .stats-tabs button {
   padding:10px 3px; border:0; border-bottom:2px solid transparent;
@@ -121,7 +120,15 @@
   .stats-dashboard .stats-achievement-progress { grid-column:2; }
 }
 .stats-dashboard .stats-header {
-  display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:12px;
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  margin:14px 0 24px;
+  border-bottom:1px solid var(--border);
+}
+.stats-dashboard .stats-header .activity-range { flex:none; padding-block:3px; }
+@media (max-width:700px) {
+  .stats-dashboard .stats-header { align-items:flex-start; gap:8px; }
+  .stats-dashboard .stats-header .activity-range { max-width:40%; }
+  .stats-dashboard .stats-tabs button { font-size:.82rem; padding-inline:1px; }
 }
 .stats-dashboard .activity-card { margin-top:16px; }
 .stats-dashboard :is(.throne-stat,.speedrun-stats) h2 {
@@ -149,7 +156,7 @@
   flex-direction:column;
   padding-bottom:0;
 }
-.stats-map-active .stats-tabs {
+.stats-map-active .stats-header {
   flex:none;
   margin-block:8px 12px;
 }

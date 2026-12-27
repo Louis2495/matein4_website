@@ -193,6 +193,17 @@ export default function Stats() {
     <div className={`stats-page stats-dashboard${tab === "World map" ? " stats-map-active" : ""}`}>
       <header className="stats-header">
         <h1 className="sr-only">Stats</h1>
+        <div className="stats-tabs" role="group" aria-label="Stats sections">
+          {["Overview", "Variants", "Rankings", "Achievements", "World map"].map((t) => (
+            <button
+              key={t}
+              aria-pressed={tab === t}
+              onClick={() => setTab(t)}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
         <div className="activity-range">
           <ChoiceSelect aria-label="Stats period" value={period} onChange={event => setPeriod(event.target.value)}>
             <option value="all">All time</option>
@@ -203,17 +214,6 @@ export default function Stats() {
             value={customDays} onChange={event => setCustomDays(Math.max(1, Math.min(3650, Number(event.target.value) || 1)))} />}
         </div>
       </header>
-      <div className="stats-tabs" role="group" aria-label="Stats sections">
-        {["Overview", "Variants", "Rankings", "Achievements", "World map"].map((t) => (
-          <button
-            key={t}
-            aria-pressed={tab === t}
-            onClick={() => setTab(t)}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
       {tab === "Achievements" ? (
         <section className="stats-achievements" aria-labelledby="achievement-title">
           <header className="stats-section-heading">
