@@ -474,3 +474,34 @@ test('Review explores, revisits and removes alternate moves without editing the 
   expect(game.moves).toEqual(moves);
   expect(game.positions).toEqual(positions);
 });
+
+test('review line badges follow the evaluation sign independently of rank', async ({page}) => {
+  const board = new Chess();
+  const initial = board.fen();
+  board.move('e4');
+  const game = {id:'badges', title:'Badges', initial, positions:[initial,board.fen()],
+    moves:['e2e4'], notation:['e4'], human:'w', variant:'chess', result:'*', created:Date.now(),
+    folder:'Games', kind:'game', review:[{ply:0,move:'e4',label:'Good',loss:0,score:0,afterScore:0,best:'e2e4'}]};
+  await page.addInitScript(g => localStorage.setItem('novachess-library-v2',JSON.stringify({games:[g]})),game);
+  await page.route('**/engine/stockfish-19-lite-single.js', route => route.fulfill({
+    contentType:'application/javascript', body:`
+      onmessage = ({data}) => {
+        if (data === 'uci') postMessage('uciok');
+        if (data === 'isready') postMessage('readyok');
+        if (data.startsWith('go ')) {
+          postMessage('info depth 20 multipv 1 score cp 75 pv e2e4 e7e5 g1f3');
+          postMessage('info depth 20 multipv 2 score cp 0 pv d2d4 d7d5 c2c4');
+          postMessage('info depth 20 multipv 3 score cp -42 pv c2c4 e7e5 b1c3');
+        }
+      }`
+  }));
+  await page.goto('/#library/badges');
+  await page.getByRole('button',{name:'See Game',exact:true}).click();
+  const badges = page.locator('.review-candidate strong');
+  await expect(badges).toHaveText(['0.75','0.00','-0.42']);
+  await expect(badges.nth(1)).not.toHaveAttribute('data-side', /.+/);
+  for (const [index, bg, fg] of [[0,255,0],[2,0,255]]) {
+    await expect(badges.nth(index)).toHaveCSS('background-color', `rgb(${bg}, ${bg}, ${bg})`);
+    await expect(badges.nth(index)).toHaveCSS('color', `rgb(${fg}, ${fg}, ${fg})`);
+  }
+});

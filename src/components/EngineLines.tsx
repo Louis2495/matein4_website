@@ -94,11 +94,14 @@ const ReviewVariation = memo(function ReviewVariation({fen, line, onPreview}: Pr
     };
   }
   const first = plies[0]?.move;
+  const score = shown?.score ?? 0;
   return (
     <li onPointerLeave={() => { setHeld(undefined); onPreview(null); }}>
       <div className="review-candidate">
         <b {...(first && preview(first))}>{first?.san ?? "…"}</b>
-        <strong>{scoreLabel(shown)}</strong>
+        <strong data-side={score > 0 ? "white" : score < 0 ? "black" : undefined}>
+          {scoreLabel(shown).replace(/^\+/, "")}
+        </strong>
       </div>
       <div className="review-continuation" ref={track}>
         <div>

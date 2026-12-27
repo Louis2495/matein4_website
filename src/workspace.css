@@ -669,7 +669,8 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   background:color-mix(in srgb,var(--text) 9%,transparent);
   font-size:1rem; font-weight:800;
 }
-.review-variations li:first-child strong { background:var(--text); color:var(--panel); }
+.review-candidate strong[data-side="white"] { background:#fff; color:#000; }
+.review-candidate strong[data-side="black"] { background:#000; color:#fff; }
 .review-continuation { min-width:0; overflow:clip; }
 .review-continuation > div {
   display:flex; align-items:baseline; width:max-content; transform-origin:left center;
