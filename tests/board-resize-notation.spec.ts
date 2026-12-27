@@ -157,6 +157,9 @@ test("stacked top lines share space with notation, including Black-to-play posit
   expect(await number.evaluate(el => parseFloat(getComputedStyle(el).fontSize) <
     parseFloat(getComputedStyle(el.nextElementSibling!).fontSize))).toBe(true);
   const boxes = await lines.evaluateAll(elements => elements.map(el => el.getBoundingClientRect().toJSON()));
+  const rowOffsets = () => lines.evaluateAll(rows => rows.map(row =>
+    Math.round(row.getBoundingClientRect().top - row.closest(".engine-top-lines")!.getBoundingClientRect().top)));
+  const offsets = await rowOffsets();
   for (let i = 1; i < boxes.length; i++) {
     expect(boxes[i].width).toBeCloseTo(boxes[0].width, 0);
     expect(boxes[i].top).toBeCloseTo(boxes[i - 1].bottom, 0);
@@ -194,6 +197,7 @@ test("stacked top lines share space with notation, including Black-to-play posit
     await selector.getByRole("button", { name: String(count), exact: true }).click();
     await expect(lines).toHaveCount(count);
     expect(await positions()).toEqual(original);
+    expect(await rowOffsets()).toEqual(offsets.slice(0, count));
     const compact = (await panel.boundingBox())!;
     const notation = (await page.locator(".analysis-notation").boundingBox())!;
     expect(notation.width).toBeLessThanOrEqual(isMobile ? side.width : 224);

@@ -13,6 +13,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
   SlidersHorizontal,
+  Lightbulb,
   Copy,
   Share2,
   Image,
@@ -43,11 +44,14 @@ type Line = {
   positions: string[];
 };
 export default function Analysis() {
-  const { appearance, library, setLibrary, notify, detail } = useApp();
+  const { appearance, setAppearance, library, setLibrary, notify, detail, navigate } = useApp();
+  const showInsights = !appearance.hideAnalysisInsights;
+  const [leaveLink, setLeaveLink] = useState(false);
   const source = detail.startsWith("game:")
     ? library.games.find((g) => g.id === detail.slice(5)) ||
       (library.activeGame?.id === detail.slice(5) ? library.activeGame : null)
     : library.analysis;
+  const [customSetup, setCustomSetup] = useState(!detail.startsWith("fen:") && !!source?.customSetup);
   let defaultFen = initialFen;
   if (detail.startsWith("fen:")) {
     try {
@@ -71,7 +75,7 @@ export default function Analysis() {
       detail.startsWith("fen:") ? [] : source?.notation || [],
     ),
     [cursor, setCursor] = useState(
-      detail.startsWith("fen:") ? 0 : (source?.positions.length || 1) - 1,
+      detail.startsWith("fen:") || (!detail && library.analysis?.atStart) ? 0 : (source?.positions.length || 1) - 1,
     ),
     [flipped, setFlipped] = useState(
       () =>
@@ -137,11 +141,14 @@ export default function Analysis() {
     };
   }
   const currentTurn = fen.split(" ")[1];
+  const atStart = cursor === 0;
   useEffect(() => {
     setLibrary((l) => ({
       ...l,
       analysis: {
         id: "analysis",
+        customSetup,
+        atStart,
         title: name,
         created: Date.now(),
         initial,
@@ -156,7 +163,11 @@ export default function Analysis() {
         branches,
       },
     }));
-  }, [initial, moves, notation, positions, name, branches]);
+  }, [initial, moves, notation, positions, name, branches, atStart, customSetup]);
+  // Leave a shared position URL only after the new board has been stored.
+  useEffect(() => {
+    if (leaveLink) navigate("analysis");
+  }, [leaveLink]);
   useControl("next", () =>
     setCursor((n) => Math.min(path.positions.length - 1, n + 1)),
   );
@@ -200,6 +211,19 @@ export default function Analysis() {
       if (appearance.sound) window.dispatchEvent(new Event("chess-move"));
     } catch {}
   }
+  function rewind() {
+    setPreview(null);
+    setFollowNotation(true);
+    // Imported positions can start midgame. Only an explicit setup overrides move one.
+    if (!customSetup && (initial !== initialFen || positions[0] !== initialFen)) {
+      reset(initialFen);
+    } else {
+      setActiveBranch(-1);
+      setCursor(0);
+      setFlipped(initial.split(" ")[1] === "b");
+    }
+    if (detail) setLeaveLink(true);
+  }
   function reset(fen: string) {
     setInitial(fen);
     setPositions([fen]);
@@ -222,6 +246,7 @@ export default function Analysis() {
     }
     const g: SavedGame = {
       id: uid(),
+      customSetup,
       title: name || "Analysis",
       created: Date.now(),
       initial,
@@ -281,7 +306,7 @@ export default function Analysis() {
   });
 
   const bestLine = engine.lines[0];
-  const insights = useMemo(() => positionInsights(fen, bestLine), [fen, bestLine]);
+  const insights = useMemo(() => showInsights ? positionInsights(fen, bestLine) : [], [showInsights, fen, bestLine]);
   const settledEvaluation = useSettledEvaluation(fen, engine.liveLine);
   const white = settledEvaluation?.score || 0;
   const evaluationLabel = scoreLabel(settledEvaluation);
@@ -353,7 +378,7 @@ export default function Analysis() {
             </IconButton>
           </div>
         </div>
-        <div className="side-panels" data-lines={lineCount}>
+        <div className="side-panels" data-lines={lineCount} data-insights={showInsights}>
           <h1 className="sr-only">Analysis</h1>
           <div className="analysis-summary-row">
         <div className="analysis-position-meta">
@@ -368,15 +393,20 @@ export default function Analysis() {
             <p className="analysis-engine-label">Stockfish 19 Lite · Depth {engine.liveLine?.depth ?? 0}</p>
         <div className="analysis-tools-menu" role="group" aria-label="Analysis actions">
           <button aria-label="Save study" title="Save study" onClick={() => setSaving(true)}><Save size={18} /></button>
-          <button aria-label="Edit position" title="Set up position" onClick={() => setEditing(true)}><SlidersHorizontal size={18} /></button>
           <button aria-label="Share position" title="Share" onClick={() => setSharing(true)}><Share2 size={18} /></button>
-          <button aria-label="Reset" title="Reset" onClick={() => { setActiveBranch(-1); setCursor(0); }}><RotateCcw size={18} /></button>
+          <button aria-label="Edit position" title="Set up position" onClick={() => setEditing(true)}><SlidersHorizontal size={18} /></button>
+          <button role="switch" aria-label="Positional insights" aria-checked={showInsights}
+            title={showInsights ? "Hide positional insights" : "Show positional insights"}
+            onClick={() => setAppearance(a => ({ ...a, hideAnalysisInsights: !a.hideAnalysisInsights }))}>
+            <Lightbulb size={18} />
+          </button>
+          <EngineArrowToggle enabled={showArrow} onChange={setShowArrow} />
+          <button aria-label="Reset" title="Reset" onClick={rewind}><RotateCcw size={18} /></button>
         </div>
           {engine.error && <p className="error" role="alert">{engine.error}</p>}
           </div>
           <div className="line-controls">
             <h2>Top lines</h2>
-            <EngineArrowToggle enabled={showArrow} onChange={setShowArrow} />
             <ChoiceSelect
               aria-label="Number of engine lines"
               value={lineCount}
@@ -512,7 +542,7 @@ export default function Analysis() {
             </div>
           </Card>
           {variationMenu.element}
-          <Card className="positional-insights">
+          {showInsights && <Card className="positional-insights">
             <div className="card-heading">
               <h2>Positional insights</h2>
             </div>
@@ -521,9 +551,7 @@ export default function Analysis() {
                 <p key={text}>{text}</p>
               ))}
             </div>
-          </Card>
-
-
+          </Card>}
         </div>
       </div>
       {saving && (
@@ -551,7 +579,9 @@ export default function Analysis() {
           fen={fen}
           onClose={() => setEditing(false)}
           onApply={(fen) => {
+            setCustomSetup(true);
             reset(fen);
+            if (detail) setLeaveLink(true);
             setEditing(false);
           }}
         />
@@ -568,7 +598,7 @@ export default function Analysis() {
                 notify(
                   (await copyText(fen))
                     ? "FEN copied."
-                    : "Clipboard unavailable. Use the FEN text below.",
+                    : "Clipboard unavailable.",
                 )
               }
             >
@@ -623,12 +653,6 @@ export default function Analysis() {
               {exporting ? "Exporting…" : "Game GIF"}
             </Button>
           </div>
-          <Field label="FEN">
-            <textarea readOnly value={fen} rows={3} />
-          </Field>
-          <p className="caption">
-            Position links include the FEN. GIF export includes all positions.
-          </p>
         </Modal>
       )}
     </>

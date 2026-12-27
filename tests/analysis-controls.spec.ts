@@ -177,3 +177,29 @@ test("computer play draws knight arrows straight and omits the thinking message"
   await square(page,"f3").click();
   await expect(page.locator(".game-message")).not.toContainText("Opponent is thinking");
 });
+
+test("Analysis resets a move-nine link, retains normal notation and remembers insights", async ({page}) => {
+  await page.goto("/#analysis/" + encodeURIComponent("fen:7k/P7/8/8/8/8/8/7K w - - 0 9"));
+  await expect(square(page, "a7")).toHaveAttribute("aria-label", "a7, white pawn");
+  const tools = page.locator(".analysis-tools-menu");
+  const reset = tools.getByRole("button", {name:"Reset"});
+  const insights = tools.getByRole("switch", {name:"Positional insights"});
+  await expect(insights).toBeChecked();
+  await insights.click();
+  await expect(page.locator(".positional-insights")).toHaveCount(0);
+  await reset.click();
+  await expect(page).toHaveURL(/#analysis$/);
+  await expect(square(page, "a7")).toHaveAttribute("aria-label", "a7, black pawn");
+  await square(page,"e2").click();
+  await square(page,"e4").click();
+  await reset.click();
+  await page.reload();
+  await expect(insights).not.toBeChecked();
+  await expect(square(page,"e2")).toHaveAttribute("aria-label","e2, white pawn");
+  await expect(page.locator(".notation-table")).toContainText("e4");
+  await insights.click();
+  await expect(page.locator(".positional-insights")).toBeVisible();
+  await tools.getByRole("button", {name:"Share position"}).click();
+  await expect(page.locator(".share-grid button")).toHaveCount(6);
+  await expect(page.locator('[role="dialog"] textarea')).toHaveCount(0);
+});

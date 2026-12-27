@@ -45,6 +45,7 @@ export type Endgame = {
   checkpoints?: Record<number, string>;
 };
 export type Appearance = {
+  hideAnalysisInsights?: boolean;
   controls?: Record<string, string>;
   markColors?: { green: string; blue: string; red: string; gold: string };
   flag?: string;
@@ -92,6 +93,7 @@ export type Appearance = {
   globalBoardSize?: number;
 };
 export type SavedGame = {
+  customSetup?: boolean;
   kind?: "study" | "game";
   origin?: "novachess" | "archive";
   special?: import("./specialRules").SpecialState;
@@ -204,6 +206,6 @@ export type Library = {
   lastPlayedVariant?: { id: string; online: boolean };
   localRating: number;
   localRatedGames?: number;
-  analysis: SavedGame | null;
+  analysis: (SavedGame & { atStart?: boolean }) | null;
 };
 export type Navigate = (tab: Tab, detail?: string) => void;
