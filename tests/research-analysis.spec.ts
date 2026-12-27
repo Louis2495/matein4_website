@@ -1,4 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function loadResearchGame(page: Page) {
+  await page.route("https://lichess.org/api/games/user/ResearchPlayer?*", route => route.fulfill({
+    body: JSON.stringify({ variant: "standard", moves: "e4 e5 Nf3", winner: "white",
+      players: { white: { user: { name: "ResearchPlayer" } } } }),
+  }));
+  await page.getByRole("button", { name: "Lichess", exact: true }).click();
+  await page.getByLabel("Public username").fill("ResearchPlayer");
+  await page.getByRole("button", { name: "Load games", exact: true }).click();
+  await expect(page.locator(".research-form .research-analysis")).toHaveCount(2);
+}
 
 test("Research keeps notation and engine lines while navigating or toggling Source", async ({ page }) => {
   await page.goto("/#research");
@@ -10,6 +21,8 @@ test("Research keeps notation and engine lines while navigating or toggling Sour
   await expect(page.getByLabel("Public username")).toBeHidden();
   await source.click();
   await expect(page.getByLabel("Public username")).toHaveValue("ResearchPlayer");
+  await expect(panel.locator(".research-analysis")).toHaveCount(0);
+  await loadResearchGame(page);
   for (const square of ["e2", "e4", "c7", "c5", "g1", "f3"]) {
     await page.locator('.research-layout .board [aria-label^="' + square + ',"]').click();
   }
@@ -37,7 +50,8 @@ test("Research keeps notation and engine lines while navigating or toggling Sour
 test("Research keeps sibling and nested continuations in play order across resets", async ({page}) => {
   await page.goto("/#research");
   const cards = page.locator(".research-form > .card");
-  await expect(cards).toHaveCount(3);
+  await expect(cards).toHaveCount(1);
+  await loadResearchGame(page);
   const move = async (uci: string) => {
     for (const sq of [uci.slice(0,2),uci.slice(2)])
       await page.locator('.research-layout .board [aria-label^="' + sq + ',"]').click();
@@ -69,7 +83,7 @@ test("Research keeps sibling and nested continuations in play order across reset
   await expect(branches).toHaveCount(0);
   await expect(main).toHaveText(["e4","e5","Nf3"]);
   const bounds = await cards.evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect()));
-  for (let i=1;i<3;i++) expect(bounds[i].top-bounds[i-1].bottom).toBeGreaterThanOrEqual(8);
+  for (let i=1;i<bounds.length;i++) expect(bounds[i].top-bounds[i-1].bottom).toBeGreaterThanOrEqual(8);
 });
 
 test("Research lets long notation and branches extend down the page", async ({page,isMobile}) => {

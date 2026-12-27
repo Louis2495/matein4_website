@@ -82,6 +82,7 @@ export default function Research() {
   const back = () => seek(Math.max(0, cursor - 1));
 
   const terminal = useMemo(() => c.isCheckmate() ? "Checkmate" : c.isDraw() ? "Draw" : "", [c]);
+  const showAnalysis = games.length > 0 && !busy && tab === "research";
   const engine = useEngine(c.fen(), tab === "research" && !busy && !reportOpen && !terminal, 2, 6);
   const evaluation = engine.lines[0];
   const score = terminal === "Checkmate" ? (c.turn()==="w" ? "0–1" : "1–0") : terminal ? "0.00" : scoreLabel(evaluation);
@@ -501,8 +502,8 @@ export default function Research() {
           </p>
         )}
       </Card>
-        {games.length>0 && !busy && tab==="research" && <ScoutingReport games={games} identity={identity} side={side} setSide={setSide} open={reportOpen} setOpen={setReportOpen} replay={replay}/>}
-        {!busy && tab === "research" && <ResearchAnalysis fen={c.fen()} lines={engine.lines} score={score}
+        {showAnalysis && <ScoutingReport games={games} identity={identity} side={side} setSide={setSide} open={reportOpen} setOpen={setReportOpen} replay={replay}/>}
+        {showAnalysis && <ResearchAnalysis fen={c.fen()} lines={engine.lines} score={score}
           status={terminal || engine.error} history={history}
           play={play} forward={forward} />}
       </div>
