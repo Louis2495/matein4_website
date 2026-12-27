@@ -1808,3 +1808,53 @@ test('Workshop names sync privately without reaching public profiles',async({pag
     await expect(other.getByLabel("Lichess username")).toHaveValue("PrivateTwo");
   } finally {await other.close();}
 });
+
+test('online review stays behind the confirmed position and completes when the game ends', async ({ page }) => {
+  const env = await connected(page);
+  const board = env.c, positions = [board.fen()];
+  const moves = ['e2e4','e7e5','g1f3','b8c6'];
+  const notation = moves.map(move => {
+    const san = board.move(move).san;
+    positions.push(board.fen());
+    return san;
+  });
+  const calls: number[] = [];
+  page.on('console', message => {
+    if (message.text().startsWith('grade:')) calls.push(Number(message.text().slice(6)));
+  });
+  await page.route('**/engine/stockfish-19-lite-single.js', route => route.fulfill({
+    contentType:'application/javascript',
+    body:`const positions=${JSON.stringify(positions)}, moves=${JSON.stringify([...moves,'f1b5'])};
+    let i;
+    onmessage=({data})=>{
+      if(data==='uci')postMessage('uciok');
+      if(data==='isready')postMessage('readyok');
+      if(data.startsWith('position fen '))i=positions.indexOf(data.slice(13));
+      if(data.startsWith('go depth')){
+        console.log('grade:'+i);
+        postMessage('info depth 15 score cp 0 pv '+moves[i]);
+        postMessage('bestmove '+moves[i]);
+      }
+    }`
+  }));
+  await page.goto('/#play/online/'+roomId);
+  await expect.poll(()=>env.joins.length).toBeGreaterThan(0);
+  function send(count:number, finished=false) {
+    env.room.revision++;
+    env.room.status = finished ? 'finished' : 'playing';
+    Object.assign(env.room.state, {initial:positions[0], moves:moves.slice(0,count), notation:notation.slice(0,count),
+      positions:[positions[0],positions[count]], fen:positions[count], result:finished?'1-0':'*'});
+    env.emit('rooms',structuredClone(env.room));
+  }
+  send(2);
+  await expect.poll(()=>calls).toEqual([0,1]);
+  send(4);
+  await expect.poll(()=>calls).toEqual([0,1,2,3]);
+  await expect(page.locator('.move-quality')).toHaveCount(0);
+  send(4,true);
+  await expect.poll(async ()=>(await savedSection(page,'games'))?.games?.[0]?.review?.length).toBe(4);
+  expect(calls).toEqual([0,1,2,3,4]);
+  await page.getByRole('button',{name:'Game review',exact:true}).click();
+  await expect(page.locator('.review-notation .move-quality')).toHaveCount(4);
+  expect(calls).toHaveLength(5);
+});

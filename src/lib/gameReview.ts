@@ -54,17 +54,24 @@ export function performanceRating(rows: ReviewRow[]) {
   return Math.max(400, Math.round(estimate / 50) * 50);
 }
 
-export function restoreReviewHistory(game: SavedGame): SavedGame {
+export function restoreReviewHistory(game: SavedGame, previous?: SavedGame): SavedGame {
   if (!["chess", "blind", "blindtext"].includes(game.variant) ||
     game.positions.length === game.moves.length + 1) return game;
   try {
-    const board = new Chess(game.initial);
-    const positions = [board.fen()];
-    const notation = game.moves.map(move => {
-      const played = board.move(move);
+    // Online updates often carry just the initial and latest positions.
+    // Reuse the confirmed prefix, including after a takeback or reconnect.
+    let shared = 0;
+    if (previous?.id === game.id && previous.initial === game.initial) {
+      while (shared < game.moves.length && previous.moves[shared] === game.moves[shared] &&
+        previous.positions[shared + 1] && previous.notation[shared]) shared++;
+    }
+    const board = new Chess(shared ? previous!.positions[shared] : game.initial);
+    const positions = shared ? previous!.positions.slice(0, shared + 1) : [board.fen()];
+    const notation = shared ? previous!.notation.slice(0, shared) : [];
+    for (let i = shared; i < game.moves.length; i++) {
+      notation.push(board.move(game.moves[i]).san);
       positions.push(board.fen());
-      return played.san;
-    });
+    }
     return { ...game, positions, notation, review: undefined };
   } catch {
     return game;

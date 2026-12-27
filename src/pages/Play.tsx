@@ -177,7 +177,7 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
     }
   }, [ff, game]);
   const valid = snap && !("error" in snap) ? snap : null;
-  useReviewWarmup(game,!!game && playing && game.result === "*" && valid?.turn === game.human);
+  useReviewWarmup(playing ? game : null);
   function archive(l: typeof library, g: SavedGame) {
     const existing = l.games.some((v) => v.id === g.id);
     return {

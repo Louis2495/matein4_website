@@ -41,7 +41,7 @@ test('review starts automatically and shows an open book for opening moves',asyn
 test('background evaluation warms review without sharing weakened computer scores',async({page})=>{
  await page.addInitScript(()=>{(window as any).__reviewCalls=[];const Native=window.Worker;window.Worker=class extends Native{fen='';constructor(url:any,options?:any){super(url,options);const send=this.postMessage.bind(this);this.postMessage=((m:any)=>{if(typeof m==='string'&&m.startsWith('position fen '))this.fen=m.slice(13);if(typeof m==='string'&&m.startsWith('go '))(window as any).__reviewCalls.push({fen:this.fen,command:m});send(m);}) as any;}};});
  await page.goto('/#play');await page.getByRole("button",{name:"Computer",exact:true}).click();await page.getByRole("group", { name: "Your color" }).getByRole("button", { name: "White", exact: true }).click();
-  await page.getByRole('button',{name:'Start game',exact:true}).click();await expect.poll(()=>page.evaluate(()=>(window as any).__reviewCalls.filter((c:any)=>c.command.includes('depth 18')).length)).toBeGreaterThan(0);await page.waitForTimeout(1200);
+  await page.getByRole('button',{name:'Start game',exact:true}).click();await expect.poll(()=>page.evaluate(()=>(window as any).__reviewCalls.filter((c:any)=>c.command.includes('depth 22')).length)).toBeGreaterThan(0);await page.waitForTimeout(1200);
  const board=page.locator('.play-match .board');await board.getByRole('button',{name:'e2, white pawn',exact:true}).click();await board.getByRole('button',{name:'e4, empty',exact:true}).click();await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('novachess-library-v2')!).activeGame.moves.length)).toBe(2);await page.waitForTimeout(1800);
  const id=await page.evaluate(()=>JSON.parse(localStorage.getItem('novachess-library-v2')!).activeGame.id);await page.goto('/#library/'+id);await expect(page.locator('.game-review-layout[aria-busy=false]')).toBeVisible({timeout:30000});await expect(page.locator('.review-notation .move-quality')).toHaveCount(2);
 });
@@ -65,4 +65,46 @@ test("Game Review restores every move from a compact online game history", async
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("novachess-library-v2")!).games[0]);
   expect(stored.positions).toHaveLength(4);
   expect(stored.review).toHaveLength(3);
+});
+
+test('computer game publishes prepared grades only at the result and reuses them in review', async ({page}) => {
+  const c = new Chess(), initial = c.fen(), positions = [initial];
+  const moves = ['e2e4', 'e7e5', 'g1f3', 'b8c6'];
+  const notation = moves.map(move => {
+    const san = c.move(move).san;
+    positions.push(c.fen());
+    return san;
+  });
+  await page.addInitScript(game => localStorage.setItem('novachess-library-v2', JSON.stringify({activeGame:game})), {
+    id:'warm', initial, title:'Standard', variant:'chess', human:'w', moves, positions, notation,
+    result:'*', created:Date.now(), folder:'Games', kind:'game', origin:'novachess', botRating:1200,
+  });
+  const calls: string[] = [];
+  page.on('console', msg => { if (msg.text().startsWith('timed:')) calls.push(msg.text()); });
+  await page.route('**/engine/stockfish-19-lite-single.js', route => route.fulfill({
+    contentType:'application/javascript',
+    body:`const positions=${JSON.stringify(positions)}, moves=${JSON.stringify([...moves,'f1b5'])};
+    let i;
+    onmessage=({data})=>{
+      if(data==='uci')postMessage('uciok');
+      if(data==='isready')postMessage('readyok');
+      if(data.startsWith('position fen '))i=positions.indexOf(data.slice(13));
+      if(data.startsWith('go depth')){
+        console.log('timed:'+i);
+        postMessage('info depth 15 score cp 0 pv '+moves[i]);
+        postMessage('bestmove '+moves[i]);
+      }
+    }`
+  }));
+  await page.goto('/#play/resume');
+  await expect.poll(()=>calls.length).toBe(5);
+  const saved = () => page.evaluate(()=>JSON.parse(localStorage.getItem('novachess-library-v2')!).activeGame);
+  expect((await saved()).review).toBeUndefined();
+  await page.getByRole('button',{name:'Resign',exact:true}).click();
+  const confirm = page.getByRole('dialog').getByRole('button',{name:'Resign',exact:true});
+  if (await confirm.isVisible()) await confirm.click();
+  await expect.poll(async ()=>(await saved()).review?.map((r:{best:string})=>r.best)).toEqual(moves);
+  await page.getByRole('button',{name:'Game review',exact:true}).click();
+  await expect(page.locator('.review-notation .move-quality')).toHaveCount(4);
+  expect(calls).toEqual(positions.map((_,i)=>'timed:'+i));
 });

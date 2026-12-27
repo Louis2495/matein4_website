@@ -1,10 +1,10 @@
 import { PgnActions } from "../components/PgnActions";
-import { positionKey, repertoireIndex } from "../lib/workshop";
+import { repertoireIndex } from "../lib/workshop";
 import { resolvePlayColor } from "../lib/playColor";
 import {SavedBoardPlayer} from "../components/BoardPlayer";
 import {screenName} from "../lib/screenName";
-import { cachedReview, cacheReview } from "../lib/reviewCache";
-import { bookEligible, classifyMove, inReviewBook, type ReviewBook, performanceRating, restoreReviewHistory, reviewQuality, reviewLabel } from "../lib/gameReview";
+import { createReviewSession, withRepertoire } from "../lib/reviewSession";
+import { bookEligible, inReviewBook, type ReviewBook, performanceRating, restoreReviewHistory, reviewQuality, reviewLabel } from "../lib/gameReview";
 import { MoveBadge } from "../components/ReviewSymbols";
 import { EvaluationGraph, MoveBreakdown } from "../components/ReviewVisuals";
 import { isStudy, libraryKind, variationMoves, variationStart } from "../lib/library";
@@ -27,7 +27,7 @@ import {
   GitBranch,
 } from "lucide-react";
 import { useApp } from "../lib/context";
-import { uid, base, loadData } from "../lib/store";
+import { uid, loadData } from "../lib/store";
 import { search, useEngine, scoreLabel } from "../lib/engine";
 import { fairy, legal, squares, fog } from "../lib/variants";
 import type {
@@ -435,51 +435,8 @@ function GameViewer({ game }: { game: SavedGame }) {
     if (controller.current && !controller.current.signal.aborted) return;
     const ctrl = new AbortController();
     controller.current = ctrl;
-    let worker: Worker | undefined;
+    const session = createReviewSession(ctrl.signal);
     const bookMoves = repertoireIndex(library.repertoire);
-    const cache = new Map<string, Awaited<ReturnType<typeof search>>>();
-    const evaluate = async (fen: string, deeper = false) => {
-      if (!deeper && cache.has(fen)) return cache.get(fen)!;
-      const c = new Chess(fen);
-      if (c.isCheckmate())
-        return {
-          best: "",
-          lines: [
-            {
-              score: c.turn() === "w" ? -100000 : 100000,
-              depth: 0,
-              mate: 0,
-              moves: [],
-              rank: 1,
-            },
-          ],
-        };
-      if (c.isDraw())
-        return {
-          best: "",
-          lines: [{ score: 0, depth: 0, mate: null, moves: [], rank: 1 }],
-        };
-      const warmed = cachedReview(fen, deeper ? 22 : 16);
-      if (warmed) {
-        cache.set(fen, warmed);
-        return warmed;
-      }
-      // Start the worker when the first search can listen for startup errors.
-      worker ??= new Worker(new URL(`${base}engine/stockfish-19-lite-single.js`, document.baseURI));
-      const result = await search(fen, {
-        time: deeper ? 1500 : c.isCheck() ? 800 : 500,
-        depth: deeper ? 24 : 20, worker, signal: ctrl.signal,
-      });
-      const line = result.lines[0];
-      if (!line) throw Error("Stockfish returned no reliable evaluation. Retry the review.");
-      // Keep the recommended move paired with its score on a time cutoff.
-      result.best = line.moves[0];
-      const previous = cache.get(fen);
-      if (previous && previous.lines[0].depth > line.depth && line.mate === null) return previous;
-      cache.set(fen, result);
-      cacheReview(fen,result);
-      return result;
-    };
     try {
       const currentRows = rows.every(r => r.afterScore !== undefined) ? rows : [];
       const collected = [...currentRows];
@@ -489,37 +446,11 @@ function GameViewer({ game }: { game: SavedGame }) {
         const before = game.positions[i],
           after = game.positions[i + 1];
         if (!before || !after) throw Error("The position history for this game is incomplete.");
-        let best = "",
-          score = 0,
-          loss = 0,
-          concept = "Piece activity",
-          label = "Alternative",
-          afterScore = 0, depth = 0;
+        let row: ReviewRow;
         if (standard) {
-          let baseline = await evaluate(before), outcome = await evaluate(after);
-          const sign = before.split(" ")[1] === "w" ? 1 : -1;
-          if (baseline.best !== game.moves[i] && ((baseline.lines[0]?.score || 0)-(outcome.lines[0]?.score || 0))*sign >= 80) {
-            baseline = await evaluate(before, true);
-            outcome = await evaluate(after, true);
-          }
-          score = baseline.lines[0]?.score || 0;
-          afterScore = outcome.lines[0]?.score || 0;
-          depth = Math.min(baseline.lines[0]?.depth || 0, outcome.lines[0]?.depth || 0);
-          best = baseline.best;
-          loss = best === game.moves[i] ? 0 : Math.max(0, Math.round((score-afterScore)*sign));
-          const book = inReviewBook(openings, before, game.moves[i]);
-          label = classifyMove(best === game.moves[i], loss, book);
-          concept =
-            loss >= 250
-              ? "Tactics / material"
-              : new Chess(after).isCheck()
-                ? "King safety"
-                : i < 20
-                  ? "Opening play"
-                  : new Chess(after).board().flat().filter(Boolean).length < 12
-                    ? "Endgame technique"
-                    : "Piece activity";
+          row = withRepertoire(await session.grade(game, i, openings), game, bookMoves);
         } else {
+          let best = "";
           const ff = await fairy(),
             b = new ff.Board(
               game.variant === "chess960" ? "chess" : game.variant,
@@ -538,41 +469,16 @@ function GameViewer({ game }: { game: SavedGame }) {
                 best = move;
               }
             }
-            score = material(before);
-            afterScore = material(after);
-            loss = Math.max(0, bestValue - material(after) * sign);
-            label = best === game.moves[i] ? "Material choice" : "Review";
-            concept = "Variant goals";
+            const score = material(before);
+            const afterScore = material(after);
+            const loss = Math.max(0, bestValue - material(after) * sign);
+            const label = best === game.moves[i] ? "Material choice" : "Review";
+            row = { ply: i, move: game.notation[i], best, score, afterScore, depth: 0, loss,
+              label: reviewLabel(before, game.notation[i], label), concept: "Variant goals", expected: "" };
           } finally {
             b.delete();
           }
         }
-        let expected = "";
-        if (standard && before.split(" ")[1] === game.human) {
-          const choices = bookMoves.get(positionKey(before)) ?? [];
-          if (
-            choices.length &&
-            !choices.some((x) => x.move === game.moves[i])
-          ) {
-            expected = choices
-              .map((x) => new Chess(before).move(x.move).san)
-              .join(" / ");
-            concept = "Repertoire recall";
-
-          }
-        }
-        const row: ReviewRow = {
-          afterScore,
-          depth,
-          ply: i,
-          move: game.notation[i],
-          best,
-          score,
-          loss,
-          label: reviewLabel(before, game.notation[i], label),
-          concept,
-          expected,
-        };
         collected.push(row);
         setLibrary((l) => ({
           ...l,
@@ -591,7 +497,7 @@ function GameViewer({ game }: { game: SavedGame }) {
         notify((e as Error).message);
       }
     } finally {
-      worker?.terminate();
+      session.close();
       controller.current = null;
     }
   }

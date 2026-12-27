@@ -1,3 +1,4 @@
+import { useReviewWarmup } from "../lib/useReviewWarmup";
 import CountryFlag from "../components/CountryFlag";
 import { queueBotName } from "../lib/queueBots";
 import VariantSummary from "../components/VariantSummary";
@@ -85,7 +86,7 @@ function OnlineClock({side, amount, startedAt, speedrun = false, onExpire}: {
 
 export default function Community({presetMode = "standard", presetVariant = "chess", timeControlSeconds = 180, incrementSeconds = 0, children, friendSettingsHost}: {presetMode?: string; presetVariant?: string; timeControlSeconds?:number; incrementSeconds?:number; children?:ReactNode; friendSettingsHost?:HTMLElement|null}) {
   const { session } = useOnlineSession(),
-    { tab, detail, navigate, notify, appearance, setLibrary } = useApp();
+    { tab, detail, navigate, notify, appearance, library, setLibrary } = useApp();
   const [confirmed, setConfirmed] = useState<Room | null>(null),
     [profiles, setProfiles] = useState<Profile[]>([]),
     [mode] = useState(presetMode),
@@ -468,7 +469,7 @@ export default function Community({presetMode = "standard", presetVariant = "che
     const players = room?.members.filter(m => m.team===side && (room.variant!=="bughouse" || (m.board||0)===(me?.board||0)));
     if (players?.length === 1) return profileCache.current.get(players[0].id)?.country;
   }
-  function recordedGame(previous = false) {
+  function recordedGame(previous = false, expand = true) {
     if (!room) return;
     const state = previous && last ? last.position || roundHistory.current.get(last.id) : position;
     if (!state) return;
@@ -490,7 +491,7 @@ export default function Community({presetMode = "standard", presetVariant = "che
       opponent:room.settings.bot ? computerName : room.members.filter(m => m.team && m.team !== human).map(m => username(m.id)).join(", "),
       ...(specialVariants.includes(room.variant) && "blocked" in state ? {special:state} : {}),
     };
-    return restoreReviewHistory(game);
+    return expand ? restoreReviewHistory(game) : game;
   }
   function saveRecordedGame(game: SavedGame) {
     setLibrary(current => current.games.some(saved => saved.id === game.id)
@@ -516,6 +517,17 @@ export default function Community({presetMode = "standard", presetVariant = "che
       if (game?.moves.length) saveRecordedGame(game);
     }
   }, [confirmed, room?.state.result, uid]);
+  const reviewTarget = useMemo(() => {
+    if (!confirmed || confirmed.mode !== "standard" || !me?.team ||
+        !["playing", "finished"].includes(confirmed.status) || !["chess", "blind", "blindtext"].includes(confirmed.variant)) return;
+    const target = recordedGame(false, false);
+    if (target && target.result !== "*") {
+      const saved = library.games.find(g => g.id === target.id);
+      if (saved?.review?.length === target.moves.length) return;
+    }
+    return target;
+  }, [confirmed, uid]);
+  useReviewWarmup(reviewTarget, true);
   function playerStrip(side: "w" | "b", placement: "top" | "bottom") {
     if (!room) return null;
     const members = room.members.filter(m => m.team === side &&
