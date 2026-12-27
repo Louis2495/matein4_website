@@ -1,3 +1,4 @@
+import { DailyStreak } from "../components/DailyStreak";
 import "./puzzle-sidebar.css";
 import PuzzleThemePicker from "../components/PuzzleThemePicker";
 import {useControl} from "../lib/controls";
@@ -9,7 +10,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { Lightbulb, ArrowRight, RotateCcw, Calendar, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { useApp } from "../lib/context";
-import { useData, today, hintColor } from "../lib/store";
+import { useData, useToday, hintColor } from "../lib/store";
 import type { PuzzleData } from "../lib/types";
 import GuessEval from "./GuessEval";
 import { dailyPuzzle } from "./Home";
@@ -63,13 +64,14 @@ export default function Puzzles({ session }: PuzzleProps) {
 }
 function ClassicPuzzles({ session }: PuzzleProps) {
   const { data, error } = useData<PuzzleData[]>("puzzles");
+  const date = useToday();
+  const { detail } = useApp();
   if (!data) return <Loading error={error} />;
-  return <PuzzleTrainer puzzles={data} session={session} />;
+  return <PuzzleTrainer key={detail === "daily" ? date : "adaptive"} date={date} puzzles={data} session={session} />;
 }
-function PuzzleTrainer({ puzzles, session }: PuzzleProps & { puzzles: PuzzleData[] }) {
+function PuzzleTrainer({ puzzles, session, date }: PuzzleProps & { puzzles: PuzzleData[]; date: string }) {
   const { library, setLibrary, detail, navigate, appearance, navigation } = useApp();
   const daily = detail === "daily";
-  const [date] = useState(today);
   const [saved] = useState(() => daily
     ? session.daily?.date === date ? session.daily : undefined
     : session.adaptive);
@@ -301,6 +303,7 @@ function PuzzleTrainer({ puzzles, session }: PuzzleProps & { puzzles: PuzzleData
   );
   const actions = (layout = "") => (
 <div className={`puzzle-actions-right ${layout}`}>
+            {daily && <DailyStreak date={date} />}
             {!done && <Button
               className={daily ? "hint-button" : undefined} aria-label="Hint" title="Hint"
               disabled={done || reviewing || c.turn() !== learner}

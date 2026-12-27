@@ -295,3 +295,24 @@ export const dateLabel = (time: number) =>
 
 export const boardSizeKey = (tab: string, detail: string) =>
   `${tab}:${tab === "learn" ? detail.split(":")[0] : ""}`;
+
+export function useToday() {
+  const [date, setDate] = useState(today);
+  useEffect(() => {
+    let timer: number;
+    function refresh() {
+      window.clearTimeout(timer);
+      setDate(today());
+      const next = new Date();
+      next.setHours(24, 0, 0, 0);
+      timer = window.setTimeout(refresh, Math.max(100, next.getTime() - Date.now()));
+    }
+    refresh();
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
+  return date;
+}

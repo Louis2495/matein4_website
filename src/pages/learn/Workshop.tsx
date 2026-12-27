@@ -284,11 +284,13 @@ export default function Workshop() {
   const { library: currentLibrary, tab } = useApp();
   // Playing elsewhere changes activeGame on every move. Keep the running
   // import on its original inputs until Workshop is visible again.
-  const snapshot = useRef(currentLibrary);
-  if (tab === "workshop") snapshot.current = currentLibrary;
-  const library = snapshot.current;
+  const owner = useBackup()?.owner ?? "guest";
+  const snapshot = useRef({ owner, library: currentLibrary });
+  if (tab === "workshop" || owner !== snapshot.current.owner)
+    snapshot.current = { owner, library: currentLibrary };
+  const { library } = snapshot.current;
   const sources = JSON.stringify([library.workshopAccounts?.chesscom,library.workshopAccounts?.lichess]);
-  return <WorkshopSession key={sources} sources={sources} library={library} />;
+  return <WorkshopSession key={owner + ":" + sources} sources={sources} library={library} />;
 }
 
 function WorkshopSession({sources, library}: {sources:string; library:ReturnType<typeof useApp>["library"]}) {
@@ -315,7 +317,7 @@ function WorkshopSession({sources, library}: {sources:string; library:ReturnType
     () => workshop(records, repertoire),
     [records, repertoire],
   );
-  const scan = useWorkshopGames(records, library, since, days, data.mistakes);
+  const scan = useWorkshopGames(records, library, since, days, data.mistakes, tab === "workshop");
   const total = data.total + scan.totals["Chess.com"] + scan.totals.Lichess;
   const scanning = !scan.failed && (scan.size < 0 || scan.checked < scan.size);
   const [mode, setMode] = useState<"mistakes" | "deviations">("mistakes");

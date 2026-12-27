@@ -1,3 +1,4 @@
+import { DailyStreak } from "../components/DailyStreak";
 import { useSignupWelcome } from "../lib/online";
 import { useBackup } from "../lib/accountBackup";
 import CountryFlag from "../components/CountryFlag";
@@ -10,7 +11,7 @@ import DailyMeme from "../components/DailyMeme";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ChevronRight, Dices, RotateCcw } from "lucide-react";
 import { useApp } from "../lib/context";
-import { useData, today, emptyLibrary, base } from "../lib/store";
+import { useData, useToday, today, emptyLibrary, base } from "../lib/store";
 import type { PuzzleData, SavedGame } from "../lib/types";
 import { Chess } from "chess.js";
 import { Board } from "../components/Board";
@@ -37,7 +38,7 @@ export function dailyPuzzle(puzzles: PuzzleData[]) {
 export default function HomePage() {
   const { library, navigate, appearance } = useApp();
   const { data } = useData<PuzzleData[]>("puzzles");
-  const date = today();
+  const date = useToday();
   const fen = useMemo(() => {
     if (!data?.length) return "";
     const puzzle = dailyPuzzle(data);
@@ -116,6 +117,7 @@ export default function HomePage() {
         >
           <div className="home-line">
             <h2 id="daily-title">Daily puzzle</h2>
+            <DailyStreak date={date} />
           </div>
           <div className="daily-board-preview" inert>
             {fen && <Board fen={fen} flipped={fen.split(" ")[1] === "b"} disabled compact />}

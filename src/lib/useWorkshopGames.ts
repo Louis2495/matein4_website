@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { useBackup } from "./accountBackup";
 import { search } from "./engine";
@@ -76,11 +76,30 @@ export function useWorkshopGames(
   since: number,
   days: number,
   reviewed: Drill[],
+  visible: boolean,
 ) {
   const owner = useBackup()?.owner ?? "guest";
   const { workshopAccounts: accounts, repertoire } = library;
   const [state, update] = useState({ ...initial, since });
   const [run, reload] = useState(0);
+  const refresh = useRef<((age: number) => void) | null>(null);
+  const lastCheck = useRef(0);
+  const active = useRef(visible);
+  const [completed, setCompleted] = useState<typeof state>();
+  useEffect(() => {
+    active.current = visible;
+    if (!visible) return;
+    const onReturn = () => refresh.current?.(60_000);
+    onReturn();
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("focus", onReturn);
+    const timer = window.setInterval(() => refresh.current?.(300_000), 30_000);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("focus", onReturn);
+    };
+  }, [visible]);
   useEffect(() => {
     update({ ...initial, since });
     const known = new Map(
@@ -96,7 +115,8 @@ export function useWorkshopGames(
         moves,
         reviewed: review?.map((r) => r.ply) ?? [],
       }));
-    if (!local.length && !accounts?.chesscom && !accounts?.lichess) {
+    const linked = accounts?.chesscom || accounts?.lichess;
+    if (!local.length && !linked) {
       saveImport("workshop",owner);
       update({ ...initial, since, size: 0 });
       return;
@@ -118,21 +138,34 @@ export function useWorkshopGames(
     let preview = Promise.resolve();
     let imported = false;
     let checked = 0;
+    let polling = false;
     function stop() {
+      refresh.current = null;
       ctrl.abort();
       worker?.terminate();
       loader.terminate();
       void database.then((db) => db?.close());
     }
-    function finish() {
+    function finish(failed = false) {
       if (ctrl.signal.aborted) return;
       saveImport("workshop",owner,{...job, active:false});
-      stop();
+      if (failed || !linked) return stop();
+      worker?.terminate();
+      void database.then(db => db?.close());
+      refresh.current = (age) => {
+        if (document.hidden || polling || ctrl.signal.aborted ||
+            Date.now() - Math.max(lastCheck.current, job.started) < age) return;
+        lastCheck.current = Date.now();
+        polling = true;
+        if (!savedImport("workshop", owner)) reload(n => n + 1);
+        else loader.postMessage("refresh");
+      };
+      if (active.current) refresh.current(previous && !previous.active ? 60_000 : 300_000);
     }
     function fail() {
       if (ctrl.signal.aborted) return;
       update((s) => ({ ...s, failed: true }));
-      finish();
+      finish(true);
     }
     async function scan(batch: Candidate[], early = false) {
       const db = await database;
@@ -196,6 +229,12 @@ export function useWorkshopGames(
     loader.onmessage = ({ data }) => {
       if (ctrl.signal.aborted) return;
       if (data.failed) return fail();
+      if (data.refreshed) {
+        polling = false;
+        if (data.changed) reload(n => n + 1);
+        else update(s => ({...s, errors: [...s.errors.filter(e => !e.endsWith("Update failed.")), ...data.errors]}));
+        return;
+      }
       if (data.preview) {
         preview = scan(data.preview, true).catch(fail);
         return;
@@ -214,6 +253,7 @@ export function useWorkshopGames(
     };
     loader.postMessage({
       job:job.id,
+      started: job.started,
       accounts: accounts ?? {},
       local,
       repertoire,
@@ -222,8 +262,15 @@ export function useWorkshopGames(
     });
     return stop;
   }, [accounts, owner, records, repertoire, run, since, days, reviewed]);
+  // Keep the active drill mounted while newer results are being checked.
+  const ready = state.size >= 0 && state.checked >= state.size;
+  useEffect(() => {
+    if (ready) setCompleted(state);
+  }, [ready, state]);
+  const previous = !ready && completed?.since === since ? completed : undefined;
   return {
     ...(state.since === since ? state : initial),
+    ...(previous && { mistakes: previous.mistakes, deviations: previous.deviations }),
     retry: () => reload((n) => n + 1),
   };
 }

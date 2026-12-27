@@ -1281,3 +1281,11 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 .research-layout .board-marks > g[stroke="#30caff"] {
   filter: drop-shadow(0 0 .18px #002e58) drop-shadow(0 .2px .25px #002e58);
 }
+
+.daily-streak {
+  display:inline-flex; align-items:center; gap:4px; white-space:nowrap;
+  font-size:.85rem; font-weight:700; font-variant-numeric:tabular-nums;
+  color:var(--text); align-self:center;
+}
+.daily-streak svg { color:#ee9654; fill:#ee965433; }
+.daily-position .daily-streak { color:inherit; }

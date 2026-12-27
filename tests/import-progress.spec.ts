@@ -106,3 +106,33 @@ test("Workshop requests the next month while Library is open and never restarts 
   await expect(page.locator(".workshop-list")).toContainText("×3",{timeout:15000});
   expect(requests).toEqual([...months].reverse());
 });
+
+test("Workshop finds new repeated mistakes without counting old games twice", async ({page}) => {
+  test.slow();
+  await page.addInitScript(() => {
+    localStorage.setItem("novachess-library-v2",JSON.stringify({workshopAccounts:{chesscom:"Sun",lichess:"Moon"}}));
+  });
+  const root = "https://api.chess.com/pub/player/sun/games/";
+  const month = root + new Date().toISOString().slice(0,7).replace("-", "/");
+  const pgn = '[White "Sun"]\n[Black "Dark"]\n[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1';
+  let count = 1;
+  await page.route(root+"archives", r => r.fulfill({json:{archives:[month]}}));
+  await page.route(month, r => r.fulfill({json:{games:Array.from({length: count === 3 ? 2 : 1}, (_,i) =>
+    ({url:"https://www.chess.com/game/live/"+i, rules:"chess",pgn,end_time:Date.now()/1000}))}}));
+  await page.route("https://lichess.org/api/games/user/Moon?*", r => r.fulfill({
+    body: count === 1 ? "" : JSON.stringify({id:"second",variant:"standard",moves:"f3 e5 g4 Qh4#",
+      createdAt:Date.now(),winner:"black",players:{white:{user:{name:"moon"}}}})
+  }));
+  await page.goto("/#workshop");
+  await expect(page.getByText("No repeated mistakes found")).toBeVisible();
+  for (count of [2,3]) {
+    await page.evaluate(() => {
+      const now = Date.now();
+      Date.now = () => now + 310000;
+      window.dispatchEvent(new Event("focus"));
+    });
+    await expect(page.locator(".workshop-list")).toContainText("×"+count,{timeout:20000});
+    await expect(page.locator(".workshop-list")).toContainText("g4");
+    await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem("matein4-import:guest:workshop")!).active)).toBe(false);
+  }
+});

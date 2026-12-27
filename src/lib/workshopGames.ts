@@ -204,6 +204,7 @@ export function workshopIndex(
     totals,
     deviations,
     queue,
+    ids,
     releaseSingles: () => first.clear(),
   };
 }

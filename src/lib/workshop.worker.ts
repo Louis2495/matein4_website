@@ -86,8 +86,52 @@ async function lichess(
   ), async rows => rows.flatMap(row => add(row) ?? []), restore);
 }
 
+// Recheck recent results without replaying the entire archive on every poll.
+// The overlap catches games started before the first scan but finished later.
+async function recentGames(
+  accounts: WorkshopAccounts, ids: Set<string>, since: number, started: number,
+) {
+  const cutoff = Math.max(since, started - 86400000);
+  const recent = workshopIndex([], since);
+  const additions: ImportedGame[] = [];
+  const errors: string[] = [];
+  function accept(site: Source, name: string, row: PublicGame) {
+    const id = site === "Chess.com" ? row.url : row.id;
+    if (!id || ids.has(site + ":" + id)) return;
+    try {
+      const game = recent.add(site, name, row);
+      if (game) additions.push(game);
+    } catch { /* Skip malformed records without losing the rest of the update. */ }
+  }
+  async function chess(name: string) {
+    const root = "https://api.chess.com/pub/player/" + encodeURIComponent(name.toLowerCase()) + "/games/";
+    const { archives } = await (await request(root + "archives")).json();
+    const month = new Date(cutoff).toISOString().slice(0, 7).replace("-", "/");
+    for (const url of archives) {
+      if (typeof url !== "string" || !url.toLowerCase().startsWith(root)) continue;
+      const key = url.slice(root.length);
+      if (!/^\d{4}\/\d{2}$/.test(key) || key < month) continue;
+      const { games } = await (await request(root + key)).json();
+      for (const row of games) accept("Chess.com", name, row);
+    }
+  }
+  async function lichessUpdates(name: string) {
+    const response = await request("https://lichess.org/api/games/user/" + encodeURIComponent(name) +
+      "?moves=true&clocks=false&evals=false&opening=false&finished=true&since=" + cutoff);
+    for (const line of (await response.text()).split("\n")) {
+      if (line.trim()) accept("Lichess", name, JSON.parse(line));
+    }
+  }
+  await Promise.all([
+    accounts.chesscom && chess(accounts.chesscom).catch(() => errors.push("Chess.com · Update failed.")),
+    accounts.lichess && lichessUpdates(accounts.lichess).catch(() => errors.push("Lichess · Update failed.")),
+  ]);
+  return { additions, errors };
+}
+
 async function load({
   job,
+  started,
   accounts,
   repertoire,
   local,
@@ -95,6 +139,7 @@ async function load({
   reviewedKeys,
 }: {
   job: string;
+  started: number;
   accounts: WorkshopAccounts;
   repertoire: Repertoire[];
   local: Local[];
@@ -163,6 +208,8 @@ async function load({
     receive("Chess.com", accounts.chesscom, chesscom),
     receive("Lichess", accounts.lichess, lichess),
   ]);
+  const extra = await readPart<ImportedGame[]>(job, "updates") ?? [];
+  for (const game of extra) index.restore(game);
   index.releaseSingles();
   const queue = repeated().reverse();
   index.queue.clear();
@@ -172,8 +219,20 @@ async function load({
     deviations: [...index.deviations.values()],
     size: queue.length,
   });
-  self.onmessage = () => {
-    self.postMessage({ batch: queue.splice(-128).reverse() });
+  listen(queue, index.ids, accounts, job, since, started, extra);
+}
+
+// Keep just game IDs and the small update batch once the queue drains.
+function listen(queue: Candidate[], ids: Set<string>, accounts: WorkshopAccounts,
+  job: string, since: number, started: number, extra: ImportedGame[]) {
+  self.onmessage = async ({data}) => {
+    if (data === "next") {
+      self.postMessage({ batch: queue.splice(-128).reverse() });
+      return;
+    }
+    const { additions, errors } = await recentGames(accounts, ids, since, started);
+    if (additions.length) await writePart(job, "updates", [...extra, ...additions]);
+    self.postMessage({ refreshed: true, changed: additions.length > 0, errors });
   };
 }
 self.onmessage = ({ data }) => {
