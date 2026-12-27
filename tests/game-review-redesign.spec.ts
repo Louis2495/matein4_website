@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 import { Chess } from 'chess.js';
 const san='e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a6 Bb3 Ba7 Nbd2 h6 Nf1 Be6 Bc2 d5 exd5 Qxd5'.split(' ');
-test('review reuses its engine, shows evaluations, quality icons, ratings and Share exports',async({page})=>{
+test('review reuses its engine, shows evaluations, quality icons, ratings and Share exports',async({page,isMobile})=>{
  const c=new Chess(),positions=[c.fen()],moves:string[]=[],notation:string[]=[];
  for(const m of san){const move=c.move(m);moves.push(move.from+move.to+(move.promotion||''));notation.push(move.san);positions.push(c.fen());}
  const scores=positions.map((_,i)=>i<3?0:Math.floor((i-2)/2)*60-((i-2)%2)*70);
@@ -12,6 +12,17 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  await page.goto('/#library/review-fixture');
  const dialogSummary = page.getByRole('dialog',{name:'Summary'});
  await expect(dialogSummary).toBeVisible();
+ if (isMobile) {
+   const original = page.viewportSize()!;
+   for (const [width,height] of [[320,568],[568,320],[844,390],[original.width,original.height]]) {
+     await page.setViewportSize({width,height});
+     await expect(dialogSummary.getByRole('button',{name:'See Game'})).toBeInViewport({ratio:1});
+     expect(await dialogSummary.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+     const counts = dialogSummary.locator('.review-categories tr');
+     await expect(counts).toHaveCount(8);
+     await expect(counts.last()).toBeInViewport({ratio:1});
+   }
+ }
  await page.mouse.click(3,3);
  await expect(dialogSummary).toHaveCount(0);
  await expect(page.getByRole('heading',{name:'Game review',exact:true})).toBeVisible();
@@ -135,7 +146,8 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  await expect(dialogSummary).toHaveCount(0);
  expect(lineBox.height).toBeGreaterThanOrEqual(270);
  const graphBox = (await page.locator('.review-graph-card').boundingBox())!;
- expect(lineBox.y - graphBox.y - graphBox.height).toBeGreaterThanOrEqual(14);
+ if (isMobile) expect(graphBox.y - lineBox.y - lineBox.height).toBeGreaterThanOrEqual(14);
+ else expect(lineBox.y - graphBox.y - graphBox.height).toBeGreaterThanOrEqual(14);
  const toolbar = (await summaryToggle.boundingBox())!;
  expect(graphBox.y - toolbar.y - toolbar.height).toBeGreaterThanOrEqual(14);
  const heading = (await line.first().locator('.review-candidate').boundingBox())!;

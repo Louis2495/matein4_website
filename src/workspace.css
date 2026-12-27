@@ -603,6 +603,40 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 .review-count-card .move-quality { width:clamp(22px,3.8dvh,34px); height:auto; aspect-ratio:1; }
 .review-count-card .btn { width:100%; font-size:1rem; font-weight:800; min-height:44px; margin-top:var(--summary-gap); }
 .review-count-card .review-status { margin-top:6px; text-align:center; }
+@media (max-width:600px) {
+  .modal:has(.review-count-card) {
+    padding:clamp(12px,2dvh,20px) clamp(10px,3.5vw,20px);
+    max-height:calc(100dvh - 24px);
+  }
+  .modal:has(.review-count-card) .modal-head { margin-bottom:clamp(10px,2dvh,20px); }
+  .review-count-card { --summary-gap:clamp(12px,2.5dvh,24px); }
+  .review-count-card .review-move-breakdown { table-layout:fixed; font-size:1.1rem; }
+  .review-count-card .review-move-breakdown thead th { width:31%; }
+  .review-count-card .review-move-breakdown thead th:nth-child(2) { width:38%; }
+  .review-count-card .review-performance th { padding:0 2px; font-size:clamp(.78rem,3.8vw,.95rem); }
+  .review-count-card .review-categories :is(th,td) { padding-block:clamp(3px,1.9dvh - 8px,10px); }
+  .review-count-card .move-quality { width:clamp(24px,4dvh,34px); }
+}
+/* In landscape, give the eight counts their own column beside the ratings. */
+@media (min-width:520px) and (max-height:510px) {
+  .modal:has(.review-count-card) { max-width:720px; padding:10px 16px; max-height:calc(100dvh - 16px); }
+  .modal:has(.review-count-card) .modal-head { margin-bottom:5px; min-height:28px; }
+  .review-count-card { --summary-gap:8px; }
+  .review-count-card .review-move-breakdown {
+    display:grid; grid-template-columns:minmax(260px, 1.25fr) 1fr; align-items:center; gap:14px;
+  }
+  .review-count-card thead { position:absolute; clip-path:inset(50%); }
+  .review-count-card tbody { display:table; table-layout:fixed; width:100%; }
+  .review-count-card .review-performance th { width:40%; padding:0; font-size:.8rem; }
+  .review-count-card .review-categories tr > :is(th,td) { padding:clamp(0px,2dvh - 6px,4px) 0; }
+  .review-count-card .move-quality { width:clamp(22px,6.5dvh,30px); }
+  .review-count-card .review-status { margin:0; }
+  @media (max-height:370px) {
+    .review-count-card .review-categories tr > :is(th,td) { padding:0; line-height:1; }
+    .review-count-card .move-quality { width:21px; }
+    .review-count-card .review-categories tr:first-child > * { padding-top:0; }
+  }
+}
 /* One ranked list keeps the continuations as wide as the graph. */
 .review-lines {
   display:grid; grid-template-rows:minmax(0,1fr); min-width:0; min-height:0;
@@ -780,15 +814,15 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 @media(max-width:949px) {
   .app .workspace .game-review-layout.chess-layout { grid-template-columns:minmax(0,1fr); gap:12px; }
   .game-review-layout > .board-column { order:-4; }
-  .game-review-layout .review-graph-card { order:-3; }
+  .game-review-layout .review-graph-card { order:-2; margin:6px 0 0; }
   .game-review-layout > .side-panels { display:contents; }
-  .game-review-layout .review-summary { order:-2; }
+  .game-review-layout .review-summary { order:-3; }
   .game-review-layout .review-notation-card { order:-1; max-height:32dvh; }
 }
 @media(max-width:949px) {
   .game-review-layout .review-panels {
     display:grid; grid-template-columns:minmax(0,1fr) max(142px,min(46%,174px),34%); gap:8px;
-    grid-template-rows:auto minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr) auto;
   }
   .review-panels .review-notation-card {
     grid-column:2; grid-row:1 / 3; min-height:0; height:100%; max-height:none;
@@ -1044,8 +1078,8 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 }
 .app .online-match-actions:not(:has(.decline-button)) { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .app .btn:is(.draw-button,.takeback-button,.resign-button,.leave-button,.decline-button) {
-  --action-ink:var(--text);
-  --action-tint:var(--accent);
+  --action-ink:#f3eee9;
+  --action-tint:#524a46;
   min-width:0;
   min-height:52px;
   padding:9px 5px;
@@ -1053,23 +1087,23 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   font-size:.82rem;
   font-weight:700;
   line-height:1.2;
-  border-radius:10px;
-  border:1px solid color-mix(in srgb,var(--action-tint) 34%,var(--border));
+  border-radius:12px;
+  border:1px solid color-mix(in srgb,var(--action-ink) 32%,var(--action-tint));
   color:var(--action-ink);
-  background:color-mix(in srgb,var(--action-tint) 16%,var(--panel-solid));
+  background:var(--action-tint);
+  box-shadow:inset 0 1px 0 #ffffff0d;
   transition:background-color .15s,border-color .15s;
 }
-.app .btn:is(.resign-button,.decline-button) {
-  --action-tint:#cd685a;
-  --action-ink:color-mix(in srgb,#e67568 46%,var(--text));
-}
+.app .btn.draw-button { --action-tint:#174d47; --action-ink:#a1f6df; }
+.app .btn.takeback-button { --action-tint:#273f68; --action-ink:#bddaff; }
+.app .btn:is(.resign-button,.decline-button) { --action-tint:#632d37; --action-ink:#ffc1bd; }
 .app .btn:is(.draw-button,.takeback-button,.resign-button,.leave-button,.decline-button):enabled:hover {
-  background:color-mix(in srgb,var(--action-tint) 31%,var(--panel-solid));
-  border-color:var(--action-tint);
+  background:color-mix(in srgb,var(--action-ink) 12%,var(--action-tint));
+  border-color:var(--action-ink);
 }
 .app :is(.match-sidebar,.online-match-actions) .btn:is(.draw-button,.takeback-button,.resign-button,.leave-button,.decline-button) svg {
-  width:18px; height:18px; flex:none;
-  color:color-mix(in srgb,var(--action-tint) 55%,var(--action-ink));
+  width:20px; height:20px; flex:none; stroke-width:2.25;
+  color:inherit;
 }
 .app .match-sidebar .game-actions > .btn,
 .app .online-match-actions:has(.decline-button) > .btn {
