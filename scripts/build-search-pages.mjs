@@ -3,6 +3,7 @@ import { openingPages } from "./opening-guides.mjs";
 import { resolveConfig } from "vite";
 
 const site = "https://matein4.com/";
+const homeImage = site + "icon-512.png";
 const pages = JSON.parse(
   await readFile(new URL("../src/seo-pages.json", import.meta.url), "utf8"),
 );
@@ -39,7 +40,7 @@ for (const [key, page] of entries) {
   const canonical = site + path;
   const home = key === "home";
   const title = escape(home ? page.title : page.title + " | Matein4");
-  const image = site + (home ? "icon-512.png" : "matein4-social-preview.png");
+  const image = home ? homeImage : site + "matein4-social-preview.png";
   const description = escape(page.description);
   const schema = home
     ? {
@@ -48,6 +49,7 @@ for (const [key, page] of entries) {
           { "@type": "WebSite", name: "Matein4", url: site },
           {
             "@type": "WebPage", name: page.title, description: page.description, url: site,
+            thumbnailUrl: image,
             primaryImageOfPage: { "@type": "ImageObject", url: image, width: 512, height: 512 },
           },
         ],
@@ -82,6 +84,8 @@ for (const [key, page] of entries) {
     <meta property="og:image:width" content="${home ? 512 : 1200}" />
     <meta property="og:image:height" content="${home ? 512 : 630}" />
     <meta property="og:image:alt" content="Ivory and red M4 logo" />
+    <meta name="twitter:card" content="${home ? "summary" : "summary_large_image"}" />
+    <meta name="twitter:image" content="${image}" />
     <meta name="twitter:title" content="${title}" />
     <meta name="twitter:description" content="${description}" />
     <script type="application/ld+json">${JSON.stringify(schema).replaceAll("<", "\\u003c")}</script>`;
@@ -119,9 +123,10 @@ for (const [key, page] of entries) {
 }
 
 const urls = entries.map(([key]) => {
-  const image = key.startsWith("openings/")
-    ? `<image:image><image:loc>${site}guide-cards/${key.split("/")[1]}.png</image:loc></image:image>`
+  const imageUrl = key === "home" ? homeImage : key.startsWith("openings/")
+    ? `${site}guide-cards/${key.split("/")[1]}.png`
     : "";
+  const image = imageUrl ? `<image:image><image:loc>${imageUrl}</image:loc></image:image>` : "";
   return `  <url><loc>${site + pathFor(key)}</loc>${image}</url>`;
 });
 await writeFile(
