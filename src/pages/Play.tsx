@@ -682,7 +682,9 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
             <Field label="Rating">
               <input
                 type="number"
-                min={1}
+                // Anchor the spinner to the typed rating so 1023 steps to 1033.
+                min={rating % 10}
+                step={10}
                 max={10000}
                 value={rating}
                 onChange={(e) =>
