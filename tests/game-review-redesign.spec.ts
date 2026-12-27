@@ -146,8 +146,12 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  }
  const lineBox = (await page.locator('.review-lines').boundingBox())!;
  await expect(dialogSummary).toHaveCount(0);
- expect(lineBox.height).toBeGreaterThanOrEqual(isMobile ? 252 : 270);
- if (isMobile) await expect(line.first()).toHaveCSS('padding-block-start','8px');
+ for (const [i, row] of rows.entries()) {
+   const move = (await line.nth(i).locator('.review-candidate').boundingBox())!;
+   const full = (await line.nth(i).locator('.review-continuation').boundingBox())!;
+   expect(move.y - row.y).toBeLessThanOrEqual(6);
+   expect(row.y + row.height - full.y - full.height).toBeLessThanOrEqual(6);
+ }
  const graphBox = (await page.locator('.review-graph-card').boundingBox())!;
  if (isMobile) expect(graphBox.y - lineBox.y - lineBox.height).toBeGreaterThanOrEqual(14);
  else expect(lineBox.y - graphBox.y - graphBox.height).toBeGreaterThanOrEqual(14);
