@@ -649,7 +649,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 }
 .review-variations li {
   display:grid; grid-template-columns:minmax(0,1fr); align-content:center; gap:clamp(12px,3cqh,20px);
-  padding:clamp(5px,2cqh,16px) clamp(10px,4cqi,22px);
+  padding:clamp(3px,1cqh,8px) clamp(10px,4cqi,22px);
 }
 .review-variations li + li { border-top:1px solid var(--border); }
 .review-candidate { display:flex; align-items:baseline; gap:6px; line-height:1.2; }
@@ -670,6 +670,14 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 .review-continuation small { color:var(--muted); font-size:.84em; margin-right:.14em; }
 .review-candidate b:hover, .review-continuation span:hover {
   background:color-mix(in srgb,var(--text) 16%,transparent); border-radius:4px;
+}
+/* Reserve three equal slots even when Analysis shows fewer lines. */
+@container review-lines (height > 0px) {
+  .review-variations {
+    --row-trim:clamp(0px,10cqh - 30px,12px);
+    align-self:start;
+    height:calc(var(--visible-lines,3) * (100cqh / 3 - var(--row-trim)));
+  }
 }
 @container review-lines (height < 365px) or (width < 265px) {
   .review-variations li { gap:clamp(7px,3.5cqh,11px); padding:2px 8px; }
@@ -830,7 +838,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   .review-panels .review-notation-card { grid-area:auto; height:auto; max-height:48dvh; contain:none; }
   .review-panels .review-summary { min-height:0; grid-template-rows:auto auto; }
   .review-lines { container-type:inline-size; grid-template-rows:auto; }
-  .review-variations li { min-height:96px; padding-block:14px; gap:13px; }
+  .review-variations li { min-height:84px; padding-block:8px; gap:13px; }
 }
 .review-panels .review-notation-card { container:review-notation / inline-size; }
 @container review-notation (width < 200px) {
@@ -875,7 +883,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   max-width:43rem;
 }
 .analysis-layout > .side-panels[data-lines] > * { grid-column:1/-1; }
-.analysis-layout .line-controls { margin-block:calc(5px - var(--analysis-gap)) -2px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.analysis-layout .line-controls { margin-block:calc(12px - var(--analysis-gap)) -2px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .analysis-layout .line-controls h2 { margin:0; font-size:1.06rem; font-weight:750; }
 .analysis-layout .line-controls .choice-select { width:108px; flex:none; }
 .analysis-layout .line-controls .choice-select button { flex:1; padding:5px; min-width:0; min-height:30px; }
@@ -920,7 +928,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 .analysis-layout .analysis-notation .notation-table .muted {
   text-wrap:balance; text-align:center; line-height:1.45; margin:12px 0 4px;
 }
-.analysis-layout .analysis-summary-row .analysis-engine-label { margin:0; line-height:1.3; }
+.analysis-layout .analysis-summary-row .analysis-engine-label { margin:0 0 12px; line-height:1.3; }
 .analysis-layout .analysis-summary-row .analysis-tools-menu { gap:4px; }
 @container notation (max-width:230px) {
   .analysis-notation .card-heading .pill { display:none; }
@@ -937,7 +945,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 }
 @media(max-width:1000px) {
   .analysis-layout .side-panels[data-lines] > .engine-top-lines { grid-column:1/-1; }
-  .analysis-layout .review-variations li { min-height:92px; padding-block:12px; gap:10px; }
+  .analysis-layout .review-variations li { min-height:82px; padding-block:7px; gap:10px; }
 }
 @media(max-width:1000px) {
   .analysis-layout .side-panels[data-insights="false"] > .analysis-notation { grid-column:1/-1; }
@@ -984,10 +992,8 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   .analysis-layout .side-panels[data-lines][data-insights="false"] {
     grid-template-rows:auto auto minmax(0,1fr);
   }
-  /* Keep the same row height and top edge when fewer lines are requested. */
-  .analysis-layout .review-variations { align-self:start; height:100%; }
-  .analysis-layout [data-lines="1"] .review-variations { height:calc(100% / 3); }
-  .analysis-layout [data-lines="2"] .review-variations { height:calc(200% / 3); }
+  .analysis-layout [data-lines="1"] .review-variations { --visible-lines:1; }
+  .analysis-layout [data-lines="2"] .review-variations { --visible-lines:2; }
 
   .analysis-layout .side-panels[data-lines] > .positional-insights {
     grid-row:4; align-self:stretch; min-height:0; padding:6px 10px;

@@ -184,7 +184,9 @@ test("stacked top lines share space with notation, including Black-to-play posit
   const controls = (await page.locator(".analysis-layout .line-controls").boundingBox())!;
   if (isMobile || initial.height >= 565) {
     const gap = controls.y - summary.y - summary.height;
-    expect(gap).toBeCloseTo(5, 0);
+    expect(gap).toBeCloseTo(12, 0);
+    const label = (await page.locator(".analysis-engine-label").boundingBox())!;
+    expect(summary.y + summary.height - label.y - label.height).toBeGreaterThanOrEqual(12);
   }
   const selector = page.getByRole("group", { name: "Number of engine lines" });
   const positions = () => selector.getByRole("button").evaluateAll(buttons => buttons.map(button => {
