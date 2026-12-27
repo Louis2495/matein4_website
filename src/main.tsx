@@ -18,7 +18,6 @@ import {
   BookOpen,
   ChevronRight,
   X,
-  ShieldCheck,
   Menu,
 } from "lucide-react";
 import "@fontsource-variable/nunito";
@@ -633,7 +632,7 @@ function App() {
     ) : tab === "learn" ? (
       <Learn />
     ) : tab === "workshop" || tab === "research" || tab === "detective" || tab === "signin" ? null : tab === "profile" ? (
-      <ProfilePage />
+      <ProfilePage onPrivacy={() => setInfo(true)} />
     ) : tab === "library" ? (
       <LibraryPage />
     ) : tab === "players" ? (<PlayersPage/>) : tab === "stats" ? (
@@ -747,12 +746,6 @@ function App() {
               </span>
               <span>{screenName(library.profile)}</span>
             </button>
-            <div className="sidebar-footer">
-              <button onClick={() => setInfo(true)}>
-                <ShieldCheck size={13} /> Privacy & source
-              </button>
-              <span>v2.0</span>
-            </div>
           </div>
         </aside>
         {showMenu && (

@@ -644,7 +644,15 @@ test('Players directory searches, sends requests, accepts incoming requests and 
  await page.route('**/rest/v1/rpc/friend_action',async r=>{const body=r.request().postDataJSON();actions.push(body);relationship=body.p_action==='send'?'outgoing':body.p_action==='accept'?'friends':'none';await r.fulfill({json:null});});
  await page.goto('/#players');await page.getByRole('button',{name:'Everyone',exact:true}).click();await page.getByLabel('Search players',{exact:true}).fill('Knight');await expect.poll(()=>queries.some(q=>q.p_query==='Knight')).toBe(true);
  await page.getByRole('button',{name:'Add friend',exact:true}).click();await expect(page.getByRole('button',{name:'Cancel request',exact:true})).toBeVisible();expect(actions[0]).toEqual({p_player:peer,p_action:'send'});
- relationship='incoming';await page.reload();await page.getByRole('button',{name:'Accept',exact:true}).click();await expect(page.getByRole('button',{name:'Remove friend',exact:true})).toBeVisible();await page.getByRole('button',{name:'Remove friend',exact:true}).click();await expect(page.getByText('No friends yet. Find someone in Everyone to send a request.',{exact:true})).toBeVisible();
+ relationship='incoming';await page.reload();await page.getByRole('button',{name:'Accept',exact:true}).click();
+ const more=page.locator('.player-presence-group').getByRole('button',{name:'More actions for Friendly Knight'});
+ await more.click();
+ await expect(page.getByRole('button',{name:'Report player'})).toBeVisible();
+ await page.getByRole('button',{name:'Block player'}).click();
+ await expect(page.getByRole('dialog',{name:'Block Friendly Knight?'})).toBeVisible();
+ await page.getByRole('button',{name:'Cancel',exact:true}).click();
+ await more.click();
+ await page.getByRole('button',{name:'Remove friend',exact:true}).click();await expect(page.getByText('No friends yet. Find someone in Everyone to send a request.',{exact:true})).toBeVisible();
 });
 test('game invitations can be accepted from another page',async({page})=>{
  const env=await connected(page);let pending=true;await page.route('**/rest/v1/rpc/friend_game_invitations',r=>r.fulfill({json:pending?[{id:'invite-test',room_id:roomId,screen_name:'Chess buddy',name:'Friendly game',variant:'chess',time_control:180,increment_seconds:2}]:[]}));await page.route('**/rest/v1/rpc/respond_friend_game',async r=>{expect(r.request().postDataJSON()).toEqual({p_invite:'invite-test',p_accept:true});pending=false;await r.fulfill({json:null});});

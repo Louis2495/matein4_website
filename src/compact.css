@@ -20,7 +20,6 @@
   .sidebar .guest-actions :is(.btn,.sidebar-sign-in) { min-height:32px; padding-block:4px; font-size:.86rem; }
   .sidebar .account-stamp { padding-block:5px; min-height:0; }
   .sidebar .account-stamp .avatar { width:24px; height:24px; }
-  .sidebar .sidebar-footer { padding-top:2px; }
 }
 @media (max-height:550px) {
   .app .sidebar nav > :is(button,#sidebar-chat) { min-height:21px; flex-basis:21px; }

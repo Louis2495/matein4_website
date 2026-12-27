@@ -666,3 +666,15 @@
 }
 .accounts-privacy:is(:focus,:hover) [role=tooltip] { display:block; }
 .workshop-accounts > div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); gap:14px; }
+
+.profile-settings .privacy-source {
+  grid-column:1/-1;
+  justify-self:center;
+  display:flex;
+  align-items:center;
+  gap:7px;
+  padding:10px;
+  color:var(--muted);
+  font-size:.85rem;
+}
+.profile-settings .privacy-source:hover { color:var(--text); }

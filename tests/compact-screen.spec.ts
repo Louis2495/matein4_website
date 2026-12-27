@@ -28,7 +28,7 @@ test.describe("Compact laptop screens", () => {
       expect(
         await sidebar.evaluate((el) => el.scrollHeight - el.clientHeight),
       ).toBeLessThanOrEqual(1);
-      const footer = await sidebar.locator(".sidebar-footer").boundingBox();
+      const footer = await sidebar.locator(".account-stamp").boundingBox();
       expect(footer!.y + footer!.height).toBeLessThanOrEqual(height - 6);
     }
   });
@@ -66,4 +66,14 @@ test.describe("Compact laptop screens", () => {
       expect(bounds.x + bounds.width, route).toBeLessThanOrEqual(1024 - 10);
     }
   });
+});
+
+test("Privacy & source stays available in Account settings", async ({ page }) => {
+  await page.goto("/#profile");
+  const privacy = page.getByRole("button", { name: "Privacy & source" });
+  await expect(page.locator("#site-sidebar")).not.toContainText("Privacy & source");
+  await page.locator(".profile-settings").getByRole("button", { name: "Privacy & source" }).click();
+  await expect(page.getByRole("dialog", { name: "Privacy & source" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(privacy).toBeVisible();
 });

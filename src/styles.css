@@ -339,21 +339,6 @@ option {
   height: 100%;
   object-fit: cover;
 }
-.sidebar-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 7px 0;
-  font-size: 0.6rem;
-  color: var(--muted);
-}
-.sidebar-footer button {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 0;
-  font-size: 0.65rem;
-}
 .workspace-shell {
   margin-left: 236px;
   min-height: 100dvh;

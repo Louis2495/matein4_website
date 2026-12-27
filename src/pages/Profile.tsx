@@ -16,6 +16,7 @@ import {
   Keyboard,
   Palette,
   Shield,
+  ShieldCheck,
   ChartColumn,
   RotateCcw,
   Undo2,
@@ -32,7 +33,7 @@ import { useApp } from "../lib/context";
 import { defaults, pieceUrl } from "../lib/store";
 import { regions } from "../lib/regions";
 import { Modal, ChoiceSelect, PageTitle, Card, Button, Field, Toggle } from "../components/UI";
-export default function Profile({ embedded = false }: { embedded?: boolean }) {
+export default function Profile({ embedded = false, onPrivacy }: { embedded?: boolean; onPrivacy: () => void }) {
   const backup=useBackup();
   const { library, setLibrary, appearance, setAppearance, notify, detail, navigate } = useApp();
   const [chesscom, setChesscom] = useState(library.workshopAccounts?.chesscom ?? "");
@@ -487,6 +488,9 @@ export default function Profile({ embedded = false }: { embedded?: boolean }) {
               <BlockedPlayers key={session.user.id} userId={session.user.id} />
             </Card>
           )}
+          <button className="privacy-source" onClick={onPrivacy}>
+            <ShieldCheck size={16} /> Privacy & source
+          </button>
         </div>
       )}
     </div>

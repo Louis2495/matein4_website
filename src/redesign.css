@@ -65,12 +65,6 @@
   height: 30px;
   font-size: 0.73rem;
 }
-.sidebar-footer {
-  padding: 8px 8px 0;
-}
-.sidebar-footer > span {
-  display: none;
-}
 .workspace-shell {
   margin-left: 208px;
 }
@@ -4565,14 +4559,12 @@ html { scrollbar-gutter:stable; }
 .sidebar #sidebar-chat > button { flex:1; }
 .sidebar .sidebar-bottom { flex:none; padding-top:clamp(4px,1.2dvh,12px); }
 .sidebar .account-stamp { padding-block:clamp(4px,1.2dvh,12px); }
-.sidebar .sidebar-footer { padding-top:4px; }
 @media(max-height:500px){
  .sidebar .brand { font-size:1rem; min-height:30px; padding-bottom:4px; }
  .sidebar .brand img { width:40px; height:26px; }
  .sidebar nav button { font-size:.72rem; padding-block:1px; gap:9px; }
  .sidebar nav button svg { width:16px; height:16px; }
  .sidebar .account-stamp .avatar { width:22px; height:22px; }
- .sidebar .sidebar-footer button { font-size:.62rem; }
 }
 @media(max-width:760px){
  .workspace:has(.research-layout) { padding:8px 12px 12px; }
@@ -5206,6 +5198,9 @@ html { scrollbar-gutter:stable; }
 .player-name-and-rating { min-width:0; }
 .player-identity :is(h3,h4) { margin:0 0 3px; font-size:1rem; overflow-wrap:anywhere; }
 .player-identity p { margin:0; }
+.modal:has(.player-action-menu) { width:min(340px,92vw); }
+.player-action-menu { display:grid; gap:8px; }
+.player-actions .player-action-menu .btn { justify-content:flex-start; min-height:44px; gap:12px; padding-inline:14px; }
 .player-card .player-actions { margin:0; gap:7px; flex-wrap:wrap; }
 .player-actions .btn { min-height:36px; padding:6px 10px; }
 .players-pagination { align-items:center; justify-content:center; margin:18px 0 0; }
