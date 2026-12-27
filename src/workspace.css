@@ -292,6 +292,12 @@
   gap: 14px;
   margin: 0 auto 16px;
 }
+@media (min-height: 740px) {
+  .workspace .standard-play-hub.setup-active > .play-hub-heading:has(.online-modes):not(:has(.clock-options)) {
+    gap:clamp(14px, 2dvh, 18px);
+    margin-bottom:20px;
+  }
+}
 .standard-play-hub .play-hub-heading :is(h1,.game-heading) { font-size: 1.8rem; line-height: 1.25; font-weight: 700; letter-spacing: -.04em; }
 .standard-play-hub .play-hub-heading .play-opponent-toggle { order: 0; }
 .standard-play-hub .play-hub-heading .friend-settings-slot { order: 3; }
@@ -1117,6 +1123,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 .home-resources a:hover { color:var(--text); }
 
 .online-modes {
+  margin-bottom:clamp(6px, 5dvh - 26px, 20px);
   --text: var(--page-label);
   --muted: var(--page-muted);
   display:flex;
