@@ -15,6 +15,7 @@ const all = (await files("dist"))
     (p) =>
       !p.endsWith("/sw.js") &&
       p !== "dist/_headers" && p !== "dist/_redirects" &&
+      !p.includes("/tactics/") &&
       !p.includes("/guide-cards/") &&
       // Optional artwork is cached by the fetch handler when first displayed.
       !p.includes("/flags/") &&

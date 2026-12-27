@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { tacticPages } from "./tactics.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { openingPages } from "./opening-guides.mjs";
 import { resolveConfig } from "vite";
@@ -25,7 +27,13 @@ const openings = openingPages(
   base,
   JSON.parse(await readFile("public/data/lessons.json", "utf8")),
 );
-const entries = Object.entries({ ...pages, ...openings });
+const tactics = tacticPages(base, JSON.parse(await readFile("public/data/puzzles.json", "utf8")));
+const allPages = { ...pages, ...openings, ...tactics };
+const entries = Object.entries(allPages);
+function previewCard(key) {
+  const card = "guide-cards/" + key.split("/")[1] + ".png";
+  return key.startsWith("openings/") && existsSync("dist/" + card) ? card : "";
+}
 const guideTemplate = template
   .replace(/<script type="module"[^>]*><\/script>/g, "")
   .replace(/<link rel="(?:modulepreload|stylesheet)"[^>]*>/g, "")
@@ -60,12 +68,12 @@ for (const [key, page] of entries) {
         itemListElement: ["home", ...key.split("/").map((_, i, parts) => parts.slice(0, i + 1).join("/"))]
           .map((part, i) => ({
             "@type": "ListItem", position: i + 1,
-            name: part === "home" ? "Matein4" : (pages[part] ?? openings[part]).heading,
+            name: part === "home" ? "Matein4" : allPages[part].heading,
             item: site + pathFor(part),
           })),
       };
   const links = entries
-    .filter(([other]) => other !== key && !other.startsWith("openings/"))
+    .filter(([other]) => other !== key && !other.startsWith("openings/") && !other.startsWith("tactics/"))
     .map(
       ([other, item]) =>
         `<li><a href="${escape(base + pathFor(other))}">${escape(item.heading)}</a></li>`,
@@ -101,14 +109,15 @@ for (const [key, page] of entries) {
     ? `<header><a href="${base}"><img src="${base}matein4-logo.png" alt="">Matein4</a>
       <button hidden>Share</button></header>
       <main>${page.content}</main>
-      <footer><a href="${base}learn/lessons/">Opening lessons</a>
+      <footer><a href="${base}openings/">Opening guides</a>
+      <a href="${base}tactics/">Puzzles by theme</a><a href="${base}workshop/">Workshop</a>
       <a href="${base}puzzles/daily/">Daily puzzle</a><a href="${base}analysis/">Analysis board</a></footer>`
     : root + "\n    " + fallback;
   let html = (page.content ? guideTemplate : template)
     .replace(head, () => metadata)
     .replace(root, () => body);
-  if (key.startsWith("openings/")) {
-    const card = "guide-cards/" + key.split("/")[1] + ".png";
+  const card = previewCard(key);
+  if (card) {
     const png = await readFile("dist/" + card);
     if (png.readUInt32BE(16) !== 1200 || png.readUInt32BE(20) !== 630)
       throw Error("Invalid preview " + card);
@@ -123,8 +132,8 @@ for (const [key, page] of entries) {
 }
 
 const urls = entries.map(([key]) => {
-  const imageUrl = key === "home" ? homeImage : key.startsWith("openings/")
-    ? `${site}guide-cards/${key.split("/")[1]}.png`
+  const imageUrl = key === "home" ? homeImage : previewCard(key)
+    ? site + previewCard(key)
     : "";
   const image = imageUrl ? `<image:image><image:loc>${imageUrl}</image:loc></image:image>` : "";
   return `  <url><loc>${site + pathFor(key)}</loc>${image}</url>`;

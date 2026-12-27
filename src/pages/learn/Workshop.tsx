@@ -352,6 +352,7 @@ function WorkshopSession({sources, library}: {sources:string; library:ReturnType
       </span>
     </div>
   );
+  const firstVisit = !total && !days && !book && !scan.failed && !scan.errors.length;
   const reviewNext = data.pending && (
     <Button
       className="secondary"
@@ -365,6 +366,7 @@ function WorkshopSession({sources, library}: {sources:string; library:ReturnType
       className={waiting ? "workshop workshop-loading" : "workshop"}
       data-mode={mode}
     >
+      <h1 className="sr-only">Chess Workshop</h1>
       <div
         className="segmented-control"
         role="group"
@@ -424,7 +426,8 @@ function WorkshopSession({sources, library}: {sources:string; library:ReturnType
         <Card className="workshop-empty">
           {book ? <BookOpen size={32} /> : <Wrench size={32} />}
           <h2>
-            {book && !repertoire.length
+            {firstVisit ? "Find your recurring chess mistakes"
+              : book && !repertoire.length
               ? "Add your first line"
               : scan.failed
                 ? "Scan interrupted"
@@ -435,7 +438,9 @@ function WorkshopSession({sources, library}: {sources:string; library:ReturnType
                     : "No repeated mistakes found"}
           </h2>
           <p>
-            {book
+            {firstVisit
+              ? "Add your Chess.com or Lichess username above, or play on Matein4. Workshop finds mistakes you’ve made in at least two standard games and lets you retry each position with hints."
+              : book
               ? "The same departure from your repertoire must appear in at least two games."
               : "A mistake or blunder appears here when you play the same move in the same position in at least two games."}
           </p>

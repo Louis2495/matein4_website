@@ -141,6 +141,7 @@ export default function HomePage() {
       {showMemes && <div className="home-more"><DailyMeme/></div>}
       <nav className="home-resources" aria-label="Chess resources">
         <a href={base+"openings/"}>Chess opening guides</a>
+        <a href={base+"tactics/"}>Puzzles by theme</a>
         <a href={base+"puzzles/eval/"}>Guess the eval</a>
         <a href={base+"learn/endgames/"}>Endgame lessons</a>
         <a href={base+"learn/trivia/"}>Chess trivia</a>

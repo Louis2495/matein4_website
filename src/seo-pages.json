@@ -79,9 +79,14 @@
     "title": "Chess Trivia & Knowledge Quiz",
     "description": "Test what you know about chess rules, players, history and strategy with multiple-choice questions and clues."
   },
+  "workshop": {
+    "heading": "Find recurring chess mistakes",
+    "title": "Find Repeated Chess Mistakes in Your Games",
+    "description": "Find moves you repeatedly get wrong in Chess.com, Lichess and Matein4 games. Retry positions with hints and spot where you leave your opening repertoire."
+  },
   "research": {
     "heading": "Chess game research",
-    "title": "Chess Game Research & Opening Explorer",
-    "description": "Search public player games from Chess.com or Lichess. Replay games and explore opening moves and their frequency on the board."
+    "title": "Chess Opponent Preparation & Opening Explorer",
+    "description": "Prepare for a chess opponent using their public Chess.com or Lichess games. Explore opening frequencies and find repeated mistakes with a scouting report."
   }
 }

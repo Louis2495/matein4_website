@@ -40,3 +40,8 @@ footer { margin:28px 0; border-top:1px solid #493d34 }
   h1 { margin:8px 0 18px }
   article,.cards { grid-template-columns:1fr }
 }
+.exercise { padding-block:28px; border-top:1px solid #493d34; }
+.exercise figcaption { font-size:.86rem; word-spacing:normal; font-weight:400; }
+.exercise .board { max-width:390px; }
+.exercise .board span { min-width:0; }
+.exercise .board img { width:94%; }

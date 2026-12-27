@@ -174,6 +174,54 @@ export const guides = [
     compare: "caro-kann-defense",
     contrast: "Support ...d5 with a pawn so the queen can stay home.",
   },
+  {
+    slug: "grunfeld-defense", id: "gr-nfeld-defense", name: "Grünfeld Defense", ply: 8,
+    title: "Why let White build a pawn center?",
+    intro: "Black’s knight on d5 looks exposed. White can gain time by attacking it, but the pawn that chases it will need support.",
+    answer: "5.e4 attacks the knight. After 5...Nxc3 6.bxc3, White has pawns on c3, d4 and e4. The c3-pawn protects d4, but it also sits on the long diagonal.",
+    watch: "Try 6...Bg7 7.Nf3 c5. Trace the bishop’s path from g7 to d4. What happens to White’s center if the c3-pawn moves?",
+    compare: "kings-indian-defense", contrast: "Compare Black’s immediate challenge on d5 with the slower ...d6 setup.",
+  },
+  {
+    slug: "catalan-opening", name: "Catalan Opening", ply: 12,
+    title: "How can White recover the c4-pawn?",
+    intro: "Black has just taken on c4. White’s bishop on g2 points toward b7, but the knight on f3 blocks its view. Look for a move that attacks c4 without moving the knight.",
+    answer: "7.Qc2 attacks the pawn along the c-file. If Black plays 7...a6 to prepare ...b5, White can consider 8.a4 to prevent that support.",
+    watch: "Compare 8.Qxc4 b5. The pawn attacks the queen and gives Black time to put the c8-bishop on b7. Count how often the queen moves in each line.",
+    compare: "queens-gambit-accepted", contrast: "Try recovering the pawn with the bishop instead.",
+  },
+  {
+    slug: "slav-defense", name: "Slav Defense", ply: 8,
+    title: "How does White stop Black from keeping the pawn?",
+    intro: "After ...dxc4, Black would like to play ...b5 and support the extra pawn. White can challenge that plan from the edge of the board.",
+    answer: "5.a4 controls b5. If Black plays ...b5 anyway, White can open the a-file with axb5. Black usually spends the tempo developing the light-squared bishop instead.",
+    watch: "Follow 5...Bf5 6.e3 e6 7.Bxc4. Notice that Black got the bishop outside the pawn chain before closing the diagonal with ...e6.",
+    compare: "semi-slav-defense", contrast: "See what changes when Black plays ...e6 with the bishop still on c8.",
+  },
+  {
+    slug: "semi-slav-defense", name: "Semi-Slav Defense", ply: 10,
+    title: "Why does Black wait to capture on c4?",
+    intro: "The light-squared bishop on f1 can reach d3 in one move. Black can use the timing of that move to gain space on the queenside.",
+    answer: "6.Bd3 supports e4. Now 6...dxc4 7.Bxc4 makes the same bishop move a second time, and 7...b5 attacks it again.",
+    watch: "Try the capture one move earlier, before Bd3. White gets to develop with Bxc4 in a single move. That saved tempo explains the timing in the Meran Variation.",
+    compare: "slav-defense", contrast: "See how White plays against an earlier capture on c4.",
+  },
+  {
+    slug: "english-opening", name: "English Opening", ply: 4,
+    title: "Where does White’s light-squared bishop belong?",
+    intro: "White’s c4-pawn and c3-knight already control d5. A third piece can join them without committing either central pawn.",
+    answer: "3.g3 prepares Bg2. From g2 the bishop looks through f3 and e4 toward d5, so White can delay Nf3 to keep this diagonal open.",
+    watch: "After 3...g6 4.Bg2 Bg7 5.d3 d6, try 6.e4. The pawn blocks the bishop, but takes over its job of controlling d5. Look for a route to d5 for the c3-knight.",
+    compare: "sicilian-defense", contrast: "Compare the c-pawn’s control of the center with colors reversed.",
+  },
+  {
+    slug: "modern-defense", name: "Modern Defense", ply: 6,
+    title: "How should White prepare a kingside attack?",
+    intro: "Black has developed the bishop to g7 but left the knight on g8. White has room to build a battery on the c1–h6 diagonal.",
+    answer: "4.Be3 develops a piece and clears c1. After 4...a6 5.Qd2 the queen supports Bh6, aiming to trade away Black’s strongest defender on the dark squares.",
+    watch: "After 5...b5, check whether ...b4 will drive the c3-knight away from e4. The move 6.f3 gives e4 another defender before White decides where to castle.",
+    compare: "kings-indian-defense", contrast: "Try a similar bishop setup against a center with a pawn on c4.",
+  },
 ];
 
 export function position(guide, lessons) {
@@ -210,7 +258,7 @@ export function openingPages(base, lessons) {
     content:
       `<h1>Chess opening guides</h1>
       <p>Choose a position. Find a move, explain it to yourself, then compare your idea with the lesson.</p>` +
-      ["1.e4", "1.d4"]
+      ["1.e4", "1.d4", "1.c4"]
         .map(
           (start) =>
             `<h2>After ${start}</h2><div class="cards">` +

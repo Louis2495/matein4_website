@@ -1,6 +1,6 @@
 import { trackPage } from "./lib/siteAnalytics";
 
-trackPage("openings");
+trackPage(location.pathname.includes("/tactics/") ? "puzzles" : "openings");
 const button = document.querySelector("header button");
 const canonical = document.querySelector<HTMLLinkElement>(
   'link[rel="canonical"]',
