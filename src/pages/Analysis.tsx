@@ -537,7 +537,7 @@ export default function Analysis() {
                 </Fragment>
               ))}
               {!moves.length && (
-                <p className="muted">Play a move on the board.</p>
+                <p className="muted">No moves yet</p>
               )}
             </div>
           </Card>

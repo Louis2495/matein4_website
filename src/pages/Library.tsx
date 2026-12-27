@@ -623,7 +623,7 @@ function GameViewer({ game }: { game: SavedGame }) {
         title="Game review"
       >
         {game.variant === "cvfog" && <Toggle label="Fog" checked={fogEnabled} onChange={setFogEnabled} />}
-        {standard && <EngineArrowToggle enabled={showArrow} onChange={setShowArrow} />}
+        {standard && <EngineArrowToggle className="btn secondary review-action" enabled={showArrow} onChange={setShowArrow} />}
         {standard && (
           <Button className="secondary review-action" aria-label="Show summary" title="Show summary"
             aria-haspopup="dialog" onClick={() => setSummaryOpen(true)}>

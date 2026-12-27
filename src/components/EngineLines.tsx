@@ -1,5 +1,4 @@
 import { ArrowUpRight } from "lucide-react";
-import { Button } from "./UI";
 import type { Move } from "chess.js";
 import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { enginePlies } from "../lib/engineNotation";
@@ -9,14 +8,16 @@ type LinesProps = {
   fen: string; lines: EngineLine[]; lineCount: number;
 };
 
-export function EngineArrowToggle({enabled, onChange}: {enabled: boolean; onChange: (next: boolean) => void}) {
+export function EngineArrowToggle({ enabled, onChange, className = "" }: {
+  enabled: boolean; onChange: (next: boolean) => void; className?: string;
+}) {
   return (
-    <Button className="secondary review-action review-arrow-toggle" role="switch"
+    <button type="button" className={`review-arrow-toggle ${className}`} role="switch"
       aria-label="Engine arrow" aria-checked={enabled}
       title={enabled ? "Hide best move arrow" : "Show best move arrow"}
       onClick={() => onChange(!enabled)}>
       <ArrowUpRight size={22} strokeWidth={2.6} aria-hidden="true" />
-    </Button>
+    </button>
   );
 }
 

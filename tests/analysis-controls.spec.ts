@@ -12,6 +12,26 @@ test("analysis starts with open notation and three adjustable engine lines, name
     page.getByRole("button", { name: "Notation", exact: true }),
   ).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator(".notation-toggle svg")).toHaveCount(0);
+  const empty = page.getByText("No moves yet", {exact:true});
+  await expect(empty).toBeVisible();
+  const tools = page.locator(".analysis-tools-menu");
+  const arrow = tools.getByRole("switch", {name:"Engine arrow"});
+  const styles = () => tools.locator("button").evaluateAll(buttons => buttons.map(button => {
+    const s = getComputedStyle(button);
+    return [s.border, s.outlineStyle, s.boxShadow, s.borderRadius, s.height, s.width, s.backgroundColor];
+  }));
+  const off = await styles();
+  expect(off[4]).toEqual(off[5]);
+  await arrow.click();
+  await page.mouse.move(0,0);
+  await expect.poll(async () => {
+    const on = await styles();
+    return on[4];
+  }).toEqual(off[3]);
+  await arrow.click();
+  await tools.getByRole("switch", {name:"Positional insights"}).focus();
+  await page.keyboard.press("Tab");
+  await expect(arrow).toBeFocused();
   await expect(page.getByLabel("Game notation", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Study name", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Number of engine lines" }).getByRole("button", {name:"3", exact:true})).toHaveAttribute("aria-pressed", "true");
@@ -37,6 +57,7 @@ test("analysis starts with open notation and three adjustable engine lines, name
   expect(cards[1]).toContain('analysis-notation');
   await square(page, "e2").click();
   await square(page, "e4").click();
+  await expect(empty).toHaveCount(0);
   await page.getByRole("button", { name: "Notation", exact: true }).click();
   await expect(page.getByLabel("Game notation", { exact: true })).toBeHidden();
   await page.getByRole("button", { name: "Notation", exact: true }).click();
