@@ -3,7 +3,7 @@
   margin-inline: auto;
 }
 .workshop:not(.workshop-loading) {
-  padding-top: clamp(12px, 2svh, 22px);
+  padding-top: clamp(20px, 3svh, 32px);
 }
 .workshop[data-mode="deviations"] {
   margin-top: 1.5in;

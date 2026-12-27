@@ -215,7 +215,7 @@ function Practice({
           <h2>{book ? "Recall your line" : "Find a better move"}</h2>
         )}
         <p className="workshop-played">
-          <span>You played <b>{number}{played}</b></span>
+          <span>You played&nbsp; <b>{number}{played}</b></span>
           <span>{label}</span>
         </p>
         {book && <p className="muted">{drill.topic}</p>}
