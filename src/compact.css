@@ -122,7 +122,7 @@
   .workspace .standard-play-hub.setup-active .play-feature-copy { min-height:0; padding:0; }
 }
 @media (min-width:761px) and (max-width:960px) {
-  .workspace .chess-home { width:min(100%,calc(164dvh - 180px)); }
+  .workspace .chess-home { width:min(100%,calc(164svh - 180px)); }
   .workspace .home-intro,.workspace .home-intro:has(.home-links:empty) {
     grid-template-columns:minmax(0,1.35fr) minmax(220px,1fr);
     grid-template-areas:"board choices"; column-gap:24px;
@@ -142,7 +142,7 @@
     align-items:start;
   }
   .workspace .chess-layout:is(.puzzle-layout,.research-layout) > .board-column {
-    grid-area:1/1; justify-self:center; width:100%; max-width:calc(100dvh - 126px);
+    grid-area:1/1; justify-self:center; width:100%; max-width:calc(100svh - 126px);
   }
   .workspace .chess-layout:is(.puzzle-layout,.research-layout) > .side-panels {
     display:flex; flex-direction:column; grid-area:1/2; padding-top:22px;

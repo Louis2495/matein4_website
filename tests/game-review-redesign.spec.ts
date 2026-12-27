@@ -439,9 +439,11 @@ test('Review explores, revisits and removes alternate moves without editing the 
   await move('d2','d4');
   await expect(alternatives).toHaveCount(3);
   const panel = page.locator('.review-notation-card');
-  const card = (await panel.boundingBox())!;
-  const back = (await panel.getByRole('button',{name:'Return to game'}).boundingBox())!;
-  expect(back.x + back.width / 2).toBeCloseTo(card.x + card.width / 2, 0);
+  await expect(panel.getByRole('button',{name:'Return to game'})).toHaveCount(0);
+  await expect(page.locator('.review-comparison svg')).toHaveCount(0);
+  const fills = await page.locator('.review-comparison > div').evaluateAll(
+    cells => cells.map(cell => getComputedStyle(cell).backgroundColor));
+  expect(new Set(fills).size).toBe(2);
   const branches = panel.locator('.review-branch');
   await expect(branches).toHaveCount(2);
   await expect(branches.first().locator('.review-alternate')).toHaveText(['1…c5','2.Nf3']);
@@ -473,8 +475,9 @@ test('Review explores, revisits and removes alternate moves without editing the 
   await page.getByRole('button',{name:'Make main line'}).click();
   await expect(current).toContainText('c6');
   await expect(alternatives.getByText('e5',{exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Return to game'}).click();
-  await expect(alternatives.getByText('e5',{exact:true})).toBeVisible();
+  await alternatives.getByText('e5',{exact:true}).click();
+  await expect(current).toContainText('e5');
+  await page.keyboard.press('ArrowLeft');
   await expect(square('c7')).toHaveAttribute('aria-label','c7, black pawn');
   await page.keyboard.press('ArrowRight');
   await expect(current).toContainText('e5');

@@ -1,3 +1,4 @@
+import { boardViewportHeight } from "../lib/boardViewport";
 import CountryFlag from "./CountryFlag";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Chess } from "chess.js";
@@ -125,7 +126,7 @@ export function Board({
   const requestedBoardSize = useRef(resizePreview ?? manualBoardSize);
   const refreshLayout = useRef<(() => void) | null>(null);
   const [measuredSize, setMeasuredSize] = useState(appearance.boardSize);
-  const [viewportLimit, setViewportLimit] = useState<number | null>(null);
+  const viewportLimit = useRef<number | null>(null);
   const boardRef = useRef<HTMLDivElement>(null),
     pointer = useRef({ x: 0, y: 0 });
   const [overlayDismissed, setOverlayDismissed] = useState(false);
@@ -417,7 +418,10 @@ export function Board({
     const el = boardRef.current;
     if (!el) return;
     const reviewNavigation = el.closest(".game-review-layout")?.querySelector(".board-navigation");
+    const readHeight = boardViewportHeight();
     const measure = () => {
+      const viewportHeight = readHeight();
+      if (!el.getClientRects().length) return;
       const rect = el.getBoundingClientRect();
       setMeasuredSize(Math.round(rect.width));
       const column=el.closest<HTMLElement>(".board-column,.master-replay");
@@ -439,10 +443,6 @@ export function Board({
       // Measure from the uncentered grid so moving the board doesn't change its size limit.
       const puzzleLayout = !compact && column?.parentElement?.matches(".puzzle-layout") ? column.parentElement : null;
       const top = (puzzleLayout ? puzzleLayout.getBoundingClientRect().top + inset : rect.top) + window.scrollY;
-      if (puzzleLayout) {
-        const space = Math.max(0, (window.innerHeight - rect.height) / 2 - top);
-        puzzleLayout.style.setProperty("--puzzle-top-space", `${space}px`);
-      }
       let reserve = 90;
       if (el.closest(".game-review-layout")) {
         reserve = window.innerWidth <= 800 ? 123 : 112;
@@ -455,14 +455,14 @@ export function Board({
           reserve = narrow ? 158 : 56;
         }
       }
-      const available = window.innerHeight - top - reserve;
-      let heightLimit = top < window.innerHeight - 80
+      const available = viewportHeight - top - reserve;
+      let heightLimit = top < viewportHeight - 80
         ? Math.max(80,available)
-        : Math.max(80,window.innerHeight - reserve - 100);
+        : Math.max(80,viewportHeight - reserve - 100);
       // Center these workspaces using a stable viewport budget, independent
       // of the centered board's changing document position.
       if (!compact && window.innerWidth > 1000 && (tab === "analysis" || tab === "research"))
-        heightLimit = Math.max(160, window.innerHeight - (tab === "analysis" ? 124 : 156));
+        heightLimit = Math.max(160, viewportHeight - (tab === "analysis" ? 124 : 156));
       if (!compact && tab === "puzzles" && window.innerWidth > 1000) {
         const layout = el.closest<HTMLElement>(".puzzle-layout");
         const workspace = el.closest<HTMLElement>(".workspace");
@@ -517,7 +517,15 @@ export function Board({
       const layoutLeft = column?.closest(".chess-layout")?.getBoundingClientRect().left;
       const widthLimit = Math.max(0, window.innerWidth - (layoutLeft ?? rect.left) - 12);
       const limit = Math.floor(Math.min(heightLimit,widthLimit));
-      if (!resizeGesture.current) setViewportLimit(previous => previous === limit ? previous : limit);
+      if (!resizeGesture.current && !compact && viewportLimit.current !== limit) {
+        // Apply the limit before centering, without waiting for a React render.
+        el.parentElement!.style.setProperty("--viewport-board-limit", limit + "px");
+        viewportLimit.current = limit;
+      }
+      if (puzzleLayout) {
+        const space = Math.max(0, (viewportHeight - el.getBoundingClientRect().height) / 2 - top);
+        puzzleLayout.style.setProperty("--puzzle-top-space", space + "px");
+      }
     };
     refreshLayout.current = measure;
     const observer = new ResizeObserver(measure);
@@ -562,7 +570,7 @@ export function Board({
       className={`board-frame ${compact ? "compact-frame" : ""}`}
       style={
         {
-          maxWidth: compact ? undefined : viewportLimit !== null ? `${viewportLimit}px` : "max(160px, calc(100dvh - 230px))",
+          maxWidth: compact ? undefined : "var(--viewport-board-limit, max(160px, calc(100svh - 230px)))",
           ...(!compact && (resizePreview ?? manualBoardSize) ? { width: `min(100%, ${resizePreview ?? manualBoardSize}px)`, flex: "0 1 auto" } : {}),
         }
       }
@@ -897,7 +905,7 @@ export function Board({
               size: boardRef.current!.getBoundingClientRect().width,
               lastX: e.clientX, lastY: e.clientY,
               target: boardRef.current!.getBoundingClientRect().width,
-              max: Math.max(160, Math.min(1400, viewportLimit ?? innerHeight - 120)),
+              max: Math.max(160, Math.min(1400, viewportLimit.current ?? innerHeight - 120)),
             };
             e.currentTarget.setPointerCapture(e.pointerId);
           }}

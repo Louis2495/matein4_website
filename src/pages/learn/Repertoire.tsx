@@ -1,3 +1,4 @@
+import { boardViewportHeight } from "../../lib/boardViewport";
 import { PgnActions } from "../../components/PgnActions";
 import { useBackup } from "../../lib/accountBackup";
 import { useRepertoireCards } from "./useRepertoireCards";
@@ -524,14 +525,16 @@ export function RepertoireTrainer({
     const workspace = layout?.closest(".workspace");
     const frame = layout?.querySelector(".board-frame");
     if (!layout || !panel || !workspace || !frame) return;
+    const readHeight = boardViewportHeight();
     const measure = () => {
+      const viewportHeight = readHeight();
       const top = layout.getBoundingClientRect().top + window.scrollY;
       const bottom = parseFloat(getComputedStyle(workspace).paddingBottom);
       const stacked = window.matchMedia("(max-width: 760px)").matches;
       const panelSpace = stacked ? panel.offsetHeight + 10 : 0;
       const frameStyle = getComputedStyle(frame);
       const materialSpace = parseFloat(frameStyle.paddingTop) + parseFloat(frameStyle.paddingBottom);
-      const budget = Math.max(80, Math.floor(window.innerHeight - top - bottom - panelSpace - materialSpace));
+      const budget = Math.max(80, Math.floor(viewportHeight - top - bottom - panelSpace - materialSpace));
       const limit = `${budget}px`;
       if (layout.style.getPropertyValue("--training-board-limit") !== limit) {
         layout.style.setProperty("--training-board-limit", limit);

@@ -244,11 +244,6 @@ export function ReviewNotation({
   });
   return (
     <Card className="review-notation-card" aria-label="Moves">
-      {!isRecorded(line, game) && (
-        <button className="clear-review" onClick={() => moves.select(moves.cursor)}>
-          Return to game
-        </button>
-      )}
       <table ref={table} className="review-notation">
         <thead>
           <tr>

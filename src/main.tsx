@@ -594,13 +594,13 @@ function App() {
         : appearance.density === "Spacious"
           ? "28px"
           : "21px",
-    "--board-max": manualBoardSize ? `${manualBoardSize}px` : "max(220px, calc(100dvh - 96px))",
+    "--board-max": manualBoardSize ? `${manualBoardSize}px` : "max(220px, calc(100svh - 96px))",
     "--analysis-board-size": manualBoardSize
       ? `${manualBoardSize}px`
-      : "max(220px, calc(100dvh - 96px))",
+      : "max(220px, calc(100svh - 96px))",
     "--play-board-size": manualBoardSize
       ? `${manualBoardSize}px`
-      : "max(220px, calc(100dvh - 96px))",
+      : "max(220px, calc(100svh - 96px))",
     "--background-dim": `${appearance.backgroundDim / 100}`,
     "--background-blur": `${appearance.backgroundBlur}px`,
     "--background-image":

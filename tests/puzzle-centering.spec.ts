@@ -49,3 +49,33 @@ test('resize arrow clears both the board and top material count', async ({page})
     }).toPass({timeout:3000});
   }
 });
+
+for (const route of ["puzzles", "puzzles/daily", "analysis", "research", "play"]) {
+  test(`${route} keeps the board steady as mobile browser controls appear and disappear`, async ({page,isMobile}) => {
+    test.skip(!isMobile);
+    await page.setViewportSize({width:390,height:664});
+    await page.goto("/#" + route);
+    if (route === "play") {
+      await page.getByRole("button",{name:"Computer",exact:true}).click();
+      await page.getByRole("button",{name:"Start game",exact:true}).click();
+    }
+    const board = page.locator(".board-frame:not(.compact-frame) .board:visible").first();
+    await expect(board).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const geometry = () => board.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return [r.left, r.top + scrollY, r.width, r.height].map(Math.round);
+    });
+    const before = await geometry();
+    if (route === "puzzles") await page.getByRole("button",{name:"Skip",exact:true}).click();
+    await page.evaluate(() => scrollTo(0, 80));
+    for (const height of [744, 664]) {
+      await page.setViewportSize({width:390,height});
+      await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())))));
+      expect(await geometry()).toEqual(before);
+    }
+    await page.setViewportSize({width:320,height:568});
+    await expect.poll(async () => (await geometry())[2]).toBeLessThan(before[2]);
+  });
+}

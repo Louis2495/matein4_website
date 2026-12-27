@@ -1,3 +1,4 @@
+import { boardViewportHeight } from "./boardViewport";
 import { useLayoutEffect, useRef } from "react";
 
 export function useLessonViewport() {
@@ -6,10 +7,12 @@ export function useLessonViewport() {
     const layout = ref.current;
     const workspace = layout?.closest(".workspace");
     if (!layout || !workspace) return;
+    const readHeight = boardViewportHeight();
     const measure = () => {
+      const viewportHeight = readHeight();
       const top = layout.getBoundingClientRect().top + window.scrollY;
       const footer = parseFloat(getComputedStyle(workspace).paddingBottom);
-      const height = `${Math.floor(window.innerHeight - top - footer)}px`;
+      const height = `${Math.floor(viewportHeight - top - footer)}px`;
       if (layout.style.getPropertyValue("--lesson-height") !== height) {
         layout.style.setProperty("--lesson-height", height);
       }

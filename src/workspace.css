@@ -84,13 +84,13 @@
   display: grid;
   grid-template-columns:minmax(0,1fr);
   gap:22px;
-  width:min(96%, 1160px, calc(164dvh - 180px));
+  width:min(96%, 1160px, calc(164svh - 180px));
   margin:0 auto;
   padding-bottom:clamp(12px,3vh,40px);
 }
 .chess-home:has(> .home-intro:only-child) { padding-bottom:0; }
 .home-intro {
-  min-height:100dvh;
+  min-height:100svh;
   padding-block:12px;
   display:grid;
   align-content:center;
@@ -260,7 +260,7 @@
   .home-links { margin-top: -10px; }
 }
 @media(max-width:760px) {
-  .workspace-shell:has(> .topbar) .home-intro { min-height:calc(100dvh - 63px); }
+  .workspace-shell:has(> .topbar) .home-intro { min-height:calc(100svh - 63px); }
 }
 @media(min-width: 961px) and (max-height: 560px) {
   .chess-home { width:min(96%,800px); }
@@ -692,11 +692,6 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   border-radius:var(--radius); background:var(--panel); box-shadow:none; }
 .game-review-layout .review-notation .move-quality { width:18px; height:18px; }
 .game-review-layout .evaluation-graph svg { max-height:98px; }
-.review-notation-card .clear-review {
-  position:sticky; top:0; z-index:1; display:block; width:calc(100% - 16px);
-  margin:0 auto 8px; padding:7px; text-align:center;
-  background:var(--button); color:var(--button-text); border-radius:8px; font-size:.84rem;
-}
 .review-notation .review-branch {
   display:flex; flex-wrap:wrap; align-items:center; column-gap:4px;
   padding-inline-start:4px; border-left:2px solid var(--border);
@@ -1244,26 +1239,20 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   grid-template-rows: minmax(0, 1fr) auto;
 }
 .review-summary .review-comparison {
-  display:grid; grid-template-columns:1fr 1fr; align-items:center;
-  padding:10px 0; border:0; border-radius:var(--radius); box-shadow:none;
-  background:color-mix(in srgb,var(--text) 5%,var(--panel));
+  display:grid; grid-template-columns:1fr 1fr; gap:8px;
+  background:none; padding:0; border:0; box-shadow:none;
 }
 .review-comparison > div {
-  display:grid; justify-items:center; gap:4px;
+  display:grid; justify-items:center; gap:4px; padding:10px 2px;
+  border-radius:var(--radius); background:#293d58; color:#bddaff;
 }
-.review-comparison > div + div { border-inline-start:1px solid var(--border); }
-.review-comparison span {
-  display:flex; align-items:center; gap:5px; color:var(--muted);
-  font-size:.81rem; line-height:1.2; font-weight:750;
-}
-.review-comparison svg { width:14px; height:14px; stroke-width:2.5; }
-.review-comparison > div:last-child svg { color:#43bd87; }
+.review-comparison > div:last-child { background:#19483c; color:#a5efd5; }
+.review-comparison span { font-size:.81rem; line-height:1.2; font-weight:750; }
 .review-comparison strong {
-  color:var(--text); font-size:1.45rem; line-height:1.1; font-weight:900;
+  color:white; font-size:1.45rem; line-height:1.1; font-weight:900;
 }
 @container review (height < 620px) {
-  .review-summary .review-comparison { padding-block:6px; }
-  .review-comparison > div { gap:2px; }
+  .review-comparison > div { gap:2px; padding-block:6px; }
   .review-comparison strong { font-size:1.3rem; }
 }
 @container review (height < 465px) {

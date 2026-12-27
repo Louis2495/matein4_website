@@ -1663,7 +1663,7 @@ h3 {
 .lesson-board-area {
   min-width: 0;
   width: 100%;
-  max-width: min(var(--board-max), calc(100dvh - 335px));
+  max-width: min(var(--board-max), calc(100svh - 335px));
   justify-self: center;
 }
 .lesson-board-area > .card-heading {
@@ -2642,7 +2642,7 @@ h3 {
 }
 @media (min-width: 1600px) {
   .lesson-board-area {
-    max-width: min(var(--board-max), calc(100dvh - 300px));
+    max-width: min(var(--board-max), calc(100svh - 300px));
   }
 }
 @media (max-width: 1200px) {
@@ -2911,7 +2911,7 @@ h3 {
     gap: 12px;
   }
   .lesson-board-area {
-    max-width: min(100%, calc((100dvh - 245px) * 0.37));
+    max-width: min(100%, calc((100svh - 245px) * 0.37));
   }
   .lesson-board-area > .card-heading {
     margin-bottom: 7px;
@@ -3247,7 +3247,7 @@ h3 {
   position: fixed;
   inset: 0;
   margin: auto;
-  width: min(calc(100dvh - 90px), calc(100vw - 32px));
+  width: min(calc(100svh - 90px), calc(100vw - 32px));
   height: fit-content;
   max-width: none;
   max-height: calc(100dvh - 24px);
@@ -3966,7 +3966,7 @@ select.theme-select {
 }
 @media (max-width: 1000px) {
   .play-match.chess-layout { grid-template-columns: minmax(0,1fr); }
-  .play-match > .board-column { width: 100%; max-width: min(100%, calc(100dvh - 155px)); justify-self: center; }
+  .play-match > .board-column { width: 100%; max-width: min(100%, calc(100svh - 155px)); justify-self: center; }
   .play-match .match-sidebar { width: 100%; max-width: 600px; justify-self: center; }
   .play-match .match-sidebar .game-actions > .btn { font-size: .8rem; }
   .workspace-shell:has(.play-match) > .topbar { height: 44px; }
@@ -6141,7 +6141,7 @@ html { scrollbar-gutter:stable; }
 }
 
 @media(max-width:1000px) {
-  .workspace .viewport-lesson { grid-template-rows:minmax(0,1fr) clamp(128px, 22dvh, 220px); }
+  .workspace .viewport-lesson { grid-template-rows:minmax(0,1fr) clamp(128px, 22svh, 220px); }
   .viewport-lesson .lesson-board-slot > .board-frame { max-width:min(100%, var(--board-max), max(0px, calc(100cqh - 24px))) !important; }
   .viewport-lesson .lesson-board-slot > .board-frame:not(.compact-frame) { padding-block:12px; }
   .viewport-lesson .board-frame > :is(.material-top, .material-imbalance) { height:12px; min-height:12px; font-size:.63rem; line-height:1; }

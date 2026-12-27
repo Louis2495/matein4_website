@@ -42,7 +42,7 @@
 .workshop-practice .board-column {
   min-width: 0;
   width: 100%;
-  max-width: max(200px, calc(100dvh - 260px));
+  max-width: max(200px, calc(100svh - 260px));
   justify-self: center;
 }
 .workshop-practice .board-navigation {
@@ -149,7 +149,7 @@
   .workshop:has(> .workshop-content) {
     display: flex;
     flex-direction: column;
-    min-height: calc(100dvh - 40px);
+    min-height: calc(100svh - 40px);
   }
   .workshop:has(> .workshop-content) > .workshop-sources {
     margin-bottom: 2px;
@@ -174,7 +174,7 @@
 }
 @media (max-width: 700px) {
   .workshop[data-mode="deviations"] {
-    margin-top: 6dvh;
+    margin-top: 6svh;
   }
   .workshop-practice {
     grid-template-columns: minmax(0, 1fr);

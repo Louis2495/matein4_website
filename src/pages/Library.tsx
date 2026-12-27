@@ -24,8 +24,6 @@ import {
   Play,
   Square,
   Share2,
-  CornerDownRight,
-  Star,
   GitBranch,
 } from "lucide-react";
 import { useApp } from "../lib/context";
@@ -740,11 +738,11 @@ function GameViewer({ game }: { game: SavedGame }) {
               </section>
               <Card className="review-comparison">
                 <div>
-                  <span><CornerDownRight aria-hidden="true" />Played</span>
+                  <span>Played</span>
                   <strong>{played || "—"}</strong>
                 </div>
                 <div>
-                  <span><Star aria-hidden="true" fill="currentColor" />Best</span>
+                  <span>Best</span>
                   <strong>{bestSan || "—"}</strong>
                 </div>
               </Card>
