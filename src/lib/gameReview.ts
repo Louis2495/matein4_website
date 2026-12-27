@@ -1,7 +1,18 @@
 import { Chess } from "chess.js";
 import type { ReviewRow, SavedGame } from "./types";
+export type ReviewBook = Record<string, string[]>;
+
+// A move order can transpose into theory. Match the actual position, including
+// castling and en passant rights, independently of the path and move counters.
+export function inReviewBook(book: ReviewBook | null, before: string, move: string) {
+  return !!book?.[before.split(" ").slice(0, 4).join(" ")]?.includes(move);
+}
+
+// Keep mistakes and blunders visible even if the move occurs in a named line.
+export const bookEligible = (loss: number) => loss < 100;
+
 export function classifyMove(best: boolean, loss: number, book: boolean) {
-  return book && loss < 30 ? "Book" : best ? "Best" : loss < 15 ? "Great" : loss < 40 ? "Good" : loss < 100 ? "Inaccuracy" : loss < 250 ? "Mistake" : "Blunder";
+  return book && bookEligible(loss) ? "Book" : best ? "Best" : loss < 15 ? "Great" : loss < 40 ? "Good" : loss < 100 ? "Inaccuracy" : loss < 250 ? "Mistake" : "Blunder";
 }
 // Use the position's fullmove number so games starting from a FEN work too.
 export function reviewLabel(before: string | undefined, san: string, engineLabel: string) {
@@ -40,7 +51,7 @@ export function performanceRating(rows: ReviewRow[]) {
   }
   // Single-game performance heuristic, independent of account and bot ratings.
   const estimate = 2800 - 950 * Math.log1p(total / weight / 25);
-  return Math.max(400, Math.round(estimate / 25) * 25);
+  return Math.max(400, Math.round(estimate / 50) * 50);
 }
 
 export function restoreReviewHistory(game: SavedGame): SavedGame {

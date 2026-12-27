@@ -28,13 +28,13 @@ test('computer game result can be dismissed outside the message and opened for r
   await expect(page).toHaveURL(/#library\/finished-local/);
   await expect(page.locator('.game-review-layout')).toBeVisible();
   const computer = page.locator('.review-performance [data-side=black]');
-  await expect(computer).toHaveAccessibleName('Computer rating 1023');
-  await expect(computer).toHaveText('1023');
+  await expect(computer).toHaveAccessibleName('Estimated rating Needs 8 non-book moves.');
+  await expect(computer).toHaveText('—');
   await expect(page.locator('.review-performance [data-side=white]')).toHaveAccessibleName(/^Estimated rating/);
   await expect(page.getByText('Game details', {exact:true})).toHaveCount(0);
 });
 
-test("a custom 1023 computer game keeps its setting through play and review", async ({ page }) => {
+test("a custom computer rating applies in play but cannot substitute for a short review", async ({ page }) => {
   await page.goto("/#play");
   await page.getByRole("button", {name:"Computer", exact:true}).click();
   const card = page.locator(".standard-play-hub.setup-active");
@@ -60,6 +60,33 @@ test("a custom 1023 computer game keeps its setting through play and review", as
     return [saved.activeGame?.humanRating, saved.localRating, saved.localRatedGames];
   })).toEqual([1023,923,1]);
   await page.getByRole("button",{name:"Game review",exact:true}).click();
-  await expect(page.locator(".review-performance [data-side=white]")).toHaveText("1023");
+  await expect(page.locator(".review-performance [data-side=white]")).toHaveText("—");
   await expect(page.locator(".review-performance [data-side=black]")).toHaveAccessibleName(/^Estimated rating/);
+});
+
+test('review estimates use only the moves and round both sides to the nearest 50', async ({page}) => {
+  const board = new Chess('r2q1rk1/3nbppp/3pb3/6P1/p2pPB1P/1P3PN1/PP1Q4/2KR1B1R w - - 0 19');
+  const positions = [board.fen()];
+  const notation = 'Kb1 Bxb3 Rc1 Nc5 Nf5 a3 Rxc5 Bxa2+ Kxa2 axb2+ Kxb2 dxc5 Bc4 Ra4 Qd3 g6 Nxe7+ Qxe7'.split(' ');
+  const moves = notation.map(san => {
+    const m = board.move(san);
+    positions.push(board.fen());
+    return m.from + m.to;
+  });
+  const review = notation.map((move,ply) => ({
+    move, ply, label:'Good', loss:ply % 2 ? 35 : 15, score:0, afterScore:ply % 2 ? 35 : -15,
+  }));
+  const games = [1023,2194].map(botRating => ({
+    id:String(botRating), title:'Standard', created:Date.now(), variant:'chess', kind:'game',
+    origin:'novachess', initial:positions[0], positions, notation, moves, review,
+    human:'w', opponent:'Computer', botRating, result:'1-0', folder:'Games',
+  }));
+  await page.addInitScript(games => localStorage.setItem('novachess-library-v2',JSON.stringify({games})),games);
+  const estimates = page.locator('.review-performance td[data-side]');
+  for (const game of games) {
+    await page.goto('/#library/' + game.id);
+    // The two estimates before rounding are approximately 2095 and 1888.
+    await expect(estimates).toHaveText(['2100', '1900']);
+    await page.getByRole('button',{name:'See Game'}).click();
+  }
 });

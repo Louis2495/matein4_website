@@ -4,10 +4,10 @@ import { resolvePlayColor } from "../lib/playColor";
 import {SavedBoardPlayer} from "../components/BoardPlayer";
 import {screenName} from "../lib/screenName";
 import { cachedReview, cacheReview } from "../lib/reviewCache";
-import { classifyMove, performanceRating, restoreReviewHistory, reviewQuality, reviewLabel } from "../lib/gameReview";
+import { bookEligible, classifyMove, inReviewBook, type ReviewBook, performanceRating, restoreReviewHistory, reviewQuality, reviewLabel } from "../lib/gameReview";
 import { MoveBadge } from "../components/ReviewSymbols";
 import { EvaluationGraph, MoveBreakdown } from "../components/ReviewVisuals";
-import { isMatein4Game, isStudy, libraryKind, variationMoves, variationStart } from "../lib/library";
+import { isStudy, libraryKind, variationMoves, variationStart } from "../lib/library";
 import { RepertoireTrainer } from "./learn/Repertoire";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess, type Move } from "chess.js";
@@ -27,7 +27,7 @@ import {
   GitBranch,
 } from "lucide-react";
 import { useApp } from "../lib/context";
-import { uid, base, loadData, initialFen } from "../lib/store";
+import { uid, base, loadData } from "../lib/store";
 import { search, useEngine, scoreLabel } from "../lib/engine";
 import { fairy, legal, squares, fog } from "../lib/variants";
 import type {
@@ -398,11 +398,16 @@ function GameViewer({ game }: { game: SavedGame }) {
     [status, setStatus] = useState(""),
     [flipped, setFlipped] = useState(game.human === "b");
   const controller = useRef<AbortController | null>(null);
-  const standard = ["chess", "blind", "blindtext"].includes(game.variant),
-    rows = (game.review || []).map(row => {
-      const label = reviewLabel(game.positions[row.ply], row.move, row.label);
-      return label === row.label ? row : { ...row, label };
-    });
+  const standard = ["chess", "blind", "blindtext"].includes(game.variant);
+  const [openingBook, setOpeningBook] = useState<ReviewBook | null>(null);
+  // Upgrade saved reviews without re-running the engine or changing saved games.
+  const rows = useMemo(() => (game.review || []).map(row => {
+    const before = game.positions[row.ply];
+    const book = standard && before && inReviewBook(openingBook, before, game.moves[row.ply]);
+    const quality = book && bookEligible(row.loss) ? "Book" : row.label;
+    const label = reviewLabel(before, row.move, quality);
+    return label === row.label ? row : { ...row, label };
+  }), [game.review, game.positions, game.moves, standard, openingBook]);
   const { terminal, lineCount } = useMemo(() => {
     if (!standard) return { lineCount: 0 };
     const board = new Chess(fen);
@@ -411,14 +416,26 @@ function GameViewer({ game }: { game: SavedGame }) {
     return { lineCount: Math.min(3, board.moves().length) };
   }, [standard, fen]);
   const liveEngine = useEngine(fen, lineCount > 0, lineCount || 1, visiblePlies);
-  useEffect(() => () => controller.current?.abort(), []);
-  useEffect(()=>{if(!game.special && game.moves.length > 0 && (rows.some(r=>r.afterScore===undefined) || game.moves.length>rows.length)) void review();},[game.id]);
-  async function review() {
+  useEffect(() => {
+    let cancelled = false;
+    const book = standard ? loadData<ReviewBook>("review-book").catch(() => null) : Promise.resolve(null);
+    book.then(index => {
+      if (cancelled) return;
+      setOpeningBook(index);
+      if (!game.special && game.moves.length && (rows.some(r => r.afterScore === undefined) || game.moves.length > rows.length)) {
+        void review(index);
+      }
+    });
+    return () => {
+      cancelled = true;
+      controller.current?.abort();
+    };
+  }, [game.id, standard]);
+  async function review(openings: ReviewBook | null) {
     if (controller.current && !controller.current.signal.aborted) return;
     const ctrl = new AbortController();
     controller.current = ctrl;
     let worker: Worker | undefined;
-    const openings = standard ? await loadData<import("../lib/types").Opening[]>("openings").catch(() => []) : [];
     const bookMoves = repertoireIndex(library.repertoire);
     const cache = new Map<string, Awaited<ReturnType<typeof search>>>();
     const evaluate = async (fen: string, deeper = false) => {
@@ -481,7 +498,7 @@ function GameViewer({ game }: { game: SavedGame }) {
           depth = Math.min(baseline.lines[0]?.depth || 0, outcome.lines[0]?.depth || 0);
           best = baseline.best;
           loss = best === game.moves[i] ? 0 : Math.max(0, Math.round((score-afterScore)*sign));
-          const book = game.initial === initialFen && openings.some(o => o.moves.length > i && game.moves.slice(0,i+1).every((m,n)=>m===o.moves[n]));
+          const book = inReviewBook(openings, before, game.moves[i]);
           label = classifyMove(best === game.moves[i], loss, book);
           concept =
             loss >= 250
@@ -600,12 +617,9 @@ function GameViewer({ game }: { game: SavedGame }) {
   }, [before, best, standard]);
   const sideRows = (side: string) => rows.filter(r => game.positions[r.ply]?.split(" ")[1] === side);
   const winner = game.result === "1-0" ? "w" : game.result === "0-1" ? "b" : null;
-  const computerRating = isMatein4Game(game) && !isStudy(game) && game.botRating
-    ? Math.round(game.botRating) : null;
   const playerMetrics = (["w", "b"] as const).map(side => ({
     side: side === "w" ? "white" : "black",
-    computer: side !== game.human && computerRating !== null,
-    rating: side !== game.human && computerRating !== null ? computerRating : performanceRating(sideRows(side)),
+    rating: performanceRating(sideRows(side)),
     loss: average(side),
     outcome: winner ? (side === winner ? "Win" : "Loss") : game.result === "1/2-1/2" ? "Draw" : undefined,
   }));

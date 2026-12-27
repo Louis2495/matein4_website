@@ -4,7 +4,6 @@ import { MoveBadge, moveLabels } from "./ReviewSymbols";
 
 type PlayerMetrics = {
   side: string;
-  computer: boolean;
   rating: number | null;
   loss: number | null;
   outcome?: string;
@@ -13,10 +12,10 @@ type PlayerMetrics = {
 export function MoveBreakdown({ white, black, players }: {
   white: ReviewRow[]; black: ReviewRow[]; players: PlayerMetrics[];
 }) {
-  const ratingCell = ({ computer, rating, side }: PlayerMetrics) => {
-    const label = computer ? "Computer rating" : "Estimated rating";
+  const ratingCell = ({ rating, side }: PlayerMetrics) => {
+    const label = "Estimated rating";
     const hint = rating == null ? "Needs 8 non-book moves." : "Playing strength in this game.";
-    return <td title={computer ? label : label + ". " + hint}
+    return <td title={label + ". " + hint}
       aria-label={label + " " + (rating ?? hint)} data-side={side}>{rating ?? "—"}</td>;
   };
   const counts = [white, black].map(rows => {
@@ -33,7 +32,7 @@ export function MoveBreakdown({ white, black, players }: {
     <tbody className="review-performance" aria-label="Player performance">
       <tr>
         {ratingCell(players[0])}
-        <th scope="row">{players.some(p => p.computer) ? "Rating" : "Est. rating"}</th>
+        <th scope="row">Est. rating</th>
         {ratingCell(players[1])}
       </tr>
       <tr>

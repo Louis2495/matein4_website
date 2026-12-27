@@ -84,7 +84,9 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
    cells.map(cell => [getComputedStyle(cell).color, getComputedStyle(cell).fontWeight].join(' ')));
  expect(new Set(countStyles).size).toBe(1);
  await expect(breakdown.locator('.review-performance tr:last-child td').first()).toHaveCSS('border-top-width', '0px');
- await expect(breakdown.locator('.review-performance td[data-side]')).toHaveText([/^\d+$/, /^\d+$/]);
+ // White followed the Italian line for ten moves. Black's simulated losses leave book early.
+ await expect(breakdown.locator('.review-categories tr').first().locator('td')).toHaveText(['10','1']);
+ await expect(breakdown.locator('.review-performance td[data-side]')).toHaveText(['—', '1350']);
  await expect(breakdown.locator('.review-performance tr:last-child td')).toHaveText([/^\d+$/, /^\d+$/]);
  for (const quality of ['good', 'inaccuracy']) {
    const badge = breakdown.locator('.quality-' + quality);
@@ -457,7 +459,7 @@ test('Review explores, revisits and removes alternate moves without editing the 
     expect((await alternate.boundingBox())!.x).toBeGreaterThanOrEqual(number.x + number.width);
   }
   await page.getByRole('button',{name:'Show summary'}).click();
-  await expect(page.locator('.review-move-breakdown tr').filter({has:page.getByRole('img',{name:'Good',exact:true})}).locator('td')).toHaveText(['2','1']);
+  await expect(page.locator('.review-move-breakdown tr').filter({has:page.getByRole('img',{name:'Book',exact:true})}).locator('td')).toHaveText(['2','1']);
   await page.getByRole('button',{name:'See Game',exact:true}).click();
   await expect(alternatives.locator('.lucide-git-branch')).toHaveCount(0);
   await alternatives.getByText('d4',{exact:true}).click({button:'right'});
