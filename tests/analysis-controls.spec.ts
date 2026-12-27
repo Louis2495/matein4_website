@@ -15,9 +15,9 @@ test("analysis starts with open notation and three adjustable engine lines, name
   await expect(page.getByLabel("Game notation", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Study name", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Number of engine lines" }).getByRole("button", {name:"3", exact:true})).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator(".engine-line")).toHaveCount(3);
+  await expect(page.locator(".review-variations li")).toHaveCount(3);
   await page.getByRole("group", { name: "Number of engine lines" }).getByRole("button", {name:"2", exact:true}).click();
-  await expect(page.locator(".engine-line")).toHaveCount(2);
+  await expect(page.locator(".review-variations li")).toHaveCount(2);
   const board = (await page.locator(".analysis-layout .board").boundingBox())!,
     bar = (await page.locator(".analysis-navigation").boundingBox())!;
   expect(Math.abs(board.width - bar.width)).toBeLessThan(1);

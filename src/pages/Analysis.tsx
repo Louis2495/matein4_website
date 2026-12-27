@@ -2,7 +2,7 @@ import { PgnActions } from "../components/PgnActions";
 import { useVariationMenu } from "../components/VariationMenu";
 import { editLines, locate, forkStart } from "../lib/variations";
 import { variationMoves, variationStart } from "../lib/library";
-import { EngineLines } from "../components/EngineLines";
+import { EngineLines, EngineArrowToggle } from "../components/EngineLines";
 import { visiblePlies } from "../lib/engineNotation";
 import { positionInsights } from "../lib/positionInsights";
 import { Fragment, useEffect, useMemo, useLayoutEffect, useRef, useState } from "react";
@@ -120,7 +120,23 @@ export default function Analysis() {
   }, [cursor, activeBranch, branches, notation.length, followNotation, notationOpen, lineCount]);
   const fen = path.positions[cursor] || path.initial,
     engine = useEngine(fen, true, lineCount, visiblePlies);
-  const c = new Chess(fen);
+  const [preview, setPreview] = useState<{after:string; lan:string} | null>(null);
+  const [showArrow, setShowArrow] = useState(false);
+  const suggestion = engine.lines[0]?.moves[0] ?? engine.liveLine?.moves[0];
+  const highlight = preview?.lan ?? path.moves[cursor - 1];
+  useEffect(() => setPreview(null), [fen, activeBranch, lineCount, notationOpen]);
+  function previewMove(line: Pick<Line, "positions" | "moves">, ply: number) {
+    return {
+      onPointerMove: (event: React.PointerEvent) => {
+        if (event.pointerType !== "mouse" || event.buttons || !line.positions[ply + 1]) return;
+        const after = line.positions[ply + 1], lan = line.moves[ply];
+        setPreview(previous => previous?.after === after && previous.lan === lan ? previous : {after, lan});
+      },
+      onPointerLeave: () => setPreview(null),
+      onPointerDown: () => setPreview(null),
+    };
+  }
+  const currentTurn = fen.split(" ")[1];
   useEffect(() => {
     setLibrary((l) => ({
       ...l,
@@ -264,7 +280,8 @@ export default function Analysis() {
     setFollowNotation(true);
   });
 
-  const insights = positionInsights(fen, engine.lines[0]);
+  const bestLine = engine.lines[0];
+  const insights = useMemo(() => positionInsights(fen, bestLine), [fen, bestLine]);
   const settledEvaluation = useSettledEvaluation(fen, engine.liveLine);
   const white = settledEvaluation?.score || 0;
   const evaluationLabel = scoreLabel(settledEvaluation);
@@ -272,7 +289,7 @@ export default function Analysis() {
     <>
       <div className="chess-layout analysis-layout">
         <div className="board-column">
-          <div className="board-with-eval">
+          <div className="board-with-eval" onPointerEnter={() => setPreview(null)}>
             <div
               className="eval-meter"
               style={{ justifyContent: flipped ? "flex-start" : "flex-end" }}
@@ -294,14 +311,12 @@ export default function Analysis() {
               onMove={play}
               flipped={flipped}
               onFlip={() => setFlipped((v) => !v)}
-              highlights={
-                cursor
-                  ? [
-                      path.moves[cursor - 1].slice(0, 2),
-                      path.moves[cursor - 1].slice(2, 4),
-                    ]
-                  : []
-              }
+              previewFen={preview?.after}
+              highlights={highlight ? [highlight.slice(0,2), highlight.slice(2,4)] : []}
+              guides={!preview && showArrow && suggestion ? [{
+                from: suggestion.slice(0,2), to: suggestion.slice(2,4),
+                color: "#38ce87", opacity: .86, weight: 2,
+              }] : []}
             />
           </div>
           <div className="board-navigation analysis-navigation">
@@ -348,7 +363,7 @@ export default function Analysis() {
           >
             {evaluationLabel}
           </span>
-          <span className="sr-only">{c.turn() === "w" ? "White" : "Black"} to move</span>
+          <span className="sr-only">{currentTurn === "w" ? "White" : "Black"} to move</span>
         </div>
             <p className="analysis-engine-label">Stockfish 19 Lite · Depth {engine.liveLine?.depth ?? 0}</p>
         <div className="analysis-tools-menu" role="group" aria-label="Analysis actions">
@@ -361,6 +376,7 @@ export default function Analysis() {
           </div>
           <div className="line-controls">
             <h2>Top lines</h2>
+            <EngineArrowToggle enabled={showArrow} onChange={setShowArrow} />
             <ChoiceSelect
               aria-label="Number of engine lines"
               value={lineCount}
@@ -374,7 +390,7 @@ export default function Analysis() {
             </ChoiceSelect>
           </div>
           <Card className="engine-top-lines">
-            <EngineLines fen={fen} lines={engine.lines} lineCount={lineCount} />
+            <EngineLines onPreview={setPreview} fen={fen} lines={engine.lines} lineCount={lineCount} />
           </Card>
           <Card className="analysis-notation">
             <div className="card-heading">
@@ -448,6 +464,7 @@ export default function Analysis() {
                       return (
                         <button
                           key={k}
+                          {...previewMove({positions, moves}, ply)}
                           disabled={!notation[ply]}
                           className={currentBranch === -1 && ply >= 0 && cursor === ply + 1 ? "current" : ""}
                           onClick={() => selectMove(-1, ply)}
@@ -471,6 +488,7 @@ export default function Analysis() {
                                 <Fragment key={i}>
                                   {i > 0 && " "}
                                   <button
+                                    {...previewMove(branch, ply + i)}
                                     aria-label={move}
                                     className={currentBranch === index && cursor === ply + i + 1 ? "current" : ""}
                                     onClick={() => selectMove(index, ply + i)}

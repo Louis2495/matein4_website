@@ -1,67 +1,38 @@
+import { ArrowUpRight } from "lucide-react";
+import { Button } from "./UI";
 import type { Move } from "chess.js";
 import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { engineMoveRows, enginePlies } from "../lib/engineNotation";
+import { enginePlies } from "../lib/engineNotation";
 import { scoreLabel, type EngineLine } from "../lib/engine";
 
 type LinesProps = {
   fen: string; lines: EngineLine[]; lineCount: number;
 };
 
-export function EngineLines({fen, lines, lineCount}: LinesProps) {
+export function EngineArrowToggle({enabled, onChange}: {enabled: boolean; onChange: (next: boolean) => void}) {
   return (
-    <div className="engine-lines">
-      {Array.from({ length: lineCount }, (_, i) => (
-        <Variation key={i} fen={fen} line={lines[i]} number={i + 1} />
-      ))}
-    </div>
+    <Button className="secondary review-action review-arrow-toggle" role="switch"
+      aria-label="Engine arrow" aria-checked={enabled}
+      title={enabled ? "Hide best move arrow" : "Show best move arrow"}
+      onClick={() => onChange(!enabled)}>
+      <ArrowUpRight size={22} strokeWidth={2.6} aria-hidden="true" />
+    </Button>
   );
 }
 
-const Variation = memo(function Variation({fen, line, number}: {
-  fen: string; line?: EngineLine; number: number;
-}) {
-  const rows = line ? engineMoveRows(fen, line.moves) : [];
-  return (
-    <div className="engine-line" tabIndex={0} role="region" aria-label={`Engine line ${number}`}>
-      <div className="pv-heading">
-        <span>{rows[0]?.white ?? rows[0]?.black ?? "…"}</span>
-        <strong>{scoreLabel(line)}</strong>
-      </div>
-      <table className="variation-moves" aria-label={`Engine line ${number} moves`}>
-        <thead>
-          <tr>
-            <th scope="col">#</th>
-            <th scope="col">White</th>
-            <th scope="col">Black</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.length ? rows.map(row => (
-            <tr key={row.number}>
-              <th scope="row">{row.number}</th>
-              <td>{row.white || "—"}</td>
-              <td>{row.black || "—"}</td>
-            </tr>
-          )) : <tr><td colSpan={3}>…</td></tr>}
-        </tbody>
-      </table>
-    </div>
-  );
-});
-
 type Preview = {onPreview: (move: Move | null) => void};
 
-export function ReviewLines({fen, lines, lineCount, onPreview}: LinesProps & Preview) {
+export function EngineLines({fen, lines, lineCount, onPreview}: LinesProps & Preview) {
   return (
     <ol className="review-variations" aria-label="Top lines">
       {Array.from({length: lineCount}, (_, i) => (
-        <ReviewVariation key={fen + ":" + i} fen={fen} line={lines[i]} onPreview={onPreview} />
+        <EngineVariation key={fen + ":" + i} fen={fen} line={lines[i]} onPreview={onPreview} />
       ))}
     </ol>
   );
 }
 
-const ReviewVariation = memo(function ReviewVariation({fen, line, onPreview}: Preview & {
+const EngineVariation = memo(function EngineVariation({fen, line, onPreview}: Preview & {
   fen: string; line?: EngineLine;
 }) {
   // Hold the line still while the pointer travels between its moves.

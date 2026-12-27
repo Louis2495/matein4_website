@@ -155,6 +155,17 @@ export function useEngine(fen: string, enabled: boolean, multiPV = 1, visiblePli
             if (line.moves.length < required && !endsGame(fen, line.moves)) return prev;
           }
           const next = [...prev];
+          if (visiblePlies && multiPV > 1) {
+            // Stockfish reranks one line at a time. Keep the stronger slot and
+            // move its previous candidate down until the other ranks arrive.
+            const duplicate = prev.findIndex(other => other?.moves[0] === line.moves[0]);
+            if (duplicate >= 0 && duplicate < index) return prev;
+            if (duplicate > index) {
+              const displaced = prev[index];
+              if (displaced) next[duplicate] = {...displaced, rank: duplicate + 1};
+              else delete next[duplicate];
+            }
+          }
           next[index] = line;
           return next;
         });

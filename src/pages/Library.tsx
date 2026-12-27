@@ -24,7 +24,6 @@ import {
   Play,
   Square,
   Share2,
-  ArrowUpRight,
   CornerDownRight,
   Star,
   GitBranch,
@@ -39,7 +38,7 @@ import type {
   Repertoire as RepertoireLine,
 } from "../lib/types";
 import GameGIFButton from "../components/GameGIFButton";
-import { ReviewLines } from "../components/EngineLines";
+import { EngineLines, EngineArrowToggle } from "../components/EngineLines";
 import { visiblePlies } from "../lib/engineNotation";
 import { ReviewNotation, useReviewMoves } from "../components/ReviewMoves";
 import { Board } from "../components/Board";
@@ -626,14 +625,7 @@ function GameViewer({ game }: { game: SavedGame }) {
         title="Game review"
       >
         {game.variant === "cvfog" && <Toggle label="Fog" checked={fogEnabled} onChange={setFogEnabled} />}
-        {standard && (
-          <Button className="secondary review-action review-arrow-toggle" role="switch"
-            aria-label="Engine arrow" aria-checked={showArrow}
-            title={showArrow ? "Hide best move arrow" : "Show best move arrow"}
-            onClick={() => setShowArrow(value => !value)}>
-            <ArrowUpRight size={22} strokeWidth={2.6} aria-hidden="true" />
-          </Button>
-        )}
+        {standard && <EngineArrowToggle enabled={showArrow} onChange={setShowArrow} />}
         {standard && (
           <Button className="secondary review-action" aria-label="Show summary" title="Show summary"
             aria-haspopup="dialog" onClick={() => setSummaryOpen(true)}>
@@ -744,7 +736,7 @@ function GameViewer({ game }: { game: SavedGame }) {
             <div className="review-summary">
               <section className="review-lines" data-lines={lineCount} aria-label="Analysis">
                 {terminal ? <p>{terminal.label}</p> :
-                  <ReviewLines onPreview={setPreview} fen={fen} lines={liveEngine.lines} lineCount={lineCount} />}
+                  <EngineLines onPreview={setPreview} fen={fen} lines={liveEngine.lines} lineCount={lineCount} />}
               </section>
               <Card className="review-comparison">
                 <div>
