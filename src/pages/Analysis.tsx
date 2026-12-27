@@ -122,8 +122,13 @@ export default function Analysis() {
     observer.observe(list);
     return () => observer.disconnect();
   }, [cursor, activeBranch, branches, notation.length, followNotation, notationOpen, lineCount]);
-  const fen = path.positions[cursor] || path.initial,
-    engine = useEngine(fen, true, lineCount, visiblePlies);
+  const fen = path.positions[cursor] || path.initial;
+  const terminal = useMemo(() => {
+    const board = new Chess(fen);
+    if (board.isCheckmate()) return { label: "Mate", score: board.turn() === "w" ? -10000 : 10000 };
+    if (board.isDraw()) return { label: "Draw", score: 0 };
+  }, [fen]);
+  const engine = useEngine(fen, !terminal, lineCount, visiblePlies);
   const [preview, setPreview] = useState<{after:string; lan:string} | null>(null);
   const [showArrow, setShowArrow] = useState(false);
   const suggestion = engine.lines[0]?.moves[0] ?? engine.liveLine?.moves[0];
@@ -308,8 +313,8 @@ export default function Analysis() {
   const bestLine = engine.lines[0];
   const insights = useMemo(() => showInsights ? positionInsights(fen, bestLine) : [], [showInsights, fen, bestLine]);
   const settledEvaluation = useSettledEvaluation(fen, engine.liveLine);
-  const white = settledEvaluation?.score || 0;
-  const evaluationLabel = scoreLabel(settledEvaluation);
+  const white = terminal?.score ?? settledEvaluation?.score ?? 0;
+  const evaluationLabel = terminal?.label ?? scoreLabel(settledEvaluation);
   return (
     <>
       <div className="chess-layout analysis-layout">
@@ -420,7 +425,7 @@ export default function Analysis() {
             </ChoiceSelect>
           </div>
           <Card className="engine-top-lines">
-            <EngineLines onPreview={setPreview} fen={fen} lines={engine.lines} lineCount={lineCount} />
+            {terminal ? <p>{terminal.label}</p> : <EngineLines onPreview={setPreview} fen={fen} lines={engine.lines} lineCount={lineCount} />}
           </Card>
           <Card className="analysis-notation">
             <div className="card-heading">

@@ -86,6 +86,7 @@ export function search(
           rank = Number(text.match(/multipv (\d+)/)?.[1] || 1);
         const cp = text.match(/score cp (-?\d+)/),
           mate = text.match(/score mate (-?\d+)/);
+        if (!cp && !mate) return;
         const sign = fen.split(" ")[1] === "w" ? 1 : -1;
         const line = {
           depth,
@@ -98,8 +99,11 @@ export function search(
           mate: mate ? Number(mate[1]) * sign : null,
           moves: text.split(" pv ")[1].trim().split(/\s+/),
         };
-        lines[rank - 1] = line;
-        onInfo?.(line, /\b(?:lowerbound|upperbound)\b/.test(text));
+        // A failed aspiration window only establishes a bound. A timed
+        // search can end here before Stockfish reports the exact score.
+        const bound = /\b(?:lowerbound|upperbound)\b/.test(text);
+        if (!bound) lines[rank - 1] = line;
+        onInfo?.(line, bound);
       } else if (text.startsWith("bestmove"))
         finish(undefined, text.split(" ")[1] || "");
     };
@@ -144,7 +148,7 @@ export function useEngine(fen: string, enabled: boolean, multiPV = 1, visiblePli
       multiPV,
       signal: c.signal,
       onInfo: (line, bound) => {
-        if (c.signal.aborted || (visiblePlies && bound)) return;
+        if (c.signal.aborted || bound) return;
         // Depth and evaluation can advance while the move table waits.
         if (visiblePlies && line.rank === 1) setLiveLine(line);
         setLines((prev) => {
@@ -185,20 +189,20 @@ export function useEngine(fen: string, enabled: boolean, multiPV = 1, visiblePli
   if (position.current !== fen || !enabled) return { lines: [], liveLine: undefined, status, error };
   return { lines, liveLine, status, error };
 }
-// Keep the last settled score while a new position's shallow search warms up.
+// A score is only valid for the position that produced it.
 export function useSettledEvaluation(fen: string, line?: EngineLine) {
   const latest = useRef(line);
   latest.current = line;
-  const [settled, setSettled] = useState<EngineLine | undefined>();
+  const [settled, setSettled] = useState<{fen: string; line: EngineLine}>();
   useEffect(() => {
     const timer = setInterval(() => {
       const candidate = latest.current;
       if (candidate && (candidate.depth >= 12 || candidate.mate !== null))
-        setSettled(candidate);
+        setSettled(prev => prev?.fen === fen && prev.line === candidate ? prev : { fen, line: candidate });
     }, 450);
     return () => clearInterval(timer);
   }, [fen]);
-  return settled;
+  return settled?.fen === fen ? settled.line : undefined;
 }
 export function sanLine(fen: string, moves: string[]) {
   try {

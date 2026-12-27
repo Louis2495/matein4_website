@@ -152,7 +152,7 @@ function Practice({
           {exploring ? (
             <Meter board={board} flipped={flipped} line={best} />
           ) : (
-            <WorkshopEval fen={fen} flipped={flipped} />
+            <WorkshopEval key={fen} fen={fen} flipped={flipped} />
           )}
           <Board
             moveNavigation

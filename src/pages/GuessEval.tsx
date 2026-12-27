@@ -211,16 +211,7 @@ const lineLength = 8;
 // A time cutoff can leave Stockfish reporting a short, provisional line.
 // Prefer its last settled search and continue from the last legal position.
 async function topLine(fen: string, time: number, signal: AbortSignal) {
-  let settled: EngineLine | undefined;
-  const { lines, best } = await search(fen, {
-    time,
-    signal,
-    onInfo: (line, bound) => {
-      if (!bound) settled = line;
-    },
-  });
-  const line =
-    settled?.moves[0] === best && lines[0]?.mate === null ? settled : lines[0];
+  const { lines: [line] } = await search(fen, { time, signal });
   if (!line) throw new Error("No analysis available.");
   const game = new Chess(fen);
   const moves: string[] = [];

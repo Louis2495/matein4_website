@@ -49,17 +49,25 @@ async function assess(
   board.move(move);
   if (board.isCheckmate()) return null;
   const options = { worker, signal, time: 130, depth: 11 };
-  const before = await search(fen, options);
-  const a = before.lines[0];
+  let before = await search(fen, options);
+  let a = before.lines[0];
   if (before.best === move || !a || !before.best) return null;
-  const b = board.isDraw()
+  let b = board.isDraw()
     ? { score: 0 }
     : (await search(board.fen(), options)).lines[0];
+  if (!b) return null;
+  // Verify candidates on both sides of the move before assigning a drill.
+  if (sign * (a.score - b.score) < 80) return null;
+  const verify = { worker, signal, time: 750, depth: 18 };
+  before = await search(fen, verify);
+  a = before.lines[0];
+  if (!a || a.moves[0] === move) return null;
+  if (!board.isDraw()) b = (await search(board.fen(), verify)).lines[0];
   if (!b) return null;
   const loss = sign * (a.score - b.score);
   const label = reviewLabel(fen, played, classifyMove(false, loss, false));
   if (label !== "Mistake" && label !== "Blunder") return null;
-  return { best: before.best, label };
+  return { best: a.moves[0], label };
 }
 
 export function useWorkshopGames(
@@ -129,7 +137,7 @@ export function useWorkshopGames(
     async function scan(batch: Candidate[], early = false) {
       const db = await database;
       if (ctrl.signal.aborted) return;
-      const keys = batch.map((c) => [owner, c.key]);
+      const keys = batch.map((c) => [owner, "verified-v2", c.key]);
       const store = db?.transaction("scores").objectStore("scores");
       const saved: (Assessment | undefined)[] = await Promise.all(
         keys.map(

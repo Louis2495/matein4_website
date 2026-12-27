@@ -440,8 +440,6 @@ function GameViewer({ game }: { game: SavedGame }) {
     const cache = new Map<string, Awaited<ReturnType<typeof search>>>();
     const evaluate = async (fen: string, deeper = false) => {
       if (!deeper && cache.has(fen)) return cache.get(fen)!;
-      const warmed=cachedReview(fen,deeper?20:14);
-      if(warmed){cache.set(fen,warmed);return warmed;}
       const c = new Chess(fen);
       if (c.isCheckmate())
         return {
@@ -461,12 +459,23 @@ function GameViewer({ game }: { game: SavedGame }) {
           best: "",
           lines: [{ score: 0, depth: 0, mate: null, moves: [], rank: 1 }],
         };
+      const warmed = cachedReview(fen, deeper ? 22 : 16);
+      if (warmed) {
+        cache.set(fen, warmed);
+        return warmed;
+      }
       // Start the worker when the first search can listen for startup errors.
       worker ??= new Worker(new URL(`${base}engine/stockfish-19-lite-single.js`, document.baseURI));
       const result = await search(fen, {
-        time: deeper ? 900 : c.isCheck() ? 650 : 350,
-        depth: deeper ? 22 : 18, worker, signal: ctrl.signal,
+        time: deeper ? 1500 : c.isCheck() ? 800 : 500,
+        depth: deeper ? 24 : 20, worker, signal: ctrl.signal,
       });
+      const line = result.lines[0];
+      if (!line) throw Error("Stockfish returned no reliable evaluation. Retry the review.");
+      // Keep the recommended move paired with its score on a time cutoff.
+      result.best = line.moves[0];
+      const previous = cache.get(fen);
+      if (previous && previous.lines[0].depth > line.depth && line.mate === null) return previous;
       cache.set(fen, result);
       cacheReview(fen,result);
       return result;
