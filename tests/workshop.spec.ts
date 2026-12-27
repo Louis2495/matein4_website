@@ -93,6 +93,15 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
   await expect(page.locator(".workshop-list")).toContainText("×2");
   const hint = page.getByRole("button", { name: "Hint", exact: true });
   const answer = page.getByRole("button", { name: "Show answer" });
+  const heading = page.getByRole("heading", { name: "Find a better move" });
+  await expect(heading).toBeVisible();
+  if (!isMobile) {
+    const surface = (await page.locator(".workshop .board").boundingBox())!;
+    expect((await heading.boundingBox())!.y).toBeCloseTo(surface.y, 0);
+  }
+  const hintBox = (await hint.boundingBox())!;
+  const notationBox = (await page.locator(".workshop .research-notation").boundingBox())!;
+  expect(notationBox.y - hintBox.y - hintBox.height).toBeGreaterThan(20);
   async function useHints() {
     await expect(answer).toHaveCount(0);
     await hint.click();

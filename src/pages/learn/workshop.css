@@ -65,6 +65,25 @@
   margin: 6px 0 16px;
   font-size: clamp(1.2rem, 2vw, 1.65rem);
 }
+/* Match the top inset of the board frame while the drill prompt is visible. */
+@media (min-width: 701px) {
+  .workshop-detail:has(> h2) {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    padding-top: 22px;
+  }
+  .workshop-detail h2 { margin-top: 0; }
+  .workshop-detail:has(> h2) .workshop-analysis {
+    flex: 1;
+  }
+  .workshop-detail:has(> h2) .research-notation {
+    margin-block: auto;
+  }
+}
+.workshop-detail:has(> h2) .workshop-analysis > .button-row {
+  margin-bottom: clamp(14px, 3dvh, 32px);
+}
 .workshop-detail small,
 .workshop-list small {
   color: var(--muted);
