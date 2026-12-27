@@ -118,10 +118,14 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
    }));
  expect(roundBadges).toBe(true);
  await expect(page.locator('.review-graph-card').getByLabel('Move breakdown')).toHaveCount(0);
- const line = page.locator('.review-lines .engine-line');
+ const line = page.locator('.review-variations li');
  await expect(line).toHaveCount(3);
- expect(await line.evaluateAll(cards => cards.map(card => getComputedStyle(card).borderColor)))
-   .toEqual(['rgb(230, 188, 80)', 'rgb(185, 196, 209)', 'rgb(205, 136, 86)']);
+ const rows = await line.evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()));
+ for (const [i, row] of rows.entries()) {
+   expect(row.left).toBeCloseTo(rows[0].left, 0);
+   expect(row.width).toBeCloseTo(rows[0].width, 0);
+   if (i) expect(row.top).toBeGreaterThanOrEqual(rows[i-1].bottom - 1);
+ }
  const lineBox = (await page.locator('.review-lines').boundingBox())!;
  await expect(dialogSummary).toHaveCount(0);
  expect(lineBox.height).toBeGreaterThanOrEqual(270);
@@ -248,7 +252,7 @@ test('game review runs real Stockfish when WASM is served as binary', async ({ p
       await checkPanelAlignment();
       await expect.poll(() => layout.evaluate(el => {
         const board = el.querySelector('.board')!.getBoundingClientRect();
-        const lines = el.querySelectorAll('.review-lines .engine-line');
+        const lines = el.querySelectorAll('.review-variations li');
         const moves = el.querySelector('.review-notation-card')!.getBoundingClientRect();
         const left = lines[0].getBoundingClientRect().left - board.right;
         const right = moves.left - lines[2].getBoundingClientRect().right;
@@ -265,11 +269,11 @@ test('game review runs real Stockfish when WASM is served as binary', async ({ p
     expect(gaps[1]).toBeCloseTo(44, 0);
     expect(gaps[2]).toBeCloseTo(gaps[0], 0);
     const notation = (await layout.locator('.review-notation-card').boundingBox())!;
-    const boxes = await layout.locator('.review-lines .engine-line').evaluateAll(cards =>
+    const boxes = await layout.locator('.review-variations li').evaluateAll(cards =>
       cards.map(card => card.getBoundingClientRect().toJSON()));
     expect(notation.x - boxes[2].right).toBeCloseTo(gaps[1], 0);
-    expect(boxes[1].left - boxes[0].right).toBeGreaterThan(24);
-    await expect(layout.locator('.review-lines .engine-line').first()).toHaveCSS('border-width', '5px');
+    expect(boxes[1].top).toBeCloseTo(boxes[0].bottom, 0);
+    expect(boxes[0].width).toBeCloseTo((await layout.locator(".review-graph-card").boundingBox())!.width, 0);
     await expect.poll(async () => {
       const bounds = (await layout.boundingBox())!;
       const panel = (await page.locator('.review-notation-card').boundingBox())!;
@@ -357,8 +361,10 @@ test('Review explores, revisits and removes alternate moves without editing the 
   await expect(page.locator('.review-comparison strong')).toHaveText(['c5','e5']);
   await expect(current).toContainText('c5');
   await expect(page.locator('.review-score')).toHaveText(/^[+-]/);
-  const lines = page.locator('.review-lines .pv-heading > span');
+  const lines = page.locator('.review-candidate b');
   await expect(lines).toHaveText(Array(3).fill(/^[A-Za-z]/),{timeout:15000});
+  await expect(page.locator('.review-candidate small')).toHaveText(['2.', '2.', '2.']);
+  await expect(page.locator('.review-continuation').first()).toContainText('2...');
   const after = new Chess(positions[1]);
   after.move('c5');
   for (const san of await lines.allTextContents()) expect(after.moves()).toContain(san);

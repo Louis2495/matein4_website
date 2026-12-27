@@ -36,7 +36,7 @@ import type {
   Repertoire as RepertoireLine,
 } from "../lib/types";
 import GameGIFButton from "../components/GameGIFButton";
-import { EngineLines } from "../components/EngineLines";
+import { ReviewLines } from "../components/EngineLines";
 import { visiblePlies } from "../lib/engineNotation";
 import { ReviewNotation, useReviewMoves } from "../components/ReviewMoves";
 import { Board } from "../components/Board";
@@ -720,7 +720,7 @@ function GameViewer({ game }: { game: SavedGame }) {
             <div className="review-summary">
               <section className="review-lines" data-lines={lineCount} aria-label="Analysis">
                 {terminal ? <p>{terminal.label}</p> :
-                  <EngineLines fen={fen} lines={liveEngine.lines} lineCount={lineCount} />}
+                  <ReviewLines fen={fen} lines={liveEngine.lines} lineCount={lineCount} />}
                 <button className="review-arrow-toggle" role="switch" aria-label="Engine arrow"
                   aria-checked={showArrow} onClick={() => setShowArrow(value => !value)}>
                   Arrow <span aria-hidden="true" />

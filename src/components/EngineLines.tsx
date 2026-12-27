@@ -2,9 +2,11 @@ import { memo } from "react";
 import { engineMoveRows } from "../lib/engineNotation";
 import { scoreLabel, type EngineLine } from "../lib/engine";
 
-export function EngineLines({fen, lines, lineCount}: {
+type LinesProps = {
   fen: string; lines: EngineLine[]; lineCount: number;
-}) {
+};
+
+export function EngineLines({fen, lines, lineCount}: LinesProps) {
   return (
     <div className="engine-lines">
       {Array.from({ length: lineCount }, (_, i) => (
@@ -43,5 +45,41 @@ const Variation = memo(function Variation({fen, line, number}: {
         </tbody>
       </table>
     </div>
+  );
+});
+
+export function ReviewLines({fen, lines, lineCount}: LinesProps) {
+  return (
+    <ol className="review-variations" aria-label="Top lines">
+      {Array.from({length: lineCount}, (_, i) => (
+        <ReviewVariation key={i} fen={fen} line={lines[i]} />
+      ))}
+    </ol>
+  );
+}
+
+const ReviewVariation = memo(function ReviewVariation({fen, line}: {fen: string; line?: EngineLine}) {
+  const rows = line ? engineMoveRows(fen, line.moves) : [];
+  const first = rows[0];
+  return (
+    <li>
+      <div className="review-candidate">
+        {first && <small>{first.number}{first.white ? "." : "..."}</small>}
+        <b>{first?.white ?? first?.black ?? "…"}</b>
+        <strong>{scoreLabel(line)}</strong>
+      </div>
+      <div className="review-continuation">
+        {rows.map(({number, white, black}, i) => {
+          // The candidate is already in the heading. Resume at the opponent's reply.
+          if (!i && !(white && black)) return null;
+          return (
+            <span key={number}>
+              <small>{number}{i ? "." : "..."}</small>{" "}
+              {i ? white : null}{i && black ? " " : null}{black}
+            </span>
+          );
+        })}
+      </div>
+    </li>
   );
 });
