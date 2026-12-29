@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { moveEvents, ScoutMoves, type Navigation } from "./ScoutMoves";
 import { Chess } from "chess.js";
 import { ArrowRight, Search } from "lucide-react";
 import { researchPlies, type ResearchGame } from "../lib/researchGames";
@@ -49,15 +50,21 @@ export default function ExpectedOpening({
   games,
   side,
   selected,
+  continuation,
+  mistake,
   choose,
-  play,
+  nav,
+  family,
 }: {
   openings: Opening[] | null;
   games: ResearchGame[];
   side: string;
   selected: string[];
+  continuation?: string[];
+  mistake?: number;
   choose: (moves: string[]) => void;
-  play: (moves: string[]) => void;
+  nav: Navigation;
+  family: string;
 }) {
   const [query, setQuery] = useState("");
   const catalogue = useMemo(
@@ -123,18 +130,18 @@ export default function ExpectedOpening({
         selected.every((move, i) => o.moves[i] === move),
     );
   }, [catalogue, selected]);
-  if (selected.length)
+  if (selected.length || family)
     return (
       <section className="scout-expected">
         <div className="scout-row">
-          <strong>{match?.name || "Expected opening"}</strong>
+          <strong>{continuation ? "Suggested line" : family || match?.name || "Selected moves"}</strong>
           <div className="scout-tools">
             <button onClick={() => apply([])}>Change</button>
           </div>
         </div>
-        <button className="scout-position" onClick={() => play(selected)}>
-          {notation(selected)} <ArrowRight size={16} />
-        </button>
+        {!!selected.length && <div className="scout-sequence">
+          <ScoutMoves moves={continuation ?? selected} nav={nav} current={selected.length} mistake={mistake} />
+        </div>}
       </section>
     );
   return (
@@ -159,28 +166,36 @@ export default function ExpectedOpening({
           maxLength={360}
           placeholder="Sicilian, B20 or 1. e4 c5"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => { nav.hover(); setQuery(e.target.value); }}
         />
       </div>
       {query.trim() && (
         <div className="scout-options">
           {suggestions.map((o) => (
-            <button
-              key={o.moves.join()}
-              type="button"
-              onClick={() => apply(o.moves)}
-            >
-              <span>
-                {o.name}
-                <small>{o.label}</small>
-              </span>
-              {o.count !== null && (
-                <span className="scout-count">
-                  {o.count} {o.count === 1 ? "game" : "games"}
+            <div key={o.moves.join()}>
+              <button
+                aria-label={o.name + " " + o.label}
+                type="button"
+                {...moveEvents(nav, o.moves)}
+                onClick={() => apply(o.moves)}
+              >
+                <span>
+                  {o.name}
                 </span>
-              )}
-              <ArrowRight size={16} />
-            </button>
+                {o.count !== null && (
+                  <span className="scout-count">
+                    {o.count} {o.count === 1 ? "game" : "games"}
+                  </span>
+                )}
+                <ArrowRight size={16} />
+              </button>
+              <div className="scout-sequence">
+                <ScoutMoves moves={o.moves} nav={{...nav, select: (moves, index) => {
+                  setQuery("");
+                  nav.select(moves, index);
+                }}} />
+              </div>
+            </div>
           ))}
           {!options.length && (
             <small role="status">

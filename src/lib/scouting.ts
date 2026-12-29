@@ -57,6 +57,7 @@ export function scout(
   side: string,
   openings: Pick<Opening, "name" | "moves">[],
   opening: string[] = [],
+  selectedFamily = "",
 ) {
   const names = new Map(
     openings.map((o) => [o.moves.join(" "), o.name.split(":")[0]]),
@@ -72,13 +73,24 @@ export function scout(
   const prefixes: number[] = [];
   const groups = new Map<string, Route>();
   // Adjacent games share prefixes after sorting. Only retain repeated lines.
+  // A family may include multiple move orders, or share its first moves
+  // with another named opening. Match the same final name as the chart.
+  function inFamily(game: Entry) {
+    if (!selectedFamily) return true;
+    let key = "", name = "Other openings";
+    for (const move of game.moves.slice(0, limit)) {
+      key += (key ? " " : "") + move;
+      name = names.get(key) ?? name;
+    }
+    return name === selectedFamily;
+  }
   const sorted = games
     .filter(
       (g) =>
         g.color === side &&
         g.moves.length &&
         opening.every((move, i) => g.moves[i] === move) &&
-        ["1-0", "0-1", "1/2-1/2"].includes(g.result),
+        ["1-0", "0-1", "1/2-1/2"].includes(g.result) && inFamily(g),
     )
     .sort((a, b) => {
       for (
@@ -131,7 +143,9 @@ export function scout(
           break;
         }
       }
-      if (i < start) continue;
+      // If the opponent just made the repeated mistake, the best reply
+      // belongs to the position on screen. Exclude only earlier turns.
+      if (i + 1 < start) continue;
       if ((i % 2 === 0) === (side === "w")) {
         if (!hash || i === 0) continue;
         if (!visited.has(hash)) {
@@ -166,12 +180,18 @@ export function scout(
     }
     // A named family is no longer useful once the opening is fixed.
     // Compare actual continuations, preserving the full path for replay.
-    if (start) {
+    if (start || selectedFamily) {
       if (game.moves.length <= start) continue;
       openingMoves = game.moves.slice(0, start + 1);
       name = openingMoves.slice(start).join(" ");
     }
     const group = groups.get(name) ?? { ...record(openingMoves), name };
+    // Only put moves shared by every game in the family on the board.
+    if (!start && !selectedFamily && group.count) {
+      let common = 0;
+      while (common < group.moves.length && group.moves[common] === openingMoves[common]) common++;
+      group.moves.length = common;
+    }
     add(group, outcome);
     groups.set(name, group);
   }
@@ -185,6 +205,7 @@ export function scout(
   return {
     total,
     families,
-    checks: rankChecks(checks, start),
+    checks: rankChecks(checks, start).sort((a,b) =>
+      Number(b.moves.length === start) - Number(a.moves.length === start)),
   };
 }

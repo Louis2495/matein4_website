@@ -72,16 +72,16 @@ test("Expected openings constrain both sides, then compare replies from that poi
   assert.ok(r.checks.length);
   for (const route of r.checks) {
     assert.deepEqual(route.moves.slice(0, 2), moves.slice(0, 2));
-    assert.ok(route.moves.length > 2);
+    assert.ok(route.moves.length >= 2);
   }
   assert.equal(scout(games, "b", openings, ["d2d4"]).total.count, 0);
 });
-test("Expected openings can end on either color and exclude earlier mistakes", () => {
+test("The selected position includes the last opponent move and excludes earlier mistakes", () => {
   const games = [game("0-1", "w"), game("0-1", "w")];
   const r = scout(games, "w", openings, moves.slice(0, 3));
   assert.deepEqual(
     r.checks.map((c) => c.moves.length),
-    [5],
+    [3, 5],
   );
   const end = scout(games, "w", openings, moves);
   assert.equal(end.total.count, 2);
@@ -167,4 +167,14 @@ test("Scouting requires at least half a pawn for the preparing side", () => {
     for (const cp of [-10000, -500, 0, 49]) assert.equal(hasScoutingEdge(sign * cp, side), false);
     for (const cp of [50, 51, 10000]) assert.equal(hasScoutingEdge(sign * cp, side), true);
   }
+});
+
+test("Chart filters retain all move orders in a family and exclude other families sharing its prefix", () => {
+  const orders = [moves.slice(0, 3), ["g1f3","c7c5","e2e4"]];
+  const catalogue = [...openings, {name:"Sicilian: Transposed",moves:orders[1]}];
+  const games = [...orders, ["e2e4","e7e5"]].map(line => game("1-0", "b", line));
+  const group = scout(games,"b",catalogue).families[0];
+  assert.deepEqual(group.moves, []);
+  assert.equal(scout(games,"b",catalogue,group.moves,group.name).total.count,2);
+  assert.equal(scout(games,"b",catalogue,["e2e4"],group.name).total.count,1);
 });
