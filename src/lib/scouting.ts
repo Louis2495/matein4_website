@@ -117,6 +117,7 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, ope
   const checks: Candidate[] = [];
   const prefixes: number[] = [];
   const groups = new Map<string, Route>();
+  const firstMoves = new Map<string, number>();
   // Adjacent games share prefixes after sorting. Only retain repeated lines.
   // A family may include multiple move orders, or share its first moves
   // with another named opening. Match the same final name as the chart.
@@ -150,6 +151,10 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, ope
           ? "draws"
           : "losses";
     add(total, outcome);
+    if (side === "w" && !start && !selectedFamily) {
+      const first = game.moves[0];
+      firstMoves.set(first, (firstMoves.get(first) ?? 0) + 1);
+    }
     const seen = new Set<string>();
     const visited = new Set<string>();
     const board = game.positions ? null : new Chess();
@@ -233,6 +238,7 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, ope
   return {
     total,
     families,
+    firstMoves: firstMoveShares(firstMoves, total.count),
     checks: rankChecks(checks, start).sort((a,b) =>
       Number(b.moves.length === start) - Number(a.moves.length === start)),
   };
@@ -243,4 +249,15 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, ope
 export function prepCandidates(checks: Candidate[]) {
   return checks.filter(c => c.count >= 2 && c.count * 5 >= c.opportunities * 4)
     .sort((a,b) => b.count - a.count || a.opportunities - b.opportunities);
+}
+
+function firstMoveShares(counts: Map<string, number>, total: number) {
+  if (!counts.size) return [];
+  const common = ["e2e4", "d2d4", "g1f3", "c2c4", "g2g3", "b2b3", "f2f4"];
+  const slices = common.map(move => ({ moves: [move], count: counts.get(move) ?? 0 }))
+    .filter(slice => slice.count * 20 >= total)
+    .sort((a,b) => b.count - a.count);
+  const other = total - slices.reduce((sum, slice) => sum + slice.count, 0);
+  if (other) slices.push({ moves: [], count: other });
+  return slices;
 }

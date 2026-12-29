@@ -177,6 +177,39 @@ function mistakeTitle(f: Finding) {
   return opponent + "’s " + f.played + " " + f.opportunity;
 }
 
+function FirstMoves({ report, nav }: { report: ScoutReport; nav: Navigation }) {
+  const palette = ["#42b8a1", "#e8ac55", "#739cec", "#d77d95", "#af93e0", "#a1c76d", "#da804d"];
+  let cumulative = 0;
+  const slices = report.firstMoves.map(({ moves, count }, i) => {
+    const color = moves.length ? palette[i] : "#929499";
+    const label = moves.length ? positionsFor(moves)[1].label.slice(2) : "Other";
+    const start = cumulative;
+    cumulative += count;
+    const share = count * 100 / report.total.count;
+    const percentage = share < 1 ? "<1%" : Math.round(share * 10) / 10 + "%";
+    const stop = color + " " + start / report.total.count + "turn " + cumulative / report.total.count + "turn";
+    return { moves, label, color, percentage, stop };
+  });
+  if (!slices.length) return null;
+  return (
+    <section>
+      <h3>First moves as White</h3>
+      <div className="prep-first">
+        <div className="prep-pie" role="img" aria-label={slices.map(s => s.label + " " + s.percentage).join(", ")}
+          style={{ background: "conic-gradient(" + slices.map(s => s.stop).join(", ") + ")" }} />
+        <div>
+          {slices.map(({ moves, label, color, percentage }) => {
+            const content = <><i style={{ background: color }} />{label}<strong>{percentage}</strong></>;
+            return moves.length
+              ? <button key={label} {...moveEvents(nav, moves)}>{content}</button>
+              : <div key={label}>{content}</div>;
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function LikelyOpenings({ report, nav }: { report: ScoutReport; nav: Navigation }) {
   const common = report.families.filter(f => f.name !== "Other openings").slice(0, 3);
   return (
@@ -204,11 +237,12 @@ function PrepLines({ findings, nav, selectFinding, scanning, failed }: {
   scanning: boolean;
   failed: boolean;
 }) {
+  const [limit, setLimit] = useState(3);
   return (
     <section className="scout-findings prep-lines">
-      <h3>Lines to play</h3>
-      <small>Repeated mistakes in 80% or more of games from the same position.</small>
-      {findings.map(f => {
+      <h3>Repeated Mistakes ({findings.length})</h3>
+      <small>Played in at least 80% of games from the same position.</small>
+      {findings.slice(0, limit).map(f => {
         const ply = f.line.moves.length;
         const reply = positionsFor(f.moves)[ply + 1].label;
         const link: Navigation = { ...nav, select: (_, index) => selectFinding(f, index) };
@@ -230,6 +264,7 @@ function PrepLines({ findings, nav, selectFinding, scanning, failed }: {
           </article>
         );
       })}
+      {findings.length > limit && <button className="scout-more" onClick={() => setLimit(limit + 3)}>Show more lines</button>}
       <small role="status">
         {failed ? "Engine check interrupted." : scanning ? "Checking frequent moves with Stockfish…"
           : !findings.length ? "No verified lines at this frequency. Full report includes less frequent mistakes." : ""}
@@ -258,11 +293,6 @@ function Mistakes({ checks: allChecks, nav, start, selectFinding, quick = false 
       const results: Finding[] = [];
       try {
         for (const [i, line] of checks.entries()) {
-          // Skip engine work on branches already represented in the summary.
-          if (quick && results.some(r => r.line.moves.slice(0, 6).join(" ") === line.moves.slice(0, 6).join(" "))) {
-            setDone(i + 1);
-            continue;
-          }
           // Workers return fresh objects after each filter change. Reuse a
           // result only when both the line and its report statistics agree.
           const key = JSON.stringify([line.moves, line.name, line.count, line.opportunities, line.approachCount]);
@@ -277,17 +307,8 @@ function Mistakes({ checks: allChecks, nav, start, selectFinding, quick = false 
           }
           const finding = checked.get(key);
           if (finding) {
-            if (quick) {
-              results.push(finding);
-              setFound([...results]);
-              if (results.length === 3) {
-                setDone(checks.length);
-                break;
-              }
-            } else {
-              results.push(finding);
-              setFound(variedLines(results, start));
-            }
+            results.push(finding);
+            setFound(variedLines(results, start));
           }
           setDone(i + 1);
         }
@@ -304,17 +325,12 @@ function Mistakes({ checks: allChecks, nav, start, selectFinding, quick = false 
   if (quick) return <PrepLines findings={found} nav={nav} selectFinding={selectFinding} scanning={scanning} failed={failed} />;
   return (
     <section className="scout-findings">
-      <div className="scout-row">
-        <h3>Repeated mistakes</h3>
-      </div>
+      <h3>Repeated Mistakes ({found.length})</h3>
       {scanning && <progress value={done} max={checks.length} />}
-      <small>
-        {failed ? "Engine check interrupted." : !checks.length
-          ? "No move repeated in the same position across two games. Try a wider opening."
-          : scanning ? "Checking repeated moves" + " · " + done + " / " + checks.length
-          : found.length ? found.length + " found · " + done + (done === 1 ? " move checked" : " moves checked")
-          : "No clear mistakes found in " + done + " repeated moves."}
-      </small>
+      {failed ? <small>Engine check interrupted.</small>
+        : scanning ? <small>Checking repeated moves…</small>
+        : !found.length && <small>{checks.length ? "No clear mistakes found."
+          : "No move repeated in the same position across two games. Try a wider opening."}</small>}
       {found.slice(0, limit).map(f => {
         const link: Navigation = { ...nav, select: (_, index) => selectFinding(f, index) };
         return (
@@ -611,7 +627,8 @@ export default function ScoutingReport({
                       )
                     ) : (
                       quick ? <>
-                        <LikelyOpenings report={report} nav={{ ...nav, select: selectRoute }} />
+                        {side === "w" ? <FirstMoves report={report} nav={nav} />
+                          : <LikelyOpenings report={report} nav={{ ...nav, select: selectRoute }} />}
                         <Mistakes key="summary" quick start={0} checks={report.checks} nav={nav} selectFinding={selectFinding} />
                       </> : <>
                         {!!start && common && total && (

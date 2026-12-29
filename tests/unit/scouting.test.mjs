@@ -206,3 +206,14 @@ test("Summary prioritizes frequent mistakes and enforces 80% before rounding",()
   assert.deepEqual(prepCandidates(cases),[cases[5],cases[6],cases[1],cases[0]]);
   assert.equal(cases.length,7);
 });
+
+test("White first moves group obscure and infrequent moves and ignore unfinished games", () => {
+  const white = move => game("1-0", "w", [move]);
+  const games = [...Array(17).fill(white("e2e4")), white("g1f3"), white("g2g4"),
+    white("g2g4"), game("*", "w", ["d2d4"]), game("0-1","b")];
+  assert.deepEqual(scout(games, "w", []).firstMoves, [
+    { moves: ["e2e4"], count: 17 }, { moves: ["g1f3"], count: 1 }, { moves: [], count: 2 },
+  ]);
+  assert.deepEqual(scout([...games, white("e2e4")], "w", []).firstMoves.at(-1), {moves: [], count: 3});
+  assert.deepEqual(scout(games, "b", []).firstMoves, []);
+});
