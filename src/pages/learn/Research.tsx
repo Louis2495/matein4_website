@@ -14,13 +14,12 @@ import {
   ChevronRight,
   ChevronLeft,
   RotateCcw,
-  Download,
   LoaderCircle,
 } from "lucide-react";
 import { useApp } from "../../lib/context";
 import { useBackup } from "../../lib/accountBackup";
 import { readPart, savedImport, saveImport, streamLichess, writePart } from "../../lib/importProgress";
-import { initialFen, download, uid } from "../../lib/store";
+import { initialFen, uid } from "../../lib/store";
 import { useEngine, scoreLabel } from "../../lib/engine";
 import { Board } from "../../components/Board";
 import { Card, Button, IconButton } from "../../components/UI";
@@ -52,7 +51,8 @@ export default function Research() {
     [busy, setBusy] = useState(false),
     [status, setStatus] = useState(""),
     [error, setError] = useState("");
-  const identity = player ? player.site + " · " + player.name : "";
+  const identity = player?.name ?? "";
+  const loaded = !busy && games.length > 0 && status === loadedStatus(games.length);
   const [reportOpen,setReportOpen]=useState(false);
   useEffect(()=>{if(tab!=="research")setReportOpen(false)},[tab]);
   const controller = useRef<AbortController | null>(null);
@@ -217,19 +217,15 @@ export default function Research() {
             local = [];
             await pause(0);
           }
-          try {
-            if(g.initial!==initialFen||!g.moves.length)continue;
-            const opponent=screenName({name:g.opponent},g.opponent?'Opponent':'Computer');
-            const white=g.human==='w'?name:opponent,black=g.human==='b'?name:opponent;
-            let pgn:string;
-            if(g.notation?.length===g.moves.length){
-              const quote=(value:string)=>value.replace(/\\/g,'\\\\').replace(/"/g,'\\"');
-              pgn=`[White "${quote(white)}"]\n[Black "${quote(black)}"]\n[Result "${g.result}"]\n\n${g.notation.map((san,i)=>(i%2?'':`${Math.floor(i/2)+1}. `)+san).join(' ')} ${g.result}`;
-            }else{
-              const board=new Chess(g.initial);g.moves.forEach(move=>board.move(move));board.setHeader('White',white);board.setHeader('Black',black);board.setHeader('Result',g.result);pgn=board.pgn();
-            }
-            local.push({moves:g.moves.slice(0,researchPlies),result:g.result,color:g.human,pgn});
-          } catch {}
+          if (g.initial !== initialFen || !g.moves?.length) continue;
+          const moves = g.moves.slice(0, researchPlies);
+          if (g.notation?.length !== g.moves.length) {
+            try {
+              const board = new Chess(g.initial);
+              for (const move of moves) board.move(move);
+            } catch { continue; }
+          }
+          local.push({moves, result:g.result, color:g.human});
         }
         append(local);
       } else if (site === "Chess.com") {
@@ -416,8 +412,9 @@ export default function Research() {
       <div className={`research-form${busy ? " is-loading" : ""}`}>
       <Card className="research-source-card">
         <button type="button" className="research-source-toggle" aria-expanded={sourceOpen}
+          aria-label="Source" aria-describedby={identity ? "research-player" : undefined}
           aria-controls="research-fields" onClick={() => setSourceOpen(!sourceOpen)}>
-          Source <ChevronDown size={16}/>
+          <span id="research-player" title={identity || "Source"}>{identity || "Source"}</span> <ChevronDown size={16}/>
         </button>
         <div id="research-fields" className="research-fields" hidden={!sourceOpen}>
           <div className="research-source field">
@@ -490,7 +487,7 @@ export default function Research() {
 
         {busy && <ResearchLoadingAnimation/>}
 
-        {status && (
+        {status && !loaded && (
           <p role="status" className="feedback research-loading">
             {busy && (
               <LoaderCircle
@@ -513,6 +510,7 @@ export default function Research() {
           </p>
         )}
       </Card>
+        {loaded && <span role="status" className="sr-only research-loading">{status}</span>}
         {showAnalysis && <ScoutingReport boardPlayers={boardPlayers} games={games} identity={identity} side={side} setSide={setSide} open={reportOpen} setOpen={setReportOpen} replay={replay}/>}
         {showAnalysis && <ResearchAnalysis fen={c.fen()} lines={engine.lines} score={score}
           status={terminal || engine.error} history={history}
@@ -520,7 +518,7 @@ export default function Research() {
       </div>
         {games.length > 0 && <Card className="research-results">
           <div className="card-heading">
-            <h2>{identity || "Opening explorer"}</h2>
+            <h2>Moves</h2>
             <span className="pill">{matching.length} {matching.length === 1 ? "game" : "games"}</span>
           </div>
           <div className="research-branches">
@@ -552,21 +550,6 @@ export default function Research() {
               <p className="muted">No continuations at this position.</p>
             )}
           </div>
-          {games.length > 0 && (
-            <Button
-              className="text-button"
-              onClick={() =>
-                download(
-                  "public-games.pgn",
-                  games.map((g) => g.pgn).join("\n\n"),
-                  "application/x-chess-pgn",
-                )
-              }
-            >
-              <Download size={14} />
-              Export games
-            </Button>
-          )}
         </Card>}
         </div>
       </div>

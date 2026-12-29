@@ -5625,15 +5625,15 @@ html { scrollbar-gutter:stable; }
 }
 @media(min-width:1001px) {
  .workspace .research-layout.research-loaded,
- .manual-boards .workspace .research-layout.research-loaded { grid-template-columns:minmax(0,1fr) clamp(220px,21vw,280px) clamp(220px,21vw,280px); column-gap:20px; }
+ .manual-boards .workspace .research-layout.research-loaded { grid-template-columns:minmax(0,1fr) clamp(220px,21vw,280px) clamp(220px,21vw,280px); --research-gap:clamp(28px,2.5vw,36px); column-gap:var(--research-gap); }
  /* Changing the number of continuations must not recenter the board vertically. */
  .workspace:has(> [data-research-view]:not([hidden]) .research-loaded) { justify-content:flex-start; }
  /* Balance the sidebar inset and evaluation rail against the moves-list gutter. */
  .research-loaded > .board-column {
-   --board-inset:clamp(0px,100vw - 1200px,15px);
+   --board-inset:clamp(0px,100vw - 1200px,7px);
    box-sizing:border-box;
    padding-left:var(--board-inset);
-   padding-right:calc(var(--board-inset) + 24px + var(--board-rail) - 20px);
+   padding-right:calc(var(--board-inset) + 24px + var(--board-rail) - var(--research-gap));
  }
  .research-loaded .research-board-with-eval { justify-content:center; }
  .research-loaded .board-navigation {
@@ -6685,6 +6685,14 @@ html { scrollbar-gutter:stable; }
   cursor:pointer;
   padding:0;
 }
+.research-source-toggle span {
+  min-width:0;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  text-align:left;
+}
+.research-source-toggle svg { flex:none; margin-inline-start:8px; }
 .research-source-toggle[aria-expanded=false] svg { transform:rotate(-90deg); }
 .research-fields[hidden] { display:none; }
 .research-panels .research-fields > .research-source {
@@ -6828,4 +6836,28 @@ html { scrollbar-gutter:stable; }
   }
   .research-layout .research-history:not(:has(tbody tr)) { min-height:24px; }
   .workspace .research-panels .research-form:not(.is-loading) { gap:8px; }
+}
+
+/* Keep evaluations aligned while long variations wrap at a readable size. */
+.research-layout .research-line {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 4.5em;
+  align-items:center;
+  gap:12px;
+  border-width:1px;
+  padding:9px;
+}
+.research-layout .research-line span {
+  white-space:normal;
+  line-height:1.55;
+  text-wrap:balance;
+}
+.research-layout .research-line b {
+  text-align:center;
+  white-space:nowrap;
+  background:var(--panel-solid);
+  border:1px solid var(--border-strong);
+  border-radius:6px;
+  padding:4px 0;
+  font-size:.96rem;
 }

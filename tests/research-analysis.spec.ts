@@ -30,6 +30,13 @@ test("Research keeps notation and engine lines while navigating or toggling Sour
   await expect(history.locator("button")).toHaveText(["e4", "c5", "Nf3"]);
   await expect(panel.locator(".research-line b")).toHaveText([/^[+-]/,/^[+-]/], {timeout:15000});
   await expect(panel.locator(".research-line span").first()).toHaveText(/^2\.\.\. \S+ 3\. /);
+  const scores = await panel.locator(".research-line").evaluateAll(lines => lines.map(line => {
+    const moves = line.querySelector("span")!.getBoundingClientRect();
+    const score = line.querySelector("b")!.getBoundingClientRect();
+    return { x:score.x, gap:score.x - moves.right };
+  }));
+  expect(scores[0].x).toBeCloseTo(scores[1].x);
+  expect(scores.every(s => s.gap >= 11)).toBe(true);
   await history.getByText("e4").click();
   await expect(history.locator("button")).toHaveCount(3);
   await page.keyboard.press("ArrowRight");

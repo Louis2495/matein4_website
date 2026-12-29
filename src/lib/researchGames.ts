@@ -1,10 +1,10 @@
 import {Chess} from 'chess.js';
 export const researchPlies = 60;
-export type ResearchGame={positions?:string[];moves:string[];result:string;color:string;pgn:string};
+export type ResearchGame={positions?:string[];moves:string[];result:string;color:string};
 const initial='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 // Research explores the first 30 full moves. Keep the original PGN for export,
 // but never replay the rest of a long game just to build its opening prefix.
-export function parseResearchPGN(pgn:string,username=''):ResearchGame|null {
+export function parseResearchPGN(pgn:string,username=''):(ResearchGame & {pgn:string})|null {
  try{
   const headers:Record<string,string>={};
   const body=pgn.replace(/^\s*\[(\w+)\s+"((?:\\.|[^"\\])*)"\]\s*$/gm,(_,key,value)=>{headers[key]=value.replace(/\\([\\"])/g,'$1');return '';});

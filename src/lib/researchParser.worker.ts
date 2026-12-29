@@ -1,5 +1,11 @@
 import {parseResearchPGN} from './researchGames';
 self.onmessage=({data}:{data:{id:number;pgns:string[];username:string}})=>{
- const games=data.pgns.map(pgn=>parseResearchPGN(pgn,data.username)).filter(game=>game!==null);
+ const games = [];
+ for (const pgn of data.pgns) {
+   const game = parseResearchPGN(pgn, data.username);
+   if (!game) continue;
+   const { moves, positions, color, result } = game;
+   games.push({ moves, positions, color, result });
+ }
  self.postMessage({id:data.id,games});
 };

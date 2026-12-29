@@ -198,7 +198,7 @@ test("Scouting finds and replays a repeated move-ten blunder across move orders"
   await page.getByRole("button", { name: "Lichess", exact: true }).click();
   await page.getByLabel("Public username").fill("deep");
   await page.getByRole("button", { name: "Load games", exact: true }).click();
-  await expect(page.locator(".research-results")).toContainText("deep");
+  await expect(page.locator(".research-source-toggle")).toHaveText("deep");
   await page
     .getByRole("button", { name: "Scouting report", exact: true })
     .click();
@@ -239,7 +239,7 @@ test("Scouting shows multiple repeated traps including a queen loss the opponent
   await page.getByRole("button",{name:"Lichess",exact:true}).click();
   await page.getByLabel("Public username").fill("recovered");
   await page.getByRole("button",{name:"Load games",exact:true}).click();
-  await expect(page.locator(".research-results")).toContainText("recovered");
+  await expect(page.locator(".research-source-toggle")).toHaveText("recovered");
   await page.getByRole("button",{name:"Scouting report",exact:true}).click();
   const report = page.getByRole("dialog");
   await report.getByRole("button",{name:"Black",exact:true}).click();

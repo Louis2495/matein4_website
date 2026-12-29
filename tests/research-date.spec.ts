@@ -127,6 +127,6 @@ test("Research restores legacy moves and keeps the last good source after a fail
   await expect(page.getByRole("alert")).toContainText("No games saved");
   await expect(page.locator(".research-loading")).toHaveText("1 game loaded");
   await page.reload();
-  await expect(page.locator(".research-results")).toContainText("Tester");
+  await expect(page.locator(".research-source-toggle")).toHaveText("Tester");
   await expect(page.locator(".research-branches b")).toHaveText(["e4"]);
 });
