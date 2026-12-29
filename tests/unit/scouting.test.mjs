@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { positionScore, replyHistory, hasScoutingEdge, indexScoutGames, prepareScout, scout } from "../../src/lib/scouting.ts";
+import { safeScoutingSetup, positionScore, replyHistory, hasScoutingEdge, indexScoutGames, prepareScout, scout } from "../../src/lib/scouting.ts";
 const moves = ["e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4"];
 const openings = [
   { name: "King's Pawn", moves: moves.slice(0, 1) },
@@ -379,5 +379,18 @@ test("Prepare replays a shared position's continuations after either move order"
     assert.deepEqual(line.moves,[...prefix,...trap.slice(0,3)]);
     assert.equal(line.count,2);
     assert.equal(line.opportunities,2);
+  }
+});
+
+test("Setup limit applies to every ply for either color, including a temporary advantage", async () => {
+  for (const player of ["w", "b"]) {
+    const sign = player === "w" ? 1 : -1;
+    const mistake = player === "w" ? 7 : 8;
+    const check = scores => safeScoutingSetup(player, mistake, async ply =>
+      ({score:sign * (scores[ply] ?? 0), depth:14}));
+    assert.equal(await check({1:50, 2:-200, [mistake]:150}),true);
+    for (let ply = 1; ply < mistake; ply++) assert.equal(await check({[ply]:51}),false);
+    assert.equal(await safeScoutingSetup(player, mistake, async () => undefined),false);
+    assert.equal(await safeScoutingSetup(player, mistake, async () => ({score:0, depth:4})),false);
   }
 });

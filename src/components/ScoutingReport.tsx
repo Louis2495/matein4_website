@@ -13,7 +13,7 @@ import { useData } from "../lib/store";
 import { scoutSearch } from "../lib/scoutSearch";
 import type { Opening } from "../lib/types";
 import type { ResearchGame } from "../lib/researchGames";
-import { primaryFirstMoves, positionScore, replyHistory, hasScoutingEdge, type Candidate, type Plan, type ScoutReport } from "../lib/scouting";
+import { primaryFirstMoves, positionScore, replyHistory, hasScoutingEdge, safeScoutingSetup, type Candidate, type Plan, type ScoutReport } from "../lib/scouting";
 import "./ScoutingReport.css";
 
 import { moveEvents, positionsFor, ScoutMoves, type Navigation } from "./ScoutMoves";
@@ -28,7 +28,6 @@ type Finding = {
   cost: string;
   line: Candidate;
   priority: number;
-  setupScore: number;
   precise: boolean;
   history: ReturnType<typeof replyHistory>;
   commonReply?: string;
@@ -39,7 +38,8 @@ async function checkLine(line: Candidate, search: ReturnType<typeof scoutSearch>
   const board = new Chess();
   for (const move of line.moves.slice(0, -1)) board.move(move);
   const fen = board.fen();
-  const sign = board.turn() === "w" ? 1 : -1;
+  const player = board.turn();
+  const sign = player === "w" ? 1 : -1;
   const move = line.moves.at(-1)!;
   const played = board.move(move).san;
   if (board.isGameOver()) return;
@@ -71,6 +71,10 @@ async function checkLine(line: Candidate, search: ReturnType<typeof scoutSearch>
     loss < (precise ? 80 : 120) || a.mate ||
     (!b.mate && Math.min(a.depth, b.depth) < 10)
   ) return;
+  const path = positionsFor(line.moves);
+  if (!await safeScoutingSetup(player, line.moves.length, async ply =>
+    ply === line.moves.length - 1 ? a : (await search(path[ply].fen, options)).lines[0]
+  )) return;
   const history = replyHistory(line, after.best);
   let commonReply: string | undefined;
   let missedEdge = false;
@@ -132,7 +136,6 @@ async function checkLine(line: Candidate, search: ReturnType<typeof scoutSearch>
   const ply = line.moves.length;
   const number = Math.ceil(ply / 2) + (sign === 1 ? "." : "…");
   return {
-    setupScore: sign * a.score,
     moves, fallback, line, opportunity, explanation, precise, history, commonReply, missedEdge,
     played: number + played,
     cost: b.mate ? "" : "Evaluation swing ≈ " + (loss / 100).toFixed(1) + " pawns",
@@ -145,20 +148,7 @@ async function checkLine(line: Candidate, search: ReturnType<typeof scoutSearch>
   };
 }
 
-// Flag risky setups without hiding a real, repeatable mistake.
-async function safeApproach(finding: Finding, search: ReturnType<typeof scoutSearch>["evaluate"]) {
-  if (finding.setupScore > 75) return false;
-  const {moves} = finding.line;
-  const path = positionsFor(moves);
-  const sign = moves.length % 2 ? 1 : -1;
-  for (let i = moves.length - 3; i > 0; i -= 2) {
-    const setup = (await search(path[i].fen, {time:250, depth:14})).lines[0];
-    if (!setup || setup.depth < 9 || sign * setup.score > 75) return false;
-  }
-  return true;
-}
-
-const checked = new Map<string, {finding?: Finding; safe?: boolean}>();
+const checked = new Map<string, {finding?: Finding}>();
 
 // Surface different branches first, then show other errors in those lines.
 function variedLines<T extends Finding>(results: T[], start: number) {
@@ -325,7 +315,7 @@ function ReplyEvidence({ finding }: { finding: Finding }) {
 }
 
 type MistakeLine = Candidate & Partial<Pick<Plan, "decisions">>;
-type Result = Finding & {line: MistakeLine; safe: boolean};
+type Result = Finding & {line: MistakeLine};
 
 function Preparation({ report, visible, nav, current, shown, start }: {
   report: ScoutReport; visible: boolean; nav: Navigation; current: number; shown: string[]; start: number;
@@ -386,7 +376,6 @@ function PlanResults({ found, scanning, failed, done, count, nav, current: curso
     </div>
     {scanning && <progress aria-label="Checking openings" value={done} max={count}/>}
     {failed && <small>Search interrupted. Showing completed checks.</small>}
-    {!result.safe && <small>The setup may give your opponent an advantage before the mistake.</small>}
     <div className="plan-route">
       <div className="scout-sequence">
         <PlayLine moves={moves}/>
@@ -438,7 +427,7 @@ function PlanResults({ found, scanning, failed, done, count, nav, current: curso
 
 function useFindings(checks: MistakeLine[], start: number) {
   const scope = useContext(ScoutResults);
-  const part = "mistakes-v1";
+  const part = "mistakes-v2";
   const [found, setFound] = useState<Result[]>([]);
   const [done, setDone] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -468,13 +457,9 @@ function useFindings(checks: MistakeLine[], start: number) {
             if (checked.size > 512) checked.delete(checked.keys().next().value!);
           }
           const {finding} = verdict;
-          if (finding && verdict.safe === undefined) {
-            verdict.safe = await safeApproach(finding, engine.evaluate);
-            if (ctrl.signal.aborted) return;
-          }
           if (finding) {
             // Use this archive's decision counts even when the engine result is cached.
-            results.push({ ...finding, line, safe: !!verdict.safe });
+            results.push({ ...finding, line });
             setFound(variedLines(results, start));
           }
           setDone(i + 1);

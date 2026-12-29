@@ -7,6 +7,20 @@ export function hasScoutingEdge(score: number, preparing: "w" | "b") {
   return (preparing === "w" ? score : -score) >= 50;
 }
 
+// Only recommend a line if every position leading up to the mistake
+// stays within half a pawn for the researched player. Scores favor White.
+export async function safeScoutingSetup(
+  player: "w" | "b", mistakePly: number,
+  evaluate: (ply: number) => Promise<{score:number; depth:number} | undefined>,
+) {
+  const sign = player === "w" ? 1 : -1;
+  for (let ply = mistakePly - 1; ply > 0; ply--) {
+    const line = await evaluate(ply);
+    if (!line || line.depth < 9 || !Number.isFinite(line.score) || sign * line.score > 50) return false;
+  }
+  return true;
+}
+
 type RecordLine = {
   moves: string[];
   wins: number;

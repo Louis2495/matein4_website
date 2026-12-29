@@ -476,7 +476,7 @@ test("Prepare scans during Summary and reuses completed checks", async ({page}) 
     const put = IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put = function(value, key) {
       const request = put.call(this, value, key);
-      if (Array.isArray(key) && key[1] === "mistakes-v1") {
+      if (Array.isArray(key) && key[1] === "mistakes-v2") {
         request.addEventListener("success", () => sessionStorage.setItem("fullReady","yes"));
       }
       return request;
@@ -592,4 +592,28 @@ test("Prepare arrows cycle through four mistakes from the board and exclude unre
   }
   expect(routes.size).toBeGreaterThanOrEqual(4);
   expect(await route.innerText()).toBe(first);
+});
+
+test("Prepare excludes a forced mate when the setup first gave the player +0.51", async ({page})=>{
+  await page.route("**/engine/stockfish-19-lite-single.js", route=>route.fulfill({
+    contentType:"application/javascript",
+    body:`let fen = "";
+    onmessage = ({data}) => {
+      if(data === "uci") postMessage("uciok");
+      if(data === "isready") postMessage("readyok");
+      if(data.startsWith("position fen ")) fen = data.slice(13);
+      if(!data.startsWith("go ")) return;
+      const black = fen.includes(" b ");
+      const mate = black && fen.endsWith(" 2");
+      const move = mate ? "d8h4" : black ? "e7e5" : "e2e4";
+      const score = mate ? "mate 1" : black ? "cp -51" : "cp 0";
+      postMessage("info depth 14 score "+score+" pv "+move);
+      postMessage("bestmove "+move);
+    };`
+  }));
+  await page.locator(".scout-launch").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button",{name:"Prepare"}).click();
+  await expect(dialog.locator(".plan-empty")).toContainText("No repeated mistakes found");
+  await expect(dialog.locator(".plan-turn")).toHaveCount(0);
 });
