@@ -972,6 +972,10 @@ test('administrators can explore analytics while only owners can access filter e
   await page.getByRole('button', { name: 'Analytics', exact: true }).click();
   const dashboard = page.getByRole('region', { name: 'Website analytics', exact: true });
   await expect(dashboard.getByRole('heading', { name: 'Top pages' })).toBeVisible();
+  const az = dashboard.getByRole('checkbox', { name: /Include Arizona traffic/ });
+  await expect(az).not.toBeChecked();
+  await expect(dashboard.locator('.site-analytics-totals').getByText('25', { exact: true })).toBeVisible();
+  await az.check();
   await expect(dashboard.locator('.site-analytics-totals').getByText('31', { exact: true })).toBeVisible();
   async function checkAlignment() {
     const tabs = await page.locator('.profile-segments').boundingBox();
@@ -999,7 +1003,6 @@ test('administrators can explore analytics while only owners can access filter e
   await expect(locations.getByText('California, US')).toBeVisible();
   await expect(locations.getByText('Canada')).toBeVisible();
   await expect(locations.getByText('8 unlocated')).toBeVisible();
-  const az = dashboard.getByRole('checkbox', { name: /Include Arizona traffic/ });
   await az.uncheck();
   await expect(dashboard.locator('.site-analytics-totals').getByText('25', { exact:true })).toBeVisible();
   await az.check();

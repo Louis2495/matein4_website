@@ -31,7 +31,7 @@ const decimal = new Intl.NumberFormat(undefined,{maximumFractionDigits:1});
 const percent = new Intl.NumberFormat(undefined,{style:"percent",maximumFractionDigits:1});
 
 export default function SiteAnalytics() {
-  const [includeArizona, setIncludeArizona] = useState(true);
+  const [includeArizona, setIncludeArizona] = useState(false);
   const [period, setPeriod] = useState(30);
   const [metric, setMetric] = useState<keyof typeof metrics>("views");
   const [selected, setSelected] = useState("");
