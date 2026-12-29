@@ -7,7 +7,7 @@ export function researchParser(signal:AbortSignal){
  signal.addEventListener('abort',abort,{once:true});
  worker.onmessage=({data}:{data:{id:number;games:ResearchGame[]}})=>{pending.get(data.id)?.resolve(data.games);pending.delete(data.id);};
  worker.onerror=()=>stop(new Error('Game parsing could not start. Please reload and try again.'));
- return {parse:(pgns:string[],username:string,stamps?:GameStamp[])=>new Promise<ResearchGame[]>((resolve,reject)=>{if(stopped){reject(stopped);return;}if(signal.aborted){reject(new DOMException('Canceled','AbortError'));return;}const id=next++;pending.set(id,{resolve,reject});worker.postMessage({id,pgns,username,stamps});}),close:()=>{signal.removeEventListener('abort',abort);worker.terminate();}};
+ return {parse:(pgns:string[],username:string,stamps?:GameStamp[],local?:ResearchGame[])=>new Promise<ResearchGame[]>((resolve,reject)=>{if(stopped){reject(stopped);return;}if(signal.aborted){reject(new DOMException('Canceled','AbortError'));return;}const id=next++;pending.set(id,{resolve,reject});worker.postMessage({id,pgns,username,stamps,local});}),close:()=>{signal.removeEventListener('abort',abort);worker.terminate();}};
 }
 let database:Promise<IDBDatabase|null>|undefined;
 function db(){return database??=new Promise<IDBDatabase|null>(resolve=>{try{const request=indexedDB.open('novachess-research-archives',1);request.onupgradeneeded=()=>request.result.createObjectStore('archives',{keyPath:'key'});request.onsuccess=()=>resolve(request.result);request.onerror=()=>resolve(null);request.onblocked=()=>resolve(null);}catch{resolve(null);}});}

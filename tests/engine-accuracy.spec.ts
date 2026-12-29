@@ -23,7 +23,7 @@ test("Stockfish finds mate for either color and Analysis recognizes the final bo
   await expect(page.locator(".evaluation-readout")).toHaveText("Draw");
 });
 
-test("a previous score disappears during a new position's shallow search", async ({page}) => {
+test("the bar holds its height while the score waits for a reliable evaluation", async ({page}) => {
   await page.route("**/engine/stockfish-19-lite-single.js", route => route.fulfill({
     contentType:"application/javascript",
     body:`let black = false;
@@ -31,13 +31,23 @@ test("a previous score disappears during a new position's shallow search", async
       if(data==='uci') postMessage('uciok');
       if(data==='isready') postMessage('readyok');
       if(data.startsWith('position fen')) black=data.includes(' b ');
-      if(data.startsWith('go ')) postMessage(black ? 'info depth 6 score cp 900 pv e7e5' : 'info depth 15 score cp 125 pv e2e4');
+      if(data.startsWith('go ')) {
+        postMessage(black ? 'info depth 6 score cp 900 pv e7e5' : 'info depth 15 score cp 125 pv e2e4');
+        if (black) setTimeout(() => postMessage('info depth 15 score cp 100 pv e7e5'), 1600);
+      }
     };`
   }));
   await page.goto("/#analysis");
   const score = page.locator(".evaluation-readout");
   await expect(score).toHaveText("+1.25");
+  const fill = page.locator(".analysis-layout .eval-meter > div");
+  const height = () => fill.evaluate(el => parseFloat(el.style.height));
+  const previous = await height();
+  expect(previous).toBeGreaterThan(50);
   for (const sq of ["e2","e4"]) await page.locator(`.analysis-layout .board [aria-label^="${sq},"]`).click();
   await expect(page.locator(".analysis-engine-label")).toContainText("Depth 6");
   await expect(score).toHaveText("—");
+  expect(await height()).toBe(previous);
+  await expect(score).toHaveText("-1.00");
+  expect(await height()).toBeLessThan(50);
 });

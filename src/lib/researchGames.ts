@@ -1,7 +1,17 @@
 import {Chess} from 'chess.js';
 export const researchPlies = 60;
 export type GameStamp = {sourceId?: string; createdAt?: number};
-export type ResearchGame=GameStamp & {speed?:string;positions?:string[];moves:string[];result:string;color:string};
+export type ResearchGame=GameStamp & {speed?:string;positions?:string[];lastPosition?:string;moves:string[];result:string;color:string};
+export function indexResearchGame(game: ResearchGame) {
+  const board = new Chess();
+  const positions = game.moves.map(move => {
+    const hash = board.hash();
+    const m = board.move(move);
+    if (m.from === m.to) throw Error("Invalid move");
+    return hash;
+  });
+  return {...game, positions, lastPosition:board.hash()};
+}
 // PGN clocks are in seconds. Saved clock labels use minutes, e.g. 3|2.
 export function researchSpeed(clock = "", local = false) {
  const value = clock.trim().toLowerCase();
@@ -51,6 +61,6 @@ export function parseResearchPGN(pgn:string,username=''):(ResearchGame & {pgn:st
    if(variation)continue;
    if(/\s/.test(ch))consume();else token+=ch;
   }
-  return moves.length?{moves,positions,result,speed:headers.Speed || researchSpeed(headers.TimeControl),color:player ? (white===player || (!white && black && black!==player) ? 'w' : 'b') : 'both',pgn}:null;
+  return moves.length?{moves,positions,lastPosition:board.hash(),result,speed:headers.Speed || researchSpeed(headers.TimeControl),color:player ? (white===player || (!white && black && black!==player) ? 'w' : 'b') : 'both',pgn}:null;
  }catch{return null;}
 }

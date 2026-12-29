@@ -1,5 +1,5 @@
 import { Chess } from "chess.js";
-import { researchPlies, type ResearchGame } from "./researchGames.ts";
+import { indexResearchGame, researchPlies, type ResearchGame } from "./researchGames.ts";
 import type { Opening } from "./types";
 
 // Engine scores are centipawns from White's perspective.
@@ -17,7 +17,7 @@ type RecordLine = {
 export type Route = RecordLine & { name: string };
 export type Candidate = Route & { opportunities: number; approachCount: number; replies: Record<string, number> };
 export type ScoutReport = ReturnType<typeof scout>;
-type Entry = Pick<ResearchGame, "speed" | "moves" | "result" | "color" | "positions">;
+type Entry = Pick<ResearchGame, "speed" | "moves" | "result" | "color" | "positions" | "lastPosition">;
 
 // Remote games arrive indexed. Validate and index device games once per
 // report, so changing filters never replays the full library.
@@ -31,19 +31,31 @@ export function indexScoutGames(games: Entry[]): Entry[] {
       continue;
     }
     try {
-      const board = new Chess();
-      const positions = game.moves.map(move => {
-        const hash = board.hash();
-        const m = board.move(move);
-        if (m.from === m.to) throw Error("Invalid move");
-        return hash;
-      });
-      indexed.push({ ...game, positions });
+      indexed.push(indexResearchGame(game));
     } catch {
       // Skip a damaged entry without discarding the other games.
     }
   }
   return indexed;
+}
+
+// Each finished game gets one vote, even after a repetition or transposition.
+// Earlier archives only recorded the positions before each move.
+export function positionScore(games: Entry[], side: string, hash: string, moves: string[], ply: number) {
+  const score = {wins:0, losses:0, draws:0};
+  const prefix = moves.slice(0, ply);
+  const win = side === "w" ? "1-0" : "0-1";
+  for (const game of games) {
+    if (game.color !== side || !game.moves.length) continue;
+    if (ply && game.lastPosition !== hash && !game.positions?.includes(hash)) {
+      if (game.lastPosition || (game.positions && game.moves.length !== ply) ||
+          !prefix.every((move, i) => game.moves[i] === move)) continue;
+    }
+    if (game.result === win) score.wins++;
+    else if (game.result === "1/2-1/2") score.draws++;
+    else if (game.result === "1-0" || game.result === "0-1") score.losses++;
+  }
+  return score;
 }
 
 function record(moves: string[]): RecordLine {

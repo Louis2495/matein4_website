@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { replyHistory, hasScoutingEdge, indexScoutGames, prepareScout, scout } from "../../src/lib/scouting.ts";
+import { positionScore, replyHistory, hasScoutingEdge, indexScoutGames, prepareScout, scout } from "../../src/lib/scouting.ts";
 const moves = ["e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4"];
 const openings = [
   { name: "King's Pawn", moves: moves.slice(0, 1) },
@@ -337,4 +337,21 @@ test("Summary identifies Black's exact defense without splitting replies into la
     assert.equal(row.count,2);
     assert.equal(row.name,label);
   }
+});
+
+test("Board scores count transposed final positions once per game and respect color", () => {
+  const line = ["g1f3","g8f6","b1c3","b8c6"];
+  const other = ["b1c3","b8c6","g1f3","g8f6"];
+  const games = indexScoutGames([
+    game("0-1","b",line),
+    game("1-0","b",other),
+    game("1/2-1/2","b",[...line,"f3g1","f6g8","g1f3","g8f6","e2e4"]),
+    game("1-0","w",line),
+    game("1-0","b",moves),
+  ]);
+  const hash = games[0].lastPosition;
+  assert.equal(hash, games[1].lastPosition);
+  assert.deepEqual(positionScore(games,"b",hash,line,4), {wins:1, losses:1, draws:1});
+  assert.deepEqual(positionScore(games,"w",hash,line,4), {wins:1, losses:0, draws:0});
+  assert.deepEqual(positionScore(games,"w",games[4].lastPosition,moves,6), {wins:0, losses:0, draws:0});
 });

@@ -13,7 +13,7 @@ import { useData } from "../lib/store";
 import { scoutSearch } from "../lib/scoutSearch";
 import type { Opening } from "../lib/types";
 import type { ResearchGame } from "../lib/researchGames";
-import { replyHistory, hasScoutingEdge, type Candidate, type Plan, type Route, type ScoutReport } from "../lib/scouting";
+import { positionScore, replyHistory, hasScoutingEdge, type Candidate, type Plan, type Route, type ScoutReport } from "../lib/scouting";
 import "./ScoutingReport.css";
 
 import { moveEvents, positionsFor, ScoutMoves, type Navigation } from "./ScoutMoves";
@@ -98,8 +98,8 @@ async function checkLine(line: Candidate, search: ReturnType<typeof scoutSearch>
   const action = mate ? "delivers checkmate" : capture
     ? "takes the " + capture + (board.isCheck() ? " with check" : "")
     : board.isCheck() ? "puts the king in check" : b.mate ? "starts a forced mate" : "keeps the advantage";
-  const explanation = reply.san + " " + action + ". " +
-    (b.mate ? "" : "Stockfish puts you ahead by about " + (Math.abs(b.score) / 100).toFixed(1) + " pawns.");
+  const evaluation = b.mate ? "" : " " + (b.score > 0 ? "+" : "") + (b.score / 100).toFixed(1);
+  const explanation = reply.san + " " + action + "." + evaluation;
   const moves = [...line.moves, after.best];
   // Confirm the advantage with the reply on the board and the opponent to move.
   if (!board.isCheckmate()) {
@@ -242,21 +242,12 @@ function moveShare(count: number, total: number) {
 }
 
 function FirstMoves({ report, nav, opening }: { report: ScoutReport; nav: Navigation; opening: string[] }) {
-  const [speed, setSpeed] = useState("Overall");
   const palette = ["#00e6ac", "#ffce00", "#ff50ac", "#ff7614", "#8eff32", "#fff26a", "#ff9885"];
   const colors = new Map<string, string>();
   return (
     <section>
       <h3>{opening.length ? "Black’s replies to " + positionsFor(opening)[1].label : "First moves as White"}</h3>
       <div className="prep-charts">
-        <div className="segmented-control" role="group" aria-label="Time control">
-          {report.distributions.map(({label}) => (
-            <button key={label} title={label} aria-label={label} aria-pressed={speed === label}
-              onClick={() => setSpeed(label)}>
-              {label === "Overall" ? label : <TimeCategoryIcon group={label} size={20} />}
-            </button>
-          ))}
-        </div>
         {report.distributions.map(({ label, total, slices }) => {
           let cumulative = 0;
           const parts = slices.map(({ moves, count }) => {
@@ -269,9 +260,9 @@ function FirstMoves({ report, nav, opening }: { report: ScoutReport; nav: Naviga
             const stop = color + " " + start / total + "turn " + cumulative / total + "turn";
             return { moves, move, color, percent, stop };
           });
-          if (speed !== label) return null;
           return (
             <div className="prep-first" key={label} role="group" aria-label={label}>
+              <strong title={label}>{label === "Overall" ? label : <TimeCategoryIcon group={label} size={22} />}</strong>
               {!total ? <small>No games</small> : <>
                 <div className="prep-pie" role="img" aria-label={parts.map(s => s.move + " " + s.percent).join(", ")}
                   style={{ background: "conic-gradient(" + parts.map(s => s.stop).join(", ") + ")" }} />
@@ -387,10 +378,8 @@ function PlanResults({ first, lines, nav, current: cursor, shown }: {
       </div>}
     </div>
     <div className="plan-route">
-      <div className="plan-caption scout-key"><PlayLine moves={moves}/>
-        <span className="scout-best">You</span><span className="scout-defense">Opponent</span>
-      </div>
       <div className="scout-sequence">
+        <PlayLine moves={moves}/>
         {moves.slice(0, ply - 1).map((_, i) => <button key={i}
           className={(ply - i) % 2 === 0 ? "scout-best" : "scout-defense"}
           aria-current={current === i + 1 || undefined} {...moveEvents(nav, moves, i + 1)}>
@@ -447,7 +436,7 @@ function PlanResults({ first, lines, nav, current: cursor, shown }: {
 
 function useFindings<T extends Candidate>(checks: T[], start: number, prepare = false, first = "") {
   const scope = useContext(ScoutResults);
-  const part = prepare ? "prepare:" + first : "full";
+  const part = prepare ? "prepare-v2:" + first : "full-v2";
   type Result = Finding & {line: T};
   const [found, setFound] = useState<Result[]>([]);
   const [done, setDone] = useState(0);
@@ -663,7 +652,7 @@ export default function ScoutingReport({
   const [pinned, setPinned] = useState<{moves: string[]; ply: number}>();
   const [family, setFamily] = useState("");
   const opening = useMemo(() => line.slice(0, ply), [line, ply]);
-  const [hovered, setHovered] = useState<Position>();
+  const [hovered, setHovered] = useState<{moves:string[]; ply:number}>();
   const [view, setView] = useState<"prepare" | "summary" | "full">("summary");
   const preparing = view === "prepare", quick = view === "summary";
   const playback = useScoutPlayback();
@@ -744,7 +733,7 @@ export default function ScoutingReport({
   const nav: Navigation = {
     select: preview,
     hover: (moves, index = moves?.length) => {
-      setHovered(moves && index !== undefined ? positionsFor(moves)[index] : undefined);
+      setHovered(moves && index !== undefined ? {moves, ply:index} : undefined);
     },
   };
   function chooseFirst(moves: string[], index = moves.length) {
@@ -769,7 +758,12 @@ export default function ScoutingReport({
         ?.scrollIntoView({ block: "nearest" }),
     );
   }
-  const total = report?.total;
+  const previewLine = run?.playing ? undefined : hovered;
+  const visible = previewLine ?? displayed;
+  const position = positionsFor(visible.moves)[visible.ply];
+  const total = useMemo(() => open && position
+    ? positionScore(games, side, position.hash, visible.moves, visible.ply)
+    : undefined, [open, games, side, position, visible.moves, visible.ply]);
   const common = report?.families[0];
   const continuations = report?.continuations ?? 0;
   const start = opening.length;
@@ -841,7 +835,7 @@ export default function ScoutingReport({
             <div className="scout-layout">
               <LineBoard preparing={preparing} boardPlayers={boardPlayers} moves={displayed.moves} ply={displayed.ply}
                 nav={nav} play={play} step={preparing || run || pinned ? preview : playWhite ? chooseFirst : select}
-                hovered={run?.playing ? undefined : hovered} flipped={side === "w"}
+                hovered={previewLine ? position : undefined} flipped={side === "w"}
                 expand={() => expand(displayed.moves.slice(0, displayed.ply))} />
               <div className="scout-details">
                 {playWhite && (start

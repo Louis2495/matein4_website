@@ -9,16 +9,16 @@ export type Navigation = {
 
 // The worker and board both supply immutable lines. Replay each only once
 // while scrubbing, and let the positions go with the line.
-const histories = new WeakMap<string[], { fen: string; label: string; squares: string[] }[]>();
+const histories = new WeakMap<string[], { fen: string; hash: string; label: string; squares: string[] }[]>();
 export function positionsFor(moves: string[]) {
   const cached = histories.get(moves);
   if (cached) return cached;
   const board = new Chess();
-  const positions = [{ fen: board.fen(), label: "", squares: [] as string[] },
+  const positions = [{ fen: board.fen(), hash: board.hash(), label: "", squares: [] as string[] },
     ...moves.map((move, i) => {
       const m = board.move(move);
       const number = Math.floor(i / 2) + 1;
-      return { fen: board.fen(), label: number + (i % 2 ? "…" : ".") + m.san, squares: [m.from, m.to] };
+      return { fen: board.fen(), hash: board.hash(), label: number + (i % 2 ? "…" : ".") + m.san, squares: [m.from, m.to] };
     })];
   histories.set(moves, positions);
   return positions;

@@ -215,6 +215,11 @@ export default function Research() {
           !library.games.some((g) => g.id === library.activeGame?.id)
             ? [...library.games, library.activeGame]
             : library.games;
+        async function appendLocal(batch: PublicGame[]) {
+          if (!batch.length) return;
+          parser ??= researchParser(ctrl.signal);
+          append(await parser.parse([], name, undefined, batch));
+        }
         let local: PublicGame[] = [];
         for (const g of records.filter(
           (g) =>
@@ -222,21 +227,15 @@ export default function Research() {
             ["chess", "blind", "blindtext"].includes(g.variant),
         )) {
           if (local.length === 100) {
-            append(local);
+            await appendLocal(local);
             local = [];
             await pause(0);
           }
           if (g.initial !== initialFen || !g.moves?.length) continue;
           const moves = g.moves.slice(0, researchPlies);
-          if (g.notation?.length !== g.moves.length) {
-            try {
-              const board = new Chess(g.initial);
-              for (const move of moves) board.move(move);
-            } catch { continue; }
-          }
           local.push({moves, speed:researchSpeed(g.timeControl, true), result:g.result, color:g.human});
         }
-        append(local);
+        await appendLocal(local);
       } else if (site === "Chess.com") {
         const archives = await readPart<{archives:string[]}>(job.id, "archives") ?? await json(
           `https://api.chess.com/pub/player/${encodeURIComponent(name)}/games/archives`,

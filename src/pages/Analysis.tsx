@@ -255,6 +255,7 @@ function AnalysisBoard({source}: {source: SavedGame | null}) {
     if (detail) setLeaveLink(true);
   }
   function reset(fen: string) {
+    lastBarScore.current = 0;
     setInitial(fen);
     setPositions([fen]);
     setFlipped(fen.split(" ")[1] === "b");
@@ -338,7 +339,14 @@ function AnalysisBoard({source}: {source: SavedGame | null}) {
   const bestLine = engine.lines[0];
   const insights = useMemo(() => showInsights ? positionInsights(fen, bestLine) : [], [showInsights, fen, bestLine]);
   const settledEvaluation = useSettledEvaluation(fen, engine.liveLine);
-  const white = terminal?.score ?? settledEvaluation?.score ?? 0;
+  // Keep the bar steady while the new position has only shallow lines.
+  // The numeric readout still belongs exclusively to the current position.
+  const lastBarScore = useRef(0);
+  const currentScore = terminal?.score ?? settledEvaluation?.score;
+  useLayoutEffect(() => {
+    if (currentScore !== undefined) lastBarScore.current = currentScore;
+  }, [currentScore]);
+  const white = currentScore ?? lastBarScore.current;
   const evaluationLabel = terminal?.label ?? scoreLabel(settledEvaluation);
   return (
     <>
