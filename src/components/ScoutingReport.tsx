@@ -371,43 +371,51 @@ export default function ScoutingReport({
   }, [side, chosenSide]);
   const [report, setReport] = useState<ScoutReport>();
   const [failed, setFailed] = useState(false);
+  const workerRef = useRef<Worker | null>(null);
+  const request = useRef(0);
+  useEffect(() => {
+    setFailed(false);
+    if (!open || !chosenSide || chosenSide !== side || (!data && !error)) return;
+    let worker: Worker | undefined;
+    try {
+      worker = new Worker(new URL("../lib/scouting.worker.ts", import.meta.url), { type: "module" });
+      workerRef.current = worker;
+      worker.onmessage = ({ data }) => {
+        if (workerRef.current === worker && request.current === data.id) setReport(data.report);
+      };
+      worker.onerror = () => {
+        if (workerRef.current === worker) setFailed(true);
+      };
+      worker.postMessage({
+        type: "source", side,
+        games: games.filter(g => g.color === side)
+          .map(({ moves, positions, result, color }) => ({ moves, positions, result, color })),
+        openings: (data || []).map(({ name, moves }) => ({ name, moves })),
+      });
+    } catch {
+      setFailed(true);
+    }
+    return () => {
+      workerRef.current = null;
+      worker?.terminate();
+    };
+  }, [open, games, side, data, error, chosenSide]);
+
   useEffect(() => {
     setReport(undefined);
-    setFailed(false);
-    if (!chosenSide || (!data && !error)) return;
-    const worker = new Worker(
-      new URL("../lib/scouting.worker.ts", import.meta.url),
-      { type: "module" },
-    );
-    worker.onmessage = (e) => {
-      setReport(e.data);
-      worker.terminate();
-    };
-    worker.onerror = () => {
-      setFailed(true);
-      worker.terminate();
-    };
-    worker.postMessage({
-      side,
-      opening, family,
-      games: games
-        .filter((g) => g.color === side)
-        .map(({ moves, positions, result, color }) => ({
-          moves,
-          positions,
-          result,
-          color,
-        })),
-      openings: (data || []).map(({ name, moves }) => ({ name, moves })),
-    });
-    return () => worker.terminate();
-  }, [games, side, data, error, opening, family, chosenSide]);
+    const worker = workerRef.current;
+    if (!worker) return;
+    const id = ++request.current;
+    // Coalesce rapid navigation and ignore results for superseded positions.
+    const timer = setTimeout(() => worker.postMessage({ type: "filter", id, opening, family }), 40);
+    return () => clearTimeout(timer);
+  }, [open, games, side, data, error, chosenSide, opening, family]);
   function select(moves: string[], index = moves.length) {
     setHovered(undefined);
     if (moves !== recommendation?.moves) setRecommendation(undefined);
     setLine(moves);
     setPly(index);
-    if (!index || index < ply || !opening.every((m, i) => moves[i] === m)) setFamily("");
+    if (!index || !opening.slice(0, index).every((m, i) => moves[i] === m)) setFamily("");
   }
   function chooseOpening(moves: string[]) {
     setFamily("");

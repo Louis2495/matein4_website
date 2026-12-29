@@ -1,3 +1,4 @@
+import { GameDate } from "../components/GameDate";
 import { DailyStreak } from "../components/DailyStreak";
 import { useSignupWelcome } from "../lib/online";
 import { useBackup } from "../lib/accountBackup";
@@ -146,7 +147,7 @@ function RecentGame({ game: g, open }: { game: SavedGame; open: () => void }) {
   const {library}=useApp();
   const [preview, setPreview] = useState<number | null>(null);
   const scrubberRef=useRef<HTMLDivElement>(null);
-  const positions = g.positions.length ? g.positions : [g.initial];
+  const positions = g.positions?.length ? g.positions : [g.initial];
   const result = g.result === "*" ? "unfinished" : g.result === "1/2-1/2" ? "draw" :
     (g.result === "1-0") === (g.human === "w") ? "win" : "loss";
   const outcome = {win: "Win", loss: "Loss", draw: "Draw", unfinished: "Unfinished"}[result];
@@ -155,7 +156,6 @@ function RecentGame({ game: g, open }: { game: SavedGame; open: () => void }) {
   const scores = g.result === "1-0" ? ["1", "0"] : g.result === "0-1" ? ["0", "1"]
     : g.result === "1/2-1/2" ? ["½", "½"] : ["—", "—"];
   const moves = Math.ceil(g.moves.length / 2);
-  const playedAt = new Date(g.created);
   const variant = g.speedrun ? "Speedrun" : variantList.find(v => v.id === g.variant)?.name || g.title;
   return <li className={`recent-game-entry result-${result}`}>
     <button className="recent-game-row" onClick={open}>
@@ -184,10 +184,7 @@ function RecentGame({ game: g, open }: { game: SavedGame; open: () => void }) {
       </span>
       <span className="recent-meta">
         <span>{moves} {moves === 1 ? "move" : "moves"}{g.speedrun && ` · ${duration(g.speedrun.elapsedMs)}`}</span>
-        <time dateTime={playedAt.toISOString()}>
-          <span>{playedAt.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}</span>
-          <span>{playedAt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</span>
-        </time>
+        <GameDate created={g.created} stacked />
       </span>
     </button>
     <div ref={scrubberRef} className="recent-game-scrubber" onPointerLeave={() => setPreview(null)}>

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasScoutingEdge, scout } from "../../src/lib/scouting.ts";
+import { hasScoutingEdge, indexScoutGames, scout } from "../../src/lib/scouting.ts";
 const moves = ["e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4"];
 const openings = [
   { name: "King's Pawn", moves: moves.slice(0, 1) },
@@ -177,4 +177,15 @@ test("Chart filters retain all move orders in a family and exclude other familie
   assert.deepEqual(group.moves, []);
   assert.equal(scout(games,"b",catalogue,group.moves,group.name).total.count,2);
   assert.equal(scout(games,"b",catalogue,["e2e4"],group.name).total.count,1);
+});
+
+test("Scouting indexes saved openings once, skipping damaged and unfinished games", () => {
+  const valid = game("1-0");
+  const indexed = indexScoutGames([valid, game("0-1","b",["e2e4","a8a8"]), game("*"), game("0-1","w",["e2e5"])]);
+  assert.equal(indexed.length, 1);
+  assert.equal(indexed[0].positions.length, moves.length);
+  assert.equal(indexScoutGames(indexed)[0],indexed[0]);
+  for (const prefix of [[],moves.slice(0,2),moves.slice(0,3)]) {
+    assert.deepEqual(scout([...indexed,...indexed],"b",openings,prefix),scout([valid,valid],"b",openings,prefix));
+  }
 });

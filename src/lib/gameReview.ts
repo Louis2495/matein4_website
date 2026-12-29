@@ -56,14 +56,14 @@ export function performanceRating(rows: ReviewRow[]) {
 
 export function restoreReviewHistory(game: SavedGame, previous?: SavedGame): SavedGame {
   if (!["chess", "blind", "blindtext"].includes(game.variant) ||
-    game.positions.length === game.moves.length + 1) return game;
+    (game.positions?.length === game.moves.length + 1 && game.notation?.length === game.moves.length)) return game;
   try {
     // Online updates often carry just the initial and latest positions.
     // Reuse the confirmed prefix, including after a takeback or reconnect.
     let shared = 0;
     if (previous?.id === game.id && previous.initial === game.initial) {
       while (shared < game.moves.length && previous.moves[shared] === game.moves[shared] &&
-        previous.positions[shared + 1] && previous.notation[shared]) shared++;
+        previous.positions?.[shared + 1] && previous.notation?.[shared]) shared++;
     }
     const board = new Chess(shared ? previous!.positions[shared] : game.initial);
     const positions = shared ? previous!.positions.slice(0, shared + 1) : [board.fen()];

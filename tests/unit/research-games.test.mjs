@@ -18,3 +18,19 @@ test('opening parser never replays moves beyond the 60-ply research limit',()=>{
  const game=new Chess();for(let i=0;i<15;i++)for(const move of ['Nf3','Nf6','Ng1','Ng8'])game.move(move);
  const pgn=game.pgn()+' THIS LATE TEXT IS NOT PARSED';assert.equal(parseResearchPGN(pgn).moves.length,60);assert.equal(parseResearchPGN(pgn).pgn,pgn);
 });
+
+test("Research keeps the result beyond the opening, ignoring variation results and trailing notes", () => {
+  const prefix = "Nf3 Nf6 Ng1 Ng8 ".repeat(15);
+  const game = parseResearchPGN(prefix + "(1. d4 0-1) {0-1} e4 e5 1-0 annotations");
+  assert.equal(game.result,"1-0");
+  assert.equal(game.moves.length,60);
+  assert.equal(game.positions.length,60);
+  assert.equal(parseResearchPGN("e4 e5 1/2-1/2 trailing notes").result,"1/2-1/2");
+});
+
+test("Research rejects null moves and unrelated players", () => {
+  assert.equal(parseResearchPGN("1. e4 -- 2. Nf3 1-0"), null);
+  const pgn='[White "Alice"]\n[Black "Bob"]\n\n1. e4 e5 0-1';
+  assert.equal(parseResearchPGN(pgn,"Carol"),null);
+  assert.equal(parseResearchPGN(pgn," BOB ").color,"b");
+});

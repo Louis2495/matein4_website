@@ -1,3 +1,4 @@
+import { GameDate } from "../components/GameDate";
 import { PgnActions } from "../components/PgnActions";
 import { repertoireIndex } from "../lib/workshop";
 import { resolvePlayColor } from "../lib/playColor";
@@ -68,7 +69,7 @@ export function parseGame(text: string): SavedGame {
   c.loadPgn(text);
   const h = c.getHeaders(),
     history = c.history({ verbose: true });
-  if (!history.length) throw new Error("No legal standard moves found.");
+  if (!history.length || history.some(m => m.from === m.to)) throw new Error("Expected a game with legal standard moves.");
   return {
     id: uid(),
     title:
@@ -104,6 +105,18 @@ export default function LibraryPage() {
     [query, setQuery] = useState(""),
     [newFolder, setNewFolder] = useState(false),
     [name, setName] = useState("");
+  const [pendingRemoval, setPendingRemoval] = useState<string>();
+  function removeGame(id: string) {
+    // A just-finished game can still be referenced by the Play screen.
+    // Keeping that pointer would add it back to the list on the next render.
+    setLibrary(l => ({
+      ...l,
+      games: l.games.filter(game => game.id !== id),
+      activeGame: l.activeGame?.id === id ? null : l.activeGame,
+    }));
+    setPendingRemoval(undefined);
+    notify("Game removed.");
+  }
   const records =
     library.activeGame?.moves.length &&
     !library.games.some((g) => g.id === library.activeGame?.id)
@@ -113,7 +126,7 @@ export default function LibraryPage() {
     (g) =>
       (category === "All" || libraryKind(g) === category) &&
       (folder === "All" || g.folder === folder) &&
-      g.title.toLowerCase().includes(query.toLowerCase()),
+      (g.title || "Game").toLowerCase().includes(query.toLowerCase()),
   );
   const g = records.find((v) => v.id === detail);
   if (trainingStudy)
@@ -190,12 +203,12 @@ export default function LibraryPage() {
             >
               <div className="saved-board-button">
                 <SavedBoardPlayer game={g} side={g.human==='w'?'b':'w'} placement="top"/>
-                <Board fen={g.positions.at(-1) || g.initial} flipped={g.human === "b"} disabled compact />
+                <Board fen={g.positions?.at(-1) || g.initial} flipped={g.human === "b"} disabled compact />
                 <SavedBoardPlayer game={g} side={g.human} placement="bottom"/>
               </div>
               <div className="saved-game-details">
                 <div className="card-heading">
-                  <h3>{g.result === "*" && !isStudy(g) ? g.title.replace(/\s*(?:[·—–-]\s*)?\bunfinished\b/gi, "").trim() || "Game" : g.title}</h3>
+                  <h3>{g.result === "*" && !isStudy(g) ? (g.title || "Game").replace(/\s*(?:[·—–-]\s*)?\bunfinished\b/gi, "").trim() || "Game" : g.title || "Game"}</h3>
                   <span className="pill">
                     {isStudy(g)
                       ? "Study"
@@ -210,7 +223,7 @@ export default function LibraryPage() {
                     : libraryKind(g)}{" "}
                   · {Math.ceil(g.moves.length / 2)} {Math.ceil(g.moves.length / 2) === 1 ? "move" : "moves"}
                 </p>
-                <p className="caption library-game-date"><time dateTime={new Date(g.created).toISOString()}>{new Date(g.created).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"})} · {new Date(g.created).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})}</time></p>
+                <p className="caption library-game-date"><GameDate created={g.created} /></p>
                 <div className="button-row">
                   {isStudy(g) ? (
                     <>
@@ -234,13 +247,11 @@ export default function LibraryPage() {
                   )}
                   <IconButton
                     className="library-delete"
-                    label={`Delete ${g.title}`}
+                    label={`Delete ${g.title || "Game"}`}
                     onClick={() => {
-                      setLibrary((l) => ({
-                        ...l,
-                        games: l.games.filter((v) => v.id !== g.id),
-                      }));
-                      notify("Game removed.");
+                      if (library.activeGame?.id === g.id && library.activeGame.result === "*")
+                        setPendingRemoval(g.id);
+                      else removeGame(g.id);
                     }}
                   >
                     <Trash2 size={16} />
@@ -258,6 +269,15 @@ export default function LibraryPage() {
             description={query ? "Try a different title or check your filters." : "Finish a game or save a study to see it here."}
           />
         </Card>
+      )}
+      {pendingRemoval && (
+        <Modal title="Delete unfinished game?" onClose={() => setPendingRemoval(undefined)}>
+          <p>This removes your saved position. You won’t be able to resume this game.</p>
+          <div className="button-row">
+            <Button className="secondary" onClick={() => setPendingRemoval(undefined)}>Cancel</Button>
+            <Button onClick={() => removeGame(pendingRemoval)}>Delete game</Button>
+          </div>
+        </Modal>
       )}
       {newFolder && (
         <Modal title="New folder" onClose={() => setNewFolder(false)}>

@@ -111,19 +111,19 @@ export default function Research() {
     for (const g of matching) {
       const move = g.moves[path.length];
       if (!move) continue;
-      const current = map.get(move) || {
-        move,
-        san: new Chess(c.fen()).move(move).san,
-        count: 0,
-        white: 0,
-        draw: 0,
-        black: 0,
-      };
+      let current = map.get(move);
+      if (!current) {
+        // A damaged local record or a stale archive must not break the explorer.
+        try {
+          const san = new Chess(c.fen()).move(move).san;
+          current = { move, san, count: 0, white: 0, draw: 0, black: 0 };
+          map.set(move, current);
+        } catch { continue; }
+      }
       current.count++;
       if (g.result === "1-0") current.white++;
       if (g.result === "0-1") current.black++;
       if (g.result === "1/2-1/2") current.draw++;
-      map.set(move, current);
     }
     return [...map.values()].sort((a, b) => b.count - a.count);
   }, [matching, path]);
@@ -159,7 +159,7 @@ export default function Research() {
       if (controller.current !== ctrl || published === count) return;
       if (!published) {
         setPlayer(target);
-        replay([]);
+        history.newPosition();
       }
       published = count;
       setGames(batches.flat());
@@ -246,7 +246,7 @@ export default function Research() {
         await Promise.all(Array.from({length:Math.min(2,urls.length)},async()=>{
           while(!ctrl.signal.aborted){
             const index=next++;if(index>=urls.length)return;
-            const url=urls[index],key=`v2:${name.toLowerCase()}:${url}`;
+            const url=urls[index],key=`v3:${name.toLowerCase()}:${url}`;
             // A filtered first month must never replace an all-time cache entry.
             const cacheable = !url.endsWith(currentMonth) && !(firstMonth && url.endsWith(firstMonth));
             const cached = cacheable ? await cachedArchive(key) : await readPart<PublicGame[]>(job.id,url);
@@ -272,7 +272,7 @@ export default function Research() {
         }));
       } else {
         type Player = {user?: {name?: string; id?: string}};
-        type Game = { id?: string; createdAt?: number; variant: string; moves: string;
+        type Game = { id?: string; createdAt?: number; variant: string; initialFen?: string; moves: string;
           winner?:string; status:string; players?:{white?:Player;black?:Player} };
         await streamLichess<Game,PublicGame>(job.id, async cursor => {
           const upper = cursor ?? (since === undefined ? undefined : until);
@@ -287,9 +287,10 @@ export default function Research() {
           const pgns:string[]=[];
           for(const g of rows){
             if(g.variant!=='standard'||!g.moves||!inRange(g.createdAt ?? 0))continue;
+            if(g.initialFen && g.initialFen!=='startpos' && g.initialFen!==initialFen)continue;
             const white=g.players?.white?.user?.name||g.players?.white?.user?.id||'';
             const black=g.players?.black?.user?.name||g.players?.black?.user?.id||'';
-            const result=g.winner==='white'?'1-0':g.winner==='black'?'0-1':['draw','stalemate'].includes(g.status)?'1/2-1/2':'*';
+            const result=g.winner==='white'?'1-0':g.winner==='black'?'0-1':['draw','stalemate','timeout','outoftime','insufficientMaterialClaim'].includes(g.status)?'1/2-1/2':'*';
             const escape=(value:string)=>value.replace(/\\/g,'\\\\').replace(/"/g,'\\"');
             pgns.push(`[White "${escape(white)}"]\n[Black "${escape(black)}"]\n[Result "${result}"]\n\n${g.moves} ${result}`);
           }
@@ -307,7 +308,7 @@ export default function Research() {
       if (!count) {
         setGames([]);
         setPlayer(target);
-        replay([]);
+        history.newPosition();
       }
       if (count && site !== "Matein4") {
         const chesscom = site === "Chess.com";

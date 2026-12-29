@@ -1,3 +1,4 @@
+import { gameActivity } from "../lib/gameActivity";
 import "./stats-dashboard.css";
 import { variantList } from "../lib/variantCatalog";
 import { duration, speedrunBests, speedrunMaxRating, speedrunMinRating, speedrunRatingStep, throneDuration } from "../lib/speedrun";
@@ -206,7 +207,7 @@ export default function Stats() {
             <option value="custom">Custom</option>
           </ChoiceSelect>
           {period === "custom" && <input type="number" aria-label="Stats days" min={1} max={3650}
-            value={customDays} onChange={event => setCustomDays(Math.max(1, Math.min(3650, Number(event.target.value) || 1)))} />}
+            value={customDays} onChange={event => setCustomDays(Math.max(1, Math.min(3650, Math.floor(Number(event.target.value)) || 1)))} />}
         </div>
       </header>
       {tab === "Achievements" ? (
@@ -299,46 +300,7 @@ function StatsOverview({
   const percentage = (points: number) => games.length ? `${Math.round(100 * points / games.length)}%` : "—";
   const score = percentage(wins + draws / 2);
 
-  const completedByDay = new Map<number, number>();
-  for (const game of games) {
-    const d = new Date(game.created);
-    d.setHours(0, 0, 0, 0);
-    completedByDay.set(d.getTime(), (completedByDay.get(d.getTime()) || 0) + 1);
-  }
-  const oldest = Math.min(Date.now(), ...completedByDay.keys());
-  const dayRange = daysSelected ?? Math.max(7, Math.round((Date.now() - oldest) / 86400000) + 1);
-  const dayFormatter = new Intl.DateTimeFormat(
-    undefined,
-    dayRange <= 7
-      ? { weekday: "short" }
-      : dayRange > 365
-        ? { month: "short", year: "2-digit" }
-        : { month: "short", day: "numeric" },
-  );
-  const days = Array.from({ length: dayRange }, (_, i) => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    d.setDate(d.getDate() - dayRange + 1 + i);
-    return {
-      label: dayFormatter.format(d),
-      count: completedByDay.get(d.getTime()) || 0,
-    };
-  });
-  const bucketSize = Math.max(1, Math.ceil(dayRange / 30));
-  const activity = Array.from(
-    { length: Math.ceil(days.length / bucketSize) },
-    (_, i) => {
-      const group = days.slice(i * bucketSize, (i + 1) * bucketSize);
-      return {
-        label: group[0].label,
-        range:
-          group.length > 1
-            ? `${group[0].label} – ${group.at(-1)!.label}`
-            : group[0].label,
-        count: group.reduce((n, d) => n + d.count, 0),
-      };
-    },
-  );
+  const activity = gameActivity(games, daysSelected);
   const max = Math.max(1, ...activity.map((d) => d.count));
   const winStop = games.length ? (wins / games.length) * 100 : 0,
     drawStop = games.length ? ((wins + draws) / games.length) * 100 : 0;
@@ -447,7 +409,7 @@ function StatsOverview({
             </div>
           ))}
         </div>
-        {!days.some((d) => d.count) && (
+        {!activity.some((d) => d.count) && (
           <p className="activity-empty">No completed games in this period.</p>
         )}
       </Card>

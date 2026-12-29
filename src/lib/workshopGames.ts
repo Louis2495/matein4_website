@@ -182,7 +182,7 @@ export function workshopIndex(
         : black?.toLowerCase() === name
           ? "b"
           : null;
-    if (!human || history[0]?.before !== DEFAULT_POSITION) return;
+    if (!human || history[0]?.before !== DEFAULT_POSITION || history.some(m => m.from === m.to)) return;
     if (ref) ids.add(ref);
     totals[source]++;
     const game: Omit<ImportedGame, "moves"> = {source, id: ref || source + totals[source], human, created};

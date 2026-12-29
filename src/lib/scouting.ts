@@ -19,6 +19,33 @@ export type Candidate = Route & { opportunities: number; approachCount: number }
 export type ScoutReport = ReturnType<typeof scout>;
 type Entry = Pick<ResearchGame, "moves" | "result" | "color" | "positions">;
 
+// Remote games arrive indexed. Validate and index device games once per
+// report, so changing filters never replays the full library.
+export function indexScoutGames(games: Entry[]): Entry[] {
+  const indexed: Entry[] = [];
+  for (const game of games) {
+    if (!game.moves.length || !["1-0", "0-1", "1/2-1/2"].includes(game.result)) continue;
+    if (game.positions?.length === game.moves.length &&
+        !game.moves.some(m => m.slice(0, 2) === m.slice(2, 4))) {
+      indexed.push(game);
+      continue;
+    }
+    try {
+      const board = new Chess();
+      const positions = game.moves.map(move => {
+        const hash = board.hash();
+        const m = board.move(move);
+        if (m.from === m.to) throw Error("Invalid move");
+        return hash;
+      });
+      indexed.push({ ...game, positions });
+    } catch {
+      // Skip a damaged entry without discarding the other games.
+    }
+  }
+  return indexed;
+}
+
 function record(moves: string[]): RecordLine {
   return { moves, wins: 0, draws: 0, losses: 0, count: 0 };
 }

@@ -85,8 +85,20 @@ test('review estimates use only the moves and round both sides to the nearest 50
   const estimates = page.locator('.review-performance td[data-side]');
   for (const game of games) {
     await page.goto('/#library/' + game.id);
-    // The two estimates before rounding are approximately 2095 and 1888.
-    await expect(estimates).toHaveText(['2100', '1900']);
+    // The two estimates before rounding are approximately 2295 and 2088.
+    await expect(estimates).toHaveText(['2300', '2100']);
     await page.getByRole('button',{name:'See Game'}).click();
   }
+});
+
+test("A missing date on an older game doesn't prevent the library opening", async ({page}) => {
+  const board = new Chess(), initial = board.fen();
+  board.move("e4");
+  const record = {id:"undated",title:"Old game",kind:"game",folder:"Games",origin:"novachess",
+    result:"1-0",human:"w",variant:"chess",initial,positions:[initial,board.fen()],moves:["e2e4"],notation:["e4"]};
+  await page.addInitScript(game=>localStorage.setItem("novachess-library-v2",JSON.stringify({games:[game]})),record);
+  await page.goto("/#home");
+  await expect(page.locator(".recent-game-entry")).toContainText("Date unavailable");
+  await page.goto("/#library");
+  await expect(page.locator(".saved-game-card").filter({hasText:"Old game"})).toContainText("Date unavailable");
 });

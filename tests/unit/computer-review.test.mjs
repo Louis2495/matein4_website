@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import { weakComputerMove } from '../../src/lib/computerStrength.ts';
 import { Chess } from 'chess.js';
 import { readFileSync } from "node:fs";
-import { classifyMove, inReviewBook, performanceRating, reviewLabel } from '../../src/lib/gameReview.ts';
+import { classifyMove, inReviewBook, performanceRating, reviewLabel, restoreReviewHistory } from '../../src/lib/gameReview.ts';
 const legal=['e2e4','d2d4','g1f3','f2f3'];const lines=legal.map((m,i)=>({moves:[m],score:-i*100,depth:16,rank:i+1,mate:null}));
 function sample(rating,sign=1){let seed=8123;const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);let total=0;for(let i=0;i<10000;i++){const move=weakComputerMove(legal,lines.map(l=>({...l,score:l.score*sign})),sign===1?'w':'b',rating,random,legal[0]);assert.ok(legal.includes(move));total+=legal.indexOf(move)*100;}return total/10000;}
 test('lower computer targets make progressively larger errors without illegal moves or color bias',()=>{const a=sample(600),b=sample(1000),c=sample(1300);assert.ok(a>b+25);assert.ok(b>c+25);assert.equal(sample(1000,-1),b);assert.equal(weakComputerMove([],lines,'w',1000), '');assert.equal(weakComputerMove(['a7a8q'],[],'w',1000,()=>0),'a7a8q');});
@@ -71,4 +71,15 @@ test("book moves match the position through long theory, transpositions and devi
 import { engineRating } from '../../src/lib/computerStrength.ts';
 test('computer targets adjust smoothly through the Stockfish limit', () => {
   assert.deepEqual([400, 1000, 1519, 1520, 2000, 3190].map(engineRating), [400, 800, 1319, 1320, 1800, 3190]);
+});
+
+test('old games with missing positions or notation can be reviewed', () => {
+  const board = new Chess(), initial = board.fen();
+  board.move("e4");
+  const saved = {id:"legacy", variant:"chess", initial, moves:["e2e4"]};
+  for (const game of [saved, {...saved,positions:[initial,board.fen()]}]) {
+    const fixed = restoreReviewHistory(game);
+    assert.deepEqual(fixed.notation,["e4"]);
+    assert.deepEqual(fixed.positions,[initial,board.fen()]);
+  }
 });

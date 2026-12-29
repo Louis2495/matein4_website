@@ -86,3 +86,25 @@ test("Research limits saved games and the scouting report to the selected dates"
   await report.getByRole("button",{name:"Black",exact:true}).click();
   await expect(report).toContainText("1 game · 1W");
 });
+
+test("Loading another player resets history and handles Lichess draws and custom starts", async ({ page }) => {
+  for (const name of ["first","second"]) {
+    const game = {variant:"standard", players:{white:{user:{name}}}, status:"outoftime",
+      moves:name==="first"?"e4 e5":"d4 d5"};
+    await page.route("https://lichess.org/api/games/user/"+name+"?*", route =>
+      route.fulfill({body:[game,{...game,initialFen:"8/8/8/8/8/8/4k3/6K1 w - - 0 1",moves:"c4"}]
+        .map(row=>JSON.stringify(row)).join("\n")}));
+  }
+  await page.goto("/#research");
+  await page.getByRole("button",{name:"Lichess",exact:true}).click();
+  for (const name of ["first","second"]) {
+    await page.getByLabel("Public username").fill(name);
+    await page.getByRole("button",{name:"Load games",exact:true}).click();
+    const branch = page.locator(".research-branches button");
+    await expect(branch.locator("b")).toHaveText([name==="first"?"e4":"d4"]);
+    await expect(branch).toContainText("Draw 1");
+    await page.getByRole("button",{name:"Forward",exact:true}).click();
+    await expect(page.locator(".research-history [aria-current]")).toHaveText(name==="first"?"e4":"d4");
+    if(name==="first") await page.getByRole("button",{name:"Source",exact:true}).click();
+  }
+});
