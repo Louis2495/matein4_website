@@ -28,7 +28,7 @@ import {
   GitBranch,
 } from "lucide-react";
 import { useApp } from "../lib/context";
-import { uid, loadData } from "../lib/store";
+import { uid, loadData, initialFen } from "../lib/store";
 import { search, useEngine, scoreLabel } from "../lib/engine";
 import { fairy, legal, squares, fog } from "../lib/variants";
 import type {
@@ -123,7 +123,7 @@ export default function LibraryPage() {
     notify("Game removed.");
   }
   const records =
-    library.activeGame?.moves.length &&
+    library.activeGame?.moves?.length &&
     !library.games.some((g) => g.id === library.activeGame?.id)
       ? [library.activeGame, ...library.games]
       : library.games;
@@ -217,7 +217,7 @@ export default function LibraryPage() {
             >
               <div className="saved-board-button">
                 <SavedBoardPlayer game={g} side={g.human==='w'?'b':'w'} placement="top"/>
-                <Board fen={g.positions?.at(-1) || g.initial} flipped={g.human === "b"} disabled compact />
+                <Board fen={(Array.isArray(g.positions) && g.positions.at(-1)) || g.initial || initialFen} flipped={g.human === "b"} disabled compact />
                 <SavedBoardPlayer game={g} side={g.human} placement="bottom"/>
               </div>
               <div className="saved-game-details">
@@ -235,7 +235,7 @@ export default function LibraryPage() {
                   {isStudy(g)
                     ? `${1 + (g.branches?.length || 0)} ${g.branches?.length ? "lines" : "line"}`
                     : libraryKind(g)}{" "}
-                  · {Math.ceil(g.moves.length / 2)} {Math.ceil(g.moves.length / 2) === 1 ? "move" : "moves"}
+                  · {Array.isArray(g.moves) ? `${Math.ceil(g.moves.length / 2)} ${Math.ceil(g.moves.length / 2) === 1 ? "move" : "moves"}` : "Moves unavailable"}
                 </p>
                 <p className="caption library-game-date"><GameDate created={g.created} /></p>
                 <div className="button-row">

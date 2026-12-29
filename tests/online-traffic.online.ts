@@ -1862,3 +1862,33 @@ test('online review stays behind the confirmed position and completes when the g
   await expect(page.locator('.review-notation .move-quality')).toHaveCount(4);
   expect(calls).toHaveLength(5);
 });
+
+test('restored tabs reconcile the sidebar and retry a failed admin check', async ({page}) => {
+  await connected(page, false);
+  let checks = 0;
+  await page.route('**/rpc/is_site_admin', r => ++checks === 1
+    ? r.fulfill({status:400,json:{message:"Unavailable"}})
+    : r.fulfill({json:true}));
+  await page.goto('/#profile');
+  await expect(page.locator('.sidebar-sign-in')).toBeVisible();
+  await expect(page.locator('.account-stamp')).toContainText('Guest profile');
+  await page.evaluate(id => {
+    const expires_at = Math.floor(Date.now()/1000)+3600;
+    const payload = btoa(JSON.stringify({sub:id,role:'authenticated',exp:expires_at}));
+    localStorage.setItem('sb-abcdefghijklmnopqrst-auth-token', JSON.stringify({
+      access_token:'e30.'+payload+'.test',refresh_token:'refresh',expires_at,token_type:'bearer',
+      user:{id,email:'player@example.test',app_metadata:{provider:'email'},user_metadata:{},aud:'authenticated'}
+    }));
+    window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+  },uid);
+  await expect(page.getByRole('button',{name:'Admin',exact:true})).toBeVisible({timeout:15000});
+  await expect(page.locator('.sidebar-sign-in,.topbar-right button')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Sign out',exact:true})).toBeVisible();
+  await page.evaluate(() => {
+    const key = 'sb-abcdefghijklmnopqrst-auth-token';
+    localStorage.removeItem(key);
+    window.dispatchEvent(new StorageEvent('storage',{key}));
+  });
+  await expect(page.locator('.sidebar-sign-in')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Admin',exact:true})).toHaveCount(0);
+});

@@ -59,19 +59,19 @@ import "./styles.css";
 import "./redesign.css";
 import "./workspace.css";
 import "./compact.css";
-const PlayersPage = lazy(() => import("./pages/Players"));
-const SignIn = lazy(() => import("./pages/SignIn")),
-  Analysis = lazy(() => import("./pages/Analysis")),
-  Play = lazy(() => import("./pages/PlayHub")),
-  Puzzles = lazy(() => import("./pages/Puzzles")),
-  PlayerFinder = lazy(() => import("./pages/PlayerFinder")),
-  Research = lazy(() => import("./pages/Research").catch(() => ({default: ResearchUnavailable}))),
-  ProfilePage = lazy(() => import("./pages/Profile")),
-  Workshop = lazy(() => import("./pages/learn/Workshop")),
-  Learn = lazy(() => import("./pages/Learn")),
-  LibraryPage = lazy(() => import("./pages/Library")),
-  Stats = lazy(() => import("./pages/Stats")),
-  Community = lazy(() => import("./pages/Community"));
+const PlayersPage = lazyPage(() => import("./pages/Players"), "players");
+const SignIn = lazyPage(() => import("./pages/SignIn"), "signin"),
+  Analysis = lazyPage(() => import("./pages/Analysis"), "analysis"),
+  Play = lazyPage(() => import("./pages/PlayHub"), "play", "variants"),
+  Puzzles = lazyPage(() => import("./pages/Puzzles"), "puzzles"),
+  PlayerFinder = lazyPage(() => import("./pages/PlayerFinder"), "detective"),
+  Research = lazyPage(() => import("./pages/Research"), "research"),
+  ProfilePage = lazyPage(() => import("./pages/Profile"), "profile"),
+  Workshop = lazyPage(() => import("./pages/learn/Workshop"), "workshop"),
+  Learn = lazyPage(() => import("./pages/Learn"), "learn"),
+  LibraryPage = lazyPage(() => import("./pages/Library"), "library"),
+  Stats = lazyPage(() => import("./pages/Stats"), "stats"),
+  Community = lazyPage(() => import("./pages/Community"), "community");
 const validTabs = new Set<string>([
   "profile",
   "signin",
@@ -119,20 +119,25 @@ function PageFailure() {
   );
 }
 
-// A tab opened before deployment can reference an expired Research chunk.
+function lazyPage<P extends object>(load: () => Promise<{default: React.ComponentType<P>}>, ...tabs: Tab[]) {
+  const fallback = () => <PageUnavailable tabs={tabs} />;
+  return lazy<React.ComponentType<P>>(() => load().catch(() => ({default: fallback})));
+}
+
+// A tab opened before deployment can reference an expired page chunk.
 // React.lazy remembers the failed import. Load a fresh entry document once,
 // sharing the startup retry budget and never refreshing a background import.
-function ResearchUnavailable() {
+function PageUnavailable({tabs}: {tabs: Tab[]}) {
   const { tab } = useApp();
   useEffect(() => {
-    if (tab !== "research" || route().tab !== "research" || !navigator.onLine) return;
+    if (!tabs.includes(tab) || route().tab !== tab || !navigator.onLine) return;
     try {
       const key = "matein4:asset-retry";
       if (Date.now() - Number(sessionStorage.getItem(key)) < 60000) return;
       sessionStorage.setItem(key, String(Date.now()));
       location.reload();
     } catch { /* The manual reload still works without session storage. */ }
-  }, [tab]);
+  }, [tab, tabs]);
   return <PageFailure />;
 }
 
@@ -769,7 +774,7 @@ function App() {
                   />
                 )}
               </span>
-              <span>{screenName(library.profile)}</span>
+              <span>{online && !session ? "Guest profile" : screenName(library.profile)}</span>
             </button>
           </div>
         </aside>

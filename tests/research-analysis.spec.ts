@@ -138,16 +138,18 @@ test("Research refresh survives a failed page script and can reload", async ({pa
   await expect(page.locator(".research-form")).toBeVisible();
 });
 
-test("Opening Research from an existing tab recovers an expired script once", async ({page}) => {
+for (const [name, selector] of [["Research", ".research-form"], ["Analysis", ".analysis-layout"], ["Library", ".library-page"]]) {
+test(`Opening ${name} from an existing tab recovers an expired script once`, async ({page}) => {
   await page.goto("/#home");
   await expect(page.locator("#workspace")).toBeVisible();
   let failures = 0;
-  await page.route("**/src/pages/Research.tsx*", async route => {
+  await page.route(`**/src/pages/${name}.tsx*`, async route => {
     if (failures++ === 0) await route.fulfill({contentType:"text/html",body:"<html></html>"});
     else await route.continue();
   });
-  await page.evaluate(() => { location.hash = "research"; });
-  await expect(page.locator(".research-form")).toBeVisible({timeout:20000});
+  await page.evaluate(tab => { location.hash = tab; }, name.toLowerCase());
+  await expect(page.locator(selector)).toBeVisible({timeout:20000});
   expect(failures).toBe(2);
-  await expect(page).toHaveURL(/#research$/);
+  await expect(page).toHaveURL(new RegExp("#" + name.toLowerCase() + "$"));
 });
+}

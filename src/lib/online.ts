@@ -30,6 +30,28 @@ online?.auth.onAuthStateChange((event, session)=>{
  else if(event==="SIGNED_OUT")setRecovery({active:false});
  for (const listener of sessionListeners) listener();
 });
+// A suspended tab can miss the SDK's cross-tab notifications. Reconcile with
+// its persisted session without overwriting a newer sign-in or sign-out.
+if (online) {
+  const client = online;
+  const reconcile = async () => {
+    const before = snapshot;
+    if (!before.ready) return;
+    try {
+      const { data: {session}, error } = await client.auth.getSession();
+      if (error || before !== snapshot || before.session?.access_token === session?.access_token) return;
+      snapshot = {session, ready: true};
+      if (!session) setRecovery({active:false});
+      for (const listener of sessionListeners) listener();
+    } catch { /* Let the SDK retry when connectivity returns. */ }
+  };
+  const storageKey = "sb-" + new URL(url).hostname.split(".")[0] + "-auth-token";
+  window.addEventListener("storage", e => {
+    if (e.key === storageKey || e.key === null) void reconcile();
+  });
+  window.addEventListener("pageshow", e => { if (e.persisted) void reconcile(); });
+  window.addEventListener("online", reconcile);
+}
 const recoveryParams=new URLSearchParams(location.search),recoveryToken=recoveryParams.get('token_hash');
 if(recoveryToken && recoveryParams.get('type')==='recovery'){
  recoveryParams.delete('token_hash');recoveryParams.delete('type');
@@ -178,14 +200,40 @@ export async function onlineAuthOptions(){
  return {providers,emailEnabled:settings.external?.email!==false, confirmationRequired:settings.mailer_autoconfirm === false};
 }
 
-export function useSiteAdmin(){
- const {session,ready}=useOnlineSession();
- const [checked,setChecked]=useState<{id:string;allowed:boolean}|null>(null);
- useEffect(()=>{let active=true;if(!online || !session){setChecked(null);return;}
-  void online.rpc('is_site_admin').then(({data})=>{if(active)setChecked({id:session.user.id,allowed:data===true});});
-  return()=>{active=false;};
- },[session?.user.id]);
- return {isAdmin:!!session && checked?.id===session.user.id && checked.allowed,ready:ready && (!session || checked?.id===session.user.id),userId:session?.user.id};
+export function useSiteAdmin() {
+  const {session, ready} = useOnlineSession();
+  const userId = session?.user.id;
+  const [attempt, setAttempt] = useState(0);
+  const [checked, setChecked] = useState<{id:string; allowed:boolean | null}>();
+  useEffect(() => {
+    const client = online;
+    if (!client || !userId) { setChecked(undefined); return; }
+    let active = true;
+    let timer: number | undefined;
+    async function check(retry: boolean) {
+      try {
+        const {data, error} = await client!.rpc("is_site_admin").abortSignal(AbortSignal.timeout(8000));
+        if (!error && typeof data === "boolean") {
+          if (active) setChecked({id:userId!, allowed:data});
+          return;
+        }
+      } catch { /* A failed check is not an authorization decision. */ }
+      if (!active) return;
+      if (retry) timer = window.setTimeout(() => void check(false), 600);
+      else setChecked({id:userId!, allowed:null});
+    }
+    void check(true);
+    const reconnect = () => setAttempt(n => n + 1);
+    window.addEventListener("online", reconnect);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      window.removeEventListener("online", reconnect);
+    };
+  }, [userId, session?.access_token, attempt]);
+  const decision = userId && checked?.id === userId ? checked.allowed : undefined;
+  return {isAdmin: decision === true, ready: ready && (!userId || decision !== undefined), userId,
+    failed: decision === null, retry: () => { setChecked(undefined); setAttempt(n => n + 1); }};
 }
 let broadcastReady:Promise<boolean>|null=null;
 export function roomBroadcastReady(){

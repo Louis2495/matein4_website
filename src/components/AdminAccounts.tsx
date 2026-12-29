@@ -3,16 +3,10 @@ import { navigationControls } from "../lib/navigation";
 import { setGlobalChatEnabled, useGlobalChatSetting } from "../lib/globalChatSetting";
 import {screenName} from "../lib/screenName";
 import {useEffect,useState} from 'react';
-import {online,useSiteAdmin,requestPasswordReset} from '../lib/online';
+import {online,requestPasswordReset} from '../lib/online';
 import {Button,Card,Field,Toggle} from './UI';
 type Account={id:string;username:string|null;screen_name?:string|null;email:string|null;created_at:string|null;last_sign_in_at:string|null;email_confirmed_at:string|null;provider:string};
 const date=(value:string|null)=>value?new Date(value).toLocaleDateString(): '—';
-export default function AdminAccounts(){
- const {isAdmin,ready,userId}=useSiteAdmin();
- if(!ready)return <Card><p role="status">Loading…</p></Card>;
- if(!isAdmin)return <Card><p>Administrator access required.</p></Card>;
- return <AccountList key={userId}/>;
-}
 function GrantAdmin(){
  const [email,setEmail]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
  return <form className="admin-grant" onSubmit={async e=>{e.preventDefault();setBusy(true);setMessage('');setError('');try{const {data,error}=await online!.rpc('grant_site_admin',{p_email:email.trim()});if(error)throw error;setMessage(`Administrator access granted to ${data.email}. They can sign out and back in to see Admin.`);setEmail('');}catch(e){setError((e as Error).message);}finally{setBusy(false);}}}>
@@ -123,7 +117,7 @@ function ReservedUsernames() {
     </li>)}</ul>}
   </section>;
 }
-function AccountList(){
+export default function AdminAccounts(){
  const [owner,setOwner]=useState(false);
  useEffect(()=>{
   let active=true;

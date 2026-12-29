@@ -6,7 +6,8 @@ import { EngineLines, EngineArrowToggle } from "../components/EngineLines";
 import { visiblePlies } from "../lib/engineNotation";
 import { positionInsights } from "../lib/positionInsights";
 import { Fragment, useEffect, useMemo, useLayoutEffect, useRef, useState } from "react";
-import { Chess } from "chess.js";
+import { Chess, validateFen } from "chess.js";
+import { hasMoveHistory, restoreReviewHistory } from "../lib/gameReview";
 import {
   ChevronLeft,
   ChevronRight,
@@ -44,13 +45,35 @@ type Line = {
   positions: string[];
 };
 export default function Analysis() {
+  const {library, detail, navigate} = useApp();
+  // Restore only on entry. Subsequent edits already live in the board state.
+  const [source] = useState<SavedGame | null | false>(() => {
+    if (detail.startsWith("fen:")) return null;
+    const saved = detail.startsWith("game:")
+      ? library.games.find(g => g.id === detail.slice(5)) ||
+        (library.activeGame?.id === detail.slice(5) ? library.activeGame : null)
+      : library.analysis;
+    if (!saved) return null;
+    const game = restoreReviewHistory(saved);
+    const valid = (fen: string) => typeof fen === "string" && validateFen(fen).ok;
+    if (!hasMoveHistory(game) || !valid(game.initial) || !game.positions.every(valid) ||
+        (game.branches != null && (!Array.isArray(game.branches) || !game.branches.every(line =>
+          line && Array.isArray(line.moves) && Array.isArray(line.notation) && Array.isArray(line.positions)
+          && line.positions.length === line.moves.length + 1 && line.positions.every(valid))))) return false;
+    return game;
+  });
+  if (source === false) return <Card>
+    <p role="alert">The saved analysis has incomplete moves or an invalid position.</p>
+    <Button onClick={() => navigate("analysis", "fen:" + initialFen)}>Start new analysis</Button>
+    <Button onClick={() => navigate("library")}>Open Library</Button>
+  </Card>;
+  return <AnalysisBoard source={source}/>;
+}
+
+function AnalysisBoard({source}: {source: SavedGame | null}) {
   const { appearance, setAppearance, library, setLibrary, notify, detail, navigate } = useApp();
   const showInsights = appearance.hideAnalysisInsights === false;
   const [leaveLink, setLeaveLink] = useState(false);
-  const source = detail.startsWith("game:")
-    ? library.games.find((g) => g.id === detail.slice(5)) ||
-      (library.activeGame?.id === detail.slice(5) ? library.activeGame : null)
-    : library.analysis;
   const [customSetup, setCustomSetup] = useState(!detail.startsWith("fen:") && !!source?.customSetup);
   let defaultFen = initialFen;
   if (detail.startsWith("fen:")) {

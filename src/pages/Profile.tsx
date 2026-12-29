@@ -67,7 +67,7 @@ export default function Profile({ embedded = false, onPrivacy }: { embedded?: bo
     [bio, setBio] = useState(library.profile.bio || ""),
     [country, setCountry] = useState(library.profile.country);
   const { session, ready: authReady } = useOnlineSession(),
-    { isAdmin, ready, userId } = useSiteAdmin();
+    { isAdmin, ready, userId, failed, retry } = useSiteAdmin();
   useEffect(() => {
     if (!online || !session) return;
     online
@@ -211,7 +211,9 @@ export default function Profile({ embedded = false, onPrivacy }: { embedded?: bo
           </div>
         </Modal>
       )}
-      {restricted && !isAdmin ? (
+      {failed && <Card><p role="alert">Couldn’t check account permissions.</p>
+        <Button onClick={retry}>Retry</Button></Card>}
+      {restricted && failed ? null : restricted && !isAdmin ? (
         <Card><p role="status">{ready ? "Administrator access required." : "Checking access…"}</p></Card>
       ) : detail === "analytics" ? (
         <SiteAnalytics key={userId} />

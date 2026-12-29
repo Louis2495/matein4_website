@@ -55,7 +55,8 @@ export function performanceRating(rows: ReviewRow[]) {
 }
 
 export function hasMoveHistory(game: SavedGame) {
-  return game.positions?.length === game.moves.length + 1 && game.notation?.length === game.moves.length;
+  return Array.isArray(game.moves) && Array.isArray(game.positions) && Array.isArray(game.notation)
+    && game.positions.length === game.moves.length + 1 && game.notation.length === game.moves.length;
 }
 
 export function restoreReviewHistory(game: SavedGame, previous?: SavedGame): SavedGame {

@@ -62,3 +62,27 @@ test("A damaged move list leaves the rest of the Library accessible", async ({pa
   await page.getByRole("button",{name:"Back to Library"}).click();
   await expect(page.locator(".saved-game-card")).toContainText("Broken game");
 });
+
+test("Incomplete records leave the Library usable and recover a saved analysis from moves", async ({page}) => {
+  const initial = new Chess().fen();
+  await page.addInitScript(initial => localStorage.setItem("novachess-library-v2",JSON.stringify({
+    games:[{id:"partial",title:"Partial game",variant:"chess",initial,kind:"game"}],
+    analysis:{id:"analysis",variant:"chess",initial,moves:["e2e4"]},
+  })),initial);
+  await page.goto("/#library");
+  await expect(page.locator(".saved-game-card")).toContainText("Moves unavailable");
+  await page.goto("/#analysis");
+  await expect(page.locator(".analysis-layout")).toBeVisible();
+  await expect(page.getByLabel("Game notation",{exact:true})).toContainText("e4");
+});
+
+test("Invalid saved position offers recovery without overwriting it automatically",async ({page})=>{
+  await page.addInitScript(()=>localStorage.setItem("novachess-library-v2", JSON.stringify({
+    analysis:{id:"analysis",variant:"chess",initial:"invalid",positions:["invalid"],moves:[],notation:[]},
+  })));
+  await page.goto("/#analysis");
+  await expect(page.getByRole("alert")).toContainText("invalid position");
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem("novachess-library-v2")!).analysis.initial)).toBe("invalid");
+  await page.getByRole("button",{name:"Start new analysis"}).click();
+  await expect(page.locator(".analysis-layout")).toBeVisible();
+});
