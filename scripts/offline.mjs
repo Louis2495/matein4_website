@@ -57,6 +57,17 @@ self.addEventListener('install',event=>{event.waitUntil((async()=>{
  const previous=previousKey?await caches.open(previousKey):null;
  let old={};if(previous){try{const metadata=await previous.match(META);if(metadata)old=await metadata.json();}catch{}}
  let cursor=0;await Promise.all(Array.from({length:6},async()=>{while(cursor<FILES.length){const file=FILES[cursor++],url=new URL(file,self.registration.scope).href;let response=previous&&old[file]===REVISIONS[file]?await previous.match(url):null;if(!usable(url,response))response=await fetch(new Request(url,{cache:file.startsWith('./assets/')?'default':'reload',priority:'low'}));if(!usable(url,response))throw Error('Offline asset unavailable');await cache.put(url,response);}}));
+ // Existing tabs can still request lazy chunks from the previous build.
+ // Carry forward only its versioned JS/CSS, never old HTML or data. Keeping
+ // them out of REVISIONS ensures they expire on the following release.
+ if(previous) for(const file of Object.keys(old)) {
+   if(!file.startsWith('./assets/') || !(file.endsWith('.js') || file.endsWith('.css')) || Object.hasOwn(REVISIONS,file)) continue;
+   try {
+     const url=new URL(file,self.registration.scope).href;
+     const response=await previous.match(url);
+     if(usable(url,response)) await cache.put(url,response);
+   } catch { /* An optional old chunk must not block the new install. */ }
+ }
  await cache.put(META,new Response(JSON.stringify(REVISIONS),{headers:{'Content-Type':'application/json'}}));await self.skipWaiting();
 })())});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
@@ -81,7 +92,9 @@ self.addEventListener('fetch', event => {
     // Precache uses URL-only requests. A module fetch may add Origin and
     // miss an otherwise identical static asset when the server varies on it.
     const bundled = Object.hasOwn(REVISIONS, './' + url.href.slice(self.registration.scope.length));
-    const hit = cache && await cache.match(bundled ? url.href : request).catch(() => null);
+    const versioned = url.href.startsWith(new URL('assets/',self.registration.scope).href) &&
+      (url.pathname.endsWith('.js') || url.pathname.endsWith('.css'));
+    const hit = cache && await cache.match(bundled || versioned ? url.href : request).catch(() => null);
     if (usable(url,hit)) return hit;
     const response = await fetch(request);
     if (cache && response.status === 200 && usable(url,response)) {

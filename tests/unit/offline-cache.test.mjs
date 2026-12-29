@@ -50,3 +50,54 @@ test('offline refresh uses bundled scripts despite Vary: Origin and rejects HTML
     rmSync(root,{recursive:true,force:true});
   }
 });
+
+test("an open tab can load the previous Research bundle for one deployment", async () => {
+  const root = mkdtempSync(join(tmpdir(), "research-releases-"));
+  const scope = "https://example.test/app/";
+  const stores = new Map();
+  const caches = {
+    keys: async () => [...stores.keys()],
+    open: async name => {
+      if (!stores.has(name)) stores.set(name, new Map());
+      const files = stores.get(name);
+      return {
+        match: async url => files.get(url)?.clone(),
+        put: async (url, response) => files.set(url, response.clone()),
+      };
+    },
+    delete: async name => stores.delete(name),
+  };
+  async function deploy(version) {
+    const listeners = {};
+    const self = {
+      registration:{scope}, addEventListener:(event,listener)=>listeners[event]=listener,
+      skipWaiting:async()=>{}, clients:{claim:async()=>{}},
+    };
+    writeFileSync(join(root,"dist/index.html"),version);
+    execFileSync(process.execPath,[resolve("scripts/offline.mjs")],{cwd:root});
+    vm.runInNewContext(readFileSync(join(root,"dist/sw.js"),"utf8"),{
+      self,caches,URL,Request,Response,
+      fetch:async request => new Response(version,{headers:{"Content-Type":
+        request.url.endsWith(".js") ? "text/javascript" :
+        request.url.endsWith(".css") ? "text/css" : "text/html"}}),
+    });
+    for (const event of ["install","activate"]) {
+      let done;
+      listeners[event]({waitUntil:p=>done=p});
+      await done;
+    }
+    return [...stores.values()][0];
+  }
+  try {
+    const assets = join(root,"dist/assets");
+    mkdirSync(assets,{recursive:true});
+    for (const ext of ["js","css"]) writeFileSync(join(assets,"Research-old."+ext),"old");
+    await deploy("one");
+    rmSync(assets,{recursive:true});
+    const next = await deploy("two");
+    for (const ext of ["js","css"]) assert.equal(await next.get(scope+"assets/Research-old."+ext).text(),"one");
+    assert.equal(await next.get(scope+"index.html").text(),"two");
+    const last = await deploy("three");
+    assert.equal(last.has(scope+"assets/Research-old.js"),false);
+  } finally { rmSync(root,{recursive:true,force:true}); }
+});

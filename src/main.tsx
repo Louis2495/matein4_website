@@ -34,7 +34,7 @@ import "@fontsource/manrope/latin-400.css";
 import "@fontsource/manrope/latin-500.css";
 import "@fontsource/manrope/latin-600.css";
 import "@fontsource/manrope/latin-700.css";
-import { AppContext } from "./lib/context";
+import { AppContext, useApp } from "./lib/context";
 import {
   defaults,
   boards,
@@ -65,7 +65,7 @@ const SignIn = lazy(() => import("./pages/SignIn")),
   Play = lazy(() => import("./pages/PlayHub")),
   Puzzles = lazy(() => import("./pages/Puzzles")),
   PlayerFinder = lazy(() => import("./pages/PlayerFinder")),
-  Research = lazy(() => import("./pages/Research")),
+  Research = lazy(() => import("./pages/Research").catch(() => ({default: ResearchUnavailable}))),
   ProfilePage = lazy(() => import("./pages/Profile")),
   Workshop = lazy(() => import("./pages/learn/Workshop")),
   Learn = lazy(() => import("./pages/Learn")),
@@ -109,6 +109,33 @@ function route() {
           : detail,
   };
 }
+function PageFailure() {
+  return (
+    <section role="alert" className="empty-state">
+      <h2>This page couldn’t load</h2>
+      <button className="btn" onClick={() => location.reload()}>Reload page</button>
+      <a href={base}>Go to Home</a>
+    </section>
+  );
+}
+
+// A tab opened before deployment can reference an expired Research chunk.
+// React.lazy remembers the failed import. Load a fresh entry document once,
+// sharing the startup retry budget and never refreshing a background import.
+function ResearchUnavailable() {
+  const { tab } = useApp();
+  useEffect(() => {
+    if (tab !== "research" || route().tab !== "research" || !navigator.onLine) return;
+    try {
+      const key = "matein4:asset-retry";
+      if (Date.now() - Number(sessionStorage.getItem(key)) < 60000) return;
+      sessionStorage.setItem(key, String(Date.now()));
+      location.reload();
+    } catch { /* The manual reload still works without session storage. */ }
+  }, [tab]);
+  return <PageFailure />;
+}
+
 // A failed page import or render must leave a working way out.
 class PageBoundary extends React.Component<React.PropsWithChildren<{route?: string}>, {failed: boolean}> {
   state = { failed: false };
@@ -118,13 +145,7 @@ class PageBoundary extends React.Component<React.PropsWithChildren<{route?: stri
   static getDerivedStateFromError() { return { failed: true }; }
   render() {
     if (!this.state.failed) return this.props.children;
-    return (
-      <section role="alert" className="empty-state">
-        <h2>This page couldn’t load</h2>
-        <button className="btn" onClick={() => location.reload()}>Reload page</button>
-        <a href={base}>Go to Home</a>
-      </section>
-    );
+    return <PageFailure />;
   }
 }
 

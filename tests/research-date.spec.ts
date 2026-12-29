@@ -86,7 +86,7 @@ test("Research limits saved games and the scouting report to the selected dates"
   await page.getByRole("button",{name:"Scouting report",exact:true}).click();
   const report=page.getByRole("dialog");
   await report.getByRole("button",{name:"Black",exact:true}).click();
-  await expect(report).toContainText("1 game · 1W");
+  await expect(report).toContainText("1 game · 1 / 0 / 0");
 });
 
 test("Loading another player resets history and handles Lichess draws and custom starts", async ({ page }) => {
