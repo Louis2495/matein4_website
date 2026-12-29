@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { type ComponentProps, useState, useEffect, useMemo, useRef } from "react";
 import { ChartColumn, ChevronRight, ChevronLeft } from "lucide-react";
 import { Chess } from "chess.js";
 import { Board } from "./Board";
@@ -119,11 +119,14 @@ function variedLines(results: Finding[], start: number) {
 
 type Position = ReturnType<typeof positionsFor>[number];
 
-function LineBoard({ moves, ply, nav, hovered, flipped, expand }: {
+type BoardPlayers = Pick<ComponentProps<typeof Board>, "playerNames" | "playerCountries">;
+
+function LineBoard({ boardPlayers, moves, ply, nav, hovered, flipped, expand }: {
   moves: string[];
   ply: number;
   nav: Navigation;
   hovered?: Position;
+  boardPlayers?: BoardPlayers;
   flipped: boolean;
   expand: () => void;
 }) {
@@ -142,7 +145,7 @@ function LineBoard({ moves, ply, nav, hovered, flipped, expand }: {
   const current = hovered ?? positions[ply];
   return (
     <aside className="scout-board" aria-label="Line preview">
-      <Board compact flipped={flipped} fen={positions[ply].fen} previewFen={hovered?.fen}
+      <Board compact {...boardPlayers} flipped={flipped} fen={positions[ply].fen} previewFen={hovered?.fen}
         highlights={current.squares}
         onMove={(from, to, promotion) => {
           const move = from + to + (promotion ?? "");
@@ -340,6 +343,7 @@ function Chart({
 }
 
 export default function ScoutingReport({
+  boardPlayers,
   games,
   identity,
   side,
@@ -349,6 +353,7 @@ export default function ScoutingReport({
   replay,
 }: {
   games: ResearchGame[];
+  boardPlayers?: BoardPlayers;
   identity: string;
   side: string;
   setSide: (side: string) => void;
@@ -494,7 +499,7 @@ export default function ScoutingReport({
               </div>
             </div>
             <div className="scout-layout">
-              <LineBoard moves={line} ply={ply} nav={nav} hovered={hovered} flipped={chosenSide === "w"}
+              <LineBoard boardPlayers={boardPlayers} moves={line} ply={ply} nav={nav} hovered={hovered} flipped={chosenSide === "w"}
                 expand={() => expand(opening)} />
               <div className="scout-details">
                 <ExpectedOpening

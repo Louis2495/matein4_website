@@ -70,19 +70,17 @@ export default function ExpectedOpening({
   const catalogue = useMemo(
     () =>
       openings
-        ?.map((o) => ({ ...o, search: normalize(o.name + " " + o.eco) }))
+        ?.map((o) => ({ ...o, search: normalize(o.name) }))
         .sort((a, b) => a.moves.length - b.moves.length),
     [openings],
   );
   const options = useMemo(() => {
     const value = query.trim();
     if (!value) return [];
-    const eco = /^[a-e]\d{2}$/i.test(value);
-    const moves = eco ? undefined : parseMoves(value);
+    const moves = parseMoves(value);
     if (moves?.length) return [{ name: "Use this move order", moves }];
-    // Do not reinterpret illegal notation as fragments of unrelated ECO codes.
+    // Do not reinterpret illegal notation as an opening name.
     if (
-      !eco &&
       /^(?:\d+[.…]|[a-h][1-8](?:\s|$)|[KQRBN][a-h][1-8]\b)/.test(value)
     )
       return [];
@@ -90,13 +88,9 @@ export default function ExpectedOpening({
     if (!terms[0]) return [];
     return (
       catalogue
-        ?.filter((o) =>
-          eco
-            ? o.eco === value.toUpperCase()
-            : terms.every((word) => o.search.includes(word)),
-        )
+        ?.filter((o) => terms.every((word) => o.search.includes(word)))
         .slice(0, 5)
-        .map((o) => ({ name: o.eco + " · " + o.name, moves: o.moves })) ?? []
+        .map((o) => ({ name: o.name, moves: o.moves })) ?? []
     );
   }, [catalogue, query]);
   const suggestions = useMemo(
@@ -164,7 +158,7 @@ export default function ExpectedOpening({
           autoComplete="off"
           type="search"
           maxLength={360}
-          placeholder="Sicilian, B20 or 1. e4 c5"
+          placeholder="Sicilian or e4 e5 Nf3 Nc6 Bc4"
           value={query}
           onChange={(e) => { nav.hover(); setQuery(e.target.value); }}
         />
@@ -199,7 +193,7 @@ export default function ExpectedOpening({
           ))}
           {!options.length && (
             <small role="status">
-              No match. Check the opening name or enter legal moves from move 1,
+              No match. Check the opening name or enter moves like e4 e5 Nf3,
               up to {researchPlies / 2} moves per side.
             </small>
           )}

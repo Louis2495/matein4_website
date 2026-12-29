@@ -1,4 +1,5 @@
 import type { PointerEvent } from "react";
+import { ChevronsLeft } from "lucide-react";
 import { Chess } from "chess.js";
 
 export type Navigation = {
@@ -13,7 +14,7 @@ export function positionsFor(moves: string[]) {
   const cached = histories.get(moves);
   if (cached) return cached;
   const board = new Chess();
-  const positions = [{ fen: board.fen(), label: "Start", squares: [] as string[] },
+  const positions = [{ fen: board.fen(), label: "", squares: [] as string[] },
     ...moves.map((move, i) => {
       const m = board.move(move);
       const number = Math.floor(i / 2) + 1;
@@ -46,6 +47,7 @@ export function ScoutMoves({ moves, nav, mistake, current, start = 1 }: {
     <button key={i} type="button" aria-current={i === current ? "step" : undefined}
       className={mistake && i >= mistake ? i === mistake ? "scout-error" :
         (i - mistake) % 2 ? "scout-best" : "scout-defense" : undefined}
-      {...moveEvents(nav, moves, i)}>{p.label}</button>
+      aria-label={i === 0 ? "Initial position" : undefined}
+      {...moveEvents(nav, moves, i)}>{i === 0 ? <ChevronsLeft size={16} /> : p.label}</button>
   ));
 }

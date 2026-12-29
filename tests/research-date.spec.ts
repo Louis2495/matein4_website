@@ -30,6 +30,7 @@ test("Research filters within a Chess.com archive without truncating the cache",
   await expect(moves).toHaveText(["e4"]);
   await expect(page.locator(".research-layout .board-marks line")).toHaveCount(1);
   expect(older).toBe(0);
+  await page.getByRole("button", { name: "Source", exact: true }).click();
   const clear = page.locator(".research-date").getByRole("button",{name:"Clear"});
   const button = (await clear.boundingBox())!;
   const label = (await page.locator(".research-date label").boundingBox())!;
@@ -43,6 +44,7 @@ test("Research filters within a Chess.com archive without truncating the cache",
   await load.click();
   await expect(moves).toHaveCount(2);
   expect(older).toBe(1);
+  await page.getByRole("button", { name: "Source", exact: true }).click();
   await date.fill("2023-05-15");
   await load.click();
   await expect(moves).toHaveText(["e4"]);

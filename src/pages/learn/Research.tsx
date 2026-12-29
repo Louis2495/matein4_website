@@ -72,7 +72,6 @@ export default function Research() {
     return board;
   }, [path]);
   function replay(moves: string[]) {
-    if (!busy && !line.length && moves.length) setSourceOpen(false);
     history.replay(moves);
   }
   function play(move: string) {
@@ -310,6 +309,7 @@ export default function Research() {
         setPlayer(target);
         history.newPosition();
       }
+      if (count) setSourceOpen(false);
       if (count && site !== "Matein4") {
         const chesscom = site === "Chess.com";
         const endpoint = chesscom ? "https://api.chess.com/pub/player/" : "https://lichess.org/api/user/";
@@ -343,6 +343,13 @@ export default function Research() {
       }
     }
   }
+  const boardPlayers = player && games.length ? {
+    playerCountries: { [side]: player.site === "Matein4" ? library.profile.country : player.country },
+    playerNames: {
+      w: side === "w" ? player.name : "Opponents",
+      b: side === "b" ? player.name : "Opponents",
+    },
+  } : undefined;
   return (
     <>
       <div className={`chess-layout research-layout ${games.length ? "research-loaded" : ""}`}>
@@ -354,11 +361,7 @@ export default function Research() {
           <Board
             moveNavigation
             fen={c.fen()}
-            playerCountries={player ? {[side]:player.site==="Matein4"?library.profile.country:player.country} : undefined}
-            playerNames={player && games.length ? {
-              w: side === "w" ? player.name : "Opponents",
-              b: side === "b" ? player.name : "Opponents",
-            } : undefined}
+            {...boardPlayers}
             guides={branches.slice().reverse().map((b) => {
               // Draw frequent moves last so overlapping arrows stay legible.
               const frequency = b.count / branches[0].count;
@@ -505,7 +508,7 @@ export default function Research() {
           </p>
         )}
       </Card>
-        {showAnalysis && <ScoutingReport games={games} identity={identity} side={side} setSide={setSide} open={reportOpen} setOpen={setReportOpen} replay={replay}/>}
+        {showAnalysis && <ScoutingReport boardPlayers={boardPlayers} games={games} identity={identity} side={side} setSide={setSide} open={reportOpen} setOpen={setReportOpen} replay={replay}/>}
         {showAnalysis && <ResearchAnalysis fen={c.fen()} lines={engine.lines} score={score}
           status={terminal || engine.error} history={history}
           play={play} forward={forward} />}

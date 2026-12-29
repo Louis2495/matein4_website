@@ -47,15 +47,25 @@ test("Research starts the report after an opening name or typed moves", async ({
     exact: true,
   });
   await expect(page.locator(".research-form > .card")).toHaveCount(4);
-  await page.getByRole("button", { name: "Source", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Source", exact: true })).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByLabel("Public username")).toBeHidden();
   await expect(page.locator(".research-form > .scout-launch")).toBeVisible();
   await launch.click();
   const dialog = page.getByRole("dialog");
   const input = dialog.getByLabel(/Expected opening/);
+  const box = (await dialog.boundingBox())!;
+  for (const axis of ["width", "height"] as const) {
+    const ratio = box[axis] / page.viewportSize()![axis];
+    expect(ratio).toBeGreaterThan(0.9);
+    expect(ratio).toBeLessThan(1);
+  }
+  await expect(dialog.locator(".board-player-name[data-color=w]")).toHaveText("Tester");
+  await expect(dialog.locator(".board-player-name[data-color=b]")).toHaveText("Opponents");
+  await expect(dialog.getByText("Start", { exact:true })).toHaveCount(0);
   await input.fill("Sicilian");
+  await expect(dialog.locator(".scout-options")).not.toContainText("B20");
   await dialog
-    .getByRole("button", { name: /B20 · Sicilian Defense 1. e4 c5/ })
+    .getByRole("button", { name: /Sicilian Defense 1. e4 c5/ })
     .first()
     .click();
   await dialog.getByRole("button", { name: "Black", exact: true }).click();
@@ -70,6 +80,13 @@ test("Research starts the report after an opening name or typed moves", async ({
   await expect(dialog.locator(".scout-chart")).toContainText("1… c5");
   await dialog.getByText("Change", { exact: true }).click();
   await input.fill("B20");
+  await expect(dialog).toContainText("No match.");
+  await input.fill("e4 e5 Nf3 Nc6 Bc4");
+  await input.press("Enter");
+  await expect(dialog.locator(".scout-steps")).toContainText("3.Bc4");
+  await expect(dialog.getByText("Start", { exact:true })).toHaveCount(0);
+  await dialog.getByText("Change", { exact: true }).click();
+  await input.fill("e4 c5");
   await expect(dialog.locator(".scout-count").first()).toHaveText("2 games");
   await input.fill("1. e4 e4");
   await expect(dialog).toContainText("No match.");
@@ -177,6 +194,7 @@ test("Scouting finds and replays a repeated move-ten blunder across move orders"
         .join("\n"),
     }),
   );
+  await page.getByRole("button", { name: "Source", exact: true }).click();
   await page.getByRole("button", { name: "Lichess", exact: true }).click();
   await page.getByLabel("Public username").fill("deep");
   await page.getByRole("button", { name: "Load games", exact: true }).click();
@@ -217,6 +235,7 @@ test("Scouting shows multiple repeated traps including a queen loss the opponent
       ).join("\n")
     })
   );
+  await page.getByRole("button", { name: "Source", exact: true }).click();
   await page.getByRole("button",{name:"Lichess",exact:true}).click();
   await page.getByLabel("Public username").fill("recovered");
   await page.getByRole("button",{name:"Load games",exact:true}).click();

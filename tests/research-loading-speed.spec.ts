@@ -16,7 +16,8 @@ test('Research refreshes the current month while reusing older months',async({pa
  const now=new Date(),current=`https://api.chess.com/pub/player/vet/games/${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}`,past='https://api.chess.com/pub/player/vet/games/2020/01';let oldCalls=0,currentCalls=0;
  await page.route('https://api.chess.com/pub/player/vet/games/archives',r=>r.fulfill({json:{archives:[past,current]}}));
  for(const url of [past,current])await page.route(url,r=>{url===past?oldCalls++:currentCalls++;return r.fulfill({json:{games:[{rules:'chess',pgn:'[White "vet"]\n\n1. e4 e5 1-0'}]}});});
- await page.goto('/#research');await page.getByLabel('Public username').fill('vet');for(let i=0;i<2;i++){await page.getByRole('button',{name:'Load games',exact:true}).click();await expect(page.getByRole('status')).toContainText('2 games loaded');await expect(page.getByRole('button',{name:'Load games',exact:true})).toBeEnabled();}expect(oldCalls).toBe(1);expect(currentCalls).toBe(2);
+ await page.goto('/#research');await page.getByLabel('Public username').fill('vet');for(let i=0;i<2;i++){await page.getByRole('button',{name:'Load games',exact:true}).click();await expect(page.getByRole('status')).toContainText('2 games loaded');await expect(page.getByRole('button',{name:'Source',exact:true})).toHaveAttribute('aria-expanded','false');
+  if(i===0) await page.getByRole('button',{name:'Source',exact:true}).click();}expect(oldCalls).toBe(1);expect(currentCalls).toBe(2);
 });
 test('Lichess opening parsing preserves player colors and game results',async({page})=>{
  await page.route("https://lichess.org/api/user/vet",r=>r.fulfill({json:{profile:{flag:"CA"}}}));
@@ -35,6 +36,7 @@ test('Lichess opening parsing preserves player colors and game results',async({p
  expect(bounds.y - upper.y - upper.height).toBeCloseTo(10,0);
  expect(lower.y - bounds.y - bounds.height).toBeCloseTo(10,0);
  expect(lower.y + lower.height).toBeLessThanOrEqual(navigation.y + 1);
+  await page.getByRole("button", { name: "Source", exact: true }).click();
  await page.getByLabel('Public username').fill('different');
  await expect(bottom).toHaveText('vet');
  await page.getByRole('group',{name:'Player’s color',exact:true}).getByRole('button',{name:'Black',exact:true}).click();await expect(page.locator('.research-branches')).toContainText('d4');await expect(page.locator('.research-branches')).toContainText('Black 1');
