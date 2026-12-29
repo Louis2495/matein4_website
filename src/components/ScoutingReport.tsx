@@ -490,13 +490,16 @@ function useFindings<T extends Candidate>(checks: T[], start: number, prepare = 
   return { found, failed, done, scanning: done < checks.length && !failed && (!prepare || found.length < 3) };
 }
 
-function Mistakes({ checks, nav, start }: {
+function Mistakes({ checks, nav, start, visible }: {
+  visible: boolean;
   start: number;
   checks: Candidate[];
   nav: Navigation;
 }) {
   const [limit, setLimit] = useState(3);
   const {found, failed, done, scanning} = useFindings(checks, start);
+  // Keep the same scan running across tabs without rendering hidden cards.
+  if (!visible) return null;
   return (
     <section className="scout-findings">
       <h3>Repeated Mistakes ({found.length})</h3>
@@ -639,7 +642,10 @@ export default function ScoutingReport({
   const [ply, setPly] = useState(0);
   const [pinned, setPinned] = useState<{moves: string[]; ply: number}>();
   const [family, setFamily] = useState("");
-  const opening = useMemo(() => line.slice(0, ply), [line, ply]);
+  // Switching views can reset the line to a fresh array with the same moves.
+  // Only a different move order should invalidate the report.
+  const prefix = line.slice(0, ply).join(" ");
+  const opening = useMemo(() => prefix ? prefix.split(" ") : [], [prefix]);
   const [hovered, setHovered] = useState<{moves:string[]; ply:number}>();
   const [view, setView] = useState<"prepare" | "summary" | "full">("summary");
   const preparing = view === "prepare", quick = view === "summary";
@@ -890,9 +896,11 @@ export default function ScoutingReport({
                             No further moves recorded from this position.
                           </small>
                         )}
-                        <Mistakes start={start} checks={report.checks} nav={nav} />
                       </>
                     )}
+                {!failed && report && report.total.count > 0 && (
+                  <Mistakes visible={view === "full"} start={start} checks={report.checks} nav={nav} />
+                )}
               </div>
             </div>
             </ScoutResults.Provider>

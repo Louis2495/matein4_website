@@ -535,8 +535,16 @@ test("Prepare reuses saved Stockfish checks after a page reload", async ({page})
   await expect(page.locator(".scout-board .eval-meter")).toHaveAttribute("aria-label", /^Evaluation M-1$/);
 });
 
-test("All time controls share a single search and Prepare reuses Full report's tactical searches", async ({page}) => {
+test("Full report scans during Summary and shares completed checks with Prepare", async ({page}) => {
   await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function(value, key) {
+      const request = put.call(this, value, key);
+      if (Array.isArray(key) && key[1] === "full-v2") {
+        request.addEventListener("success", () => sessionStorage.setItem("fullReady","yes"));
+      }
+      return request;
+    };
     const post = Worker.prototype.postMessage;
     Worker.prototype.postMessage = function(message, options?:any) {
       if (message?.type === "filter" || /^go depth (11 |14 movetime 250)/.test(String(message))) {
@@ -554,12 +562,15 @@ test("All time controls share a single search and Prepare reuses Full report's t
   }
   const searches = () => page.evaluate(() => Number(sessionStorage.getItem("searches")));
   expect(await page.evaluate(() => sessionStorage.getItem("filters"))).toBe("1");
-  expect(await searches()).toBe(0);
+  await expect.poll(searches, {timeout:15000}).toBeGreaterThan(0);
+  await expect(dialog.locator(".scout-findings")).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("fullReady")), {timeout:15000}).toBe("yes");
+  const background = await searches();
   await button("Full report").click();
   await expect(dialog.locator(".scout-finding")).toContainText("Qh4#", {timeout:15000});
   await expect(dialog.locator(".scout-findings progress")).toHaveCount(0,{timeout:15000});
   const count = await searches();
-  expect(count).toBeGreaterThan(0);
+  expect(count).toBe(background);
   await button("Prepare").click();
   await expect(dialog.locator(".plan-turn")).toContainText("Qh4#");
   expect(await searches()).toBe(count);
