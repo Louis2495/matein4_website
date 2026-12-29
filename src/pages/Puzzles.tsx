@@ -10,10 +10,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { Lightbulb, ArrowRight, RotateCcw, Calendar, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { useApp } from "../lib/context";
-import { useData, useToday, hintColor } from "../lib/store";
+import { useToday, hintColor } from "../lib/store";
 import type { PuzzleData } from "../lib/types";
 import GuessEval from "./GuessEval";
-import { dailyPuzzle } from "./Home";
+import { usePuzzleData } from "../lib/usePuzzleData";
 import { Board, type BoardMark } from "../components/Board";
 import {
   IconButton,
@@ -63,9 +63,10 @@ export default function Puzzles({ session }: PuzzleProps) {
   return <ClassicPuzzles session={session} />;
 }
 function ClassicPuzzles({ session }: PuzzleProps) {
-  const { data, error } = useData<PuzzleData[]>("puzzles");
   const date = useToday();
-  const { detail } = useApp();
+  const { detail, library } = useApp();
+  const daily = detail === "daily";
+  const { data, error } = usePuzzleData(daily ? date : undefined, daily ? library.progress.daily[date]?.id : undefined);
   if (!data) return <Loading error={error} />;
   return <PuzzleTrainer key={detail === "daily" ? date : "adaptive"} date={date} puzzles={data} session={session} />;
 }
@@ -84,12 +85,10 @@ function PuzzleTrainer({ puzzles, session, date }: PuzzleProps & { puzzles: Puzz
     [puzzles, theme],
   );
   function choose(exclude?: string, candidates = pool) {
-    if (daily) {
-      const saved = library.progress.daily[date];
-      return puzzles.find((p) => p.id === saved?.id) || dailyPuzzle(puzzles);
-    }
+    if (daily) return puzzles[0];
+    const completed = new Set(library.progress.completed);
     const unseen = candidates.filter(
-      (p) => p.id !== exclude && !library.progress.completed.includes(p.id),
+      (p) => p.id !== exclude && !completed.has(p.id),
     );
     const choices = unseen.length
       ? unseen
@@ -124,6 +123,7 @@ function PuzzleTrainer({ puzzles, session, date }: PuzzleProps & { puzzles: Puzz
     puzzleBoardRef = useRef<HTMLDivElement>(null);
   const [ratingOffset, setRatingOffset] = useState(47);
   useLayoutEffect(() => {
+    if (daily) return;
     const measure = () => {
       const board = puzzleBoardRef.current?.querySelector(".board");
       if (board && layoutRef.current)
@@ -140,7 +140,7 @@ function PuzzleTrainer({ puzzles, session, date }: PuzzleProps & { puzzles: Puzz
       observer.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [fen]);
+  }, [daily]);
   const graded = useRef(saved?.graded ?? (daily && !!library.progress.daily[date]));
   // Keep progress across in-app navigation without leaving board shortcuts or timers running.
   useLayoutEffect(() => {
@@ -154,7 +154,8 @@ function PuzzleTrainer({ puzzles, session, date }: PuzzleProps & { puzzles: Puzz
     c.move(puzzle.moves[0]);
     return c.turn();
   }, [puzzle]);
-  const c = new Chess(fen);
+  const c = useMemo(() => new Chess(fen), [fen]);
+  const legal = useMemo(() => c.moves({ verbose: true }).map(m => m.lan), [c]);
   const reviewFen = reviewIndex === null ? null : history[reviewIndex];
   const canTryReviewMove = reviewFen?.split(" ")[1] === learner;
   const displayedMistake = reviewing ? reviewMistake : mistake;
@@ -279,9 +280,7 @@ function PuzzleTrainer({ puzzles, session, date }: PuzzleProps & { puzzles: Puzz
   const premove = usePremoves({
     fen,
     side: learner,
-    legal: c
-      .moves({ verbose: true })
-      .map((m) => m.from + m.to + (m.promotion || "")),
+    legal,
     active: !done && !reviewing,
     identity: puzzle.id,
     execute: (move) => attempt(move.slice(0, 2), move.slice(2, 4), move[4]),

@@ -15,6 +15,8 @@ const all = (await files("dist"))
     (p) =>
       !p.endsWith("/sw.js") &&
       p !== "dist/_headers" && p !== "dist/_redirects" &&
+      // Daily packs duplicate the offline puzzle collection. Cache on demand.
+      !p.includes("/data/daily/") &&
       !p.includes("/tactics/") &&
       !p.includes("/guide-cards/") &&
       // Optional artwork is cached by the fetch handler when first displayed.
@@ -54,7 +56,7 @@ self.addEventListener('install',event=>{event.waitUntil((async()=>{
  const previousKey=keys.filter(k=>k.startsWith(prefix)&&k!==CACHE).pop();
  const previous=previousKey?await caches.open(previousKey):null;
  let old={};if(previous){try{const metadata=await previous.match(META);if(metadata)old=await metadata.json();}catch{}}
- let cursor=0;await Promise.all(Array.from({length:6},async()=>{while(cursor<FILES.length){const file=FILES[cursor++],url=new URL(file,self.registration.scope).href;let response=previous&&old[file]===REVISIONS[file]?await previous.match(url):null;if(!usable(url,response))response=await fetch(new Request(url,{cache:'reload',priority:'low'}));if(!usable(url,response))throw Error('Offline asset unavailable');await cache.put(url,response);}}));
+ let cursor=0;await Promise.all(Array.from({length:6},async()=>{while(cursor<FILES.length){const file=FILES[cursor++],url=new URL(file,self.registration.scope).href;let response=previous&&old[file]===REVISIONS[file]?await previous.match(url):null;if(!usable(url,response))response=await fetch(new Request(url,{cache:file.startsWith('./assets/')?'default':'reload',priority:'low'}));if(!usable(url,response))throw Error('Offline asset unavailable');await cache.put(url,response);}}));
  await cache.put(META,new Response(JSON.stringify(REVISIONS),{headers:{'Content-Type':'application/json'}}));await self.skipWaiting();
 })())});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

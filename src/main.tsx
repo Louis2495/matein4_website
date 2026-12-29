@@ -533,9 +533,13 @@ function App() {
   }, [appearance.backgroundColor]);
   useEffect(() => {
     if (import.meta.env.PROD && "serviceWorker" in navigator) {
-      void navigator.serviceWorker
-        .register(`${base}sw.js`, { scope: base })
-        .catch(() => {});
+      // Keep the offline install from competing with initial page resources.
+      const register = () => {
+        void navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).catch(() => {});
+      };
+      if (document.readyState === "complete") register();
+      else window.addEventListener("load", register, { once: true });
+      return () => window.removeEventListener("load", register);
     }
   }, []);
   useEffect(() => {

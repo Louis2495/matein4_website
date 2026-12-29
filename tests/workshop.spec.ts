@@ -148,10 +148,11 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
   for (const line of await page.locator(".workshop-analysis .research-line").all()) {
     const moves = line.locator("span");
     await expect(moves).toHaveText(/^\d+\. \S+ \S+ \d+\. /);
-    await expect(line.locator("strong")).toHaveCSS(
-      "font-size",
-      await moves.evaluate((el) => getComputedStyle(el).fontSize),
-    );
+    // The live engine can resize the line between separate browser reads.
+    const sizes = await moves.evaluate(el => [
+      getComputedStyle(el).fontSize, getComputedStyle(el.querySelector("strong")!).fontSize,
+    ]);
+    expect(sizes[1]).toBe(sizes[0]);
     await expect(moves).toHaveCSS("white-space", "nowrap");
     await expect.poll(() => moves.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   }

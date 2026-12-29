@@ -11,8 +11,9 @@ import DailyMeme from "../components/DailyMeme";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ChevronRight, Dices, RotateCcw } from "lucide-react";
 import { useApp } from "../lib/context";
-import { useData, useToday, today, emptyLibrary, base } from "../lib/store";
-import type { PuzzleData, SavedGame } from "../lib/types";
+import { usePuzzleData } from "../lib/usePuzzleData";
+import { useToday, emptyLibrary, base } from "../lib/store";
+import type { SavedGame } from "../lib/types";
 import { Chess } from "chess.js";
 import { Board } from "../components/Board";
 import { Button } from "../components/UI";
@@ -25,27 +26,17 @@ function variantShortcut(id: string) {
   return variantList.find(variant => variant.id === id && id !== "chess")?.name;
 }
 
-export function dailyPuzzle(puzzles: PuzzleData[]) {
-  const choices = puzzles
-    .filter((p) => p.sourceRating >= 1000 && p.sourceRating <= 2200)
-    .sort((a, b) => a.id.localeCompare(b.id));
-  if (!choices.length) return puzzles[0];
-  let hash = 14695981039346656037n;
-  for (const b of new TextEncoder().encode(today()))
-    hash = BigInt.asUintN(64, (hash ^ BigInt(b)) * 1099511628211n);
-  return choices[Number(hash % BigInt(choices.length))];
-}
 export default function HomePage() {
   const { library, navigate, appearance } = useApp();
-  const { data } = useData<PuzzleData[]>("puzzles");
   const date = useToday();
+  const { data } = usePuzzleData(date, library.progress.daily[date]?.id);
   const fen = useMemo(() => {
     if (!data?.length) return "";
-    const puzzle = dailyPuzzle(data);
+    const puzzle = data[0];
     const c = new Chess(puzzle.fen);
     c.move(puzzle.moves[0]);
     return c.fen();
-  }, [data, date]);
+  }, [data]);
   const daily = !!library.progress.daily?.[date]?.completed;
   const resumable = library.activeGame?.result === "*";
   const name = screenName(library.profile, "");

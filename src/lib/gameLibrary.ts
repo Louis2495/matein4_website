@@ -51,7 +51,11 @@ function readLegacyLibrary(): Library {
   try {
     const snapshot = JSON.parse(localStorage.getItem(storageKey) ?? "null");
     if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) return emptyLibrary;
-    return { ...emptyLibrary, ...snapshot, games: Array.isArray(snapshot.games) ? snapshot.games : [] };
+    return {
+      ...emptyLibrary, ...snapshot,
+      progress: { ...emptyLibrary.progress, ...snapshot.progress },
+      games: Array.isArray(snapshot.games) ? snapshot.games : [],
+    };
   } catch {
     return emptyLibrary;
   }

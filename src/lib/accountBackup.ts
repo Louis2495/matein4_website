@@ -152,11 +152,13 @@ export class AccountBackup {
 
   library(initial: Library): Library {
     const parts = splitLibrary(initial);
+    const saved = this.read("progress", parts.progress);
     return {
       ...initial,
       ...this.read("games", parts.games),
       ...this.read("repertoire", parts.repertoire),
-      ...this.read("progress", parts.progress),
+      ...saved,
+      progress: { ...initial.progress, ...saved.progress },
       analysis: this.read("analysis", initial.analysis),
       activeGame: this.read("activeGame", initial.activeGame),
       profile: { ...initial.profile, ...this.read("personal", parts.personal) },

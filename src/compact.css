@@ -85,7 +85,7 @@
   }
 
   @container analysis-panel (max-height:560px) {
-    .analysis-layout .side-panels .analysis-summary-row { min-height:0; margin-bottom:4px; padding:0; }
+    .analysis-layout .side-panels .analysis-summary-row { min-height:0; padding:0; }
     .analysis-layout .line-controls .choice-select { min-height:34px; padding:2px; }
   }
 }

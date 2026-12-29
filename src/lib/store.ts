@@ -170,6 +170,9 @@ export function usePersistent<T>(key: string, initial: T) {
   return [value, setValue] as const;
 }
 const cached = new Map<string, Promise<unknown>>();
+export function hasCachedData(name: string) {
+  return cached.has(name);
+}
 export function loadData<T>(name: string): Promise<T> {
   if (!cached.has(name))
     cached.set(

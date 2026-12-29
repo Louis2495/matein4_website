@@ -1551,7 +1551,8 @@ test("account actions align and blocked players have the last card", async ({pag
   await page.goto("/#profile");
   const section = page.getByRole("region", {name:"Blocked players"});
   await expect(section).toBeAttached();
-  await expect(page.locator(".profile-page-layout > :last-child")).toHaveAttribute("aria-label","Blocked players");
+  await expect(page.locator(".profile-page-layout > .card").last()).toHaveAttribute("aria-label","Blocked players");
+  await expect(page.locator(".profile-page-layout > :last-child")).toHaveText("Privacy & source");
   for (const width of [1440,390,320]) {
     await page.setViewportSize({width, height:820});
     const bounds = await page.locator(".settings-actions button").evaluateAll(buttons =>

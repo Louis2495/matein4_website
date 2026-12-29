@@ -81,3 +81,17 @@ test('Stats period follows the user across the overview, competition, achievemen
   await page.getByRole('combobox',{name:'Stats period'}).selectOption('all');
   await expect(page.getByRole('img',{name:'World map, 2 countries played'})).toBeVisible();
 });
+
+test('Achievements counts rook underpromotion mate but excludes queen promotions', async ({page}) => {
+  const initial = '7k/P7/6K1/8/8/8/8/8 w - - 0 1';
+  const games = ['a7a8r', 'a7a8q'].map(move => {
+    const board = new Chess(initial);
+    const {san} = board.move(move);
+    return {id:move,title:'Standard',created:Date.now(),initial,positions:[initial,board.fen()],
+      moves:[move],notation:[san],human:'w',result:'1-0',variant:'chess',folder:'Games',kind:'game',origin:'novachess'};
+  });
+  await page.addInitScript(games => localStorage.setItem('novachess-library-v2', JSON.stringify({games})), games);
+  await page.goto('/#stats');
+  await page.getByRole('button',{name:'Achievements',exact:true}).click();
+  await expect(page.getByRole('progressbar',{name:'Underpromotion artist'})).toHaveAttribute('value','1');
+});

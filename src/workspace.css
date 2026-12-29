@@ -128,6 +128,8 @@
 .daily-position { grid-area: board; cursor: pointer; align-self: center; }
 .home-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .home-line h2 { font-weight: 600; font-size: 1.25rem; }
+/* Keep the top-right corner clear for the preview board’s material count. */
+.daily-position .home-line { justify-content:flex-start; column-gap:14px; padding-inline-end:3rem; }
 .daily-position .daily-board-preview {
   width: 100%;
   max-width: none;
@@ -480,7 +482,7 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
 .analysis-layout .card-heading { margin: 0 0 8px; padding: 0; border: 0; }
 .analysis-layout .card-heading h2 { font-size: 1.06rem; font-weight: 750; }
 .analysis-layout .analysis-summary-row {
-  margin-bottom:clamp(4px, 1dvh, 10px);
+  margin-bottom:0;
   grid-template-columns: 1fr auto;
   gap: 8px;
   align-items: center;

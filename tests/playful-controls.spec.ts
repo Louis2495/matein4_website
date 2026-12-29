@@ -35,7 +35,12 @@ test('Library delete buttons align beside Review and are red',async({page})=>{
  await expect(trash).toHaveCSS('background-color','rgba(0, 0, 0, 0)');await expect(trash).toHaveCSS('color','rgb(255, 133, 152)');await expect(card.getByRole('slider',{name:'Resize board',exact:true})).toHaveCount(0);
 });
 test('changing pages during a resize restores the destination board settings',async({page})=>{
- await page.goto('/#analysis');const handle=page.getByRole('slider',{name:'Resize board',exact:true});await expect(handle).toBeVisible();const h=(await handle.boundingBox())!,x=h.x+h.width/2,y=h.y+h.height/2;await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+25,y-25,{steps:4});await page.evaluate(()=>location.hash='#research');await expect(page.getByRole('heading',{name:'Research',exact:true})).toBeVisible();await page.mouse.up();await expect(page.locator('.app')).toHaveCSS('--board-max',/100dvh - 96px/);await expect(page.locator('.app')).not.toHaveClass(/manual-boards/);
+ await page.goto('/#analysis');
+ const handle=page.getByRole('slider',{name:'Resize board',exact:true});
+ await expect(handle).toBeVisible();
+ const original = await page.locator('.app').evaluate(el => getComputedStyle(el).getPropertyValue('--board-max'));
+ expect(original).toContain('100svh - 96px');
+ const h=(await handle.boundingBox())!,x=h.x+h.width/2,y=h.y+h.height/2;await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+25,y-25,{steps:4});await page.evaluate(()=>location.hash='#research');await expect(page.getByRole('heading',{name:'Research',exact:true})).toBeVisible();await page.mouse.up();await expect(page.locator('.app')).toHaveCSS('--board-max',original);await expect(page.locator('.app')).not.toHaveClass(/manual-boards/);
 });
 
 test('chat resizes from its left and top edges without shifting opposite edges',async({page,isMobile})=>{

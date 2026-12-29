@@ -147,7 +147,9 @@ export default function Analysis() {
   }
   const currentTurn = fen.split(" ")[1];
   const atStart = cursor === 0;
-  useEffect(() => {
+  // Commit variation edits before the updated notation is painted. A reload
+  // immediately after clearing a branch must restore the new line.
+  useLayoutEffect(() => {
     setLibrary((l) => ({
       ...l,
       analysis: {

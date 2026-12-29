@@ -69,26 +69,21 @@ export default function Stats() {
     run = g.result === (g.human === "w" ? "1-0" : "0-1") ? run + 1 : 0;
     bestRun = Math.max(bestRun, run);
   }
-  let underpromotionMates = 0;
-  for (const g of games.filter(
-    (g) =>
-      g.result === (g.human === "w" ? "1-0" : "0-1") &&
-      ["chess", "blind", "blindtext"].includes(g.variant),
-  )) {
+  // A mating promotion must end the game. Avoid replaying every win on
+  // every dashboard render just to calculate one achievement.
+  const underpromotionMates = tab === "Achievements" ? games.filter(g => {
+    if (g.result !== (g.human === "w" ? "1-0" : "0-1") ||
+        !["chess", "blind", "blindtext"].includes(g.variant) ||
+        !/[18]=?[rbn][+#]?$/i.test(g.moves.at(-1) ?? "")) return false;
     try {
-      const c = new Chess(g.initial);
-      for (const m of g.moves) {
-        const move = c.move(m);
-        if (
-          move.color === g.human &&
-          move.promotion &&
-          move.promotion !== "q" &&
-          c.isCheckmate()
-        )
-          underpromotionMates++;
-      }
-    } catch {}
-  }
+      const board = new Chess(g.initial);
+      for (const move of g.moves.slice(0, -1)) board.move(move);
+      const last = board.move(g.moves.at(-1)!);
+      return last.color === g.human && last.promotion && last.promotion !== "q" && board.isCheckmate();
+    } catch {
+      return false;
+    }
+  }).length : 0;
   const days = Object.entries(library.progress.daily)
     .filter(([d, v]) => v.correct && (since === null || Date.parse(d + "T00:00:00") >= since))
     .map(([d]) => d)
