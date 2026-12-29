@@ -128,7 +128,6 @@
 }
 .scout-chart i { height:7px; border-radius:4px; background:#49b49f; }
 .scout-chart small { margin:0; }
-.scout-findings .scout-finding[aria-pressed=true] { border-color:#54b9a6; }
 @media(max-width:740px) {
   .scout-layout { grid-template-columns:minmax(0,1fr); gap:12px; }
   .scout-board {
@@ -295,32 +294,43 @@
   font-weight:700;
   font-variant-numeric:tabular-nums;
 }
-.scout-duel {
-  display:grid;
-  grid-template-columns:1.2fr 1fr;
-  gap:8px;
-  margin:7px 0;
-}
-.scout-duel > span {
-  display:grid;
-  align-content:start;
-  padding:8px 12px;
-  border-radius:9px;
-  font-size:.83rem;
-  background:#ed84671c;
-  border-left:3px solid #e18370;
-}
-.scout-duel > span + span {
-  background:#45bf961c;
-  border-color:#45bf96;
-}
-.scout-duel strong { font-size:1.24rem; }
 .scout-finding:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
-@media(max-width:599px) {
-  .scout-finding { padding:10px; }
-  .scout-duel > span { padding:6px; }
-  .scout-duel strong { font-size:1.04rem; }
-  .scout-finding .scout-row { gap:4px; }
+.scout-finding .scout-row { gap:4px; }
+.scout-finding strong { font-size:1.05rem; }
+.scout-try {
+  display:flex; gap:4px; align-items:center; margin-top:6px;
+  font-weight:750; font-size:.9rem; color:var(--text);
 }
-
-.scout-finding .scout-precise { font-weight:750; opacity:1; }
+.scout-try svg { color:#46b999; }
+.scout-practice h3 { margin:16px 0; font-size:1.18rem; }
+.scout-practice small { color:var(--muted); line-height:1.4; }
+.scout-practice .scout-layout { grid-template-columns:1.1fr 1fr; }
+.scout-position-board { min-width:0; width:100%; max-width:54dvh; margin:auto; }
+.scout-position-board :is(.material-advantage,.material-imbalance) { display:none; }
+.scout-lesson { display:grid; gap:12px; min-width:0; }
+.scout-lesson p { margin:0; line-height:1.45; }
+.scout-lesson summary { cursor:pointer; font-size:.9rem; color:var(--muted); }
+.scout-lesson details p { margin-top:8px; }
+.scout-practice > .scout-row button, .scout-lesson button {
+  cursor:pointer; color:inherit; background:color-mix(in srgb,currentColor 8%,transparent);
+  border:0; padding:10px; border-radius:8px; display:flex; align-items:center;
+  justify-content:center; gap:4px; font-weight:700; font-size:.9rem;
+}
+.scout-lesson button:disabled { opacity:.35; cursor:default; }
+.scout-lesson button:enabled:hover, .scout-practice > .scout-row button:hover { background:#54b9a640; }
+.scout-sequence { display:flex; flex-wrap:wrap; gap:5px; }
+.scout-sequence button { padding:7px; }
+.scout-sequence button:first-child { box-shadow:inset 0 -3px #e35845; }
+.scout-lesson .scout-sequence button:first-child[aria-current] { background:#963a30; }
+.scout-lesson .scout-sequence button:nth-child(2n+3)[aria-current] { background:#345c93; }
+.scout-lesson :is(.scout-primary,button[aria-current],.scout-primary:hover) {
+  color:white; background:#146f62;
+}
+@media(max-width:740px) {
+  .scout-finding { padding:10px; }
+  .scout-practice .scout-layout { grid-template-columns:minmax(0,1fr); }
+  .scout-position-board { max-width:min(42dvh,100%); }
+  .scout-practice h3 { margin:10px 0; font-size:1rem; }
+  .scout-lesson { gap:8px; font-size:.93rem; }
+  .scout-practice > .scout-row { gap:6px; }
+}

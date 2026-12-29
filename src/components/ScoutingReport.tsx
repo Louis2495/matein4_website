@@ -15,7 +15,8 @@ import ExpectedOpening, { notation } from "./ExpectedOpening";
 type Finding = {
   moves: string[];
   played: string;
-  reply: string;
+  opportunity: string;
+  explanation: string;
   cost: string;
   line: Candidate;
   priority: number;
@@ -58,7 +59,18 @@ async function checkLine(line: Candidate, worker: Worker, signal: AbortSignal): 
     loss < (precise ? 80 : 120) || a.mate ||
     (!b.mate && Math.min(a.depth, b.depth) < 10)
   ) return;
-  const reply = board.move(after.best).san;
+  const reply = board.move(after.best);
+  const pieces = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
+  const mate = board.isCheckmate();
+  const capture = reply.captured && !reply.isEnPassant() ? pieces[reply.captured] : undefined;
+  const opportunity = mate ? "allows mate in one" : b.mate ? "allows a forced mate"
+    : capture ? "lets you capture the " + capture + " on " + reply.to
+    : board.isCheck() ? "gives you a forcing check" : "improves your position";
+  const action = mate ? "delivers checkmate" : capture
+    ? "takes the " + capture + (board.isCheck() ? " with check" : "")
+    : board.isCheck() ? "puts the king in check" : b.mate ? "starts a forced mate" : "keeps the advantage";
+  const explanation = reply.san + " " + action + ". " +
+    (b.mate ? "" : "Stockfish estimates a " + (Math.abs(b.score) / 100).toFixed(1) + " pawn advantage for you.");
   const moves = [...line.moves, after.best];
   // Confirm the advantage with the reply on the board and the opponent to move.
   if (!board.isCheckmate()) {
@@ -79,9 +91,9 @@ async function checkLine(line: Candidate, worker: Worker, signal: AbortSignal): 
   const ply = line.moves.length;
   const number = Math.ceil(ply / 2) + (sign === 1 ? "." : "…");
   return {
-    moves, line, reply, precise,
+    moves, line, opportunity, explanation, precise,
     played: number + played,
-    cost: b.mate ? "allows mate" : "loses ≈ " + (loss / 100).toFixed(1) + " pawns",
+    cost: b.mate ? "" : "Evaluation swing ≈ " + (loss / 100).toFixed(1) + " pawns",
     // A rare mate should not bury a mistake the opponent makes habitually.
     priority: Math.log2(line.count + 1) + 3 * line.count / (line.opportunities + 2)
       + Math.min(ply, 24) / 12 + Math.min(loss, 500) / 200
@@ -154,11 +166,104 @@ function LineBoard({ moves, ply, select, flipped, expand }: {
   );
 }
 
-function Mistakes({ checks, play, start, selected }: {
-  selected: string[];
+function mistakeTitle(f: Finding) {
+  const opponent = f.line.moves.length % 2 ? "White" : "Black";
+  return opponent + "’s " + f.played + " " + f.opportunity;
+}
+
+function Practice({ finding, back, expand }: {
+  finding: Finding;
+  back: () => void;
+  expand: (moves: string[]) => void;
+}) {
+  const { moves, line } = finding;
+  const start = line.moves.length;
+  const [ply, setPly] = useState(start);
+  const [revealed, reveal] = useState(false);
+  const [attempt, setAttempt] = useState("");
+  const [solved, setSolved] = useState(false);
+  const black = start % 2 === 1;
+  const positions = useMemo(() => {
+    const board = new Chess();
+    return moves.map((move, i) => {
+      const { from, to, san } = board.move(move);
+      return { from, to, fen: board.fen(), label: (Math.floor(i / 2) + 1) + (i % 2 ? "…" : ".") + san };
+    });
+  }, [moves]);
+  const current = positions[ply - 1];
+  const arrow = revealed && ply === start ? positions[start] : current;
+  const theirMove = (ply - start) % 2 === 0;
+  const caption = ply === start ? "Mistake" : theirMove ? "Opponent" : "You";
+  const arrowColor = !revealed ? "#e35845" : ply > start && theirMove ? "#497ccc" : "#199768";
+  function tryMove(from: string, to: string, promotion?: string) {
+    const move = from + to + (promotion || "");
+    if (move !== moves[start]) {
+      const board = new Chess(current.fen);
+      const other = board.move(move);
+      if (board.isCheckmate()) {
+        setAttempt(other.san + " also gives checkmate! Reveal the line to compare.");
+      } else {
+        setAttempt(other.san + " differs from Stockfish’s choice. Try again or reveal the line.");
+      }
+      return;
+    }
+    setSolved(true);
+    reveal(true);
+    setPly(start + 1);
+  }
+  return (
+    <section className="scout-practice">
+      <div className="scout-row">
+        <button autoFocus onClick={back}><ChevronLeft size={16}/>Back to report</button>
+        <small>{line.name} · {line.count} of {line.opportunities} games here</small>
+      </div>
+      <h3>{mistakeTitle(finding)}</h3>
+      <div className="scout-layout">
+        <div className="scout-position-board">
+          <Board key={ply + "-" + revealed} compact flipped={black} fen={current.fen}
+            disabled={revealed} onMove={tryMove} highlights={[current.from, current.to]}
+            marks={[{ from: arrow.from, to: arrow.to, color: arrowColor, opacity: 0.86 }]} />
+        </div>
+        <div className="scout-lesson">
+          {!revealed ? <>
+            <strong>{black ? "Black" : "White"} to move</strong>
+            <p>Try a move on the board. The red arrow shows your opponent’s mistake.</p>
+            {attempt && <p role="status">{attempt}</p>}
+            <button className="scout-primary" onClick={() => reveal(true)}>Show suggested line</button>
+          </> : <>
+            <strong>{solved ? "You found it!" : "Suggested line"}</strong>
+            <p>{finding.explanation}</p>
+            {finding.precise && <small>This move scores at least 0.8 pawns higher than the next choice.</small>}
+            <div className="scout-sequence">
+              {positions.slice(start - 1).map((pos, i) =>
+                <button key={i} aria-current={ply === start + i ? "step" : undefined}
+                  title={!i ? "Opponent’s mistake" : i % 2 ? "Your move" : "Opponent’s response"}
+                  onClick={() => setPly(start + i)}>{pos.label}</button>)}
+            </div>
+            <div className="scout-steps">
+              <button aria-label="Previous line move" disabled={ply === start} onClick={() => setPly(ply - 1)}><ChevronLeft size={18}/></button>
+              <strong aria-live="polite">{caption} · {current.label}</strong>
+              <button aria-label="Next line move" disabled={ply === moves.length} onClick={() => setPly(ply + 1)}><ChevronRight size={18}/></button>
+            </div>
+            <div className="scout-tools">
+              <button onClick={() => { setAttempt(""); setSolved(false); reveal(false); setPly(start); }}>Try again</button>
+              <button onClick={() => expand(moves)}>Open in Research</button>
+            </div>
+          </>}
+          <details>
+            <summary>How to reach this position</summary>
+            <p>{notation(line.moves)}</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Mistakes({ checks, practice, start }: {
   start: number;
   checks: Candidate[];
-  play: (moves: string[], ply?: number) => void;
+  practice: (finding: Finding) => void;
 }) {
   const [found, setFound] = useState<Finding[]>([]);
   const [done, setDone] = useState(0);
@@ -211,16 +316,14 @@ function Mistakes({ checks, play, start, selected }: {
           : "No clear mistakes found in " + done + " repeated moves."}
       </small>
       {found.slice(0, limit).map(f => (
-        <button className="scout-finding" key={f.moves.join()} aria-pressed={selected === f.moves} onClick={() => play(f.moves, f.line.moves.length + 1)}>
+        <button className="scout-finding" key={f.moves.join()} onClick={() => practice(f)}>
           <span className="scout-row">
-            <strong>{f.line.name === "Other openings" ? "Move " + Math.ceil(f.line.moves.length / 2) : f.line.name}</strong>
+            <small>{f.line.name}</small>
             <span className="scout-rate">{f.line.count} of {f.line.opportunities} games here</span>
           </span>
-          <span className="scout-duel">
-            <span><small>They played</small><strong>{f.played}</strong> {f.cost}</span>
-            <span><small>Your reply</small><strong>Play {f.reply}</strong></span>
-          </span>
-          {f.precise && <small className="scout-precise">Prepare {f.reply} · at least 0.8 pawns better than the next reply</small>}
+          <strong>{mistakeTitle(f)}</strong>
+          {f.cost && <small>{f.cost}</small>}
+          <span className="scout-try">Practice this position <ChevronRight size={16}/></span>
           {f.line.approachCount < f.line.count && <small>Seen via multiple move orders</small>}
         </button>
       ))}
@@ -368,6 +471,9 @@ export default function ScoutingReport({
     });
     return () => worker.terminate();
   }, [games, side, data, error, opening, chosenSide]);
+  // Keep the report mounted during practice so the scan and pagination survive.
+  const [practice, setPractice] = useState<Finding>();
+  useEffect(() => { setPractice(undefined); }, [open, report]);
   const [preview, setPreview] = useState<{ moves: string[]; ply: number }>();
   function play(moves: string[], ply = moves.length) {
     setPreview({ moves, ply });
@@ -399,7 +505,8 @@ export default function ScoutingReport({
       </button>
       {open && (
         <Modal wide title="Scouting report" onClose={() => setOpen(false)}>
-          <div className="scout">
+          {practice && <Practice finding={practice} back={() => setPractice(undefined)} expand={expand} />}
+          <div className="scout" style={practice ? { display: "none" } : undefined}>
             <div className="scout-row">
               <div>
                 <strong>{identity}</strong>
@@ -495,7 +602,7 @@ export default function ScoutingReport({
                             No further moves recorded from this position.
                           </small>
                         )}
-                        <Mistakes start={start} checks={report.checks} play={play} selected={line} />
+                        <Mistakes start={start} checks={report.checks} practice={setPractice} />
                       </>
                     )}
                   </>

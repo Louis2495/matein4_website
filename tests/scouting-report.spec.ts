@@ -80,7 +80,7 @@ test("Research starts the report after an opening name or typed moves", async ({
   await input.fill("1. f3 e5");
   await input.press("Enter");
   await expect(dialog).toContainText("Their most common reply");
-  await expect(dialog.locator(".scout-finding")).toContainText("Play Qh4#", {timeout:15000});
+  await expect(dialog.locator(".scout-finding")).toContainText("allows mate in one", {timeout:15000});
   await expect(dialog).toContainText("2 games · 0W / 0D / 2L");
   expect(
     await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1),
@@ -113,13 +113,25 @@ test("Research separates colors, checks a repeated trap and opens it on the boar
   ).toBeVisible();
   await expect(dialog.getByText(/Your opening moves|Lines they lost repeatedly|Pause|Resume/)).toHaveCount(0);
   await expect(dialog.locator(".scout-plan, .scout-results")).toHaveCount(0);
-  const trap = dialog.getByRole("button", { name: /g4 allows mate.*Qh4/ });
+  const trap = dialog.getByRole("button", { name: /g4 allows mate in one/ });
   await expect(trap).toBeVisible({ timeout: 15000 });
   await expect(trap).not.toContainText("Replay line");
   expect(
     await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1),
   ).toBeTruthy();
   await trap.click();
+  const practice = dialog.locator(".scout-practice");
+  const square = (name: string) => practice.locator('.board-square[aria-label^="' + name + ',"]');
+  await expect(practice).toContainText("Black to move");
+  await square("a7").click();
+  await square("a6").click();
+  await expect(practice).toContainText("Try again");
+  await square("d8").click();
+  await square("h4").click();
+  await expect(practice).toContainText("You found it!");
+  await expect(practice).toContainText("Qh4# delivers checkmate");
+  await practice.getByText("Try again", {exact:true}).click();
+  await practice.getByText("Show suggested line").click();
   await page.getByRole("button", { name: "Open in Research" }).click();
   await expect(page.locator(".research-history tbody tr")).toHaveCount(2);
   await launch.click();
@@ -162,17 +174,19 @@ test("Scouting finds and replays a repeated move-ten blunder across move orders"
   const report = page.getByRole("dialog");
   await report.getByRole("button", { name: "Black", exact: true }).click();
   const line = report.getByRole("button", {
-    name: /10\.g4 allows mate.*Play Qh4#/,
+    name: /10\.g4 allows mate in one/,
   });
   await expect(line).toBeVisible({ timeout: 15000 });
   await expect(line).toContainText("2 of 2 games here");
   await expect(line).toContainText("multiple move orders");
   await line.click();
-  await expect(report.locator(".scout-board .board")).toBeVisible();
-  await expect(report.locator(".scout-steps")).toContainText("10…Qh4#");
-  await report.getByLabel("Previous preview move").click();
-  await expect(report.locator(".scout-steps")).toContainText("10.g4");
-  await report.getByLabel("Next preview move").click();
+  const lesson = report.locator(".scout-practice");
+  await expect(lesson.locator(".board")).toBeVisible();
+  await lesson.getByText("Show suggested line").click();
+  await expect(lesson.locator(".scout-steps")).toContainText("10.g4");
+  await lesson.getByLabel("Next line move").click();
+  await expect(lesson.locator(".scout-steps")).toContainText("10…Qh4#");
+  await lesson.getByLabel("Previous line move").click();
   await page.getByRole("button", { name: "Open in Research" }).click();
   await expect(page.locator(".research-history [aria-current]")).toHaveText(
     "Qh4#",
@@ -203,11 +217,21 @@ test("Scouting shows multiple repeated traps including a queen loss the opponent
   await report.getByRole("button",{name:"Black",exact:true}).click();
   const finding = report.locator(".scout-finding").filter({hasText:"Qxe5+"});
   await expect(finding).toBeVisible({timeout:15000});
-  await expect(report.locator(".scout-finding").filter({hasText:"Play Qh4#"})).toBeVisible({timeout:15000});
+  await expect(report.locator(".scout-finding").filter({hasText:"allows mate in one"})).toBeVisible({timeout:15000});
   await expect(finding).toContainText("2 of 3 games here");
-  await expect(finding).toContainText("Play Nxe5");
-  await expect(finding).toContainText(/loses ≈ [0-9]+[.][0-9] pawns/);
+  await expect(finding).toContainText("capture the queen on e5");
+  await expect(finding).toContainText(/Evaluation swing ≈ [0-9]+[.][0-9] pawns/);
   await finding.click();
-  await expect(report.locator(".scout-moves button").nth(4)).toHaveText("2…Nc6");
+  const lesson = report.locator(".scout-practice");
+  await lesson.getByText("Show suggested line").click();
+  await expect(lesson).toContainText("Nxe5 takes the queen");
+  await lesson.getByLabel("Next line move").click();
+  await expect(lesson.locator(".scout-steps")).toContainText("You · 3…Nxe5");
+  await lesson.getByLabel("Next line move").click();
+  await expect(lesson.locator(".scout-steps")).toContainText("Opponent · 4.");
+  await lesson.getByText("How to reach this position").click();
+  await expect(lesson.locator("details")).toContainText("2. Qh5 Nc6");
+  await lesson.getByText("Back to report").click();
+  await expect(finding).toBeVisible();
   expect(await report.evaluate(d => d.scrollWidth <= d.clientWidth + 1)).toBeTruthy();
 });
