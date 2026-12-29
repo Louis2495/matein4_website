@@ -2,14 +2,13 @@ import { useScoutEvaluation } from "./useScoutEvaluation";
 import OpeningAccuracy from "./OpeningAccuracy";
 import TimeCategoryIcon from "./TimeCategoryIcon";
 import { Playback, PlaybackControls, PlayLine, useScoutPlayback } from "./ScoutPlayback";
-import { ResultCounts } from "./ResultCounts";
 import { type ComponentProps, useState, useEffect, useMemo, useRef } from "react";
 import { ChartColumn, ChevronRight, ChevronLeft } from "lucide-react";
 import { Chess } from "chess.js";
 import { Board } from "./Board";
 import { Modal } from "./UI";
-import { base, useData } from "../lib/store";
-import { search } from "../lib/engine";
+import { useData } from "../lib/store";
+import { scoutSearch } from "../lib/scoutSearch";
 import type { Opening } from "../lib/types";
 import type { ResearchGame } from "../lib/researchGames";
 import { replyHistory, hasScoutingEdge, type Candidate, type Plan, type Route, type ScoutReport } from "../lib/scouting";
@@ -33,7 +32,7 @@ type Finding = {
   missedEdge: boolean;
 };
 
-async function checkLine(line: Candidate, worker: Worker, signal: AbortSignal, prepare: boolean): Promise<Finding | undefined> {
+async function checkLine(line: Candidate, search: ReturnType<typeof scoutSearch>["evaluate"], prepare: boolean): Promise<Finding | undefined> {
   const board = new Chess();
   for (const move of line.moves.slice(0, -1)) board.move(move);
   const fen = board.fen();
@@ -41,7 +40,7 @@ async function checkLine(line: Candidate, worker: Worker, signal: AbortSignal, p
   const move = line.moves.at(-1)!;
   const played = board.move(move).san;
   if (board.isGameOver()) return;
-  const options = { worker, signal, time: 250, depth: 14 };
+  const options = { time: 250, depth: 14 };
   let before = await search(fen, options);
   if (before.best === move || !before.lines[0]) return;
   let after = await search(board.fen(), options);
@@ -349,12 +348,13 @@ function PlanResults({ lines, nav, current: cursor, shown }: {
   useEffect(() => {
     if (result) nav.select(result.moves, result.line.moves.length);
   }, [result]);
+  if (scanning && !result) return <div className="plan-empty" role="status">
+    Checking for mistakes you can punish
+    <progress aria-label="Checking openings" value={done} max={lines.length}/>
+  </div>;
   if (!result) return <div className="plan-empty" role="status">
-    <h3>{failed ? "Analysis interrupted" : scanning ? "Checking repeated lines…" : "No reliable trap found"}</h3>
-    {failed ? "Reopen the report to retry." : scanning
-      ? "Stockfish is checking which mistakes you can punish."
-      : "Try more games or use Summary to see their usual moves."}
-    {scanning && <progress aria-label="Checking openings" value={done} max={lines.length}/>}
+    <h3>{failed ? "Analysis interrupted" : "No reliable trap found"}</h3>
+    {failed ? "Reopen the report to retry." : "Try more games or use Summary to see their usual moves."}
   </div>;
   const { moves, fallback, line, explanation, history } = result;
   const ply = line.moves.length;
@@ -436,7 +436,7 @@ function useFindings<T extends Candidate>(checks: T[], start: number, prepare = 
     if (!checks.length) return;
     const ctrl = new AbortController();
     async function run() {
-      let worker: Worker | undefined;
+      const engine = scoutSearch(ctrl.signal);
       const results: Result[] = [];
       try {
         for (const [i, line] of checks.entries()) {
@@ -449,10 +449,7 @@ function useFindings<T extends Candidate>(checks: T[], start: number, prepare = 
           // result only when both the line and its report statistics agree.
           const key = JSON.stringify([prepare, line.moves, line.name, line.count, line.opportunities, line.approachCount, line.replies, line.wins, line.draws]);
           if (!checked.has(key)) {
-            worker ??= new Worker(
-              new URL(base + "engine/stockfish-19-lite-single.js", document.baseURI),
-            );
-            const finding = await checkLine(line, worker, ctrl.signal, prepare);
+            const finding = await checkLine(line, engine.evaluate, prepare);
             if (ctrl.signal.aborted) return;
             checked.set(key, finding);
             if (checked.size > 512) checked.delete(checked.keys().next().value!);
@@ -467,7 +464,7 @@ function useFindings<T extends Candidate>(checks: T[], start: number, prepare = 
           setDone(i + 1);
         }
       } finally {
-        worker?.terminate();
+        engine.close();
       }
     }
     run().catch(() => {
@@ -739,28 +736,6 @@ export default function ScoutingReport({
         <Modal wide title="Scouting report" onClose={() => setOpen(false)}>
           <div className="scout">
             <header className="scout-header">
-              <div className="scout-opponent">
-                <div><strong>{identity}</strong> <span>Opponent</span></div>
-                {total && (
-                  <div>
-                    {total.count} {total.count === 1 ? "game" : "games"} ·{" "}
-                    <ResultCounts {...total} />
-                  </div>
-                )}
-              </div>
-              <div className="scout-side scout-view">
-                <div className="segmented-control" role="group" aria-label="Report view">
-                  <button aria-pressed={preparing} onClick={() => {
-                    if (!preparing) { chooseOpening([]); setView("prepare"); }
-                  }}>Prepare</button>
-                  <button aria-pressed={quick} onClick={() => {
-                    if (!quick) { chooseOpening([]); setView("summary"); }
-                  }}>Summary</button>
-                  <button aria-pressed={view === "full"} onClick={() => {
-                    if (view !== "full") { setPinned(undefined); setView("full"); }
-                  }}>Full report</button>
-                </div>
-              </div>
               <div className="scout-side">
                 <strong>You play</strong>
                 <div
@@ -786,6 +761,31 @@ export default function ScoutingReport({
                     </button>
                   ))}
                 </div>
+              </div>
+              <div className="scout-side scout-view">
+                <div className="segmented-control" role="group" aria-label="Report view">
+                  <button aria-pressed={quick} onClick={() => {
+                    if (!quick) { chooseOpening([]); setView("summary"); }
+                  }}>Summary</button>
+                  <button aria-pressed={preparing} onClick={() => {
+                    if (!preparing) { chooseOpening([]); setView("prepare"); }
+                  }}>Prepare</button>
+                  <button aria-pressed={view === "full"} onClick={() => {
+                    if (view !== "full") { setPinned(undefined); setView("full"); }
+                  }}>Full report</button>
+                </div>
+              </div>
+              <div className="scout-opponent">
+                <strong title={identity}>{identity}</strong>
+                <span>Opponents</span>
+                <span>Draws</span>
+                {total && (
+                  <div className="result-counts" role="img" aria-label={`${total.wins} wins, ${total.losses} losses, ${total.draws} draws`}>
+                    <b title="Wins">{total.wins}</b>
+                    <b title="Losses">{total.losses}</b>
+                    <b title="Draws">{total.draws}</b>
+                  </div>
+                )}
               </div>
             </header>
             <Playback.Provider value={playback}>

@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { Chess } from "chess.js";
-import { search } from "../lib/engine";
+import { scoutSearch } from "../lib/scoutSearch";
 import { classifyMove } from "../lib/gameReview";
 import type { ScoutReport } from "../lib/scouting";
-import { base } from "../lib/store";
 
 type Evaluation = { best: string; score: number };
 const cache = new Map<string, Evaluation>();
@@ -19,7 +18,7 @@ export default function OpeningAccuracy({ groups, side, choose }: {
     if (!groups.length) return;
     const controller = new AbortController();
     const { signal } = controller;
-    let worker: Worker | undefined;
+    const engine = scoutSearch(signal);
     async function evaluate(board: Chess): Promise<Evaluation> {
       signal.throwIfAborted();
       const fen = board.fen();
@@ -27,8 +26,7 @@ export default function OpeningAccuracy({ groups, side, choose }: {
       if (cached) return cached;
       if (board.isCheckmate()) return { best:"", score:board.turn() === "w" ? -10000 : 10000 };
       if (board.isDraw()) return { best:"", score:0 };
-      worker ??= new Worker(new URL(base + "engine/stockfish-19-lite-single.js", document.baseURI));
-      const result = await search(fen, { worker, signal, depth:11, time:140 });
+      const result = await engine.evaluate(fen, { depth:11, time:140 });
       const line = result.lines[0];
       if (!line) throw Error("Missing evaluation");
       const value = { best: result.best, score: line.score };
@@ -68,8 +66,8 @@ export default function OpeningAccuracy({ groups, side, choose }: {
     }
     run().catch(() => {
       if (!signal.aborted) setStatus("Accuracy analysis interrupted.");
-    }).finally(() => worker?.terminate());
-    return () => { controller.abort(); worker?.terminate(); };
+    }).finally(() => engine.close());
+    return () => { controller.abort(); engine.close(); };
   }, [groups, side]);
 
   return (

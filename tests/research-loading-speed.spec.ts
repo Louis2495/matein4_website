@@ -90,3 +90,59 @@ test('Research updates arrows and counts before a Lichess stream ends', async ({
   await expect(page.getByRole('status')).toContainText('Stopped · 3 games loaded');
   await expect(rows).toHaveCount(2);
 });
+
+test("Lichess reload merges recent games with the saved archive without duplicating the overlap",async ({page})=>{
+  const time = Date.now()-5000, day = 86400000;
+  const row = (id:string, createdAt:number, moves:string) => ({
+    id, createdAt, moves, variant:"standard", winner:"white", players:{white:{user:{name:"delta"}}},
+  });
+  const requests: URL[] = [];
+  await page.route("https://lichess.org/api/user/delta", r=>r.fulfill({json:{}}));
+  await page.route("https://lichess.org/api/games/user/delta?*", r=>{
+    requests.push(new URL(r.request().url()));
+    const recent = row("recent",time,"e4 e5");
+    const games = requests.length === 1
+      ? [recent,row("old",time-5*day,"d4 d5")]
+      : [row("new",time+1000,"c4 e5"), recent];
+    return r.fulfill({body:games.map(g=>JSON.stringify(g)).join("\n")});
+  });
+  await page.goto("/#research");
+  await page.getByRole("button",{name:"Lichess",exact:true}).click();
+  await page.getByLabel("Public username").fill("delta");
+  await page.getByRole("button",{name:"Load games",exact:true}).click();
+  await expect(page.locator(".scout-launch")).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".scout-launch")).toBeVisible();
+  await expect(page.locator(".research-results .pill").first()).toHaveText("3 games");
+  expect(requests).toHaveLength(2);
+  expect(Number(requests[1].searchParams.get("since"))).toBe(time-day);
+  await expect(page.locator(".research-branches button")).toHaveCount(3);
+});
+
+test("Current Chess.com month reuses parsed games and adds a new game", async ({page})=>{
+  const now = new Date();
+  const root = "https://api.chess.com/pub/player/repeat/games/";
+  const month = root + now.toISOString().slice(0,7).replace("-","/");
+  await page.route(root+"archives", route=>route.fulfill({json:{archives:[month]}}));
+  let loads = 0;
+  const record = (id:string, moves:string) => ({uuid:id, rules:"chess",
+    pgn:'[White "repeat"]\n[Black "guest"]\n\n1. '+moves+" 1-0"});
+  await page.route(month, route=>route.fulfill({json:{games:++loads === 1
+    ? [record("a","e4 e5")]
+    : [record("a","e4 e5"), record("b","d4 d5")]}}));
+  await page.addInitScript(() => {
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function(message, options?:any) {
+      if (message?.pgns) sessionStorage.setItem("parsed",String(Number(sessionStorage.getItem("parsed"))+message.pgns.length));
+      post.call(this,message,options);
+    };
+  });
+  await page.goto("/#research");
+  await page.getByLabel("Public username").fill("repeat");
+  await page.getByRole("button",{name:"Load games",exact:true}).click();
+  await expect(page.locator(".scout-launch")).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".scout-launch")).toBeVisible();
+  await expect(page.locator(".research-results .pill").first()).toHaveText("2 games");
+  expect(await page.evaluate(()=>sessionStorage.getItem("parsed"))).toBe("2");
+});

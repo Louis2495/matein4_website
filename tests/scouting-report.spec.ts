@@ -70,7 +70,7 @@ test("Research starts the report after an opening name or typed moves", async ({
     .first()
     .click();
   await dialog.getByRole("button", { name: "Black", exact: true }).click();
-  await expect(dialog).toContainText("2 games · 1 / 0 / 1");
+  await expect(dialog.locator(".scout-opponent .result-counts")).toHaveAccessibleName("1 wins, 0 losses, 1 draws");
   await expect(dialog).toContainText("No further moves");
   await expect(dialog.getByText(/Back one move|All openings/)).toHaveCount(0);
   await dialog.getByText("Change", { exact: true }).click();
@@ -99,7 +99,7 @@ test("Research starts the report after an opening name or typed moves", async ({
   await input.press("Enter");
   await expect(dialog).toContainText("Their most common reply");
   await expect(dialog.locator(".scout-finding")).toContainText("allows mate in one", {timeout:15000});
-  await expect(dialog).toContainText("2 games · 0 / 2 / 0");
+  await expect(dialog.locator(".scout-opponent .result-counts")).toHaveAccessibleName("0 wins, 2 losses, 0 draws");
   expect(
     await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1),
   ).toBeTruthy();
@@ -112,7 +112,7 @@ test("Research starts the report after an opening name or typed moves", async ({
   await launch.click();
   await dialog.getByText("Change", { exact: true }).click();
   await expect(dialog.getByText("Use board moves")).toHaveCount(0);
-  await expect(dialog).toContainText("4 games · 1 / 2 / 1");
+  await expect(dialog.locator(".scout-opponent .result-counts")).toHaveAccessibleName("1 wins, 2 losses, 1 draws");
 });
 test("Research separates colors, checks a repeated trap and opens it on the board", async ({
   page,
@@ -127,7 +127,7 @@ test("Research separates colors, checks a repeated trap and opens it on the boar
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", {name:"Full report"}).click();
   await dialog.getByRole("button", { name: "Black", exact: true }).click();
-  await expect(dialog).toContainText("4 games · 1 / 2 / 1");
+  await expect(dialog.locator(".scout-opponent .result-counts")).toHaveAccessibleName("1 wins, 2 losses, 1 draws");
   await expect(
     dialog.getByRole("button", { name: /Sicilian.*50%/ }),
   ).toBeVisible();
@@ -157,16 +157,16 @@ test("Research separates colors, checks a repeated trap and opens it on the boar
   await expect(dialog).not.toContainText(/Practice|Show suggested line|Try a move/);
   await trap.locator(".scout-best").hover();
   await expect(square("h4")).toHaveAttribute("aria-label", /black queen/);
-  await expect(dialog).toContainText("4 games · 1 / 2 / 1");
+  await expect(dialog.locator(".scout-opponent .result-counts")).toHaveAccessibleName("1 wins, 2 losses, 1 draws");
   await page.mouse.move(0,0);
   await expect(square("d8")).toHaveAttribute("aria-label", /black queen/);
   await dialog.getByRole("button", {name:/Sicilian.*50%/}).click();
-  await expect(dialog).toContainText("2 games · 1 / 0 / 1");
+  await expect(dialog.locator(".scout-opponent .result-counts")).toHaveAccessibleName("1 wins, 0 losses, 1 draws");
   await expect(trap).toHaveCount(0);
   await dialog.getByText("Change", {exact:true}).click();
   await square("f2").click();
   await square("f3").click();
-  await expect(dialog).toContainText("2 games · 0 / 2 / 0");
+  await expect(dialog.locator(".scout-opponent .result-counts")).toHaveAccessibleName("0 wins, 2 losses, 0 draws");
   await expect(trap).toBeVisible({timeout:15000});
   await square("e7").click();
   await square("e6").click();
@@ -180,7 +180,7 @@ test("Research separates colors, checks a repeated trap and opens it on the boar
   await launch.click();
   await dialog.getByText("Change",{exact:true}).click();
   await dialog.getByText("White", { exact: true }).click();
-  await expect(dialog).toContainText("0 / 1 / 0");
+  await expect(dialog.locator(".scout-opponent .result-counts")).toHaveAccessibleName("0 wins, 1 losses, 0 draws");
   await dialog.getByRole("button", { name: /Sicilian.*0%/ }).click();
   await page.getByRole("button", { name: "Open in Research" }).click();
   await expect(page.locator(".research-history [aria-current]")).toHaveText("c5");
@@ -273,7 +273,7 @@ test("Scouting shows multiple repeated traps including a queen loss the opponent
   await board.getByLabel("Previous preview move").click();
   await expect(board.locator(".scout-steps")).toContainText("3…Nxe5");
   await board.locator(".scout-moves button").nth(3).click();
-  await expect(report).toContainText("5 games ·");
+  await expect(report.locator(".scout-opponent .result-counts b")).toHaveText(["1","4","0"]);
   await expect(finding).toBeVisible({timeout:15000});
   await expect(report.locator(".scout-finding").filter({hasText:"allows mate in one"})).toBeVisible();
   expect(await report.evaluate(d => d.scrollWidth <= d.clientWidth + 1)).toBeTruthy();
@@ -286,7 +286,7 @@ test("Summary opens immediately, separates opening frequency from wins and previ
   await summary.click();
   await expect(report.getByRole("heading",{name:"Scouting report"})).toHaveCount(0);
   const opponent = report.locator(".scout-opponent");
-  await expect(opponent).toContainText("Tester Opponent");
+  await expect(opponent.locator(":scope > strong, :scope > span")).toHaveText(["Tester","Opponents","Draws"]);
   await expect(opponent.locator(".result-counts")).toHaveAccessibleName("1 wins, 2 losses, 1 draws");
   await expect(summary).toBeVisible();
   expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -336,7 +336,7 @@ test("Summary opens immediately, separates opening frequency from wins and previ
   await first.click();
   await expect(summary).toHaveAttribute("aria-pressed","true");
   await expect(board.locator(".scout-steps")).toContainText("1.e4");
-  await expect(report).toContainText("4 games · 1 / 2 / 1");
+  await expect(report.locator(".scout-opponent .result-counts")).toHaveAccessibleName("1 wins, 2 losses, 1 draws");
   const meter = board.locator(".eval-meter");
   await expect(meter).toHaveAttribute("aria-label", /^Evaluation [+-]/,{timeout:15000});
   const bar = (await meter.boundingBox())!;
@@ -453,9 +453,20 @@ test("Prepare opens at one repeated mistake and replays both branches in place",
   await page.locator(".scout-launch").click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("button",{name:"Prepare", exact:true})).toHaveAttribute("aria-pressed","true");
+  await expect(dialog.locator(".scout-view button")).toHaveText(["Summary","Prepare","Full report"]);
   const plan = dialog.locator(".prep-plan");
   const board = dialog.locator(".scout-board");
   await expect(plan.locator(".plan-turn")).toContainText("2…Qh4#", {timeout:20000});
+  if (page.viewportSize()!.width > 740) {
+    expect((await plan.boundingBox())!.y).toBeCloseTo((await board.locator(".board").boundingBox())!.y,0);
+  }
+  const scores = dialog.locator(".scout-opponent");
+  await expect(scores).not.toContainText("games");
+  for (let i=0; i<3; i++) {
+    const name = (await scores.locator(":scope > strong, :scope > span").nth(i).boundingBox())!;
+    const count = (await scores.locator("b").nth(i).boundingBox())!;
+    expect(name.x + name.width/2).toBeCloseTo(count.x + count.width/2,0);
+  }
   await expect(dialog.locator(".prep-charts,.scout-findings,.scout-accuracy")).toHaveCount(0);
   await expect(board.locator(".scout-steps")).toContainText("2.g4");
   await expect(plan.locator(".plan-route")).toContainText("1.f3 in 2 of 4 games");
@@ -475,4 +486,26 @@ test("Prepare opens at one repeated mistake and replays both branches in place",
   await expect(plan).toContainText("No reliable trap found");
   await expect(plan.locator(".plan-turn")).toHaveCount(0);
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+});
+
+test("Prepare reuses saved Stockfish checks after a page reload", async ({page}) => {
+  await page.locator(".scout-launch").click();
+  await expect(page.locator(".plan-empty")).toHaveText("Checking for mistakes you can punish");
+  const answer = page.locator(".plan-turn");
+  await expect(answer).toContainText("2…Qh4#", {timeout:20000});
+  await expect(page.locator(".scout-board .eval-meter")).toHaveAttribute("aria-label", /^Evaluation M-1$/,{timeout:15000});
+  await page.reload();
+  await expect(page.locator(".scout-launch")).toBeVisible();
+  await page.evaluate(() => {
+    const WorkerClass = window.Worker;
+    window.Worker = class extends WorkerClass {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        if (String(url).includes("stockfish")) throw Error("Should use the saved analysis");
+        super(url,options);
+      }
+    };
+  });
+  await page.locator(".scout-launch").click();
+  await expect(answer).toContainText("2…Qh4#");
+  await expect(page.locator(".scout-board .eval-meter")).toHaveAttribute("aria-label", /^Evaluation M-1$/);
 });

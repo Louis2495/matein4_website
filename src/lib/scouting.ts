@@ -86,7 +86,7 @@ export type Plan = Candidate & { decisions: Decision[]; rank: number };
 // opponent turn, compare only games with a recorded move after that prefix.
 // Our own choices are under our control, so never discount a rare setup
 // simply because few previous opponents tried it.
-function preparationLines(games: Entry[], side: string, names: Map<string,string>) {
+function preparationLines(games: Entry[], side: string, names: Map<string,string>, replyNames: Map<string,string>) {
   const plans: Plan[] = [];
   function visit(lo: number, hi: number, ply: number, prefix: string, name: string,
     decisions: Decision[], reach: number) {
@@ -102,7 +102,9 @@ function preparationLines(games: Entry[], side: string, names: Map<string,string
       const nextReach = reach * share;
       if (count >= 2 && nextReach >= 0.15) {
         const key = prefix ? prefix + " " + move : move;
-        const opening = names.get(key) ?? name;
+        const opening = ply === 1
+          ? replyNames.get(key) ?? name + " · " + (move[1] === "8" ? "N" : "") + move.slice(2)
+          : names.get(key) ?? name;
         const path = theirs ? [...decisions, { ply: ply + 1, count, total }] : decisions;
         if (theirs && ply > 0 && count * 3 >= total * 2) {
           const route: Plan = {
@@ -145,6 +147,16 @@ export function prepareScout(games: Entry[], side: string, openings: Pick<Openin
   const names = new Map(
     openings.map((o) => [o.moves.join(" "), o.name.split(":")[0]]),
   );
+  // The chart groups games by family. The reply list can use the
+  // variation established at ply two without splitting any of its counts.
+  const replyNames = new Map<string,string>();
+  for (const {name, moves} of openings) {
+    if (moves.length !== 2) continue;
+    const [family, variation] = name.split(/:\s*/, 2);
+    const parent = names.get(moves[0]);
+    if (family !== parent) replyNames.set(moves.join(" "), family);
+    else if (variation) replyNames.set(moves.join(" "), variation);
+  }
   const ordered = games.filter(g => g.color === side && g.moves.length &&
     ["1-0", "0-1", "1/2-1/2"].includes(g.result)).sort((a, b) => {
     const end = Math.min(a.moves.length, b.moves.length, researchPlies);
@@ -153,10 +165,18 @@ export function prepareScout(games: Entry[], side: string, openings: Pick<Openin
     }
     return a.moves.length - b.moves.length;
   });
-  return (opening: string[] = [], family = "") => reportFor(ordered, side, names, opening, family);
+  return (opening: string[] = [], family = "") => reportFor(ordered, side, names, replyNames, opening, family);
 }
 
-function reportFor(games: Entry[], side: string, names: Map<string, string>, opening: string[], selectedFamily: string) {
+// Descriptions for unnamed replies are literal, not invented variation names.
+function describeReply(move: string) {
+  const file = move[0];
+  if (move[1] === "8") return (file === "g" ? "King’s" : "Queen’s") + " knight to " + move.slice(2);
+  const pawn = file === "e" ? "King’s pawn" : file === "d" ? "Queen’s pawn" : file + "-pawn";
+  return pawn + " to " + move.slice(2);
+}
+
+function reportFor(games: Entry[], side: string, names: Map<string, string>, replyNames: Map<string,string>, opening: string[], selectedFamily: string) {
   const start = opening.length;
   const limit = researchPlies;
   // Count one vote per game, including positions reached by transposition.
@@ -284,7 +304,7 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, ope
       group.count++;
       byFirst.set(first, group);
       const route = group.replies.get(reply) ?? {
-        ...record([first, reply]), name: names.get(first + " " + reply) ?? "",
+        ...record([first, reply]), name: replyNames.get(first + " " + reply) ?? describeReply(reply),
       };
       add(route, outcome);
       group.replies.set(reply, route);
@@ -327,7 +347,7 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, ope
   return {
     total,
     accuracy,
-    plans: !start && !selectedFamily ? preparationLines(games, side, names) : [],
+    plans: !start && !selectedFamily ? preparationLines(games, side, names, replyNames) : [],
     families,
     continuations: families.reduce((sum, line) => sum + line.count, 0),
     distributions,

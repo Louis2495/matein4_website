@@ -1,6 +1,7 @@
 import {Chess} from 'chess.js';
 export const researchPlies = 60;
-export type ResearchGame={speed?:string;positions?:string[];moves:string[];result:string;color:string};
+export type GameStamp = {sourceId?: string; createdAt?: number};
+export type ResearchGame=GameStamp & {speed?:string;positions?:string[];moves:string[];result:string;color:string};
 // PGN clocks are in seconds. Saved clock labels use minutes, e.g. 3|2.
 export function researchSpeed(clock = "", local = false) {
  const value = clock.trim().toLowerCase();

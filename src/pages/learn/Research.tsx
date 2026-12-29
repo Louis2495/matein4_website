@@ -2,7 +2,7 @@ import { useExploration } from "../../components/Exploration";
 import { ResearchAnalysis } from "../../components/ResearchAnalysis";
 import ScoutingReport from "../../components/ScoutingReport";
 import {researchParser,cachedArchive,cacheArchive} from "../../lib/researchLoader";
-import {researchSpeed, researchPlies, type ResearchGame as PublicGame} from "../../lib/researchGames";
+import {researchSpeed, researchPlies, type GameStamp, type ResearchGame as PublicGame} from "../../lib/researchGames";
 import ResearchLoadingAnimation from "../../components/ResearchLoadingAnimation";
 import {screenName} from "../../lib/screenName";
 import { isMatein4Game } from "../../lib/library";
@@ -57,7 +57,7 @@ export default function Research() {
   useEffect(()=>{if(tab!=="research")setReportOpen(false)},[tab]);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => {
-    if (resume) void load(resume);
+    if (resume) void load(resume.active ? resume : undefined);
     return () => {
       const current = controller.current;
       controller.current = null;
@@ -176,7 +176,7 @@ export default function Research() {
       else timer ??= setTimeout(publish, 250);
     }
     let parser:ReturnType<typeof researchParser>|undefined;
-    const parse=(pgns:string[]) => (parser??=researchParser(ctrl.signal)).parse(pgns,name);
+    const parse=(pgns:string[], stamps:GameStamp[]) => (parser??=researchParser(ctrl.signal)).parse(pgns,name,stamps);
     let retryAt=0;
     const pause=(ms:number)=>new Promise<void>((resolve,reject)=>{
       if(ctrl.signal.aborted){reject(new DOMException('Canceled','AbortError'));return;}
@@ -243,63 +243,106 @@ export default function Research() {
         await Promise.all(Array.from({length:Math.min(2,urls.length)},async()=>{
           while(!ctrl.signal.aborted){
             const index=next++;if(index>=urls.length)return;
-            const url=urls[index],key=`v5:${name.toLowerCase()}:${url}`;
-            // A filtered first month must never replace an all-time cache entry.
-            const cacheable = !url.endsWith(currentMonth) && !(firstMonth && url.endsWith(firstMonth));
-            const cached = cacheable ? await cachedArchive(key) : await readPart<PublicGame[]>(job.id,url);
-            if(ctrl.signal.aborted)throw new DOMException('Canceled','AbortError');
+            const url = urls[index];
+            const current = url.endsWith(currentMonth);
+            const cutoff = firstMonth && url.endsWith(firstMonth) ? since : undefined;
+            // Refresh the live month and fetch a final copy after rollover.
+            // Keep partial date ranges separate from complete monthly archives.
+            const key = JSON.stringify(["chess-v6",name.toLowerCase(),url,cutoff,current]);
+            const saved = await cachedArchive(key);
+            const cached = current ? await readPart<PublicGame[]>(job.id,url) : saved;
+            ctrl.signal.throwIfAborted();
             if (cached) {
               append(cached, index);
               continue;
             }
-            const archive=await json(url);
-            const records: {rules?: string; time_class?: string; pgn?: string; end_time: number}[] = archive.games || [];
-            const pgns = records
-              .filter(g => (!g.rules || g.rules === "chess") && inRange(g.end_time * 1000))
-              .map(g => g.time_class && /^[a-z]+$/.test(g.time_class)
-                ? `[Speed "${g.time_class}"]\n${g.pgn || ""}` : g.pgn || "");
+            const archive = await json(url);
+            const records: {url?: string; uuid?: string; rules?: string; time_class?: string; pgn?: string; end_time: number}[] = archive.games || [];
+            const known = new Map(saved?.filter(g => g.sourceId).map(g => [g.sourceId,g]));
             const month: PublicGame[] = [];
+            const pgns: string[] = [], stamps: GameStamp[] = [];
+            for (const g of records) {
+              if ((g.rules && g.rules !== "chess") || !inRange(g.end_time * 1000)) continue;
+              const sourceId = g.uuid || g.url;
+              const priorGame = sourceId && known.get(sourceId);
+              if (priorGame && priorGame.result !== "*") {
+                month.push(priorGame);
+                continue;
+              }
+              pgns.push(g.time_class && /^[a-z]+$/.test(g.time_class)
+                ? `[Speed "${g.time_class}"]\n${g.pgn || ""}` : g.pgn || "");
+              stamps.push({sourceId});
+            }
+            append(month.slice(), index);
             for (let start = 0; start < pgns.length; start += 100) {
-              const chunk = await parse(pgns.slice(start, start + 100));
+              const chunk = await parse(pgns.slice(start, start + 100),stamps.slice(start,start + 100));
               month.push(...chunk);
               append(chunk, index);
             }
-            if (cacheable) await cacheArchive(key, month);
-            else await writePart(job.id,url,month);
+            ctrl.signal.throwIfAborted();
+            await cacheArchive(key, month);
+            if (current) await writePart(job.id,url,month);
           }
         }));
       } else {
         type Player = {user?: {name?: string; id?: string}};
         type Game = { speed?: string; id?: string; createdAt?: number; variant: string; initialFen?: string; moves: string;
           winner?:string; status:string; players?:{white?:Player;black?:Player} };
+        // Re-request the newest day to include games finishing late. IDs
+        // disambiguate simultaneous games and overlaps with a resumed stream.
+        const key = JSON.stringify(["lichess-v1",name.toLowerCase(),since]);
+        const saved = await cachedArchive(key) ?? [];
+        const known = new Set<string>();
+        let newest = 0;
+        for (const game of saved) {
+          known.add(game.sourceId!);
+          newest = Math.max(newest,game.createdAt!);
+        }
+        const lower = newest ? Math.max(since ?? 0, newest - 86400000) : since;
+        append(saved);
+        const restore = (games: PublicGame[]) => append(games.filter(game => {
+          if (!game.sourceId) return true;
+          if (known.has(game.sourceId)) return false;
+          known.add(game.sourceId);
+          return true;
+        }));
         await streamLichess<Game,PublicGame>(job.id, async cursor => {
           const upper = cursor ?? (since === undefined ? undefined : until);
           const r = await fetch(
             `https://lichess.org/api/games/user/${encodeURIComponent(name)}?moves=true&clocks=false&evals=false&opening=false` +
-              (since === undefined ? "" : `&since=${since}`) + (upper ? `&until=${upper}` : ""),
+              (lower === undefined ? "" : `&since=${lower}`) + (upper ? `&until=${upper}` : ""),
             { signal: ctrl.signal, headers: { Accept: "application/x-ndjson" } },
           );
           if (!r.ok) throw new Error(`Lichess returned HTTP ${r.status}.`);
           return r;
         }, async rows => {
-          const pgns:string[]=[];
+          const pgns:string[]=[], stamps:GameStamp[]=[];
           for(const g of rows){
+            if (g.id && known.has(g.id)) continue;
             if(g.variant!=='standard'||!g.moves||!inRange(g.createdAt ?? 0))continue;
             if(g.initialFen && g.initialFen!=='startpos' && g.initialFen!==initialFen)continue;
             const white=g.players?.white?.user?.name||g.players?.white?.user?.id||'';
             const black=g.players?.black?.user?.name||g.players?.black?.user?.id||'';
             const result=g.winner==='white'?'1-0':g.winner==='black'?'0-1':['draw','stalemate','timeout','outoftime','insufficientMaterialClaim'].includes(g.status)?'1/2-1/2':'*';
             const escape=(value:string)=>value.replace(/\\/g,'\\\\').replace(/"/g,'\\"');
+            stamps.push({sourceId:g.id, createdAt:g.createdAt});
             pgns.push(`[Speed "${escape(g.speed || '')}"]\n[White "${escape(white)}"]\n[Black "${escape(black)}"]\n[Result "${result}"]\n\n${g.moves} ${result}`);
           }
           const parsed: PublicGame[] = [];
           for (let start = 0; start < pgns.length; start += 100) {
-            const chunk = await parse(pgns.slice(start, start + 100));
+            const chunk = await parse(pgns.slice(start, start + 100),stamps.slice(start,start + 100));
             parsed.push(...chunk);
-            append(chunk);
+            restore(chunk);
           }
           return parsed;
-        }, append, ctrl.signal);
+        }, restore, ctrl.signal);
+        ctrl.signal.throwIfAborted();
+        if (count > saved.length) {
+          const complete = batches.flat();
+          // Never advance the snapshot from partial, unidentified or ongoing games.
+          if (complete.every(g => g.sourceId && g.createdAt && g.result !== "*"))
+            await cacheArchive(key, complete);
+        }
       }
       if (controller.current !== ctrl) return;
       ctrl.signal.throwIfAborted();

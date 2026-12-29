@@ -317,3 +317,24 @@ test("Preparation discounts rare opponent paths without penalizing our own choic
   ].map(white);
   assert.equal(scout(orders,"w",[]).plans.length,0);
 });
+
+test("Summary identifies Black's exact defense without splitting replies into later variations", async () => {
+  const {readFileSync} = await import("node:fs");
+  const catalogue = JSON.parse(readFileSync("public/data/openings.json","utf8"));
+  const samples = [
+    ["c2c4","e7e5","King's English Variation"],
+    ["c2c4","c7c5","Symmetrical Variation"],
+    ["c2c4","g8f6","Anglo-Indian Defense"],
+    ["g1f3","c7c5","Sicilian Invitation"],
+    ["g1f3","d7d5","Queen’s pawn to d5"],
+    ["f2f3","e7e5","King’s pawn to e5"],
+    ["f2f3","g8f6","King’s knight to f6"],
+  ];
+  const games = samples.flatMap(([first,reply])=>["b1c3","d2d3"].map(m=>game("1-0","b",[first,reply,m])));
+  const {byFirst} = scout(games,"b",catalogue);
+  for (const [first,reply,label] of samples) {
+    const row = byFirst.find(g=>g.moves[0]===first).replies.find(g=>g.moves[1]===reply);
+    assert.equal(row.count,2);
+    assert.equal(row.name,label);
+  }
+});

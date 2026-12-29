@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Chess } from "chess.js";
-import { search, scoreLabel } from "../lib/engine";
+import { scoutSearch } from "../lib/scoutSearch";
+import { scoreLabel } from "../lib/engine";
 
 type Evaluation = { label: string; whitePercent: number };
 const cache = new Map<string, Evaluation>();
@@ -26,14 +27,15 @@ export function useScoutEvaluation(fen: string): Evaluation {
     }
     // Avoid starting a search for every move crossed by the pointer.
     const timer = window.setTimeout(async () => {
+      const engine = scoutSearch(signal);
       try {
-        const line = (await search(fen, { signal, time: 350, depth: 14 })).lines[0];
+        const line = (await engine.evaluate(fen, { time: 350, depth: 14 })).lines[0];
         if (!line) throw Error("No evaluation");
         show({ label: scoreLabel(line), whitePercent: line.mate
           ? (line.score > 0 ? 100 : 0) : 50 + Math.tanh(line.score / 450) * 46 });
       } catch {
         if (!signal.aborted) setLast({ fen, value: { label: "unavailable", whitePercent: 50 } });
-      }
+      } finally { engine.close(); }
     }, 150);
     return () => {
       clearTimeout(timer);
