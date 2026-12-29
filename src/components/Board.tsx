@@ -443,7 +443,9 @@ export function Board({
         const narrow = window.innerWidth <= 1000;
         const daily = !!el.closest(".daily-puzzle-layout");
         if (el.closest(".puzzle-layout")) {
-          reserve = narrow ? (window.innerWidth <= 760 ? 245 : 185) : (daily ? 195 : 130);
+          reserve = daily
+            ? (window.innerWidth <= 760 ? 130 : 80)
+            : narrow ? (window.innerWidth <= 760 ? 245 : 185) : 130;
         } else {
           reserve = narrow ? 158 : 56;
         }
@@ -467,7 +469,7 @@ export function Board({
           // by the sidebar, and keep the right controls independent of it.
           const gap = 24;
           const preferredBoardWidth = Math.min(requestedBoardSize.current ?? heightLimit, heightLimit);
-          const panelWidth = Math.max(layout.classList.contains("daily-puzzle-layout") ? 240 : 150, (availableWidth - preferredBoardWidth - gap * 2) / 2);
+          const panelWidth = Math.max(layout.classList.contains("daily-puzzle-layout") ? 184 : 150, (availableWidth - preferredBoardWidth - gap * 2) / 2);
           const layoutRect=layout.getBoundingClientRect();
           const pageCenter=document.documentElement.clientWidth/2;
           const centerOffset=layoutRect.left+layoutRect.width/2-pageCenter;
@@ -516,8 +518,13 @@ export function Board({
         viewportLimit.current = limit;
       }
       if (puzzleLayout) {
-        const space = Math.max(0, (viewportHeight - el.getBoundingClientRect().height) / 2 - top);
-        puzzleLayout.style.setProperty("--puzzle-top-space", space + "px");
+        const boardHeight = el.getBoundingClientRect().height;
+        const space = Math.max(0, (viewportHeight - boardHeight) / 2 - top);
+        // Keep navigation and the stacked daily controls visible on short screens.
+        const topSpace = puzzleLayout.classList.contains("daily-puzzle-layout")
+          ? Math.min(space, Math.max(0, available - boardHeight))
+          : space;
+        puzzleLayout.style.setProperty("--puzzle-top-space", topSpace + "px");
       }
     };
     refreshLayout.current = measure;

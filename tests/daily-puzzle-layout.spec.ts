@@ -3,13 +3,17 @@ import {readFileSync} from 'node:fs';
 import {Chess} from 'chess.js';
 const puzzles=JSON.parse(readFileSync('public/data/puzzles.json','utf8'));
 const puzzle=puzzles.find((p:any)=>p.sourceRating>=1000&&p.sourceRating<=2200&&p.moves.length>=4&&p.moves.length<=6&&p.moves.every((m:string)=>m.length===4));
-test('daily puzzle defaults to hidden chat, controls below the board, and replay only after completion',async({page,isMobile})=>{
+test('daily puzzle defaults to hidden chat, responsive controls, and replay only after completion',async({page,isMobile})=>{
  await page.route('**/data/puzzles.json',r=>r.fulfill({json:[puzzle]}));await page.goto('/#puzzles/daily');
  const board=page.locator('.daily-puzzle-layout .board'),hint=page.getByRole('button',{name:'Hint',exact:true});
  await expect(board).toBeVisible();await expect(page.locator('.puzzle-rating')).toHaveCount(0);await expect(page.locator('.page-subtitle')).toHaveCount(0);await expect(page.getByRole('button',{name:'Replay',exact:true})).toHaveCount(0);
  const b=(await board.boundingBox())!,h=(await hint.boundingBox())!;
  await expect(page.locator('.puzzle-chat')).toHaveCount(0);
- expect(h.y).toBeGreaterThan(b.y+b.height);
+ const streak=(await page.locator('.daily-tools .daily-streak').boundingBox())!;
+ for (const control of [h, streak]) {
+   if (isMobile) expect(control.y).toBeGreaterThan(b.y+b.height);
+   else expect(control.x).toBeGreaterThan(b.x+b.width);
+ }
  if(!isMobile) expect(Math.abs(b.x+b.width/2-await page.evaluate(()=>document.documentElement.clientWidth/2))).toBeLessThan(2);
  const c=new Chess(puzzle.fen);c.move(puzzle.moves[0]);
  for(let i=1;i<puzzle.moves.length;i+=2){await expect(hint).toBeEnabled();const move=puzzle.moves[i];for(const square of [move.slice(0,2),move.slice(2,4)])await board.getByRole('button',{name:new RegExp('^'+square+',')}).click();c.move(move);await expect(page.getByText('Correct.',{exact:true})).toHaveCount(0);if(i+1<puzzle.moves.length)c.move(puzzle.moves[i+1]);}
@@ -25,8 +29,9 @@ test('recent games label unfinished games, draws and wins',async({page})=>{
 });
 
 test('daily puzzle Hint fits inside the viewport on short screens',async({page})=>{
- for(const [width,height] of [[1440,700],[390,664]]){
+ for(const [width,height] of [[1440,700],[390,664],[320,568]]){
   await page.setViewportSize({width,height});await page.goto('/#puzzles/daily');const hint=page.getByRole('button',{name:'Hint',exact:true});await expect(hint).toBeVisible();
+  await expect.poll(async()=> (await page.locator('.daily-puzzle-layout .board').boundingBox())!.width).toBeGreaterThanOrEqual(width>760 ? 520 : width - 40);
   await expect.poll(async()=>{const h=(await hint.boundingBox())!;return h.y+h.height-height;}).toBeLessThanOrEqual(-8);
  }
 });

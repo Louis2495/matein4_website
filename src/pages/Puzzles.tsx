@@ -340,6 +340,11 @@ function PuzzleTrainer({ puzzles, session, date }: PuzzleProps & { puzzles: Puzz
             </Button>}
           </div>
   );
+  const feedback = (
+    <div className="puzzle-feedback" role="status">
+      {reviewing ? reviewMistake && "Try another move." : message}
+    </div>
+  );
   const modes = (
     <>
       <Button className="secondary" onClick={() => navigate("puzzles", daily ? "" : "daily")}>
@@ -410,13 +415,17 @@ function PuzzleTrainer({ puzzles, session, date }: PuzzleProps & { puzzles: Puzz
             undo={() => premove.setQueue((q) => q.slice(0, -1))}
             clear={premove.clear}
           />
-          {daily ? actions() : actions("puzzle-actions-mobile")}
-          <div className="puzzle-feedback" role="status">
-            {reviewing ? reviewMistake && "Try another move." : message}
-          </div>
+          {!daily && actions("puzzle-actions-mobile")}
+          {!daily && feedback}
 
         </div>
         <aside className="side-panels puzzle-sidebar" aria-label="Puzzle tools">
+          {daily && (
+            <Card className="daily-tools">
+              {actions()}
+              {feedback}
+            </Card>
+          )}
           {!daily && (
             <Card className="puzzle-rating-card">
               <span className="sr-only">Puzzle rating</span>

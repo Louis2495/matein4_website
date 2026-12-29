@@ -5112,8 +5112,6 @@ html { scrollbar-gutter:stable; }
 .home-page .home-practice-grid .home-puzzle-content > .daily-board-preview { width:min(100%,360px); }
 .home-page .home-practice-grid .daily-meme { width:fit-content; max-width:100%; height:auto; min-height:0; padding:0; justify-self:center; align-self:center; background:#fff; border:0; box-shadow:none; }
 .home-page .home-practice-grid .daily-meme-image { display:block; width:auto; height:auto; max-width:100%; max-height:min(560px,65dvh); object-fit:contain; border-radius:12px; }
-.daily-puzzle-layout .puzzle-actions-right { display:flex; flex-direction:row; gap:12px; width:var(--actual-board-width,100%); max-width:100%; margin-top:12px; }
-.daily-puzzle-layout .puzzle-actions-right .btn { flex:1; }
 .daily-puzzle-layout .puzzle-chat { min-width:0; }
 .daily-puzzle-layout .puzzle-chat .room-chat-messages { min-height:240px; max-height:440px; }
 @media(min-width:1001px) {
@@ -5128,8 +5126,6 @@ html { scrollbar-gutter:stable; }
 }
 
 .puzzle-layout .board-frame { margin-inline:auto; }
-.daily-puzzle-layout .puzzle-actions-right { margin-inline:auto; justify-content:center; }
-.daily-puzzle-layout .board-column > .puzzle-actions-right > .hint-button { flex:0 0 auto; width:auto; min-width:120px; padding-inline:28px; }
 
 @media(min-width:1001px) {
  .workspace .chess-layout.guess-eval-layout {
