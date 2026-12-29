@@ -28,13 +28,14 @@ type Finding = {
   cost: string;
   line: Candidate;
   priority: number;
+  setupScore: number;
   precise: boolean;
   history: ReturnType<typeof replyHistory>;
   commonReply?: string;
   missedEdge: boolean;
 };
 
-async function checkLine(line: Candidate, search: ReturnType<typeof scoutSearch>["evaluate"], prepare: boolean): Promise<Finding | undefined> {
+async function checkLine(line: Candidate, search: ReturnType<typeof scoutSearch>["evaluate"]): Promise<Finding | undefined> {
   const board = new Chess();
   for (const move of line.moves.slice(0, -1)) board.move(move);
   const fen = board.fen();
@@ -70,16 +71,6 @@ async function checkLine(line: Candidate, search: ReturnType<typeof scoutSearch>
     loss < (precise ? 80 : 120) || a.mate ||
     (!b.mate && Math.min(a.depth, b.depth) < 10)
   ) return;
-  if (prepare) {
-    // Do not recommend walking into a losing position to set a trap.
-    // The final setup position was already searched above.
-    if (sign * a.score > 75) return;
-    const path = positionsFor(line.moves);
-    for (let i = line.moves.length - 3; i > 0; i -= 2) {
-      const setup = (await search(path[i].fen, options)).lines[0];
-      if (!setup || setup.depth < 9 || sign * setup.score > 75) return;
-    }
-  }
   const history = replyHistory(line, after.best);
   let commonReply: string | undefined;
   let missedEdge = false;
@@ -129,7 +120,7 @@ async function checkLine(line: Candidate, search: ReturnType<typeof scoutSearch>
   // Keep the best defense from before the error separate from the
   // continuation after it. Only expose a legal line with our response.
   let fallback: string[] | undefined;
-  if (prepare && a.moves[0] === before.best && a.moves.length >= 2) {
+  if (a.moves[0] === before.best && a.moves.length >= 2) {
     const alternative = new Chess(fen);
     const moves = line.moves.slice(0, -1);
     for (const move of a.moves.slice(0, 4)) {
@@ -141,6 +132,7 @@ async function checkLine(line: Candidate, search: ReturnType<typeof scoutSearch>
   const ply = line.moves.length;
   const number = Math.ceil(ply / 2) + (sign === 1 ? "." : "…");
   return {
+    setupScore: sign * a.score,
     moves, fallback, line, opportunity, explanation, precise, history, commonReply, missedEdge,
     played: number + played,
     cost: b.mate ? "" : "Evaluation swing ≈ " + (loss / 100).toFixed(1) + " pawns",
@@ -153,8 +145,21 @@ async function checkLine(line: Candidate, search: ReturnType<typeof scoutSearch>
   };
 }
 
-// Reopening a line resumes the scan without repeating completed searches.
-const checked = new Map<string, Finding | undefined>();
+// Full report and Prepare share the tactical verdict. Only Prepare requires
+// our entire approach to be safe, even when the final position is winning.
+async function safeApproach(finding: Finding, search: ReturnType<typeof scoutSearch>["evaluate"]) {
+  if (finding.setupScore > 75) return false;
+  const {moves} = finding.line;
+  const path = positionsFor(moves);
+  const sign = moves.length % 2 ? 1 : -1;
+  for (let i = moves.length - 3; i > 0; i -= 2) {
+    const setup = (await search(path[i].fen, {time:250, depth:14})).lines[0];
+    if (!setup || setup.depth < 9 || sign * setup.score > 75) return false;
+  }
+  return true;
+}
+
+const checked = new Map<string, {finding?: Finding; safe?: boolean}>();
 
 // Surface different branches first, then show other errors in those lines.
 function variedLines<T extends Finding>(results: T[], start: number) {
@@ -237,12 +242,21 @@ function moveShare(count: number, total: number) {
 }
 
 function FirstMoves({ report, nav, opening }: { report: ScoutReport; nav: Navigation; opening: string[] }) {
+  const [speed, setSpeed] = useState("Overall");
   const palette = ["#00e6ac", "#ffce00", "#ff50ac", "#ff7614", "#8eff32", "#fff26a", "#ff9885"];
   const colors = new Map<string, string>();
   return (
     <section>
       <h3>{opening.length ? "Black’s replies to " + positionsFor(opening)[1].label : "First moves as White"}</h3>
       <div className="prep-charts">
+        <div className="segmented-control" role="group" aria-label="Time control">
+          {report.distributions.map(({label}) => (
+            <button key={label} title={label} aria-label={label} aria-pressed={speed === label}
+              onClick={() => setSpeed(label)}>
+              {label === "Overall" ? label : <TimeCategoryIcon group={label} size={20} />}
+            </button>
+          ))}
+        </div>
         {report.distributions.map(({ label, total, slices }) => {
           let cumulative = 0;
           const parts = slices.map(({ moves, count }) => {
@@ -255,9 +269,9 @@ function FirstMoves({ report, nav, opening }: { report: ScoutReport; nav: Naviga
             const stop = color + " " + start / total + "turn " + cumulative / total + "turn";
             return { moves, move, color, percent, stop };
           });
+          if (speed !== label) return null;
           return (
             <div className="prep-first" key={label} role="group" aria-label={label}>
-              <strong title={label}>{label === "Overall" ? label : <TimeCategoryIcon group={label} size={22} />}</strong>
               {!total ? <small>No games</small> : <>
                 <div className="prep-pie" role="img" aria-label={parts.map(s => s.move + " " + s.percent).join(", ")}
                   style={{ background: "conic-gradient(" + parts.map(s => s.stop).join(", ") + ")" }} />
@@ -285,7 +299,7 @@ function CommonReplies({ report, nav, choose }: {
   return (
     <section className="prep-openings">
       <h3>Most common replies</h3>
-      {report.byFirst.slice(0, all ? undefined : 4).map(group => (
+      {report.byFirst.slice(0, all ? undefined : 2).map(group => (
         <div key={group.moves[0]}>
           <button className="prep-after" {...moveEvents({ ...nav, select: choose }, group.moves)}>
             After {positionsFor(group.moves)[1].label}
@@ -304,7 +318,7 @@ function CommonReplies({ report, nav, choose }: {
           })}
         </div>
       ))}
-      {!all && report.byFirst.length > 4 && <button onClick={() => setAll(true)}>More first moves</button>}
+      {!all && report.byFirst.length > 2 && <button onClick={() => setAll(true)}>More first moves</button>}
     </section>
   );
 }
@@ -373,10 +387,12 @@ function PlanResults({ first, lines, nav, current: cursor, shown }: {
       </div>}
     </div>
     <div className="plan-route">
-      <div className="plan-caption">Your moves in green <PlayLine moves={moves}/></div>
+      <div className="plan-caption scout-key"><PlayLine moves={moves}/>
+        <span className="scout-best">You</span><span className="scout-defense">Opponent</span>
+      </div>
       <div className="scout-sequence">
         {moves.slice(0, ply - 1).map((_, i) => <button key={i}
-          className={(ply - i) % 2 === 0 ? "scout-best" : undefined}
+          className={(ply - i) % 2 === 0 ? "scout-best" : "scout-defense"}
           aria-current={current === i + 1 || undefined} {...moveEvents(nav, moves, i + 1)}>
           {labels[i + 1].label}
         </button>)}
@@ -458,15 +474,20 @@ function useFindings<T extends Candidate>(checks: T[], start: number, prepare = 
           }
           // Workers return fresh objects after each filter change. Reuse a
           // result only when both the line and its report statistics agree.
-          const key = JSON.stringify([prepare, line.moves, line.name, line.count, line.opportunities, line.approachCount, line.replies, line.wins, line.draws]);
-          if (!checked.has(key)) {
-            const finding = await checkLine(line, engine.evaluate, prepare);
+          const key = JSON.stringify([line.moves, line.count, line.opportunities, line.replies, line.wins, line.draws]);
+          let verdict = checked.get(key);
+          if (!verdict) {
+            verdict = {finding: await checkLine(line, engine.evaluate)};
             if (ctrl.signal.aborted) return;
-            checked.set(key, finding);
+            checked.set(key, verdict);
             if (checked.size > 512) checked.delete(checked.keys().next().value!);
           }
-          const finding = checked.get(key);
-          if (finding) {
+          const {finding} = verdict;
+          if (finding && prepare && verdict.safe === undefined) {
+            verdict.safe = await safeApproach(finding, engine.evaluate);
+            if (ctrl.signal.aborted) return;
+          }
+          if (finding && (!prepare || verdict.safe)) {
             // Use this archive's decision counts even when the engine result is cached.
             results.push({ ...finding, line });
             setFound(prepare ? [...results] : variedLines(results, start));
@@ -492,7 +513,7 @@ function Mistakes({ checks, nav, start }: {
   checks: Candidate[];
   nav: Navigation;
 }) {
-  const [limit, setLimit] = useState(6);
+  const [limit, setLimit] = useState(3);
   const {found, failed, done, scanning} = useFindings(checks, start);
   return (
     <section className="scout-findings">
@@ -520,16 +541,19 @@ function Mistakes({ checks, nav, start }: {
             <button className="scout-answer" {...moveEvents(nav, f.moves, f.line.moves.length + 1)}>
               {f.explanation}
             </button>
-            <ReplyEvidence finding={f} />
             <div className="scout-play-row">
               <PlayLine moves={f.moves} />
               <div className="scout-sequence">
                 <ScoutMoves moves={f.moves} mistake={f.line.moves.length} nav={nav} />
               </div>
             </div>
-            {f.cost && <small>{f.cost}</small>}
-            {f.precise && <small>At least 0.8 pawns better than the next choice.</small>}
-            {f.line.approachCount < f.line.count && <small>Seen via multiple move orders</small>}
+            <details className="scout-evidence">
+              <summary>Game history &amp; evaluation</summary>
+              <ReplyEvidence finding={f} />
+              {f.cost && <small>{f.cost}</small>}
+              {f.precise && <small>At least 0.8 pawns better than the next choice.</small>}
+              {f.line.approachCount < f.line.count && <small>Seen via multiple move orders</small>}
+            </details>
           </article>
         );
       })}
@@ -648,7 +672,7 @@ export default function ScoutingReport({
     stop();
     setHovered(undefined);
   }, [open, side, view, games]);
-  const scope = searchId && data ? JSON.stringify(["scout-v1", searchId, side, opening, family]) : undefined;
+  const scope = searchId && data ? JSON.stringify(["scout-v2", searchId, side, opening, family]) : undefined;
   const [loaded, setLoaded] = useState<{scope?: string; report: ScoutReport}>();
   const report = loaded?.scope === scope ? loaded?.report : undefined;
   const [failed, setFailed] = useState(false);

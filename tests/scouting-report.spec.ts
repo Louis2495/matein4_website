@@ -301,9 +301,15 @@ test("Summary opens immediately, separates opening frequency from wins and previ
   const charts = report.locator(".prep-charts");
   const chart = (name:string) => charts.getByRole("group",{name,exact:true}).locator(".prep-pie");
   const pie = chart("Overall");
+  const speed = (name:string) => charts.getByRole("button",{name,exact:true}).click();
+  await expect(charts.locator(".prep-pie")).toHaveCount(1);
+  await speed("Bullet");
   await expect(chart("Bullet")).toHaveAttribute("aria-label","Other 100%");
+  await speed("Blitz");
   await expect(chart("Blitz")).toHaveAttribute("aria-label","Other 100%");
+  await speed("Rapid");
   await expect(chart("Rapid")).toHaveAttribute("aria-label","e4 100%");
+  await speed("Overall");
   await expect(pie).toHaveAttribute("aria-label","e4 50%, Other 50%");
   await expect(pie).toHaveCSS("background-image", /conic-gradient/);
   const first = charts.getByRole("group",{name:"Overall"}).locator("button");
@@ -313,6 +319,8 @@ test("Summary opens immediately, separates opening frequency from wins and previ
   const accuracy = report.locator(".scout-accuracy");
   await expect(accuracy).toContainText("Opening accuracy");
   await expect(report.locator(".scout-findings")).toHaveCount(0);
+  await expect(accuracy.locator(".accuracy-chart")).toBeHidden();
+  await accuracy.locator("summary").click();
   const barnes = accuracy.locator("button").filter({hasText:"Barnes"});
   await expect(barnes).toContainText("2 of 2 games",{timeout:15000});
   await expect(barnes.locator("strong")).toHaveText(/^(0|50)%$/);
@@ -357,8 +365,11 @@ test("Summary opens immediately, separates opening frequency from wins and previ
   await expect(report).toContainText("After 1.e4");
   for (const square of ["e2","e4"]) await board.locator('[aria-label^="'+square+',"]').click();
   await expect(summary).toHaveAttribute("aria-pressed","true");
+  await speed("Blitz");
   await expect(chart("Blitz")).toHaveAttribute("aria-label","c5 100%");
+  await speed("Overall");
   await expect(pie).toHaveAttribute("aria-label","c5 100%");
+  await speed("Rapid");
   await expect(charts.getByRole("group",{name:"Rapid"})).toContainText("No games");
   await report.getByRole("button",{name:"Change first move"}).click();
   await expect(pie).toHaveCount(0);
@@ -395,7 +406,7 @@ test("Autoplay animates the board without filtering out the line", async ({page}
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button",{name:"Summary",exact:true}).click();
   for (const name of ["Bullet","Blitz","Rapid"]) {
-    const group = dialog.getByRole("group",{name,exact:true});
+    const group = dialog.locator(".prep-charts").getByRole("button",{name,exact:true});
     await expect(group.locator("svg")).toBeVisible();
     await expect(group).not.toContainText(name);
   }
@@ -475,6 +486,8 @@ test("Prepare opens at one repeated mistake and replays both branches in place",
   }
   await expect(dialog.locator(".prep-charts,.scout-findings,.scout-accuracy")).toHaveCount(0);
   await expect(board.locator(".scout-steps")).toContainText("2.g4");
+  await expect(plan.locator(".plan-turn button").first()).toHaveCSS("background-color","rgb(57, 57, 57)");
+  await expect(plan.locator(".plan-turn button").last()).toHaveCSS("background-color","rgb(250, 250, 250)");
   await expect(plan.locator(".plan-route")).toContainText("1.f3 in 2 of 4 games");
   await plan.getByText(/They played 2.g4/).click();
   await expect(plan.locator(".plan-history button")).toHaveCount(2);
@@ -516,4 +529,35 @@ test("Prepare reuses saved Stockfish checks after a page reload", async ({page})
   await page.getByRole("button",{name:"Prepare",exact:true}).click();
   await expect(answer).toContainText("2…Qh4#");
   await expect(page.locator(".scout-board .eval-meter")).toHaveAttribute("aria-label", /^Evaluation M-1$/);
+});
+
+test("Time controls filter locally and Prepare reuses Full report's tactical searches", async ({page}) => {
+  await page.evaluate(() => {
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function(message, options?:any) {
+      if (message?.type === "filter" || /^go depth (11 |14 movetime 250)/.test(String(message))) {
+        const key = message?.type === "filter" ? "filters" : "searches";
+        sessionStorage.setItem(key, String(Number(sessionStorage.getItem(key)) + 1));
+      }
+      post.call(this, message, options);
+    };
+  });
+  await page.locator(".scout-launch").click();
+  const dialog = page.getByRole("dialog");
+  const button = (name:string) => dialog.getByRole("button",{name,exact:true});
+  for (const name of ["Rapid","Bullet","Overall"]) {
+    await button(name).click();
+    await expect(dialog.getByRole("group",{name,exact:true})).toBeVisible();
+  }
+  const searches = () => page.evaluate(() => Number(sessionStorage.getItem("searches")));
+  expect(await page.evaluate(() => sessionStorage.getItem("filters"))).toBe("1");
+  expect(await searches()).toBe(0);
+  await button("Full report").click();
+  await expect(dialog.locator(".scout-finding")).toContainText("Qh4#", {timeout:15000});
+  await expect(dialog.locator(".scout-findings progress")).toHaveCount(0,{timeout:15000});
+  const count = await searches();
+  expect(count).toBeGreaterThan(0);
+  await button("Prepare").click();
+  await expect(dialog.locator(".plan-turn")).toContainText("Qh4#");
+  expect(await searches()).toBe(count);
 });

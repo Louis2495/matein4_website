@@ -13,12 +13,13 @@ type Totals = { good: number; moves: number; games: number };
 export default function OpeningAccuracy({ groups, side, choose }: {
   groups: ScoutReport["accuracy"]; side: string; choose: (name: string) => void;
 }) {
+  const [expanded, setExpanded] = useState(false);
   const scope = useContext(ScoutResults);
   const [scores, setScores] = useState<Totals[]>([]);
   const [status, setStatus] = useState("");
   useEffect(() => {
     setScores([]);
-    if (!groups.length) return;
+    if (!expanded || !groups.length) return;
     const controller = new AbortController();
     const { signal } = controller;
     const engine = scoutSearch(signal);
@@ -79,11 +80,11 @@ export default function OpeningAccuracy({ groups, side, choose }: {
       if (!signal.aborted) setStatus("Accuracy analysis interrupted.");
     }).finally(() => engine.close());
     return () => { controller.abort(); engine.close(); };
-  }, [groups, side, scope]);
+  }, [groups, side, scope, expanded]);
 
   return (
-    <section className="scout-accuracy">
-      <h3>Opening accuracy</h3>
+    <details className="scout-accuracy" onToggle={e => setExpanded(e.currentTarget.open)}>
+      <summary>Opening accuracy</summary>
       {!groups.length ? <small>No named openings to analyze.</small> : <>
         <div className="accuracy-chart">
           <div className="accuracy-scale" aria-hidden="true">
@@ -108,6 +109,6 @@ export default function OpeningAccuracy({ groups, side, choose }: {
         </div>
         {status && <small role="status">{status}</small>}
       </>}
-    </section>
+    </details>
   );
 }

@@ -54,22 +54,51 @@ async function save(key: string, result: Result) {
   } catch { /* Offline storage is optional. */ }
 }
 
-// Searches in one scan are sequential. Start Stockfish only on the first miss.
+// Let the current position finish across filter changes. A replacement
+// scan can join it, while the old scan stops before its next position.
+const pending = new Map<string, Promise<Result>>();
+const recent = new Map<string, Result>();
+
 export function scoutSearch(signal: AbortSignal) {
   let worker: Worker | undefined;
-  function close() { worker?.terminate(); worker = undefined; }
+  let busy = false;
+  let closed = false;
+  function close() {
+    closed = true;
+    if (!busy) { worker?.terminate(); worker = undefined; }
+  }
   async function evaluate(fen: string, {depth, time, multiPV = 1}: Settings) {
     signal.throwIfAborted();
     const key = JSON.stringify(["stockfish-19-lite-v1",fen,depth,time,multiPV]);
-    const saved = await read(key);
+    const cached = recent.get(key);
+    if (cached) return cached;
+    let task = pending.get(key);
+    if (!task) {
+      task = (async () => {
+        const saved = await read(key);
+        if (saved) return saved;
+        busy = true;
+        try {
+          worker ??= new Worker(new URL(base + "engine/stockfish-19-lite-single.js", document.baseURI));
+          const result = await search(fen, {worker, depth, time, multiPV});
+          const best = result.lines[0];
+          if (best?.moves.length && result.best && best.depth > 0) void save(key, result);
+          return result;
+        } finally {
+          busy = false;
+          if (closed) close();
+        }
+      })().then(result => {
+        if (result.best && result.lines[0]?.moves.length) {
+          recent.set(key, result);
+          if (recent.size > 2048) recent.delete(recent.keys().next().value!);
+        }
+        return result;
+      }).finally(() => pending.delete(key));
+      pending.set(key, task);
+    }
+    const result = await task;
     signal.throwIfAborted();
-    if (saved) return saved;
-    worker ??= new Worker(new URL(base + "engine/stockfish-19-lite-single.js", document.baseURI));
-    const result = await search(fen, {worker, signal, depth, time, multiPV});
-    signal.throwIfAborted();
-    const best = result.lines[0];
-    if (best?.moves.length && result.best && best.depth > 0)
-      void save(key, result);
     return result;
   }
   return {evaluate, close};
