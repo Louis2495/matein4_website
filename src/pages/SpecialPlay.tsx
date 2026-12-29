@@ -41,7 +41,6 @@ export default function SpecialPlay({
     id: string;
     state: SpecialState;
     human: "w" | "b";
-    history?: SpecialState[];
   }>("novachess-special-" + variant, {
     id: uid(),
     state: newSpecial(variant, dropCount),
@@ -64,7 +63,6 @@ export default function SpecialPlay({
       const next = specialApply(state, action);
       setSaved((s) => ({
         ...s,
-        history: [...(s.history || []), s.state],
         state: next,
       }));
       if (next.moves.length > state.moves.length) {
@@ -113,7 +111,7 @@ export default function SpecialPlay({
     worker.onmessage=({data}:{data:{state?:SpecialState;error?:string}})=>{
       if(!active)return;
       if(data.error)notify(data.error);
-      else if(data.state)setSaved(s=>s.state===state?{...s,history:[...(s.history||[]),s.state],state:data.state!}:s);
+      else if(data.state)setSaved(s=>s.state===state?{...s,state:data.state!}:s);
       setBusy(false);worker.terminate();
     };
     worker.onerror=()=>{if(active){notify('Computer move could not be calculated.');setBusy(false);}worker.terminate();};
@@ -244,35 +242,6 @@ export default function SpecialPlay({
             >
               <Handshake size={16} />
               Draw
-            </Button>
-            <Button
-              className="takeback-button"
-              disabled={state.result !== "*" || !saved.history?.length}
-              onClick={() => {
-                const history = [...(saved.history || [])];
-                let previous = history.pop();
-                while (
-                  previous &&
-                  specialTurn(previous) !== side &&
-                  history.length
-                )
-                  previous = history.pop();
-                while (
-                  previous &&
-                  history.length &&
-                  history[history.length - 1].ply === previous.ply
-                )
-                  previous = history.pop();
-                if (previous)
-                  setSaved((s) => ({ ...s, state: previous!, history }));
-                setArmed("");
-                setFirst("");
-                premove.clear();
-              }}
-            >
-              {" "}
-              <RotateCcw size={16} />
-              Take back
             </Button>
             <GameGIFButton
               positions={state.positions}

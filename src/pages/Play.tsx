@@ -7,7 +7,7 @@ import { resolvePlayColor } from "../lib/playColor";
 import {SavedBoardPlayer, TurnClock} from "../components/BoardPlayer";
 import { useReviewWarmup } from "../lib/useReviewWarmup";
 import { clampSpeedrunRating, duration, speedrunMaxRating, speedrunMinRating, speedrunRatingStep } from "../lib/speedrun";
-import { weakComputerMove } from "../lib/computerStrength";
+import { engineRating, weakComputerMove } from "../lib/computerStrength";
 import { matchTypedMove } from "../lib/moves";
 import { previewPremoves } from "../lib/premoves";
 import { usePremoves } from "../lib/usePremoves";
@@ -500,23 +500,24 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
         const standard = ["chess", "blind", "blindtext"].includes(
           game!.variant,
         );
+        const strength = engineRating(game!.botRating ?? 1200);
         let move = "";
         if (standard) {
           const result = await search(valid!.fen, {
-            time: (game!.botRating || 1200) < 1320 ? 300 : 700,
-            multiPV: (game!.botRating || 1200) < 1320 ? Math.min(8, valid!.legal.length) : 1,
-            elo: (game!.botRating || 1200) < 1320 ? 1320 : game!.botRating,
+            time: strength < 1320 ? 300 : 700,
+            multiPV: strength < 1320 ? Math.min(8, valid!.legal.length) : 1,
+            elo: Math.max(1320, strength),
             signal: controller.signal,
           });
-          move = (game!.botRating || 1200) < 1320 && result.lines.length
-            ? weakComputerMove(valid!.legal, result.lines, valid!.turn, game!.botRating || 1200, Math.random, result.best)
+          move = strength < 1320 && result.lines.length
+            ? weakComputerMove(valid!.legal, result.lines, valid!.turn, strength, Math.random, result.best)
             : result.best;
         } else
           move = await variantMove(
             game!.variant,
             game!.variant === "bughouse" ? valid!.fen : game!.initial,
             game!.variant === "bughouse" ? [] : game!.moves,
-            Math.max(80, Math.min(1500, ((game!.botRating || 1200) - 300) / 2)),
+            Math.max(80, Math.min(1500, (strength - 300) / 2)),
             controller.signal,
           );
         if (!controller.signal.aborted && move) apply(move, id, ply);
@@ -1022,35 +1023,6 @@ export default function Play({variantsOnly = false, onPlayingChange, speedrunElo
                 >
                   <Handshake size={15} />
                   Draw
-                </Button>
-                <Button
-                  className="takeback-button"
-                  disabled={!game.moves.length || (game.moves.length === 1 && game.human === "b")}
-                  onClick={() => {
-                    const count =
-                      valid.turn === game.human && game.moves.length > 1
-                        ? 2
-                        : 1;
-                    setLibrary((l) => ({
-                      ...l,
-                      activeGame: l.activeGame
-                        ? {
-                            ...l.activeGame,
-                            rated: false,
-                            speedrun: l.activeGame.speedrun ? {...l.activeGame.speedrun,invalid:true,turnStartedAt:Date.now()} : undefined,
-                            moves: l.activeGame.moves.slice(0, -count),
-                            notation: l.activeGame.notation.slice(0, -count),
-                            positions: l.activeGame.positions.slice(0, -count),
-                            review: l.activeGame.review?.slice(0,l.activeGame.moves.length-count),
-                          }
-                        : null,
-                    }));
-                    setPremoves([]);
-                    setDuck(null);
-                  }}
-                >
-                  <RotateCcw size={15} />
-                  Take back
                 </Button>
                 <Button
                   className={hasMoved ? "resign-button" : "leave-button"}

@@ -1,9 +1,10 @@
 import {test,expect} from '@playwright/test';
 import {Chess} from 'chess.js';
-test('rated game takeback removes the human move and reply and keeps them removed',async({page})=>{
+test('resumed games offer draw and resign without takeback',async({page})=>{
  const c=new Chess(),initial=c.fen(),positions=[initial];for(const m of ['e4','e5']){c.move(m);positions.push(c.fen());}
  await page.addInitScript(g=>localStorage.setItem('novachess-library-v2',JSON.stringify({activeGame:g})),{id:'undo-test',title:'Standard',created:Date.now(),variant:'chess',initial,positions,moves:['e2e4','e7e5'],notation:['e4','e5'],result:'*',human:'w',folder:'Games',kind:'game',origin:'novachess',rated:true,botRating:1000});
- await page.goto('/#play');await page.getByRole("button",{name:"Computer",exact:true}).click();await page.getByRole('button',{name:'Resume saved game',exact:true}).click();const undo=page.getByRole('button',{name:'Take back',exact:true});await expect(undo).toBeEnabled();await undo.click();await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('novachess-library-v2')!).activeGame.moves.length)).toBe(0);await page.waitForTimeout(1000);expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('novachess-library-v2')!).activeGame.positions.length)).toBe(1);
+ await page.goto('/#play');await page.getByRole("button",{name:"Computer",exact:true}).click();await page.getByRole('button',{name:'Resume saved game',exact:true}).click();await expect(page.locator('.game-actions .btn')).toHaveText(['Draw','Resign']);
+ await expect(page.getByRole('button',{name:'Take back'})).toHaveCount(0);
 });
 test('puzzle resize grows and shrinks sensitively without losing width to its wrapper',async({page})=>{
  await page.goto('/#puzzles');const handle=page.getByRole('slider',{name:'Resize board',exact:true}),board=page.locator('.puzzle-board .board');await handle.focus();await handle.press('ArrowLeft');await handle.press('ArrowLeft');const before=(await board.boundingBox())!.width,h=(await handle.boundingBox())!;await page.mouse.move(h.x+h.width/2,h.y+h.height/2);await page.mouse.down();await page.mouse.move(h.x+h.width/2-15,h.y+h.height/2+15,{steps:5});await page.mouse.up();const after=(await board.boundingBox())!.width;expect(before-after).toBeGreaterThan(24);expect(before-after).toBeLessThan(36);await page.reload();await expect.poll(async()=>(await board.boundingBox())!.width).toBeCloseTo(after,0);

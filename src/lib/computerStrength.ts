@@ -1,4 +1,11 @@
 import type { EngineLine } from "./engine";
+// A displayed 1600 now plays like the previous 1400. Blend into the
+// existing floor and unrestricted Stockfish ceiling at the extremes.
+export function engineRating(displayed: number) {
+  const adjustment = Math.min(200, Math.max(0, (displayed - 400) / 2), Math.max(0, 3190 - displayed));
+  return Math.round(displayed - adjustment);
+}
+
 /** Below Stockfish's 1320 minimum, mix imperfect candidates with occasional oversights. */
 export function weakComputerMove(legal: string[], lines: EngineLine[], side: string, rating: number, random = Math.random, baseline?: string) {
   const elo = Math.max(400, Math.min(1320, rating));

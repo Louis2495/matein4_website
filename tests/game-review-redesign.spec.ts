@@ -86,7 +86,7 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  await expect(breakdown.locator('.review-performance tr:last-child td').first()).toHaveCSS('border-top-width', '0px');
  // White followed the Italian line for ten moves. Black's simulated losses leave book early.
  await expect(breakdown.locator('.review-categories tr').first().locator('td')).toHaveText(['10','1']);
- await expect(breakdown.locator('.review-performance td[data-side]')).toHaveText(['—', '1350']);
+ await expect(breakdown.locator('.review-performance td[data-side]')).toHaveText(['—', '1550']);
  await expect(breakdown.locator('.review-performance tr:last-child td')).toHaveText([/^\d+$/, /^\d+$/]);
  for (const quality of ['good', 'inaccuracy']) {
    const badge = breakdown.locator('.quality-' + quality);
@@ -127,6 +127,10 @@ test('review reuses its engine, shows evaluations, quality icons, ratings and Sh
  await page.locator('.review-notation td button').nth(1).click();
  await checkArrow(2);
  const comparison = page.locator('.review-comparison');
+ await page.locator('.review-notation td button').nth(2).click();
+ await expect(comparison.locator('output')).toHaveText(['-0.70','+0.00']);
+ await page.locator('.review-notation td button').nth(1).click();
+ await expect(comparison.locator('output')).toHaveText(['+0.00','+0.00']);
  await expect(comparison.locator('strong')).toHaveText(['e5', new Chess(positions[1]).move(map[positions[1]].best).san]);
  await expect(page.locator('.review-status')).toHaveCount(0);
  const roundBadges = await page.locator('.game-review-layout .move-quality').evaluateAll(badges =>

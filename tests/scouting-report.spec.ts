@@ -88,6 +88,7 @@ test("Research starts the report after an opening name or typed moves", async ({
   await dialog.getByText("Continue from here").click();
   await expect(dialog.locator(".scout-chart")).toContainText("2… Qh4#");
   await dialog.locator(".scout-chart button").first().click();
+  await page.getByRole("button", { name: "Open in Research" }).click();
   await expect(page.locator(".research-history tbody tr")).toHaveCount(2);
   await launch.click();
   await dialog.getByText("Change", { exact: true }).click();
@@ -119,11 +120,13 @@ test("Research separates colors, checks a repeated trap and opens it on the boar
     await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1),
   ).toBeTruthy();
   await trap.click();
+  await page.getByRole("button", { name: "Open in Research" }).click();
   await expect(page.locator(".research-history tbody tr")).toHaveCount(2);
   await launch.click();
   await dialog.getByText("White", { exact: true }).click();
   await expect(dialog).toContainText("0W / 0D / 1L");
   await dialog.getByRole("button", { name: /0%.*Sicilian/ }).click();
+  await page.getByRole("button", { name: "Open in Research" }).click();
   await expect(page.locator(".research-history [aria-current]")).toHaveText("c5");
 });
 
@@ -164,9 +167,13 @@ test("Scouting finds and replays a repeated move-ten blunder across move orders"
   await expect(line).toBeVisible({ timeout: 15000 });
   await expect(line).toContainText("2 of 2 games here");
   await expect(line).toContainText("multiple move orders");
-  await expect(line).toContainText("How to get there");
-  await expect(line).toContainText("Engine line");
   await line.click();
+  await expect(report.locator(".scout-board .board")).toBeVisible();
+  await expect(report.locator(".scout-steps")).toContainText("10…Qh4#");
+  await report.getByLabel("Previous preview move").click();
+  await expect(report.locator(".scout-steps")).toContainText("10.g4");
+  await report.getByLabel("Next preview move").click();
+  await page.getByRole("button", { name: "Open in Research" }).click();
   await expect(page.locator(".research-history [aria-current]")).toHaveText(
     "Qh4#",
   );
@@ -200,6 +207,7 @@ test("Scouting shows multiple repeated traps including a queen loss the opponent
   await expect(finding).toContainText("2 of 3 games here");
   await expect(finding).toContainText("Play Nxe5");
   await expect(finding).toContainText(/loses ≈ [0-9]+[.][0-9] pawns/);
-  await expect(finding).toContainText("1. e4 e5 2. Qh5 Nc6");
+  await finding.click();
+  await expect(report.locator(".scout-moves button").nth(4)).toHaveText("2…Nc6");
   expect(await report.evaluate(d => d.scrollWidth <= d.clientWidth + 1)).toBeTruthy();
 });

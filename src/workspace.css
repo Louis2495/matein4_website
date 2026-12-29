@@ -1077,10 +1077,13 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   gap:7px;
   width:100%;
 }
+.app .match-sidebar .game-actions,
 .app .online-match-actions:not(:has(.decline-button)) { grid-template-columns:repeat(2,minmax(0,1fr)); }
-.app .btn:is(.draw-button,.takeback-button,.resign-button,.leave-button,.decline-button) {
-  --action-ink:#f3eee9;
-  --action-tint:#524a46;
+.app .btn:is(.draw-button,.resign-button,.leave-button,.decline-button) {
+  --action-ink:#fff;
+  opacity:1;
+  backdrop-filter:none;
+  --action-tint:#505966;
   min-width:0;
   min-height:52px;
   padding:9px 5px;
@@ -1089,28 +1092,34 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   font-weight:700;
   line-height:1.2;
   border-radius:12px;
-  border:1px solid color-mix(in srgb,var(--action-ink) 32%,var(--action-tint));
+  border:0;
   color:var(--action-ink);
   background:var(--action-tint);
-  box-shadow:inset 0 1px 0 #ffffff0d;
-  transition:background-color .15s,border-color .15s;
+  box-shadow:none;
+  transition:background-color .15s;
 }
-.app .btn.draw-button { --action-tint:#174d47; --action-ink:#a1f6df; }
-.app .btn.takeback-button { --action-tint:#273f68; --action-ink:#bddaff; }
-.app .btn:is(.resign-button,.decline-button) { --action-tint:#632d37; --action-ink:#ffc1bd; }
-.app .btn:is(.draw-button,.takeback-button,.resign-button,.leave-button,.decline-button):enabled:hover {
+.app .btn.draw-button { --action-tint:#146f62; }
+.app .btn:is(.resign-button,.decline-button) { --action-tint:#a13e49; }
+.app .btn:is(.draw-button,.resign-button,.leave-button,.decline-button):enabled:hover {
   background:color-mix(in srgb,var(--action-ink) 12%,var(--action-tint));
   border-color:var(--action-ink);
 }
-.app :is(.match-sidebar,.online-match-actions) .btn:is(.draw-button,.takeback-button,.resign-button,.leave-button,.decline-button) svg {
+.app :is(.match-sidebar,.online-match-actions) .btn:is(.draw-button,.resign-button,.leave-button,.decline-button) svg {
   width:20px; height:20px; flex:none; stroke-width:2.25;
   color:inherit;
 }
-.app .match-sidebar .game-actions > .btn,
+.app .match-sidebar :is(.game-actions,.button-row:has(.draw-button)),
+.app .online-match-actions { margin-bottom:12px; }
+.app .match-sidebar .game-actions > .btn {
+  flex-direction:row; font-size:.85rem; min-height:44px;
+}
+.app .btn:is(.draw-button,.resign-button,.leave-button,.decline-button):disabled {
+  background:#515966; color:#ced3db;
+}
 .app .online-match-actions:has(.decline-button) > .btn {
   flex-direction:column; white-space:normal; font-size:.76rem;
 }
-.app .match-sidebar .button-row > :is(.draw-button,.takeback-button,.resign-button,.leave-button) {
+.app .match-sidebar .button-row > :is(.draw-button,.resign-button,.leave-button) {
   flex:1 1 66px; flex-direction:column; font-size:.76rem;
 }
 
@@ -1246,21 +1255,34 @@ html:has(.auth-screen) { scrollbar-gutter:auto; }
   grid-template-rows: minmax(0, 1fr) auto;
 }
 .review-summary .review-comparison {
-  display:grid; grid-template-columns:1fr 1fr; gap:8px;
-  background:none; padding:0; border:0; box-shadow:none;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  padding:0;
+  overflow:hidden;
+  background:var(--panel-solid);
+  border:1px solid var(--border);
+  box-shadow:none;
+  container-type:inline-size;
 }
 .review-comparison > div {
-  display:grid; justify-items:center; gap:4px; padding:10px 2px;
-  border-radius:var(--radius); background:#293d58; color:#bddaff;
+  display:grid;
+  grid-template-columns:1fr auto;
+  align-items:center;
+  gap:3px;
+  padding:9px 4cqi;
 }
-.review-comparison > div:last-child { background:#19483c; color:#a5efd5; }
-.review-comparison span { font-size:.81rem; line-height:1.2; font-weight:750; }
-.review-comparison strong {
-  color:white; font-size:1.45rem; line-height:1.1; font-weight:900;
+.review-comparison > div:last-child {
+  border-left:1px solid var(--border);
+  background:color-mix(in srgb,#41bc97 10%,var(--panel-solid));
+}
+.review-comparison span { grid-column:1/-1; font-size:.79rem; color:var(--muted); font-weight:700; }
+.review-comparison strong { font-size:clamp(.94rem,5cqi,1.28rem); line-height:1.15; }
+.review-comparison output { font-size:clamp(.74rem,4cqi,.94rem); font-weight:750; font-variant-numeric:tabular-nums; }
+@container (width < 270px) {
+  .review-comparison > div { grid-template-columns:1fr; text-align:center; padding:5px; }
 }
 @container review (height < 620px) {
-  .review-comparison > div { gap:2px; padding-block:6px; }
-  .review-comparison strong { font-size:1.3rem; }
+  .review-comparison > div { gap:2px; padding-block:4px; }
 }
 @container review (height < 465px) {
   .review-summary { gap:8px; }

@@ -90,6 +90,12 @@ export function parseGame(text: string): SavedGame {
     origin: "archive",
   };
 }
+function moveEstimate(cp?: number) {
+  if (cp === undefined || !Number.isFinite(cp)) return "—";
+  if (Math.abs(cp) >= 10000) return cp > 0 ? "+Mate" : "−Mate";
+  return (cp >= 0 ? "+" : "") + (cp / 100).toFixed(2);
+}
+
 export default function LibraryPage() {
   const { library, setLibrary, detail, notify, navigate } = useApp();
   const [category, setCategory] = useState("All"),
@@ -515,13 +521,16 @@ function GameViewer({ game }: { game: SavedGame }) {
   const selected = rows.find(r => r.ply === cursor - 1);
   const played = active?.san ?? game.notation[cursor - 1];
   const before = active ? active.parent?.fen ?? game.positions[cursor] : game.positions[cursor - 1];
-  const recordedBest = active ? !active.parent && rows.find(r => r.ply === cursor)?.best : selected?.best;
-  const [alternateBest, setAlternateBest] = useState<{fen:string; move:string}>();
+  const comparison = active ? !active.parent ? rows.find(r => r.ply === cursor) : undefined : selected;
+  const recordedBest = comparison?.best;
+  const [alternateBest, setAlternateBest] = useState<{fen:string; move:string; score:number}>();
   useEffect(() => {
     if (!active || !before || recordedBest || !standard) return;
     const ctrl = new AbortController();
-    search(before, { time: 600, signal: ctrl.signal }).then(({best}) => {
-      if (!ctrl.signal.aborted) setAlternateBest({fen:before, move:best});
+    search(before, { time: 600, signal: ctrl.signal }).then(({lines}) => {
+      const line = lines[0];
+      if (!ctrl.signal.aborted && line?.moves.length)
+        setAlternateBest({fen:before, move:line.moves[0], score:line.score});
     }).catch(() => { /* Leave the suggestion blank if analysis is unavailable. */ });
     return () => ctrl.abort();
   }, [active, before, recordedBest, standard]);
@@ -540,6 +549,9 @@ function GameViewer({ game }: { game: SavedGame }) {
   }));
   const recorded = cursor ? rows.find(r => r.ply === cursor - 1)?.afterScore : rows[0]?.score;
   const live = liveEngine.liveLine;
+  const playedScore = terminal?.score ?? (active ? live?.score : selected?.afterScore ?? live?.score);
+  const bestScore = played === bestSan ? playedScore : comparison?.score ??
+    (active && alternateBest?.fen === before ? alternateBest.score : undefined);
   const evaluation = terminal?.score ?? live?.score ?? (active ? 0 : recorded ?? 0);
   const evaluationLabel = terminal?.label ?? (live || active ? scoreLabel(live) : `${evaluation>=0?"+":""}${(evaluation/100).toFixed(2)}`);
   const lastMove = preview?.lan ?? active?.uci ?? game.moves[cursor-1]?.split(",")[0];
@@ -669,10 +681,12 @@ function GameViewer({ game }: { game: SavedGame }) {
                 <div>
                   <span>Played</span>
                   <strong>{played || "—"}</strong>
+                  <output aria-label="Played evaluation for White">{played ? moveEstimate(playedScore) : "—"}</output>
                 </div>
                 <div>
                   <span>Best</span>
                   <strong>{bestSan || "—"}</strong>
+                  <output aria-label="Best evaluation for White">{bestSan ? moveEstimate(bestScore) : "—"}</output>
                 </div>
               </Card>
             </div>

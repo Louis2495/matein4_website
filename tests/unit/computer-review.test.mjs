@@ -28,7 +28,7 @@ test("review measures competitive decisions and discounts changes in already dec
     ({ label: "Good", score, afterScore, loss });
   const game = Array.from({length: 24}, (_, i) => move(0, -(i % 3) * 24));
   const rating = performanceRating(game);
-  assert.ok(rating >= 1950 && rating <= 2150);
+  assert.ok(rating >= 2150 && rating <= 2350);
   const lost = [...game, move(-581, -10000), move(-744, -10000)];
   assert.ok(Math.abs(performanceRating(lost) - rating) <= 75);
   const reversal = [...game, move(250, -10000)];
@@ -66,4 +66,9 @@ test("book moves match the position through long theory, transpositions and devi
   assert.equal(inReviewBook(book, position.replace("KQkq", "-"), "f1b5"), false);
   assert.equal(classifyMove(false, 45, true), "Book");
   assert.equal(classifyMove(false, 100, true), "Mistake");
+});
+
+import { engineRating } from '../../src/lib/computerStrength.ts';
+test('computer targets adjust smoothly through the Stockfish limit', () => {
+  assert.deepEqual([400, 1000, 1519, 1520, 2000, 3190].map(engineRating), [400, 800, 1319, 1320, 1800, 3190]);
 });

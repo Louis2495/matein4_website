@@ -32,7 +32,7 @@ export function createReviewSession(signal: AbortSignal, background = false) {
         best: "",
         lines: [{ score: 0, depth: 0, mate: null, moves: [], rank: 1 }],
       };
-    const warmed = cachedReview(fen, deeper ? 22 : 16);
+    const warmed = cachedReview(fen, deeper ? 22 : 17);
     if (warmed) {
       cache.set(fen, warmed);
       return warmed;
@@ -58,7 +58,11 @@ export function createReviewSession(signal: AbortSignal, background = false) {
     const before = game.positions[i], after = game.positions[i + 1];
     let baseline = await evaluate(before), outcome = await evaluate(after);
     const sign = before.split(" ")[1] === "w" ? 1 : -1;
-    if (baseline.best !== game.moves[i] && ((baseline.lines[0]?.score || 0)-(outcome.lines[0]?.score || 0))*sign >= 80) {
+    // Recheck borderline inaccuracies and contradictory searches where
+    // the played move appears substantially better than the top choice.
+    const swing = (baseline.lines[0].score - outcome.lines[0].score) * sign;
+    if (baseline.best !== game.moves[i] && (swing >= 80 || swing <= -60 ||
+        (Math.abs(swing - 40) <= 8 && Math.min(baseline.lines[0].depth, outcome.lines[0].depth) < 17))) {
       baseline = await evaluate(before, true);
       outcome = await evaluate(after, true);
     }

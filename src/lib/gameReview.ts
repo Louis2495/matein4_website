@@ -50,7 +50,7 @@ export function performanceRating(rows: ReviewRow[]) {
     weight += Math.max(0.15, 1 - before * before, loss / maxLoss);
   }
   // Single-game performance heuristic, independent of account and bot ratings.
-  const estimate = 2800 - 950 * Math.log1p(total / weight / 25);
+  const estimate = 3000 - 950 * Math.log1p(total / weight / 25);
   return Math.max(400, Math.round(estimate / 50) * 50);
 }
 
