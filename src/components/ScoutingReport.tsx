@@ -177,55 +177,76 @@ function mistakeTitle(f: Finding) {
   return opponent + "’s " + f.played + " " + f.opportunity;
 }
 
-function FirstMoves({ report, nav }: { report: ScoutReport; nav: Navigation }) {
+function FirstMoves({ report, nav, opening }: { report: ScoutReport; nav: Navigation; opening: string[] }) {
   const palette = ["#42b8a1", "#e8ac55", "#739cec", "#d77d95", "#af93e0", "#a1c76d", "#da804d"];
-  let cumulative = 0;
-  const slices = report.firstMoves.map(({ moves, count }, i) => {
-    const color = moves.length ? palette[i] : "#929499";
-    const label = moves.length ? positionsFor(moves)[1].label.slice(2) : "Other";
-    const start = cumulative;
-    cumulative += count;
-    const share = count * 100 / report.total.count;
-    const percentage = share < 1 ? "<1%" : Math.round(share * 10) / 10 + "%";
-    const stop = color + " " + start / report.total.count + "turn " + cumulative / report.total.count + "turn";
-    return { moves, label, color, percentage, stop };
-  });
-  if (!slices.length) return null;
+  const colors = new Map<string, string>();
   return (
     <section>
-      <h3>First moves as White</h3>
-      <div className="prep-first">
-        <div className="prep-pie" role="img" aria-label={slices.map(s => s.label + " " + s.percentage).join(", ")}
-          style={{ background: "conic-gradient(" + slices.map(s => s.stop).join(", ") + ")" }} />
-        <div>
-          {slices.map(({ moves, label, color, percentage }) => {
-            const content = <><i style={{ background: color }} />{label}<strong>{percentage}</strong></>;
-            return moves.length
-              ? <button key={label} {...moveEvents(nav, moves)}>{content}</button>
-              : <div key={label}>{content}</div>;
-          })}
-        </div>
+      <h3>{opening.length ? "Black’s replies to " + positionsFor(opening)[1].label : "First moves as White"}</h3>
+      <div className="prep-charts">
+        {report.distributions.map(({ label, total, slices }) => {
+          let cumulative = 0;
+          const parts = slices.map(({ moves, count }) => {
+            const move = moves.length ? positionsFor(moves)[moves.length].label.slice(2) : "Other";
+            if (moves.length && !colors.has(move)) colors.set(move, palette[colors.size] ?? "hsl(" + colors.size * 137 + " 50% 60%)");
+            const color = colors.get(move) ?? "#929499";
+            const start = cumulative;
+            cumulative += count;
+            const share = count * 100 / total;
+            const percent = share < 1 ? "<1%" : Math.round(share * 10) / 10 + "%";
+            const stop = color + " " + start / total + "turn " + cumulative / total + "turn";
+            return { moves, move, color, percent, stop };
+          });
+          return (
+            <div className="prep-first" key={label} role="group" aria-label={label}>
+              <strong>{label}</strong>
+              {!total ? <small>No games</small> : <>
+                <div className="prep-pie" role="img" aria-label={parts.map(s => s.move + " " + s.percent).join(", ")}
+                  style={{ background: "conic-gradient(" + parts.map(s => s.stop).join(", ") + ")" }} />
+                <div>
+                  {parts.map(({ moves, move, color, percent }) => {
+                    const content = <><i style={{ background: color }} />{move}<strong>{percent}</strong></>;
+                    return moves.length
+                      ? <button key={move} {...moveEvents(nav, moves)}>{content}</button>
+                      : <div key={move}>{content}</div>;
+                  })}
+                </div>
+              </>}
+            </div>
+          );
+        })}
       </div>
     </section>
   );
 }
 
-function LikelyOpenings({ report, nav }: { report: ScoutReport; nav: Navigation }) {
-  const common = report.families.filter(f => f.name !== "Other openings").slice(0, 3);
+function LikelyOpenings({ report, nav, choose, filter }: {
+  report: ScoutReport; nav: Navigation; choose: (moves: string[]) => void;
+  filter: (moves: string[], name: string) => void;
+}) {
+  const [all, setAll] = useState(false);
   return (
     <section className="prep-openings">
       <h3>Likely openings</h3>
-      {!common.length && <small>No named openings in these games.</small>}
-      {common.map(f => {
-        const percent = 100 * f.count / report.total.count;
-        return (
-          <button key={f.name} {...moveEvents(nav, f.moves)}>
-            <strong>{f.name}</strong>
-            <span>{f.count} of {report.total.count}</span>
-            <b>{percent < 1 ? "<1" : Math.round(percent)}%</b>
+      {report.byFirst.slice(0, all ? undefined : 4).map(group => (
+        <div key={group.moves[0]}>
+          <button className="prep-after" {...moveEvents({ ...nav, select: choose }, group.moves)}>
+            After {positionsFor(group.moves)[1].label}
           </button>
-        );
-      })}
+          {!group.families.length && <small>No named openings in these games.</small>}
+          {group.families.map(f => {
+            const percent = 100 * f.count / group.count;
+            return (
+              <button key={f.name} {...moveEvents({ ...nav, select: () => filter(group.moves, f.name) }, f.moves)}>
+                <strong>{f.name}</strong>
+                <span>{f.count} of {group.count}</span>
+                <b>{percent < 1 ? "<1" : Math.round(percent)}%</b>
+              </button>
+            );
+          })}
+        </div>
+      ))}
+      {!all && report.byFirst.length > 4 && <button onClick={() => setAll(true)}>More first moves</button>}
     </section>
   );
 }
@@ -486,7 +507,7 @@ export default function ScoutingReport({
       worker.postMessage({
         type: "source", side,
         games: games.filter(g => g.color === side)
-          .map(({ moves, positions, result, color }) => ({ moves, positions, result, color })),
+          .map(({ moves, positions, result, color, speed }) => ({ moves, positions, result, color, speed })),
         openings: (data || []).map(({ name, moves }) => ({ name, moves })),
       });
     } catch {
@@ -525,6 +546,11 @@ export default function ScoutingReport({
       setHovered(moves && index !== undefined ? positionsFor(moves)[index] : undefined);
     },
   };
+  function chooseFirst(moves: string[], index = moves.length) {
+    select(moves, index);
+    if (index <= 1) setQuick(true);
+  }
+  const playWhite = quick && side === "b";
   const grouped = !family && !opening.length;
   function selectFinding(finding: Finding, index?: number) {
     select(finding.moves, index);
@@ -588,7 +614,10 @@ export default function ScoutingReport({
                       onClick={() => {
                         const opponent = s === "w" ? "b" : "w";
                         setHovered(undefined);
-                        if (opponent !== side) setRecommendation(undefined);
+                        if (opponent !== side) {
+                          setRecommendation(undefined);
+                          if (quick) chooseFirst([]);
+                        }
                         setSide(opponent);
                       }}
                     >
@@ -599,9 +628,12 @@ export default function ScoutingReport({
               </div>
             </div>
             <div className="scout-layout">
-              <LineBoard boardPlayers={boardPlayers} moves={line} ply={ply} nav={nav} hovered={hovered} flipped={side === "w"}
+              <LineBoard boardPlayers={boardPlayers} moves={line} ply={ply} nav={playWhite ? { ...nav, select: chooseFirst } : nav} hovered={hovered} flipped={side === "w"}
                 expand={() => expand(opening)} />
               <div className="scout-details">
+                {playWhite && (start
+                  ? <button className="scout-more" onClick={() => chooseFirst([])}>Change first move</button>
+                  : <strong>Make a first move on the board.</strong>)}
                 {!quick && <ExpectedOpening
                   games={games}
                   side={side}
@@ -627,9 +659,10 @@ export default function ScoutingReport({
                       )
                     ) : (
                       quick ? <>
-                        {side === "w" ? <FirstMoves report={report} nav={nav} />
-                          : <LikelyOpenings report={report} nav={{ ...nav, select: selectRoute }} />}
-                        <Mistakes key="summary" quick start={0} checks={report.checks} nav={nav} selectFinding={selectFinding} />
+                        {(!playWhite || start === 1) && <FirstMoves report={report} nav={nav} opening={opening} />}
+                        {playWhite && <LikelyOpenings report={report} nav={nav} choose={chooseFirst}
+                          filter={(moves, name) => { select(moves); setFamily(name); }} />}
+                        <Mistakes key="summary" quick start={start} checks={report.checks} nav={nav} selectFinding={selectFinding} />
                       </> : <>
                         {!!start && common && total && (
                           <section>

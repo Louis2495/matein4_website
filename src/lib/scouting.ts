@@ -17,7 +17,7 @@ type RecordLine = {
 export type Route = RecordLine & { name: string };
 export type Candidate = Route & { opportunities: number; approachCount: number };
 export type ScoutReport = ReturnType<typeof scout>;
-type Entry = Pick<ResearchGame, "moves" | "result" | "color" | "positions">;
+type Entry = Pick<ResearchGame, "speed" | "moves" | "result" | "color" | "positions">;
 
 // Remote games arrive indexed. Validate and index device games once per
 // report, so changing filters never replays the full library.
@@ -117,7 +117,10 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, ope
   const checks: Candidate[] = [];
   const prefixes: number[] = [];
   const groups = new Map<string, Route>();
-  const firstMoves = new Map<string, number>();
+  const charts = ["Overall", "Bullet", "Blitz", "Rapid"].map(label => ({
+    label, counts: new Map<string, number>(), total: 0,
+  }));
+  const byFirst = new Map<string, { moves: string[]; count: number; families: Map<string, Route> }>();
   // Adjacent games share prefixes after sorting. Only retain repeated lines.
   // A family may include multiple move orders, or share its first moves
   // with another named opening. Match the same final name as the chart.
@@ -151,9 +154,13 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, ope
           ? "draws"
           : "losses";
     add(total, outcome);
-    if (side === "w" && !start && !selectedFamily) {
-      const first = game.moves[0];
-      firstMoves.set(first, (firstMoves.get(first) ?? 0) + 1);
+    if (!selectedFamily && start === (side === "w" ? 0 : 1) && game.moves[start]) {
+      const move = game.moves[start];
+      for (const chart of charts) {
+        if (chart.label !== "Overall" && chart.label.toLowerCase() !== game.speed) continue;
+        chart.counts.set(move, (chart.counts.get(move) ?? 0) + 1);
+        chart.total++;
+      }
     }
     const seen = new Set<string>();
     const visited = new Set<string>();
@@ -211,6 +218,20 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, ope
         }
       }
     }
+    // Keep a separate denominator for each White first move, even for
+    // opening families reached by several different move orders.
+    if (side === "b" && !selectedFamily && start <= 1) {
+      const first = game.moves[0];
+      const group = byFirst.get(first) ?? { moves: [first], count: 0, families: new Map<string, Route>() };
+      group.count++;
+      byFirst.set(first, group);
+      if (name !== "Other openings") {
+        const route = group.families.get(name) ?? { ...record(openingMoves.slice()), name };
+        while (route.moves.length && !route.moves.every((m,i) => openingMoves[i] === m)) route.moves.pop();
+        add(route, outcome);
+        group.families.set(name, route);
+      }
+    }
     // A named family is no longer useful once the opening is fixed.
     // Compare actual continuations, preserving the full path for replay.
     if (start || selectedFamily) {
@@ -235,10 +256,17 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, ope
   const families = [...groups.values()].sort(
     (a, b) => b.count - a.count || a.name.localeCompare(b.name),
   );
+  const distributions = charts.map(({ label, counts, total }) => ({
+    label, total, slices: firstMoveShares(counts, total, opening),
+  }));
   return {
     total,
     families,
-    firstMoves: firstMoveShares(firstMoves, total.count),
+    distributions,
+    firstMoves: side === "w" ? distributions[0].slices : [],
+    byFirst: [...byFirst.values()].map(group => ({
+      ...group, families: [...group.families.values()].sort((a,b) => b.count - a.count).slice(0,3),
+    })).sort((a,b) => b.count - a.count),
     checks: rankChecks(checks, start).sort((a,b) =>
       Number(b.moves.length === start) - Number(a.moves.length === start)),
   };
@@ -251,12 +279,12 @@ export function prepCandidates(checks: Candidate[]) {
     .sort((a,b) => b.count - a.count || a.opportunities - b.opportunities);
 }
 
-function firstMoveShares(counts: Map<string, number>, total: number) {
+function firstMoveShares(counts: Map<string, number>, total: number, opening: string[]) {
   if (!counts.size) return [];
-  const common = ["e2e4", "d2d4", "g1f3", "c2c4", "g2g3", "b2b3", "f2f4"];
-  const slices = common.map(move => ({ moves: [move], count: counts.get(move) ?? 0 }))
+  const common = opening.length ? [...counts.keys()] : ["e2e4", "d2d4", "g1f3", "c2c4", "g2g3", "b2b3", "f2f4"];
+  const slices = common.map(move => ({ moves: [...opening, move], count: counts.get(move) ?? 0 }))
     .filter(slice => slice.count * 20 >= total)
-    .sort((a,b) => b.count - a.count);
+    .sort((a,b) => b.count - a.count).slice(0,7);
   const other = total - slices.reduce((sum, slice) => sum + slice.count, 0);
   if (other) slices.push({ moves: [], count: other });
   return slices;

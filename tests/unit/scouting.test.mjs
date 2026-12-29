@@ -217,3 +217,19 @@ test("White first moves group obscure and infrequent moves and ignore unfinished
   assert.deepEqual(scout([...games, white("e2e4")], "w", []).firstMoves.at(-1), {moves: [], count: 3});
   assert.deepEqual(scout(games, "b", []).firstMoves, []);
 });
+
+test("Black openings and speed charts are conditional on White's first move", () => {
+  const games = [
+    {...game("1-0"), speed:"blitz"},
+    {...game("0-1","b",["e2e4","e7e5"]), speed:"rapid"},
+    {...game("0-1","b",["d2d4","d7d5"]), speed:"bullet"},
+  ];
+  const report = prepareScout(games,"b",openings);
+  assert.deepEqual(report().byFirst.map(g => [g.moves[0],g.count]), [["e2e4",2],["d2d4",1]]);
+  const filtered = report(["e2e4"]);
+  assert.equal(filtered.byFirst[0].families.find(f => f.name === "Sicilian").count,1);
+  assert.deepEqual(filtered.distributions.map(d => d.total),[2,0,1,1]);
+  assert.deepEqual(filtered.distributions[2].slices,[{moves:["e2e4","c7c5"], count:1}]);
+  assert.equal(parseResearchPGN('[TimeControl "180+2"]\n1.e4 e5 1-0').speed,"blitz");
+  assert.equal(parseResearchPGN('[Speed "rapid"]\n[TimeControl "180+2"]\n1.e4 e5 1-0').speed,"rapid");
+});

@@ -4,8 +4,8 @@ self.onmessage=({data}:{data:{id:number;pgns:string[];username:string}})=>{
  for (const pgn of data.pgns) {
    const game = parseResearchPGN(pgn, data.username);
    if (!game) continue;
-   const { moves, positions, color, result } = game;
-   games.push({ moves, positions, color, result });
+   const { moves, positions, color, result, speed } = game;
+   games.push({ moves, positions, color, result, speed });
  }
  self.postMessage({id:data.id,games});
 };

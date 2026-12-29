@@ -1,6 +1,18 @@
 import {Chess} from 'chess.js';
 export const researchPlies = 60;
-export type ResearchGame={positions?:string[];moves:string[];result:string;color:string};
+export type ResearchGame={speed?:string;positions?:string[];moves:string[];result:string;color:string};
+// PGN clocks are in seconds. Saved clock labels use minutes, e.g. 3|2.
+export function researchSpeed(clock = "", local = false) {
+ const value = clock.trim().toLowerCase();
+ if (["bullet", "blitz", "rapid"].includes(value)) return value;
+ const match = /^(\d+)(?:([+:|])(\d+))?$/.exec(value);
+ if (!match) return undefined;
+ const base = Number(match[1]);
+ const minutes = local && match[2] !== ":" && base < 60;
+ const seconds = base * (minutes ? 60 : 1) + 40 * Number(match[3] || 0);
+ if (!seconds || seconds >= 1800) return undefined;
+ return seconds < 180 ? "bullet" : seconds < 600 ? "blitz" : "rapid";
+}
 const initial='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 // Research explores the first 30 full moves. Keep the original PGN for export,
 // but never replay the rest of a long game just to build its opening prefix.
@@ -38,6 +50,6 @@ export function parseResearchPGN(pgn:string,username=''):(ResearchGame & {pgn:st
    if(variation)continue;
    if(/\s/.test(ch))consume();else token+=ch;
   }
-  return moves.length?{moves,positions,result,color:player ? (white===player || (!white && black && black!==player) ? 'w' : 'b') : 'both',pgn}:null;
+  return moves.length?{moves,positions,result,speed:headers.Speed || researchSpeed(headers.TimeControl),color:player ? (white===player || (!white && black && black!==player) ? 'w' : 'b') : 'both',pgn}:null;
  }catch{return null;}
 }

@@ -373,26 +373,29 @@
   .prep-openings button { grid-template-columns:minmax(0,1fr) auto 3em; gap:6px; }
 }
 
-.prep-first {
+.prep-charts {
   display:grid;
-  grid-template-columns:min(38%,150px) minmax(0, 230px);
-  gap:clamp(14px,4vw,32px);
-  align-items:center;
+  grid-template-columns:repeat(auto-fit,minmax(min(128px,100%),1fr));
+  gap:14px;
 }
-.prep-pie { aspect-ratio:1; border-radius:50%; }
+.prep-first { display:grid; align-content:start; gap:8px; text-align:center; }
+.prep-first > small { padding-block:24px; }
+.prep-pie { width:min(78%,108px); margin:auto; aspect-ratio:1; border-radius:50%; }
+.prep-openings .prep-after { display:block; color:var(--accent); font-weight:700; }
 .prep-first > div:last-child > * {
   display:flex;
   align-items:center;
   width:100%;
-  gap:9px;
-  padding:8px;
+  gap:5px;
+  padding:5px 3px;
   color:inherit;
   font:inherit;
+  font-size:.88rem;
   font-variant-numeric:tabular-nums;
   border:0;
   border-radius:6px;
   background:none;
 }
 .prep-first i { width:11px; height:11px; border-radius:50%; }
-.prep-first strong { margin-left:auto; }
+.prep-first div strong { margin-left:auto; }
 .prep-first > div:last-child button:hover { background:var(--accent-soft); cursor:pointer; }

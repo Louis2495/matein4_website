@@ -14,11 +14,11 @@ test.beforeEach(async ({ page }) => {
       result: "1-0",
     };
     const games = [
-      trap,
-      trap,
-      sicilian,
+      { ...trap, timeControl: "1" },
+      { ...trap, timeControl: "3|2" },
+      { ...sicilian, timeControl: "10" },
       { ...sicilian, result: "1/2-1/2" },
-      { ...sicilian, human: "b" },
+      { ...sicilian, human: "b", timeControl: "5" },
     ].map((g, i) => ({
       ...g,
       id: "report-" + i,
@@ -273,10 +273,15 @@ test("Summary opens immediately, separates opening frequency from wins and previ
   const summary = report.getByRole("button",{name:"Summary",exact:true});
   await expect(summary).toHaveAttribute("aria-pressed","true");
   const sicilian = report.locator(".prep-openings button").filter({hasText:"Sicilian"});
-  const pie = report.locator(".prep-pie");
+  const charts = report.locator(".prep-charts");
+  const chart = (name:string) => charts.getByRole("group",{name,exact:true}).locator(".prep-pie");
+  const pie = chart("Overall");
+  await expect(chart("Bullet")).toHaveAttribute("aria-label","Other 100%");
+  await expect(chart("Blitz")).toHaveAttribute("aria-label","Other 100%");
+  await expect(chart("Rapid")).toHaveAttribute("aria-label","e4 100%");
   await expect(pie).toHaveAttribute("aria-label","e4 50%, Other 50%");
   await expect(pie).toHaveCSS("background-image", /conic-gradient/);
-  const first = report.locator(".prep-first button");
+  const first = charts.getByRole("group",{name:"Overall"}).locator("button");
   await expect(first).toHaveCount(1);
   await expect(first).toContainText("e4");
   const card = report.locator(".prep-lines article").first();
@@ -299,6 +304,15 @@ test("Summary opens immediately, separates opening frequency from wins and previ
   await expect(sicilian).toContainText("100%");
   await expect(pie).toHaveCount(0);
   await expect(report.locator(".prep-lines")).toContainText("No verified lines");
+  await expect(report).toContainText("Make a first move on the board");
+  await expect(report).toContainText("After 1.e4");
+  for (const square of ["e2","e4"]) await board.locator('[aria-label^="'+square+',"]').click();
+  await expect(summary).toHaveAttribute("aria-pressed","true");
+  await expect(chart("Blitz")).toHaveAttribute("aria-label","c5 100%");
+  await expect(pie).toHaveAttribute("aria-label","c5 100%");
+  await expect(charts.getByRole("group",{name:"Rapid"})).toContainText("No games");
+  await report.getByRole("button",{name:"Change first move"}).click();
+  await expect(pie).toHaveCount(0);
   await expect(card).toHaveCount(0);
   expect(await report.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
 });

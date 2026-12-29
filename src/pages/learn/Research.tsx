@@ -2,7 +2,7 @@ import { useExploration } from "../../components/Exploration";
 import { ResearchAnalysis } from "../../components/ResearchAnalysis";
 import ScoutingReport from "../../components/ScoutingReport";
 import {researchParser,cachedArchive,cacheArchive} from "../../lib/researchLoader";
-import {researchPlies, type ResearchGame as PublicGame} from "../../lib/researchGames";
+import {researchSpeed, researchPlies, type ResearchGame as PublicGame} from "../../lib/researchGames";
 import ResearchLoadingAnimation from "../../components/ResearchLoadingAnimation";
 import {screenName} from "../../lib/screenName";
 import { isMatein4Game } from "../../lib/library";
@@ -225,7 +225,7 @@ export default function Research() {
               for (const move of moves) board.move(move);
             } catch { continue; }
           }
-          local.push({moves, result:g.result, color:g.human});
+          local.push({moves, speed:researchSpeed(g.timeControl, true), result:g.result, color:g.human});
         }
         append(local);
       } else if (site === "Chess.com") {
@@ -243,7 +243,7 @@ export default function Research() {
         await Promise.all(Array.from({length:Math.min(2,urls.length)},async()=>{
           while(!ctrl.signal.aborted){
             const index=next++;if(index>=urls.length)return;
-            const url=urls[index],key=`v4:${name.toLowerCase()}:${url}`;
+            const url=urls[index],key=`v5:${name.toLowerCase()}:${url}`;
             // A filtered first month must never replace an all-time cache entry.
             const cacheable = !url.endsWith(currentMonth) && !(firstMonth && url.endsWith(firstMonth));
             const cached = cacheable ? await cachedArchive(key) : await readPart<PublicGame[]>(job.id,url);
@@ -253,10 +253,11 @@ export default function Research() {
               continue;
             }
             const archive=await json(url);
-            const records: {rules?: string; pgn?: string; end_time: number}[] = archive.games || [];
+            const records: {rules?: string; time_class?: string; pgn?: string; end_time: number}[] = archive.games || [];
             const pgns = records
               .filter(g => (!g.rules || g.rules === "chess") && inRange(g.end_time * 1000))
-              .map(g => g.pgn || "");
+              .map(g => g.time_class && /^[a-z]+$/.test(g.time_class)
+                ? `[Speed "${g.time_class}"]\n${g.pgn || ""}` : g.pgn || "");
             const month: PublicGame[] = [];
             for (let start = 0; start < pgns.length; start += 100) {
               const chunk = await parse(pgns.slice(start, start + 100));
@@ -269,7 +270,7 @@ export default function Research() {
         }));
       } else {
         type Player = {user?: {name?: string; id?: string}};
-        type Game = { id?: string; createdAt?: number; variant: string; initialFen?: string; moves: string;
+        type Game = { speed?: string; id?: string; createdAt?: number; variant: string; initialFen?: string; moves: string;
           winner?:string; status:string; players?:{white?:Player;black?:Player} };
         await streamLichess<Game,PublicGame>(job.id, async cursor => {
           const upper = cursor ?? (since === undefined ? undefined : until);
@@ -289,7 +290,7 @@ export default function Research() {
             const black=g.players?.black?.user?.name||g.players?.black?.user?.id||'';
             const result=g.winner==='white'?'1-0':g.winner==='black'?'0-1':['draw','stalemate','timeout','outoftime','insufficientMaterialClaim'].includes(g.status)?'1/2-1/2':'*';
             const escape=(value:string)=>value.replace(/\\/g,'\\\\').replace(/"/g,'\\"');
-            pgns.push(`[White "${escape(white)}"]\n[Black "${escape(black)}"]\n[Result "${result}"]\n\n${g.moves} ${result}`);
+            pgns.push(`[Speed "${escape(g.speed || '')}"]\n[White "${escape(white)}"]\n[Black "${escape(black)}"]\n[Result "${result}"]\n\n${g.moves} ${result}`);
           }
           const parsed: PublicGame[] = [];
           for (let start = 0; start < pgns.length; start += 100) {
