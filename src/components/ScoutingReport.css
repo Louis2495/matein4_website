@@ -126,7 +126,7 @@
 .scout-chart { display:grid; gap:4px; }
 .scout-chart button {
   display:grid;
-  grid-template-columns:30% minmax(0,1fr) auto;
+  grid-template-columns:minmax(0,1fr) auto 30% 5ch;
   gap:10px;
   align-items:center;
   border:0;
@@ -138,12 +138,7 @@
   font-size:.88rem;
   cursor:pointer;
 }
-.scout-chart button > span {
-  display:grid;
-  grid-template-columns:5ch 1fr;
-  align-items:center;
-  font-variant-numeric:tabular-nums;
-}
+.scout-chart b { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .scout-outcomes { display:flex; height:10px; border-radius:5px; overflow:hidden; }
 .scout-wins { background:#39dc83; }
 .scout-losses { background:#ff5364; }

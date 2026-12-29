@@ -129,10 +129,16 @@ test("Research separates colors, checks a repeated trap and opens it on the boar
   await dialog.getByRole("button", { name: "Black", exact: true }).click();
   await expect(dialog).toContainText("4 games · 1 / 2 / 1");
   await expect(
-    dialog.getByRole("button", { name: /50%.*Sicilian/ }),
+    dialog.getByRole("button", { name: /Sicilian.*50%/ }),
   ).toBeVisible();
   await expect(dialog.getByText(/Your opening moves|Lines they lost repeatedly|Pause|Resume/)).toHaveCount(0);
   await expect(dialog.locator(".scout-plan, .scout-results")).toHaveCount(0);
+  const row = dialog.locator(".scout-chart button").filter({hasText:"Sicilian"});
+  const left = (await row.locator("strong").boundingBox())!;
+  const bar = (await row.locator(".scout-outcomes").boundingBox())!;
+  const right = (await row.locator("b").boundingBox())!;
+  expect(left.x + left.width).toBeLessThan(bar.x);
+  expect(bar.x + bar.width).toBeLessThan(right.x);
   const mixed = dialog.getByRole("img", {name:"1 wins · 0 losses · 1 draws"});
   const widths = await mixed.evaluate(el => Array.from(el.children, child =>
     Math.round(child.getBoundingClientRect().width / el.getBoundingClientRect().width * 100)));
@@ -154,7 +160,7 @@ test("Research separates colors, checks a repeated trap and opens it on the boar
   await expect(dialog).toContainText("4 games · 1 / 2 / 1");
   await page.mouse.move(0,0);
   await expect(square("d8")).toHaveAttribute("aria-label", /black queen/);
-  await dialog.getByRole("button", {name:/50%.*Sicilian/}).click();
+  await dialog.getByRole("button", {name:/Sicilian.*50%/}).click();
   await expect(dialog).toContainText("2 games · 1 / 0 / 1");
   await expect(trap).toHaveCount(0);
   await dialog.getByText("Change", {exact:true}).click();
@@ -175,7 +181,7 @@ test("Research separates colors, checks a repeated trap and opens it on the boar
   await dialog.getByText("Change",{exact:true}).click();
   await dialog.getByText("White", { exact: true }).click();
   await expect(dialog).toContainText("0 / 1 / 0");
-  await dialog.getByRole("button", { name: /0%.*Sicilian/ }).click();
+  await dialog.getByRole("button", { name: /Sicilian.*0%/ }).click();
   await page.getByRole("button", { name: "Open in Research" }).click();
   await expect(page.locator(".research-history [aria-current]")).toHaveText("c5");
 });

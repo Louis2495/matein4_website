@@ -437,18 +437,14 @@ function Chart({
               {...moveEvents(nav, f.moves)}
               title={results}
             >
-              <span>
-                <b>{pct}%</b>
-                <span className="scout-outcomes" role="img" aria-label={results}>
-                  <i className="scout-wins" style={{ flex: f.wins }} />
-                  <i className="scout-losses" style={{ flex: f.losses }} />
-                  <i className="scout-draws" style={{ flex: f.draws }} />
-                </span>
-              </span>
               <strong>{grouped ? f.name : notation(f.moves, startPly)}</strong>
-              <small>
-                {f.count} {f.count === 1 ? "game" : "games"}
-              </small>
+              <small>{f.count} {f.count === 1 ? "game" : "games"}</small>
+              <span className="scout-outcomes" role="img" aria-label={results}>
+                <i className="scout-wins" style={{ flex: f.wins }} />
+                <i className="scout-losses" style={{ flex: f.losses }} />
+                <i className="scout-draws" style={{ flex: f.draws }} />
+              </span>
+              <b>{pct}%</b>
             </button>
           );
         })}
