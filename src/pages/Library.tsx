@@ -29,7 +29,7 @@ import {
 } from "lucide-react";
 import { useApp } from "../lib/context";
 import { uid, loadData, initialFen } from "../lib/store";
-import { search, useEngine, scoreLabel } from "../lib/engine";
+import { search, useBarValue, useEngine, scoreLabel } from "../lib/engine";
 import { fairy, legal, squares, fog } from "../lib/variants";
 import type {
   SavedGame,
@@ -586,8 +586,9 @@ function GameViewer({ game }: { game: SavedGame }) {
   const playedScore = terminal?.score ?? (active ? live?.score : selected?.afterScore ?? live?.score);
   const bestScore = played === bestSan ? playedScore : comparison?.score ??
     (active && alternateBest?.fen === before ? alternateBest.score : undefined);
-  const evaluation = terminal?.score ?? live?.score ?? (active ? 0 : recorded ?? 0);
-  const evaluationLabel = terminal?.label ?? (live || active ? scoreLabel(live) : `${evaluation>=0?"+":""}${(evaluation/100).toFixed(2)}`);
+  const currentScore = terminal?.score ?? live?.score ?? (active ? undefined : recorded);
+  const evaluation = useBarValue(currentScore, 0, game.id);
+  const evaluationLabel = terminal?.label ?? (live || currentScore === undefined ? scoreLabel(live) : `${evaluation>=0?"+":""}${(evaluation/100).toFixed(2)}`);
   const lastMove = preview?.lan ?? active?.uci ?? game.moves[cursor-1]?.split(",")[0];
   const selectedMove = lastMove?.slice(2,4);
   const quality = !preview && !active && selected && selectedMove ? reviewQuality(selected.label) : undefined;

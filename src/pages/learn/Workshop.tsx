@@ -28,7 +28,7 @@ import "./workshop.css";
 
 import { useWorkshopGames } from "../../lib/useWorkshopGames";
 import {
-  useEngine,
+  useBarValue, useEngine,
   search,
   scoreLabel,
   type EngineLine,
@@ -68,11 +68,11 @@ function Meter({
 }) {
   const mate = board.isCheckmate();
   const draw = board.isDraw();
-  const score = mate
+  const score = useBarValue(mate
     ? board.turn() === "w"
       ? -10000
       : 10000
-    : (line?.score ?? 0);
+    : draw ? 0 : line?.score);
   const label = mate ? "M0" : draw ? "0.00" : scoreLabel(line);
   return (
     <div

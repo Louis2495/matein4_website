@@ -21,7 +21,7 @@ import { useApp } from "../../lib/context";
 import { useBackup } from "../../lib/accountBackup";
 import { readPart, savedImport, saveImport, streamLichess, writePart } from "../../lib/importProgress";
 import { initialFen, uid } from "../../lib/store";
-import { useEngine, scoreLabel } from "../../lib/engine";
+import { useBarValue, useEngine, useSettledEvaluation, scoreLabel } from "../../lib/engine";
 import { Board } from "../../components/Board";
 import { Card, Button, IconButton } from "../../components/UI";
 
@@ -86,7 +86,9 @@ export default function Research() {
   const engine = useEngine(c.fen(), tab === "research" && !busy && !reportOpen && !terminal, 2, 6);
   const evaluation = engine.lines[0];
   const score = terminal === "Checkmate" ? (c.turn()==="w" ? "0–1" : "1–0") : terminal ? "0.00" : scoreLabel(evaluation);
-  const white = terminal === "Checkmate" ? (c.turn()==="w" ? -100 : 100) : terminal ? 0 : evaluation?.score || 0;
+  const settled = useSettledEvaluation(c.fen(), engine.liveLine);
+  const white = useBarValue(terminal === "Checkmate" ? (c.turn()==="w" ? -10000 : 10000)
+    : terminal ? 0 : settled?.score, 0, player?.searchId);
   const matching = useMemo(
     () =>
       games.filter(

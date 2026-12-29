@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { useApp } from "../../lib/context";
 import { useData, initialFen, uid, download } from "../../lib/store";
-import { useEngine, useSettledEvaluation, scoreLabel } from "../../lib/engine";
+import { useBarValue, useEngine, useSettledEvaluation, scoreLabel } from "../../lib/engine";
 import { numberedEngineMoves } from "../../lib/engineNotation";
 import { useControl } from "../../lib/controls";
 import { positionKey, type OpeningPositionMatch } from "../../lib/openingPositionSearch";
@@ -213,7 +213,9 @@ function LessonWorkspace({
     moves, ...lines.filter((_, index) => index !== branch).map(line => line.moves),
   ]), [moves, lines, branch]);
   const engine = useEngine(fen, training, 3);
-  const evaluation = useSettledEvaluation(fen, engine.lines[0]) ?? engine.lines[0];
+  const settled = useSettledEvaluation(fen, engine.lines[0]);
+  const evaluation = settled ?? engine.lines[0];
+  const barScore = useBarValue(training ? settled?.score : 0);
   const catalogLines = useMemo(() => {
     const lessonIds = new Set(lessons.map(line => line.id));
     return [...lessons, ...all.filter(line => !lessonIds.has(line.id))];
@@ -737,7 +739,7 @@ function LessonWorkspace({
               materialFen={fen}
               evaluation={training ? {
                 label: scoreLabel(evaluation),
-                whitePercent: 50 + Math.tanh((evaluation?.score ?? 0) / 450) * 46,
+                whitePercent: 50 + Math.tanh(barScore / 450) * 46,
               } : undefined}
               onCancelPremoves={premove.cancelOnRightClick}
               premoveHighlights={premove.highlights}

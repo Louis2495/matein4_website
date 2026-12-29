@@ -229,7 +229,7 @@ test("Scouting finds and replays a repeated move-ten blunder across move orders"
   const board = report.locator(".scout-board");
   await expect(board.locator(".scout-steps")).toContainText("10.g4");
   await expect(report.locator(".scout-opponent .result-counts b")).toHaveText(["0","2","0"]);
-  await expect(line.locator(".scout-best")).toHaveText("10…Qh4#");
+  await expect(line.locator(".scout-best")).toHaveText("Qh4#");
   await board.getByLabel("Next preview move").click();
   await expect(board.locator(".scout-steps")).toContainText("10…Qh4#");
   await page.getByRole("button", { name: "Open in Research" }).click();
@@ -270,7 +270,7 @@ test("Scouting shows multiple repeated traps including a queen loss the opponent
   await expect(finding).toContainText(/Evaluation swing ≈ [0-9]+[.][0-9] pawns/);
   await expect(finding).toContainText("Nxe5 takes the queen");
   await expect(finding.locator(".scout-answer")).toHaveText(/Nxe5 takes the queen.* -[0-9]+[.][0-9]$/);
-  await expect(finding.locator(".scout-sequence button").nth(3)).toHaveText("2…Nc6");
+  await expect(finding.locator(".scout-sequence button").nth(3)).toHaveText("Nc6");
   await finding.locator(".scout-defense").first().click();
   const board = report.locator(".scout-board");
   await expect(board.locator(".scout-steps")).toContainText("4.");
@@ -343,7 +343,7 @@ test("Summary opens immediately, separates opening frequency from wins and previ
   await reply.click();
   await expect(board.locator(".scout-steps")).toContainText("Qh4#");
   await expect(card).toBeVisible();
-  await expect(report.locator(".scout-key")).toContainText("Your moves");
+  await expect(report.locator(".scout-key")).toHaveCount(0);
   await expect(board.locator(".eval-meter")).toHaveAttribute("aria-label","Evaluation checkmate");
   await summary.click();
   await first.click();
@@ -392,7 +392,7 @@ test("Full report surfaces a rarely faced refutation ahead of a familiar one", a
   await page.getByRole("button",{name:"Full report"}).click();
   const cards = page.locator(".scout-findings article");
   await expect(cards.filter({hasText:"Qxe5+"})).toBeVisible({timeout:25000});
-  await expect(cards.first()).toContainText("2…Qh4#",{timeout:25000});
+  await expect(cards.first()).toContainText("Qh4#",{timeout:25000});
   await expect(cards.first()).toContainText("2 of 3 games here");
   await expect(cards.first()).toContainText("Rarely faced · 0 of 2 replies matched");
   await expect(cards.first()).toContainText("Usually faced Nc6");
@@ -487,9 +487,10 @@ test("Prepare opens at one repeated mistake and replays both branches in place",
   await expect(plan.locator(".plan-turn button").first()).toHaveCSS("background-color","rgb(168, 55, 55)");
   await expect(plan.locator(".plan-turn button").last()).toHaveCSS("background-color","rgb(24, 116, 72)");
   await expect(plan.locator(".plan-route .scout-key")).toHaveCount(0);
-  await expect(plan.locator(".plan-route .scout-best").first()).toHaveCSS("background-color","rgb(208, 208, 208)");
-  await expect(plan.locator(".plan-route .scout-defense").first()).toHaveCSS("background-color","rgb(104, 104, 104)");
-  await expect(plan.locator(".plan-route")).toContainText("1.f3 in 2 of 4 games");
+  const route = plan.locator(".plan-route");
+  await expect(route.locator("button:not(.scout-play)")).toHaveText(["1.f3","e5"]);
+  await expect(route.locator("small")).toHaveCount(0);
+  await expect(route.getByRole("button",{name:"1…e5"})).toHaveCSS("background-color","rgba(0, 0, 0, 0)");
   await plan.getByText(/They played 2.g4/).click();
   await expect(plan.locator(".plan-history button")).toHaveCount(2);
   await expect(plan.locator(".plan-history button").last()).toContainText("2 of 2");
@@ -560,4 +561,37 @@ test("All time controls share a single search and Prepare reuses Full report's t
   await button("Prepare").click();
   await expect(dialog.locator(".plan-turn")).toContainText("Qh4#");
   expect(await searches()).toBe(count);
+});
+
+test("Scouting bar holds the last displayed evaluation during fresh and cached navigation", async ({page}) => {
+  await page.route("**/engine/stockfish-19-lite-single.js", r => r.fulfill({
+    contentType:"application/javascript",
+    body:`let black = false;
+      onmessage=({data})=>{
+        if(data==='uci') postMessage('uciok');
+        if(data==='isready') postMessage('readyok');
+        if(data.startsWith('position fen')) black=data.includes(' b ');
+        if(data.startsWith('go ')) setTimeout(()=>{
+          postMessage(black ? 'info depth 14 score cp 200 pv e7e5' : 'info depth 14 score cp 200 pv e2e4');
+          postMessage(black ? 'bestmove e7e5' : 'bestmove e2e4');
+        }, black ? 900 : 0);
+      };`
+  }));
+  await page.locator(".scout-launch").click();
+  const meter = page.locator(".scout-board .eval-meter");
+  const height = () => meter.locator("div").evaluate(el => parseFloat(el.style.height));
+  await expect(meter).toHaveAttribute("aria-label","Evaluation +2.00");
+  const initial = await height();
+  expect(initial).toBeGreaterThan(50);
+  await page.locator(".prep-charts").getByRole("group",{name:"Overall"}).locator("button").click();
+  await expect(meter).toHaveAttribute("aria-label","Evaluation pending");
+  expect(await height()).toBe(initial);
+  await expect(meter).toHaveAttribute("aria-label","Evaluation -2.00");
+  expect(await height()).toBeLessThan(50);
+  await page.getByLabel("Previous preview move").click();
+  await expect(meter).toHaveAttribute("aria-label","Evaluation +2.00");
+  const board = page.locator(".scout-board .board");
+  for (const square of ["d2","d4"]) await board.locator('[aria-label^="'+square+',"]').click();
+  await expect(meter).toHaveAttribute("aria-label","Evaluation pending");
+  expect(await height()).toBe(initial);
 });

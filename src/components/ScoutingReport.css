@@ -179,7 +179,7 @@
   cursor:pointer;
 }
 .scout-controls button:disabled { cursor:default; opacity:.4; }
-.scout-moves { position:relative; overflow-x:auto; scrollbar-width:thin; }
+.scout-moves { gap:0; position:relative; overflow-x:auto; scrollbar-width:thin; }
 .scout-moves button { font-size:.86rem; white-space:nowrap; background:none; }
 .scout-board .scout-expand { font-size:.86rem; }
 .scout-controls button:is(:enabled:hover,[aria-current]),.scout-chart button[aria-pressed=true] {
@@ -380,17 +380,8 @@
 .scout-finding .scout-title { font-size:1rem; }
 .scout-finding .scout-answer { font-size:.92rem; font-weight:600; }
 .scout-finding :is(.scout-title,.scout-answer):hover { text-decoration:underline; }
-.scout-sequence { display:flex; flex-wrap:wrap; gap:3px; margin-top:4px; }
-.scout-sequence button {
-  padding:6px;
-  border-radius:6px;
-  font-size:.87rem;
-  background:color-mix(in srgb,currentColor 6%,transparent);
-}
-:is(.scout-sequence,.scout-key) .scout-error { background:#9c3833; color:white; }
-:is(.scout-sequence,.scout-key) .scout-best { background:#d0d0d0; color:#171717; }
-:is(.scout-sequence,.scout-key) .scout-defense { background:#686868; color:white; }
-.scout-sequence button[aria-current], .scout-sequence button:hover { outline:2px solid #929292; }
+.scout-sequence { display:flex; flex-wrap:wrap; align-items:center; margin-top:4px; }
+.scout-sequence .scout-play { margin-right:6px; }
 .scout-common strong button { display:inline-flex; font-size:inherit; }
 @media(max-width:740px) {
   .scout-finding { padding:10px; }
@@ -586,8 +577,6 @@
   width:13px;
 }
 .scout-board .board-edge-evaluation[data-flipped="true"] { justify-content:flex-start; }
-.scout-key { display:flex; gap:6px; flex-wrap:wrap; font-size:.78rem; }
-.scout-key span { border-radius:5px; padding:3px 7px; }
 
 /* Preparation keeps the board and one playable line in view. */
 .scout-header .scout-view button { padding-inline:clamp(12px,1.45vw,24px); }
@@ -632,7 +621,6 @@
 .plan-heading button { display:grid; padding:7px; }
 .prep-plan button:disabled { opacity:.4; cursor:default; }
 .plan-caption { color:var(--muted); font-weight:650; font-size:.9rem; }
-.prep-plan .scout-sequence { margin-top:8px; gap:5px; }
 .plan-turn {
   display:grid;
   grid-template-columns:1fr auto 1fr;
@@ -673,8 +661,28 @@
   .plan-turn strong { font-size:1.16rem; }
   .plan-turn { gap:4px; }
   .plan-turn button { font-size:.82rem; padding:8px 3px; }
-  .prep-plan .scout-sequence button { font-size:.9rem; padding:7px; }
 }
 .prep-plan details .scout-play-row { margin-top:10px; align-items:center; }
 .prep-plan details .scout-sequence { margin-top:0; }
 .plan-empty progress { display:block; margin-top:14px; width:100%; height:6px; accent-color:var(--accent); }
+
+/* One line of notation with a separate hit area for each half-move. */
+.scout .scout-sequence button:not(.scout-play),
+.scout .scout-moves button {
+  border:0;
+  border-radius:4px;
+  padding:4px;
+  min-height:30px;
+  font:inherit;
+  font-weight:600;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  color:inherit;
+  background:transparent;
+}
+.scout .scout-moves button { font-size:.9rem; }
+.scout .scout-sequence button.scout-error { text-decoration:underline; text-underline-offset:4px; }
+.scout :is(.scout-sequence,.scout-moves) button:not(.scout-play):is(:hover,:focus-visible,[aria-current]) {
+  background:color-mix(in srgb,currentColor 12%,transparent);
+}
+.prep-plan .scout-sequence button:is(:hover,[aria-current]):enabled:not(:focus-visible) { outline:none; }

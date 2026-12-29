@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { Chess } from "chess.js";
 import { scoutSearch } from "../lib/scoutSearch";
-import { scoreLabel } from "../lib/engine";
+import { scoreLabel, useBarValue } from "../lib/engine";
 
 type Evaluation = { label: string; whitePercent: number };
 const cache = new Map<string, Evaluation>();
-const pending = { label: "pending", whitePercent: 50 };
+
 
 export function useScoutEvaluation(fen: string): Evaluation {
-  const [last, setLast] = useState<{fen: string; value: Evaluation}>();
+  const [last, setLast] = useState<{fen: string; value?: Evaluation}>();
   useEffect(() => {
     if (cache.has(fen)) return;
     const controller = new AbortController();
@@ -34,7 +34,7 @@ export function useScoutEvaluation(fen: string): Evaluation {
         show({ label: scoreLabel(line), whitePercent: line.mate
           ? (line.score > 0 ? 100 : 0) : 50 + Math.tanh(line.score / 450) * 46 });
       } catch {
-        if (!signal.aborted) setLast({ fen, value: { label: "unavailable", whitePercent: 50 } });
+        if (!signal.aborted) setLast({fen});
       } finally { engine.close(); }
     }, 150);
     return () => {
@@ -42,5 +42,7 @@ export function useScoutEvaluation(fen: string): Evaluation {
       controller.abort();
     };
   }, [fen]);
-  return cache.get(fen) ?? (last?.fen === fen ? last.value : pending);
+  const value = cache.get(fen) ?? (last?.fen === fen ? last.value : undefined);
+  const whitePercent = useBarValue(value?.whitePercent, 50);
+  return {whitePercent, label:value?.label ?? (last?.fen === fen ? "unavailable" : "pending")};
 }

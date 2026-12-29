@@ -48,7 +48,7 @@ export function ScoutMoves({ moves, nav, mistake, current, start = 1, end = move
     <button key={i} type="button" aria-current={i === current ? "step" : undefined}
       className={mistake && i >= mistake ? i === mistake ? "scout-error" :
         (i - mistake) % 2 ? "scout-best" : "scout-defense" : undefined}
-      aria-label={i === 0 ? "Initial position" : undefined}
-      {...moveEvents(nav, moves, i)}>{i === 0 ? <ChevronsLeft size={16} /> : p.label}</button>
+      aria-label={i === 0 ? "Initial position" : p.label}
+      {...moveEvents(nav, moves, i)}>{i === 0 ? <ChevronsLeft size={16} /> : i === start || i % 2 ? p.label : p.label.replace(/^\d+…/, "")}</button>
   ));
 }

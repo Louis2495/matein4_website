@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { base } from "./store";
 export type EngineLine = {
@@ -189,15 +189,28 @@ export function useEngine(fen: string, enabled: boolean, multiPV = 1, visiblePli
   if (position.current !== fen || !enabled) return { lines: [], liveLine: undefined, status, error };
   return { lines, liveLine, status, error };
 }
+// Only the fill can carry over between positions. Keep labels and engine
+// suggestions tied to the current board, and accept a genuine zero score.
+export function useBarValue(value: number | undefined, initial = 0, scope?: string) {
+  const last = useRef({scope, value:initial});
+  const shown = value ?? (last.current.scope === scope ? last.current.value : initial);
+  useLayoutEffect(() => { last.current = {scope, value:shown}; }, [scope, shown]);
+  return shown;
+}
+
 // A score is only valid for the position that produced it.
 export function useSettledEvaluation(fen: string, line?: EngineLine) {
   const latest = useRef(line);
   latest.current = line;
   const [settled, setSettled] = useState<{fen: string; line: EngineLine}>();
   useEffect(() => {
+    // Give early estimates time to settle, including transient 0.00 lines.
+    // On slower devices allow depth 12 once the search has had 1.35s.
+    let ticks = 0;
     const timer = setInterval(() => {
       const candidate = latest.current;
-      if (candidate && (candidate.depth >= 12 || candidate.mate !== null))
+      ticks++;
+      if (candidate && (candidate.depth >= (ticks < 3 ? 15 : 12) || candidate.mate !== null))
         setSettled(prev => prev?.fen === fen && prev.line === candidate ? prev : { fen, line: candidate });
     }, 450);
     return () => clearInterval(timer);

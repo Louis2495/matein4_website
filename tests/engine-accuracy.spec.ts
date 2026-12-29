@@ -33,7 +33,10 @@ test("the bar holds its height while the score waits for a reliable evaluation",
       if(data.startsWith('position fen')) black=data.includes(' b ');
       if(data.startsWith('go ')) {
         postMessage(black ? 'info depth 6 score cp 900 pv e7e5' : 'info depth 15 score cp 125 pv e2e4');
-        if (black) setTimeout(() => postMessage('info depth 15 score cp 100 pv e7e5'), 1600);
+        if (black) {
+          setTimeout(() => postMessage('info depth 12 score cp 0 pv e7e5'), 250);
+          setTimeout(() => postMessage('info depth 15 score cp 100 pv e7e5'), 1100);
+        }
       }
     };`
   }));
@@ -45,7 +48,9 @@ test("the bar holds its height while the score waits for a reliable evaluation",
   const previous = await height();
   expect(previous).toBeGreaterThan(50);
   for (const sq of ["e2","e4"]) await page.locator(`.analysis-layout .board [aria-label^="${sq},"]`).click();
-  await expect(page.locator(".analysis-engine-label")).toContainText("Depth 6");
+  await expect(page.locator(".analysis-engine-label")).toContainText("Depth 12");
+  // Observe the first settling interval with a temporary neutral line.
+  await page.waitForTimeout(450);
   await expect(score).toHaveText("—");
   expect(await height()).toBe(previous);
   await expect(score).toHaveText("-1.00");

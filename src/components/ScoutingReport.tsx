@@ -366,7 +366,6 @@ function PlanResults({ first, lines, nav, current: cursor, shown }: {
   const { moves, fallback, line, explanation, history } = result;
   const ply = line.moves.length;
   const current = cursor <= moves.length && moves.slice(0, cursor).every((move,i) => shown[i] === move) ? cursor : undefined;
-  const entry = line.decisions[0];
   const labels = positionsFor(moves);
   return <article key={moves.join()}>
     <div className="plan-heading">
@@ -380,15 +379,8 @@ function PlanResults({ first, lines, nav, current: cursor, shown }: {
     <div className="plan-route">
       <div className="scout-sequence">
         <PlayLine moves={moves}/>
-        {moves.slice(0, ply - 1).map((_, i) => <button key={i}
-          className={(ply - i) % 2 === 0 ? "scout-best" : "scout-defense"}
-          aria-current={current === i + 1 || undefined} {...moveEvents(nav, moves, i + 1)}>
-          {labels[i + 1].label}
-        </button>)}
+        <ScoutMoves moves={moves} nav={nav} current={current} end={ply - 1} />
       </div>
-      {entry.ply < ply && entry.count < entry.total && <small>
-        {labels[entry.ply].label} in {entry.count} of {entry.total} games{entry.ply === 2 && " after " + labels[1].label}
-      </small>}
     </div>
     <div className="plan-turn">
       <button {...moveEvents(nav, moves, ply)} aria-current={current === ply || undefined}>
@@ -424,10 +416,7 @@ function PlanResults({ first, lines, nav, current: cursor, shown }: {
       <div className="scout-play-row">
         <PlayLine moves={fallback}/>
         <div className="scout-sequence">
-          {positionsFor(fallback).slice(ply).map((position,i) => <button key={i}
-            className={i % 2 ? "scout-best" : "scout-defense"}
-            aria-current={current === undefined && cursor === ply + i || undefined}
-            {...moveEvents(nav, fallback, ply + i)}>{position.label}</button>)}
+          <ScoutMoves moves={fallback} nav={nav} start={ply} current={current === undefined ? cursor : undefined} />
         </div>
       </div>
     </details>}
@@ -507,11 +496,6 @@ function Mistakes({ checks, nav, start }: {
   return (
     <section className="scout-findings">
       <h3>Repeated Mistakes ({found.length})</h3>
-      {found.length > 0 && <div className="scout-key">
-        <span className="scout-error">Mistake</span>
-        <span className="scout-best">Your moves</span>
-        <span className="scout-defense">Their replies</span>
-      </div>}
       {scanning && <progress value={done} max={checks.length} />}
       {failed ? <small>Engine check interrupted.</small>
         : scanning ? <small>Searching...</small>
