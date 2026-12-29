@@ -203,7 +203,7 @@ function mistakeTitle(f: Finding) {
 }
 
 function FirstMoves({ report, nav, opening }: { report: ScoutReport; nav: Navigation; opening: string[] }) {
-  const palette = ["#ff3347", "#ffce00", "#00f58a", "#ff50cc", "#ff7614", "#b5ff00", "#fc83ff"];
+  const palette = ["#00e6ac", "#ffce00", "#ff50ac", "#ff7614", "#8eff32", "#fff26a", "#ff9885"];
   const colors = new Map<string, string>();
   return (
     <section>
@@ -214,7 +214,7 @@ function FirstMoves({ report, nav, opening }: { report: ScoutReport; nav: Naviga
           const parts = slices.map(({ moves, count }) => {
             const move = moves.length ? positionsFor(moves)[moves.length].label.slice(2) : "Other";
             if (moves.length && !colors.has(move)) colors.set(move, palette[colors.size] ?? "hsl(" + (colors.size * 97 % 160) + " 100% 58%)");
-            const color = colors.get(move) ?? "#b342ff";
+            const color = colors.get(move) ?? "#ff3347";
             const start = cumulative;
             cumulative += count;
             const share = count * 100 / total;

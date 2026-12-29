@@ -76,19 +76,27 @@ export default function OpeningAccuracy({ groups, side, choose }: {
     <section className="scout-accuracy">
       <h3>Opening accuracy</h3>
       {!groups.length ? <small>No named openings to analyze.</small> : <>
-        <small>Estimated share of the opponent’s first 10 moves rated Good or better.</small>
-        {groups.map(({name,count},i) => {
-          const row = scores[i];
-          const percent = row?.moves ? Math.round(row.good * 100 / row.moves) : undefined;
-          return (
-            <button key={name} onClick={() => choose(name)}>
-              <span>{name}</span>
-              <small>{row?.games || 0} of {count} {count === 1 ? "game" : "games"}</small>
-              <strong>{percent == null ? "…" : percent + "%"}</strong>
-              <span className="accuracy-track"><i style={{width:(percent ?? 0) + "%"}} /></span>
-            </button>
-          );
-        })}
+        <div className="accuracy-chart">
+          <div className="accuracy-scale" aria-hidden="true">
+            <span>100%</span><span>50%</span><span>0%</span>
+          </div>
+          <div className="accuracy-columns">
+            {groups.map(({name,count},i) => {
+              const row = scores[i];
+              const percent = row?.moves ? Math.round(row.good * 100 / row.moves) : undefined;
+              return (
+                <button key={name} onClick={() => choose(name)}>
+                  <span className="accuracy-track">
+                    <strong>{percent == null ? "…" : percent + "%"}</strong>
+                    <i style={{height:(percent ?? 0) + "%"}} />
+                  </span>
+                  <span>{name}</span>
+                  <small>{row?.games || 0} of {count} {count === 1 ? "game" : "games"}</small>
+                </button>
+              );
+            })}
+          </div>
+        </div>
         {status && <small role="status">{status}</small>}
       </>}
     </section>
