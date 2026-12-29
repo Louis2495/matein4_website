@@ -9,7 +9,10 @@ test('daily puzzle defaults to hidden chat, responsive controls, and replay only
  await expect(board).toBeVisible();await expect(page.locator('.puzzle-rating')).toHaveCount(0);await expect(page.locator('.page-subtitle')).toHaveCount(0);await expect(page.getByRole('button',{name:'Replay',exact:true})).toHaveCount(0);
  const b=(await board.boundingBox())!,h=(await hint.boundingBox())!;
  await expect(page.locator('.puzzle-chat')).toHaveCount(0);
- const streak=(await page.locator('.daily-tools .daily-streak').boundingBox())!;
+ const streak=(await page.locator('.daily-streak-card .daily-streak').boundingBox())!;
+ await expect(page.locator('.daily-tools .daily-streak')).toHaveCount(0);
+ if (isMobile) expect(streak.x+streak.width).toBeLessThan(h.x);
+ else expect(streak.y+streak.height).toBeLessThan(h.y);
  for (const control of [h, streak]) {
    if (isMobile) expect(control.y).toBeGreaterThan(b.y+b.height);
    else expect(control.x).toBeGreaterThan(b.x+b.width);

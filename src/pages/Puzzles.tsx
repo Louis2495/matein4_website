@@ -302,7 +302,6 @@ function PuzzleTrainer({ puzzles, session, date }: PuzzleProps & { puzzles: Puzz
   );
   const actions = (layout = "") => (
 <div className={`puzzle-actions-right ${layout}`}>
-            {daily && <DailyStreak date={date} />}
             {!done && <Button
               className={daily ? "hint-button" : undefined} aria-label="Hint" title="Hint"
               disabled={done || reviewing || c.turn() !== learner}
@@ -421,10 +420,15 @@ function PuzzleTrainer({ puzzles, session, date }: PuzzleProps & { puzzles: Puzz
         </div>
         <aside className="side-panels puzzle-sidebar" aria-label="Puzzle tools">
           {daily && (
-            <Card className="daily-tools">
-              {actions()}
-              {feedback}
-            </Card>
+            <div className="daily-controls">
+              <Card className="daily-streak-card">
+                <DailyStreak date={date} />
+              </Card>
+              <div className="daily-tools">
+                {actions()}
+                {feedback}
+              </div>
+            </div>
           )}
           {!daily && (
             <Card className="puzzle-rating-card">
