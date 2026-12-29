@@ -1,8 +1,10 @@
+import { ScoutResults, recentResult } from "../lib/scoutResults";
+import { writePart } from "../lib/importProgress";
 import { useScoutEvaluation } from "./useScoutEvaluation";
 import OpeningAccuracy from "./OpeningAccuracy";
 import TimeCategoryIcon from "./TimeCategoryIcon";
 import { Playback, PlaybackControls, PlayLine, useScoutPlayback } from "./ScoutPlayback";
-import { type ComponentProps, useState, useEffect, useMemo, useRef } from "react";
+import { type ComponentProps, useState, useContext, useEffect, useMemo, useRef } from "react";
 import { ChartColumn, ChevronRight, ChevronLeft } from "lucide-react";
 import { Chess } from "chess.js";
 import { Board } from "./Board";
@@ -334,14 +336,14 @@ function Preparation({ report, nav, current, shown, reset }: {
       <option value="">Any first move</option>
       {choices.map(m => <option key={m} value={m}>{positionsFor([m])[1].label}</option>)}
     </select>}
-    <PlanResults key={first} lines={lines} nav={nav} current={current} shown={shown} />
+    <PlanResults key={first} first={first} lines={lines} nav={nav} current={current} shown={shown} />
   </section>;
 }
 
-function PlanResults({ lines, nav, current: cursor, shown }: {
-  lines: Plan[]; nav: Navigation; current: number; shown: string[];
+function PlanResults({ first, lines, nav, current: cursor, shown }: {
+  first: string; lines: Plan[]; nav: Navigation; current: number; shown: string[];
 }) {
-  const { found, scanning, failed, done } = useFindings(lines, 0, true);
+  const { found, scanning, failed, done } = useFindings(lines, 0, true, first);
   const [index, setIndex] = useState(0);
   const result = found[index];
   // The scan appends alternatives. Never replace a line during rehearsal.
@@ -427,7 +429,9 @@ function PlanResults({ lines, nav, current: cursor, shown }: {
   </article>;
 }
 
-function useFindings<T extends Candidate>(checks: T[], start: number, prepare = false) {
+function useFindings<T extends Candidate>(checks: T[], start: number, prepare = false, first = "") {
+  const scope = useContext(ScoutResults);
+  const part = prepare ? "prepare:" + first : "full";
   type Result = Finding & {line: T};
   const [found, setFound] = useState<Result[]>([]);
   const [done, setDone] = useState(0);
@@ -436,6 +440,13 @@ function useFindings<T extends Candidate>(checks: T[], start: number, prepare = 
     if (!checks.length) return;
     const ctrl = new AbortController();
     async function run() {
+      const saved = scope && await recentResult<Result[]>(scope, part);
+      if (ctrl.signal.aborted) return;
+      if (saved) {
+        setFound(saved);
+        setDone(checks.length);
+        return;
+      }
       const engine = scoutSearch(ctrl.signal);
       const results: Result[] = [];
       try {
@@ -463,6 +474,7 @@ function useFindings<T extends Candidate>(checks: T[], start: number, prepare = 
           }
           setDone(i + 1);
         }
+        if (scope) void writePart(scope, part, prepare ? results : variedLines(results, start));
       } finally {
         engine.close();
       }
@@ -471,7 +483,7 @@ function useFindings<T extends Candidate>(checks: T[], start: number, prepare = 
       if (!ctrl.signal.aborted) setFailed(true);
     });
     return () => ctrl.abort();
-  }, [checks, start, prepare]);
+  }, [checks, start, prepare, scope, part]);
   return { found, failed, done, scanning: done < checks.length && !failed && (!prepare || found.length < 3) };
 }
 
@@ -601,6 +613,7 @@ function Chart({
 }
 
 export default function ScoutingReport({
+  searchId,
   boardPlayers,
   games,
   identity,
@@ -611,6 +624,7 @@ export default function ScoutingReport({
   replay,
 }: {
   games: ResearchGame[];
+  searchId?: string;
   boardPlayers?: BoardPlayers;
   identity: string;
   side: string;
@@ -634,47 +648,57 @@ export default function ScoutingReport({
     stop();
     setHovered(undefined);
   }, [open, side, view, games]);
-  const [report, setReport] = useState<ScoutReport>();
+  const scope = searchId && data ? JSON.stringify(["scout-v1", searchId, side, opening, family]) : undefined;
+  const [loaded, setLoaded] = useState<{scope?: string; report: ScoutReport}>();
+  const report = loaded?.scope === scope ? loaded?.report : undefined;
   const [failed, setFailed] = useState(false);
   const workerRef = useRef<Worker | null>(null);
   const request = useRef(0);
-  useEffect(() => {
-    setFailed(false);
-    if (!open || (!data && !error)) return;
-    let worker: Worker | undefined;
-    try {
-      worker = new Worker(new URL("../lib/scouting.worker.ts", import.meta.url), { type: "module" });
-      workerRef.current = worker;
-      worker.onmessage = ({ data }) => {
-        if (workerRef.current === worker && request.current === data.id) setReport(data.report);
-      };
-      worker.onerror = () => {
-        if (workerRef.current === worker) setFailed(true);
-      };
-      worker.postMessage({
-        type: "source", side,
-        games: games.filter(g => g.color === side)
-          .map(({ moves, positions, result, color, speed }) => ({ moves, positions, result, color, speed })),
-        openings: (data || []).map(({ name, moves }) => ({ name, moves })),
-      });
-    } catch {
-      setFailed(true);
-    }
-    return () => {
-      workerRef.current = null;
-      worker?.terminate();
-    };
+  useEffect(() => () => {
+    workerRef.current?.terminate();
+    workerRef.current = null;
   }, [open, games, side, data, error]);
 
   useEffect(() => {
-    setReport(undefined);
-    const worker = workerRef.current;
-    if (!worker) return;
+    setLoaded(undefined);
+    setFailed(false);
+    if (!open || (!data && !error)) return;
     const id = ++request.current;
-    // Coalesce rapid navigation and ignore results for superseded positions.
-    const timer = setTimeout(() => worker.postMessage({ type: "filter", id, opening, family }), 40);
-    return () => clearTimeout(timer);
-  }, [open, games, side, data, error, opening, family]);
+    let cancelled = false;
+    async function loadReport() {
+      const saved = scope && await recentResult<ScoutReport>(scope, "report");
+      if (cancelled) return;
+      if (saved) {
+        setLoaded({scope, report:saved});
+        return;
+      }
+      if (!workerRef.current) {
+        workerRef.current = new Worker(new URL("../lib/scouting.worker.ts", import.meta.url), {type:"module"});
+        workerRef.current.postMessage({
+          type: "source", side,
+          games: games.filter(g => g.color === side)
+            .map(({ moves, positions, result, color, speed }) => ({ moves, positions, result, color, speed })),
+          openings: (data || []).map(({ name, moves }) => ({ name, moves })),
+        });
+      }
+      const worker = workerRef.current;
+      worker.onmessage = ({data}) => {
+        if (cancelled || data.id !== id) return;
+        setLoaded({scope, report:data.report});
+        if (scope) void writePart(scope, "report", data.report);
+      };
+      worker.onerror = () => {
+        if (!cancelled) setFailed(true);
+        worker.terminate();
+        if (workerRef.current === worker) workerRef.current = null;
+      };
+      worker.postMessage({ type: "filter", id, opening, family });
+    }
+    const timer = setTimeout(() => {
+      loadReport().catch(() => { if (!cancelled) setFailed(true); });
+    }, 40);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [open, games, side, data, error, opening, family, scope]);
   function select(moves: string[], index = moves.length) {
     stop();
     setView("full");
@@ -789,6 +813,7 @@ export default function ScoutingReport({
               </div>
             </header>
             <Playback.Provider value={playback}>
+            <ScoutResults.Provider value={scope}>
             <div className="scout-layout">
               <LineBoard preparing={preparing} boardPlayers={boardPlayers} moves={displayed.moves} ply={displayed.ply}
                 nav={nav} play={play} step={preparing || run || pinned ? preview : playWhite ? chooseFirst : select}
@@ -864,6 +889,7 @@ export default function ScoutingReport({
                     )}
               </div>
             </div>
+            </ScoutResults.Provider>
             </Playback.Provider>
           </div>
         </Modal>

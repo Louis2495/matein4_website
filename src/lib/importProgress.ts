@@ -42,13 +42,17 @@ function open() {
     };
   }).catch(() => null);
 }
-export async function readPart<T>(id: string, part: string): Promise<T | undefined> {
+export async function readPart<T>(id: string, part: string, maxAge = Infinity): Promise<T | undefined> {
   try {
     const db = await open();
     if (!db) return;
     return await new Promise<T | undefined>(resolve => {
       const req = db.transaction("parts").objectStore("parts").get([id, part]);
-      req.onsuccess = () => resolve(req.result?.data);
+      req.onsuccess = () => {
+        const row = req.result;
+        const age = row && Date.now() - row.time;
+        resolve(row && age >= 0 && age < maxAge ? row.data : undefined);
+      };
       req.onerror = () => resolve(undefined);
     });
   } catch { return; }

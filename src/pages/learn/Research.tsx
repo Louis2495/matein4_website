@@ -1,3 +1,4 @@
+import { recentResult } from "../../lib/scoutResults";
 import { useExploration } from "../../components/Exploration";
 import { ResearchAnalysis } from "../../components/ResearchAnalysis";
 import ScoutingReport from "../../components/ScoutingReport";
@@ -44,7 +45,7 @@ export default function Research() {
   const [site, setSite] = useState(resume?.site ?? "Chess.com"),
     [username, setUsername] = useState(resume?.username ?? ""),
     [startDate, setStartDate] = useState(resume?.startDate ?? ""),
-    [player, setPlayer] = useState<{site:string; name:string; country?:string}>(),
+    [player, setPlayer] = useState<{site:string; name:string; searchId:string; country?:string}>(),
     [games, setGames] = useState<PublicGame[]>([]),
     [sourceOpen, setSourceOpen] = useState(true),
     [side, setSide] = useState(resume?.side ?? "w"),
@@ -149,7 +150,8 @@ export default function Research() {
     const ctrl = new AbortController();
     controller.current = ctrl;
     const name = username.trim();
-    const target = {site, name};
+    const target = {site, name, searchId:job.id, country:undefined as string | undefined};
+    const searchKey = JSON.stringify(["research-v1", owner, site, name.toLowerCase(), since]);
     // Keep archive order even when two months finish out of order.
     const batches: PublicGame[][] = [];
     let count = 0, published = 0;
@@ -198,7 +200,14 @@ export default function Research() {
       }
     }
     try {
-      if (site === "Matein4") {
+      const savedSearch = await recentResult<{id:string; games:PublicGame[]}>(searchKey, "games");
+      ctrl.signal.throwIfAborted();
+      if (savedSearch) {
+        target.searchId = savedSearch.id;
+        target.country = await readPart<string>(savedSearch.id, "country");
+        ctrl.signal.throwIfAborted();
+        append(savedSearch.games);
+      } else if (site === "Matein4") {
         if (name.toLowerCase() !== screenName(library.profile).toLowerCase())
           throw Error("No games saved on Matein4 for that username.");
         const records =
@@ -346,20 +355,27 @@ export default function Research() {
       }
       if (controller.current !== ctrl) return;
       ctrl.signal.throwIfAborted();
+      if (!savedSearch) {
+        await writePart(searchKey, "games", {id:job.id, games:batches.flat()});
+        ctrl.signal.throwIfAborted();
+      }
       if (!count) {
         setGames([]);
         setPlayer(target);
         history.newPosition();
       }
       if (count) setSourceOpen(false);
-      if (count && site !== "Matein4") {
+      if (!savedSearch && count && site !== "Matein4") {
         const chesscom = site === "Chess.com";
         const endpoint = chesscom ? "https://api.chess.com/pub/player/" : "https://lichess.org/api/user/";
         void fetch(endpoint + encodeURIComponent(name), {credentials:"omit",signal:ctrl.signal})
           .then(response => response.ok ? response.json() : null)
           .then(profile => {
             const country = chesscom ? profile?.country?.split("/").pop() : profile?.profile?.flag;
-            if (typeof country === "string") setPlayer(current => current === target ? {...target,country} : current);
+            if (typeof country === "string") {
+              void writePart(job.id, "country", country);
+              setPlayer(current => current === target ? {...target,country} : current);
+            }
           }).catch(()=>{ /* Public profiles may omit the flag. */ });
       }
     } catch (e) {
@@ -555,7 +571,7 @@ export default function Research() {
         )}
       </Card>
         {loaded && <span role="status" className="sr-only research-loading">{status}</span>}
-        {showAnalysis && <ScoutingReport boardPlayers={boardPlayers} games={games} identity={identity} side={side} setSide={setSide} open={reportOpen} setOpen={setReportOpen} replay={replay}/>}
+        {showAnalysis && <ScoutingReport searchId={player?.searchId} boardPlayers={boardPlayers} games={games} identity={identity} side={side} setSide={setSide} open={reportOpen} setOpen={setReportOpen} replay={replay}/>}
         {showAnalysis && <ResearchAnalysis fen={c.fen()} lines={engine.lines} score={score}
           status={terminal || engine.error} history={history}
           play={play} forward={forward} />}

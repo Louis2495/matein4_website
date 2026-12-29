@@ -507,7 +507,7 @@ test("Prepare reuses saved Stockfish checks after a page reload", async ({page})
     const WorkerClass = window.Worker;
     window.Worker = class extends WorkerClass {
       constructor(url: string | URL, options?: WorkerOptions) {
-        if (String(url).includes("stockfish")) throw Error("Should use the saved analysis");
+        if (/stockfish|scouting.worker/.test(String(url))) throw Error("Should use the saved analysis");
         super(url,options);
       }
     };

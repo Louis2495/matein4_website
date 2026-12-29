@@ -25,6 +25,7 @@ test('Research refreshes the current month while reusing older months',async({pa
  await page.route('https://api.chess.com/pub/player/vet/games/archives',r=>r.fulfill({json:{archives:[past,current]}}));
  for(const url of [past,current])await page.route(url,r=>{url===past?oldCalls++:currentCalls++;return r.fulfill({json:{games:[{rules:'chess',pgn:'[White "vet"]\n\n1. e4 e5 1-0'}]}});});
  await page.goto('/#research');await page.getByLabel('Public username').fill('vet');for(let i=0;i<2;i++){await page.getByRole('button',{name:'Load games',exact:true}).click();await expect(page.getByRole('status')).toContainText('2 games loaded');await expect(page.getByRole('button',{name:'Source',exact:true})).toHaveAttribute('aria-expanded','false');
+  if(i===0) await page.clock.setFixedTime(new Date(now.getTime()+31*60000));
   if(i===0) await page.getByRole('button',{name:'Source',exact:true}).click();}expect(oldCalls).toBe(1);expect(currentCalls).toBe(2);
 });
 test('Lichess opening parsing preserves player colors and game results',async({page})=>{
@@ -106,11 +107,19 @@ test("Lichess reload merges recent games with the saved archive without duplicat
       : [row("new",time+1000,"c4 e5"), recent];
     return r.fulfill({body:games.map(g=>JSON.stringify(g)).join("\n")});
   });
+  const start = Date.now();
+  await page.clock.setFixedTime(new Date(start));
   await page.goto("/#research");
   await page.getByRole("button",{name:"Lichess",exact:true}).click();
   await page.getByLabel("Public username").fill("delta");
   await page.getByRole("button",{name:"Load games",exact:true}).click();
   await expect(page.locator(".scout-launch")).toBeVisible();
+  await page.clock.setFixedTime(new Date(start + 29*60000));
+  await page.reload();
+  await expect(page.locator(".scout-launch")).toBeVisible();
+  await expect(page.locator(".research-results .pill").first()).toHaveText("2 games");
+  expect(requests).toHaveLength(1);
+  await page.clock.setFixedTime(new Date(start + 30*60000));
   await page.reload();
   await expect(page.locator(".scout-launch")).toBeVisible();
   await expect(page.locator(".research-results .pill").first()).toHaveText("3 games");
@@ -141,6 +150,10 @@ test("Current Chess.com month reuses parsed games and adds a new game", async ({
   await page.getByLabel("Public username").fill("repeat");
   await page.getByRole("button",{name:"Load games",exact:true}).click();
   await expect(page.locator(".scout-launch")).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".scout-launch")).toBeVisible();
+  expect(loads).toBe(1);
+  await page.clock.setFixedTime(new Date(now.getTime()+31*60000));
   await page.reload();
   await expect(page.locator(".scout-launch")).toBeVisible();
   await expect(page.locator(".research-results .pill").first()).toHaveText("2 games");

@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { ScoutResults, recentResult } from "../lib/scoutResults";
+import { writePart } from "../lib/importProgress";
+import { useContext, useEffect, useState } from "react";
 import { Chess } from "chess.js";
 import { scoutSearch } from "../lib/scoutSearch";
 import { classifyMove } from "../lib/gameReview";
@@ -11,6 +13,7 @@ type Totals = { good: number; moves: number; games: number };
 export default function OpeningAccuracy({ groups, side, choose }: {
   groups: ScoutReport["accuracy"]; side: string; choose: (name: string) => void;
 }) {
+  const scope = useContext(ScoutResults);
   const [scores, setScores] = useState<Totals[]>([]);
   const [status, setStatus] = useState("");
   useEffect(() => {
@@ -35,6 +38,13 @@ export default function OpeningAccuracy({ groups, side, choose }: {
       return value;
     }
     async function run() {
+      const saved = scope && await recentResult<Totals[]>(scope, "accuracy");
+      signal.throwIfAborted();
+      if (saved) {
+        setScores(saved);
+        setStatus("");
+        return;
+      }
       setStatus("Searching...");
       const totals = groups.map(() => ({good:0, moves:0, games:0}));
       // Alternate between openings so each bar gets an estimate early.
@@ -62,13 +72,14 @@ export default function OpeningAccuracy({ groups, side, choose }: {
           setScores([...totals]);
         }
       }
+      if (scope) void writePart(scope, "accuracy", totals);
       setStatus("");
     }
     run().catch(() => {
       if (!signal.aborted) setStatus("Accuracy analysis interrupted.");
     }).finally(() => engine.close());
     return () => { controller.abort(); engine.close(); };
-  }, [groups, side]);
+  }, [groups, side, scope]);
 
   return (
     <section className="scout-accuracy">
