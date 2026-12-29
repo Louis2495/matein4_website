@@ -626,7 +626,7 @@ export default function ScoutingReport({
   const [family, setFamily] = useState("");
   const opening = useMemo(() => line.slice(0, ply), [line, ply]);
   const [hovered, setHovered] = useState<Position>();
-  const [view, setView] = useState<"prepare" | "summary" | "full">("prepare");
+  const [view, setView] = useState<"prepare" | "summary" | "full">("summary");
   const preparing = view === "prepare", quick = view === "summary";
   const playback = useScoutPlayback();
   const { run, stop } = playback;
@@ -776,7 +776,7 @@ export default function ScoutingReport({
                 </div>
               </div>
               <div className="scout-opponent">
-                <strong title={identity}>{identity}</strong>
+                <span title={identity}>{identity}</span>
                 <span>Opponents</span>
                 <span>Draws</span>
                 {total && (

@@ -283,10 +283,15 @@ test("Summary opens immediately, separates opening frequency from wins and previ
   await page.locator(".scout-launch").click();
   const report = page.getByRole("dialog");
   const summary = report.getByRole("button",{name:"Summary",exact:true});
-  await summary.click();
+  await expect(summary).toHaveAttribute("aria-pressed","true");
   await expect(report.getByRole("heading",{name:"Scouting report"})).toHaveCount(0);
   const opponent = report.locator(".scout-opponent");
-  await expect(opponent.locator(":scope > strong, :scope > span")).toHaveText(["Tester","Opponents","Draws"]);
+  await expect(opponent.locator(":scope > span")).toHaveText(["Tester","Opponents","Draws"]);
+  const styles = await opponent.locator(":scope > span").evaluateAll(labels => labels.map(label => {
+    const {fontSize, fontFamily, fontWeight, color} = getComputedStyle(label);
+    return [fontSize, fontFamily, fontWeight, color];
+  }));
+  expect(styles).toEqual([styles[0], styles[0], styles[0]]);
   await expect(opponent.locator(".result-counts")).toHaveAccessibleName("1 wins, 2 losses, 1 draws");
   await expect(summary).toBeVisible();
   expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -451,6 +456,7 @@ test("Black replies combine Italian, Spanish and Vienna games ahead of the Frenc
 
 test("Prepare opens at one repeated mistake and replays both branches in place", async ({page}) => {
   await page.locator(".scout-launch").click();
+  await page.getByRole("button",{name:"Prepare",exact:true}).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("button",{name:"Prepare", exact:true})).toHaveAttribute("aria-pressed","true");
   await expect(dialog.locator(".scout-view button")).toHaveText(["Summary","Prepare","Full report"]);
@@ -463,7 +469,7 @@ test("Prepare opens at one repeated mistake and replays both branches in place",
   const scores = dialog.locator(".scout-opponent");
   await expect(scores).not.toContainText("games");
   for (let i=0; i<3; i++) {
-    const name = (await scores.locator(":scope > strong, :scope > span").nth(i).boundingBox())!;
+    const name = (await scores.locator(":scope > span").nth(i).boundingBox())!;
     const count = (await scores.locator("b").nth(i).boundingBox())!;
     expect(name.x + name.width/2).toBeCloseTo(count.x + count.width/2,0);
   }
@@ -490,6 +496,7 @@ test("Prepare opens at one repeated mistake and replays both branches in place",
 
 test("Prepare reuses saved Stockfish checks after a page reload", async ({page}) => {
   await page.locator(".scout-launch").click();
+  await page.getByRole("button",{name:"Prepare",exact:true}).click();
   await expect(page.locator(".plan-empty")).toHaveText("Checking for mistakes you can punish");
   const answer = page.locator(".plan-turn");
   await expect(answer).toContainText("2…Qh4#", {timeout:20000});
@@ -506,6 +513,7 @@ test("Prepare reuses saved Stockfish checks after a page reload", async ({page})
     };
   });
   await page.locator(".scout-launch").click();
+  await page.getByRole("button",{name:"Prepare",exact:true}).click();
   await expect(answer).toContainText("2…Qh4#");
   await expect(page.locator(".scout-board .eval-meter")).toHaveAttribute("aria-label", /^Evaluation M-1$/);
 });

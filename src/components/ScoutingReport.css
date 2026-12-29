@@ -97,9 +97,7 @@
   min-width:0;
   max-width:100%;
 }
-.scout-opponent strong {
-  color:var(--text);
-  font-size:1.15rem;
+.scout-opponent > span:first-child {
   white-space:nowrap;
   overflow:hidden;
   text-overflow:ellipsis;
@@ -126,7 +124,6 @@
 @media(max-width:600px) {
   .scout-header .scout-side:first-child { flex-direction:column; gap:2px; }
   .scout-opponent { font-size:.8rem; column-gap:7px; }
-  .scout-opponent strong { font-size:.93rem; }
   .scout-opponent .result-counts { font-size:1rem; }
 }
 @media(max-width:399px) {
