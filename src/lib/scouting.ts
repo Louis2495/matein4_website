@@ -17,7 +17,7 @@ type RecordLine = {
 export type Route = RecordLine & { name: string };
 export type Candidate = Route & { opportunities: number; approachCount: number; replies: Record<string, number> };
 export type ScoutReport = ReturnType<typeof scout>;
-type Entry = Pick<ResearchGame, "speed" | "moves" | "result" | "color" | "positions" | "lastPosition">;
+type Entry = Pick<ResearchGame, "speed" | "moves" | "result" | "color" | "positions" | "lastPosition"> & { transposed?: boolean };
 
 // Remote games arrive indexed. Validate and index device games once per
 // report, so changing filters never replays the full library.
@@ -169,15 +169,42 @@ export function prepareScout(games: Entry[], side: string, openings: Pick<Openin
     if (family !== parent) replyNames.set(moves.join(" "), family);
     else if (variation) replyNames.set(moves.join(" "), variation);
   }
-  const ordered = games.filter(g => g.color === side && g.moves.length &&
-    ["1-0", "0-1", "1/2-1/2"].includes(g.result)).sort((a, b) => {
+  function compare(a: Entry, b: Entry) {
     const end = Math.min(a.moves.length, b.moves.length, researchPlies);
     for (let i = 0; i < end; i++) {
       if (a.moves[i] !== b.moves[i]) return a.moves[i] < b.moves[i] ? -1 : 1;
     }
     return a.moves.length - b.moves.length;
-  });
-  return (opening: string[] = [], family = "") => reportFor(ordered, side, names, replyNames, opening, family);
+  }
+  const ordered = games.filter(g => g.color === side && g.moves.length &&
+    ["1-0", "0-1", "1/2-1/2"].includes(g.result)).sort(compare);
+  return (opening: string[] = [], family = "") => {
+    if (opening.length < 2 || family) return reportFor(ordered, side, names, replyNames, opening, family);
+    // Replay continuations from the selected position even if a game got
+    // there by another move order. Never count a game twice on repetition.
+    const board = new Chess();
+    const path = opening.map(move => {
+      const hash = board.hash();
+      board.move(move);
+      return hash;
+    });
+    const hash = board.hash();
+    const matched: Entry[] = [];
+    for (const game of ordered) {
+      if (opening.every((move, i) => game.moves[i] === move)) {
+        matched.push(game);
+        continue;
+      }
+      const at = game.positions?.indexOf(hash) ?? -1;
+      if (at < 0 && game.lastPosition !== hash) continue;
+      const offset = at < 0 ? game.moves.length : at;
+      matched.push({...game, transposed:true,
+        moves: opening.concat(game.moves.slice(offset)),
+        positions: path.concat(game.positions?.slice(offset) ?? []),
+      });
+    }
+    return reportFor(matched.sort(compare), side, names, replyNames, opening, family);
+  };
 }
 
 // Descriptions for unnamed replies are literal, not invented variation names.
@@ -270,7 +297,7 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, rep
       }
       // If the opponent just made the repeated mistake, the best reply
       // belongs to the position on screen. Exclude only earlier turns.
-      if (i + 1 < start) continue;
+      if (i + 1 < start || (game.transposed && i + 1 === start)) continue;
       if ((i % 2 === 0) === (side === "w")) {
         if (!hash || i === 0) continue;
         if (!visited.has(hash)) {

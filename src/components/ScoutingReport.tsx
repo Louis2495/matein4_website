@@ -13,11 +13,11 @@ import { useData } from "../lib/store";
 import { scoutSearch } from "../lib/scoutSearch";
 import type { Opening } from "../lib/types";
 import type { ResearchGame } from "../lib/researchGames";
-import { primaryFirstMoves, positionScore, replyHistory, hasScoutingEdge, type Candidate, type Plan, type Route, type ScoutReport } from "../lib/scouting";
+import { primaryFirstMoves, positionScore, replyHistory, hasScoutingEdge, type Candidate, type Plan, type ScoutReport } from "../lib/scouting";
 import "./ScoutingReport.css";
 
 import { moveEvents, positionsFor, ScoutMoves, type Navigation } from "./ScoutMoves";
-import ExpectedOpening, { notation } from "./ExpectedOpening";
+import ExpectedOpening from "./ExpectedOpening";
 
 type Finding = {
   moves: string[];
@@ -145,8 +145,7 @@ async function checkLine(line: Candidate, search: ReturnType<typeof scoutSearch>
   };
 }
 
-// Full report and Prepare share the tactical verdict. Only Prepare requires
-// our entire approach to be safe, even when the final position is winning.
+// Flag risky setups without hiding a real, repeatable mistake.
 async function safeApproach(finding: Finding, search: ReturnType<typeof scoutSearch>["evaluate"]) {
   if (finding.setupScore > 75) return false;
   const {moves} = finding.line;
@@ -220,20 +219,15 @@ function LineBoard({ preparing, boardPlayers, moves, ply, nav, hovered, flipped,
           <button disabled={ply === moves.length} aria-label="Next preview move" onClick={() => step(moves, ply + 1)}><ChevronRight size={18}/></button>
         </div>
         <PlaybackControls />
-        {!preparing && !!moves.length && <>
+        {!!moves.length && <>
           <div className="scout-moves" ref={strip}>
-            <ScoutMoves nav={nav} moves={moves} start={0} current={ply} />
+            <ScoutMoves nav={preparing ? {...nav, select:step} : nav} moves={moves} start={0} current={ply} />
           </div>
           <button className="scout-expand" disabled={!ply} onClick={expand}>Open in Research</button>
         </>}
       </div>
     </aside>
   );
-}
-
-function mistakeTitle(f: Finding) {
-  const opponent = f.line.moves.length % 2 ? "White" : "Black";
-  return opponent + "’s " + f.played + " " + f.opportunity;
 }
 
 function moveShare(count: number, total: number) {
@@ -330,41 +324,51 @@ function ReplyEvidence({ finding }: { finding: Finding }) {
   );
 }
 
-function Preparation({ report, nav, current, shown, reset }: {
-  report: ScoutReport; nav: Navigation; current: number; shown: string[]; reset: () => void;
+type MistakeLine = Candidate & Partial<Pick<Plan, "decisions">>;
+type Result = Finding & {line: MistakeLine; safe: boolean};
+
+function Preparation({ report, visible, nav, current, shown, start }: {
+  report: ScoutReport; visible: boolean; nav: Navigation; current: number; shown: string[]; start: number;
 }) {
-  const [first, setFirst] = useState("");
-  const lines = useMemo(() => first ? report.plans.filter(p => p.moves[0] === first) : report.plans, [first, report]);
-  const choices = useMemo(() => [...new Set([...primaryFirstMoves, ...report.plans.map(p => p.moves[0])])], [report]);
-  return <section className="prep-plan">
-    <select aria-label="First move" value={first} onChange={e => {
-      if (e.target.value) nav.select([e.target.value]);
-      else reset();
-      setFirst(e.target.value);
-    }}>
-      <option value="">Any first move</option>
-      {choices.map(m => <option key={m} value={m}>{positionsFor([m])[1].label}</option>)}
-    </select>
-    <PlanResults key={first} first={first} lines={lines} nav={nav} current={current} shown={shown} />
-  </section>;
+  // Start with repeatable setups, then cover every other repeated mistake.
+  const lines = useMemo(() => {
+    const routes = new Map<string, MistakeLine>();
+    for (const plan of report.plans) routes.set(plan.moves.join(" "), plan);
+    for (const check of report.checks) {
+      const key = check.moves.join(" ");
+      const plan = routes.get(key);
+      if (!plan || check.count > plan.count) routes.set(key, check);
+    }
+    return [...routes.values()];
+  }, [report]);
+  const scan = useFindings(lines, start);
+  if (!visible) return null;
+  return <PlanResults {...scan} count={lines.length} nav={nav} current={current} shown={shown} />;
 }
 
-function PlanResults({ first, lines, nav, current: cursor, shown }: {
-  first: string; lines: Plan[]; nav: Navigation; current: number; shown: string[];
+function PlanResults({ found, scanning, failed, done, count, nav, current: cursor, shown }: ReturnType<typeof useFindings> & {
+  count:number; nav: Navigation; current: number; shown: string[];
 }) {
-  const { found, scanning, failed, done } = useFindings(lines, 0, true, first);
-  const [index, setIndex] = useState(0);
-  const result = found[index];
-  // The scan appends alternatives. Never replace a line during rehearsal.
+  // Freeze the current card while new results arrive. Arrows browse the
+  // selected position's entire list, independent of the preview board.
+  const [selected, setSelected] = useState<Result>();
+  const result = selected ?? found[0];
+  const index = found.indexOf(result);
   useEffect(() => {
-    if (result) nav.select(result.moves, result.line.moves.length);
-  }, [result]);
+    if (result && !selected) setSelected(result);
+  }, [result, selected]);
+  function browse(next: number) {
+    const item = found[(next + found.length) % found.length];
+    if (!item) return;
+    setSelected(item);
+    nav.select(item.moves, item.line.moves.length);
+  }
   if (scanning && !result) return <div className="plan-empty" role="status">
     Checking for mistakes you can punish
-    <progress aria-label="Checking openings" value={done} max={lines.length}/>
+    <progress aria-label="Checking openings" value={done} max={count}/>
   </div>;
   if (!result) return <div className="plan-empty" role="status">
-    <h3>{failed ? "Analysis interrupted" : "No reliable trap found"}</h3>
+    <h3>{failed ? "Analysis interrupted" : "No repeated mistakes found"}</h3>
     {failed ? "Reopen the report to retry." : "Try more games or use Summary to see their usual moves."}
   </div>;
   const { moves, fallback, line, explanation, history } = result;
@@ -375,11 +379,14 @@ function PlanResults({ first, lines, nav, current: cursor, shown }: {
     <div className="plan-heading">
       <h3>{line.name}</h3>
       {found.length > 1 && <div>
-        <button aria-label="Previous plan" disabled={!index} onClick={() => setIndex(index - 1)}><ChevronLeft size={18}/></button>
+        <button aria-label="Previous mistake" onClick={() => browse(index - 1)}><ChevronLeft size={18}/></button>
         {index + 1} / {found.length}
-        <button aria-label="Next plan" disabled={index + 1 === found.length} onClick={() => setIndex(index + 1)}><ChevronRight size={18}/></button>
+        <button aria-label="Next mistake" onClick={() => browse(index + 1)}><ChevronRight size={18}/></button>
       </div>}
     </div>
+    {scanning && <progress aria-label="Checking openings" value={done} max={count}/>}
+    {failed && <small>Search interrupted. Showing completed checks.</small>}
+    {!result.safe && <small>The setup may give your opponent an advantage before the mistake.</small>}
     <div className="plan-route">
       <div className="scout-sequence">
         <PlayLine moves={moves}/>
@@ -404,14 +411,16 @@ function PlanResults({ first, lines, nav, current: cursor, shown }: {
     </div>}
     <details>
       <summary>They played {result.played} in <b>{line.count} of {line.opportunities}</b> games here{line.opportunities < 5 && " · Small sample"}</summary>
-      <div className="plan-history">
+      {line.decisions && <div className="plan-history">
         {line.decisions.map(d => <button key={d.ply} {...moveEvents(nav, moves, d.ply)}>
           <strong>{labels[d.ply].label}</strong>
           <span>{d.count} of {d.total}</span>
           <b>{moveShare(d.count,d.total)}</b>
         </button>)}
-      </div>
-      <small>Each row counts their choices after the exact preceding moves.</small>
+      </div>}
+      {line.approachCount < line.count && <small>Seen via multiple move orders</small>}
+      {result.cost && <small>{result.cost}</small>}
+      {result.precise && <small>At least 0.8 pawns better than the next choice.</small>}
       {history.recorded > 0 && <ReplyEvidence finding={result}/>}
     </details>
     {fallback && <details>
@@ -427,10 +436,9 @@ function PlanResults({ first, lines, nav, current: cursor, shown }: {
   </article>;
 }
 
-function useFindings<T extends Candidate>(checks: T[], start: number, prepare = false, first = "") {
+function useFindings(checks: MistakeLine[], start: number) {
   const scope = useContext(ScoutResults);
-  const part = prepare ? "prepare-v2:" + first : "full-v2";
-  type Result = Finding & {line: T};
+  const part = "mistakes-v1";
   const [found, setFound] = useState<Result[]>([]);
   const [done, setDone] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -449,11 +457,6 @@ function useFindings<T extends Candidate>(checks: T[], start: number, prepare = 
       const results: Result[] = [];
       try {
         for (const [i, line] of checks.entries()) {
-          // Do not spend another slot on the same trap a few moves later.
-          if (prepare && results.some(r => r.line.moves.every((m,j) => line.moves[j] === m))) {
-            setDone(i + 1);
-            continue;
-          }
           // Workers return fresh objects after each filter change. Reuse a
           // result only when both the line and its report statistics agree.
           const key = JSON.stringify([line.moves, line.count, line.opportunities, line.replies, line.wins, line.draws]);
@@ -465,19 +468,18 @@ function useFindings<T extends Candidate>(checks: T[], start: number, prepare = 
             if (checked.size > 512) checked.delete(checked.keys().next().value!);
           }
           const {finding} = verdict;
-          if (finding && prepare && verdict.safe === undefined) {
+          if (finding && verdict.safe === undefined) {
             verdict.safe = await safeApproach(finding, engine.evaluate);
             if (ctrl.signal.aborted) return;
           }
-          if (finding && (!prepare || verdict.safe)) {
+          if (finding) {
             // Use this archive's decision counts even when the engine result is cached.
-            results.push({ ...finding, line });
-            setFound(prepare ? [...results] : variedLines(results, start));
-            if (prepare && results.length === 3) break;
+            results.push({ ...finding, line, safe: !!verdict.safe });
+            setFound(variedLines(results, start));
           }
           setDone(i + 1);
         }
-        if (scope) void writePart(scope, part, prepare ? results : variedLines(results, start));
+        if (scope) void writePart(scope, part, variedLines(results, start));
       } finally {
         engine.close();
       }
@@ -486,134 +488,8 @@ function useFindings<T extends Candidate>(checks: T[], start: number, prepare = 
       if (!ctrl.signal.aborted) setFailed(true);
     });
     return () => ctrl.abort();
-  }, [checks, start, prepare, scope, part]);
-  return { found, failed, done, scanning: done < checks.length && !failed && (!prepare || found.length < 3) };
-}
-
-function Mistakes({ checks, nav, start, visible }: {
-  visible: boolean;
-  start: number;
-  checks: Candidate[];
-  nav: Navigation;
-}) {
-  const [limit, setLimit] = useState(3);
-  const {found, failed, done, scanning} = useFindings(checks, start);
-  // Keep the same scan running across tabs without rendering hidden cards.
-  if (!visible) return null;
-  return (
-    <section className="scout-findings">
-      <h3>Repeated Mistakes ({found.length})</h3>
-      {scanning && <progress value={done} max={checks.length} />}
-      {failed ? <small>Engine check interrupted.</small>
-        : scanning ? <small>Searching...</small>
-        : !found.length && <small>{checks.length ? "No clear mistakes found."
-          : "No move repeated in the same position across two games. Try a wider opening."}</small>}
-      {found.slice(0, limit).map(f => {
-        return (
-          <article className="scout-finding" key={f.moves.join()}>
-            <div className="scout-row">
-              <small>{f.line.name}</small>
-              <span className="scout-rate">{f.line.count} of {f.line.opportunities} games here{f.line.opportunities < 4 && " · Small sample"}</span>
-            </div>
-            <button className="scout-title" {...moveEvents(nav, f.moves, f.line.moves.length)}>
-              {mistakeTitle(f)}
-            </button>
-            <button className="scout-answer" {...moveEvents(nav, f.moves, f.line.moves.length + 1)}>
-              {f.explanation}
-            </button>
-            <div className="scout-play-row">
-              <PlayLine moves={f.moves} />
-              <div className="scout-sequence">
-                <ScoutMoves moves={f.moves} mistake={f.line.moves.length} nav={nav} />
-              </div>
-            </div>
-            <details className="scout-evidence">
-              <summary>Game history &amp; evaluation</summary>
-              <ReplyEvidence finding={f} />
-              {f.cost && <small>{f.cost}</small>}
-              {f.precise && <small>At least 0.8 pawns better than the next choice.</small>}
-              {f.line.approachCount < f.line.count && <small>Seen via multiple move orders</small>}
-            </details>
-          </article>
-        );
-      })}
-      {found.length > limit && <button className="scout-more" onClick={() => setLimit(limit + 4)}>Show more lines</button>}
-    </section>
-  );
-}
-
-function Chart({
-  families,
-  startPly,
-  nav,
-  grouped,
-}: {
-  families: Route[];
-  grouped: boolean;
-  startPly: number;
-  nav: Navigation;
-}) {
-  const [start, setStart] = useState(0);
-  const [size, setSize] = useState(() => (window.innerWidth < 600 ? 3 : 5));
-  useEffect(() => {
-    function resize() {
-      setSize(window.innerWidth < 600 ? 3 : 5);
-      setStart(0);
-    }
-    window.addEventListener("resize", resize);
-    return () => window.removeEventListener("resize", resize);
-  }, []);
-  return (
-    <section>
-      <div className="scout-row">
-        <h3>
-          {!grouped
-            ? "Opponent’s win rate by continuation"
-            : "Opponent’s opening win rate"}
-        </h3>
-        {families.length > size && (
-          <div>
-            <button
-              aria-label="Previous openings"
-              disabled={!start}
-              onClick={() => setStart(start - size)}
-            >
-              <ChevronLeft size={18} />
-            </button>
-            <button
-              aria-label="More openings"
-              disabled={start + size >= families.length}
-              onClick={() => setStart(start + size)}
-            >
-              <ChevronRight size={18} />
-            </button>
-          </div>
-        )}
-      </div>
-      <div className="scout-chart">
-        {families.slice(start, start + size).map((f) => {
-          const pct = Math.round((100 * f.wins) / f.count);
-          const results = `${f.wins} wins · ${f.losses} losses · ${f.draws} draws`;
-          return (
-            <button
-              key={f.name}
-              {...moveEvents(nav, f.moves)}
-              title={results}
-            >
-              <strong>{grouped ? f.name : notation(f.moves, startPly)}</strong>
-              <small>{f.count} {f.count === 1 ? "game" : "games"}</small>
-              <span className="scout-outcomes" role="img" aria-label={results}>
-                <i className="scout-wins" style={{ flex: f.wins }} />
-                <i className="scout-losses" style={{ flex: f.losses }} />
-                <i className="scout-draws" style={{ flex: f.draws }} />
-              </span>
-              <b>{pct}%</b>
-            </button>
-          );
-        })}
-      </div>
-    </section>
-  );
+  }, [checks, start, scope, part]);
+  return { found, failed, done, scanning: done < checks.length && !failed };
 }
 
 export default function ScoutingReport({
@@ -647,7 +523,7 @@ export default function ScoutingReport({
   const prefix = line.slice(0, ply).join(" ");
   const opening = useMemo(() => prefix ? prefix.split(" ") : [], [prefix]);
   const [hovered, setHovered] = useState<{moves:string[]; ply:number}>();
-  const [view, setView] = useState<"prepare" | "summary" | "full">("summary");
+  const [view, setView] = useState<"prepare" | "summary">("summary");
   const preparing = view === "prepare", quick = view === "summary";
   const playback = useScoutPlayback();
   const { run, stop } = playback;
@@ -655,7 +531,7 @@ export default function ScoutingReport({
     stop();
     setHovered(undefined);
   }, [open, side, view, games]);
-  const scope = searchId && data ? JSON.stringify(["scout-v2", searchId, side, opening, family]) : undefined;
+  const scope = searchId && data ? JSON.stringify(["scout-v3", searchId, side, opening, family]) : undefined;
   const [loaded, setLoaded] = useState<{scope?: string; report: ScoutReport}>();
   const report = loaded?.scope === scope ? loaded?.report : undefined;
   const [failed, setFailed] = useState(false);
@@ -708,7 +584,7 @@ export default function ScoutingReport({
   }, [open, games, side, data, error, opening, family, scope]);
   function select(moves: string[], index = moves.length) {
     stop();
-    setView("full");
+    setView("prepare");
     setHovered(undefined);
     setPinned(undefined);
     setLine(moves);
@@ -735,14 +611,13 @@ export default function ScoutingReport({
     if (index <= 1) setView("summary");
   }
   const playWhite = quick && side === "b";
-  const grouped = !family && !opening.length;
   const displayed = run ?? pinned ?? { moves: line, ply };
-  const play = preparing ? preview : quick ? (playWhite && displayed.ply === 0 ? chooseFirst : preview) : select;
-  function selectRoute(moves: string[]) {
-    if (!grouped) return preview(moves);
-    select(moves);
-    setFamily(report?.families.find(f => f.moves === moves)?.name ?? "");
-  }
+  const play = quick && playWhite && displayed.ply === 0 ? chooseFirst : select;
+  const firstMoves = useMemo(() => {
+    const choices = new Set(primaryFirstMoves);
+    for (const game of games) if (game.color === side && game.moves[0]) choices.add(game.moves[0]);
+    return [...choices];
+  }, [games, side]);
   function expand(moves: string[]) {
     setOpen(false);
     replay(moves);
@@ -758,8 +633,6 @@ export default function ScoutingReport({
   const total = useMemo(() => open && position
     ? positionScore(games, side, position.hash, visible.moves, visible.ply)
     : undefined, [open, games, side, position, visible.moves, visible.ply]);
-  const common = report?.families[0];
-  const continuations = report?.continuations ?? 0;
   const start = opening.length;
   return (
     <>
@@ -804,11 +677,8 @@ export default function ScoutingReport({
                     if (!quick) { chooseOpening([]); setView("summary"); }
                   }}>Summary</button>
                   <button aria-pressed={preparing} onClick={() => {
-                    if (!preparing) { chooseOpening([]); setView("prepare"); }
+                    if (!preparing) select(displayed.moves, displayed.ply);
                   }}>Prepare</button>
-                  <button aria-pressed={view === "full"} onClick={() => {
-                    if (view !== "full") { setPinned(undefined); setView("full"); }
-                  }}>Full report</button>
                 </div>
               </div>
               <div className="scout-opponent">
@@ -828,78 +698,41 @@ export default function ScoutingReport({
             <ScoutResults.Provider value={scope}>
             <div className="scout-layout">
               <LineBoard preparing={preparing} boardPlayers={boardPlayers} moves={displayed.moves} ply={displayed.ply}
-                nav={nav} play={play} step={preparing || run || pinned ? preview : playWhite ? chooseFirst : select}
+                nav={nav} play={play} step={preparing ? select : run || pinned ? preview : playWhite ? chooseFirst : select}
                 hovered={previewLine ? position : undefined} flipped={side === "w"}
                 expand={() => expand(displayed.moves.slice(0, displayed.ply))} />
-              <div className="scout-details">
+              <div className={preparing ? "scout-details prep-plan" : "scout-details"}>
                 {playWhite && (start
                   ? <button className="scout-more" onClick={() => chooseFirst([])}>Change first move</button>
                   : <strong>Make a first move on the board.</strong>)}
-                {view === "full" && <ExpectedOpening
-                  games={games}
-                  side={side}
-                  openings={data}
-                  selected={opening}
-                  choose={chooseOpening}
-                  nav={nav}
-                  family={family}
-                />}
-                    {failed ? (
-                      "Couldn’t prepare the report."
-                    ) : !report ? (
-                      "Grouping games…"
-                    ) : !report.total.count ? (
-                      start ? (
-                        <small role="status">
-                          No finished games match this exact move order for this color.
-                        </small>
-                      ) : (
-                        "No finished games for this color."
-                      )
-                    ) : (
-                      preparing ? <Preparation report={report} nav={nav} current={displayed.ply} shown={displayed.moves}
-                        reset={() => { stop(); setPinned(undefined); setHovered(undefined); }} /> : quick ? <>
-                        {(!playWhite || start === 1) && <FirstMoves report={report} nav={nav} opening={opening} />}
-                        {playWhite && report.byFirst.length > 0 && <CommonReplies report={report} nav={nav} choose={chooseFirst} />}
-                        <OpeningAccuracy groups={report.accuracy} side={side}
-                          choose={name => { select(opening); setFamily(name); }} />
-                      </> : <>
-                        {!!start && common && total && (
-                          <section>
-                            <h3>
-                              {(start % 2 === 0) === (side === "w")
-                                ? "Their most common reply"
-                                : "Most played against them"}
-                            </h3>
-                            <div className="scout-row scout-common">
-                              <strong>
-                                <button {...moveEvents(nav, common.moves)}>{notation(common.moves, start)}</button> · {common.count} of{" "}
-                                {continuations} {continuations === 1 ? "game" : "games"}
-                              </strong>
-                              <button {...moveEvents({ ...nav, select }, common.moves)}>
-                                Continue from here <ChevronRight size={15} />
-                              </button>
-                            </div>
-                          </section>
-                        )}
-                        {error && !start ? (
-                          <small>Opening names unavailable.</small>
-                        ) : common ? (
-                          <Chart
-                            grouped={grouped}
-                            startPly={start}
-                            families={report.families}
-                            nav={{ ...nav, select: selectRoute }}
-                          />
-                        ) : (
-                          <small>
-                            No further moves recorded from this position.
-                          </small>
-                        )}
-                      </>
-                    )}
+                {preparing && <>
+                  <div className="scout-row">
+                    <select aria-label="First move" value={opening[0] ?? ""}
+                      onChange={e => chooseOpening(e.target.value ? [e.target.value] : [])}>
+                      <option value="">Any first move</option>
+                      {firstMoves.map(m => <option key={m} value={m}>{positionsFor([m])[1].label}</option>)}
+                    </select>
+                    {displayed.ply > 0 && (pinned || run) &&
+                      <button onClick={() => chooseOpening(displayed.moves.slice(0, displayed.ply))}>From here</button>}
+                  </div>
+                  {start || family ? <ExpectedOpening games={games} side={side} openings={data}
+                    selected={opening} choose={chooseOpening} nav={{...nav, select}} family={family} />
+                    : <details><summary>Find an opening</summary>
+                      <ExpectedOpening games={games} side={side} openings={data}
+                        selected={opening} choose={chooseOpening} nav={{...nav, select}} family={family} />
+                    </details>}
+                  {failed ? "Couldn’t prepare the report." : !report ? "Grouping games…" :
+                    !report.total.count ? <small role="status">No finished games match this position.</small> : null}
+                </>}
+                {quick && (failed ? "Couldn’t prepare the report." : !report ? "Grouping games…" :
+                  !report.total.count ? "No finished games for this color." : <>
+                    {(!playWhite || start === 1) && <FirstMoves report={report} nav={nav} opening={opening} />}
+                    {playWhite && report.byFirst.length > 0 && <CommonReplies report={report} nav={nav} choose={chooseFirst} />}
+                    <OpeningAccuracy groups={report.accuracy} side={side}
+                      choose={name => { select(opening); setFamily(name); }} />
+                  </>)}
                 {!failed && report && report.total.count > 0 && (
-                  <Mistakes visible={view === "full"} start={start} checks={report.checks} nav={nav} />
+                  <Preparation visible={preparing} report={report} nav={nav} current={displayed.ply} shown={displayed.moves} start={start} />
                 )}
               </div>
             </div>

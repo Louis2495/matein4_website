@@ -365,3 +365,19 @@ test("White charts keep e4 and d4 below five percent without double counting Oth
     ]);
   }
 });
+
+test("Prepare replays a shared position's continuations after either move order", () => {
+  const first = ["a2a3","a7a6","b2b3","b7b6"];
+  const second = ["b2b3","b7b6","a2a3","a7a6"];
+  const trap = ["f2f3","e7e5","g2g4","d8h4"];
+  const report = prepareScout(indexScoutGames([first,second].map(prefix =>
+    game("0-1","w",[...prefix,...trap]))),"w",[]);
+  for (const prefix of [first,second]) {
+    const filtered = report(prefix);
+    assert.equal(filtered.total.count,2);
+    const line = filtered.checks.find(c => c.moves.at(-1)==="g2g4");
+    assert.deepEqual(line.moves,[...prefix,...trap.slice(0,3)]);
+    assert.equal(line.count,2);
+    assert.equal(line.opportunities,2);
+  }
+});
