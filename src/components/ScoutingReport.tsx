@@ -13,7 +13,7 @@ import { useData } from "../lib/store";
 import { scoutSearch } from "../lib/scoutSearch";
 import type { Opening } from "../lib/types";
 import type { ResearchGame } from "../lib/researchGames";
-import { positionScore, replyHistory, hasScoutingEdge, type Candidate, type Plan, type Route, type ScoutReport } from "../lib/scouting";
+import { primaryFirstMoves, positionScore, replyHistory, hasScoutingEdge, type Candidate, type Plan, type Route, type ScoutReport } from "../lib/scouting";
 import "./ScoutingReport.css";
 
 import { moveEvents, positionsFor, ScoutMoves, type Navigation } from "./ScoutMoves";
@@ -237,6 +237,7 @@ function mistakeTitle(f: Finding) {
 }
 
 function moveShare(count: number, total: number) {
+  if (!count) return "0%";
   const share = count * 100 / total;
   return share < 1 ? "<1%" : Math.round(share * 10) / 10 + "%";
 }
@@ -287,10 +288,12 @@ function CommonReplies({ report, nav, choose }: {
   report: ScoutReport; nav: Navigation; choose: (moves: string[]) => void;
 }) {
   const [all, setAll] = useState(false);
+  const visible = all ? report.byFirst : report.byFirst.filter((group, i) =>
+    i < 2 || primaryFirstMoves.includes(group.moves[0]));
   return (
     <section className="prep-openings">
       <h3>Most common replies</h3>
-      {report.byFirst.slice(0, all ? undefined : 2).map(group => (
+      {visible.map(group => (
         <div key={group.moves[0]}>
           <button className="prep-after" {...moveEvents({ ...nav, select: choose }, group.moves)}>
             After {positionsFor(group.moves)[1].label}
@@ -309,7 +312,7 @@ function CommonReplies({ report, nav, choose }: {
           })}
         </div>
       ))}
-      {!all && report.byFirst.length > 2 && <button onClick={() => setAll(true)}>More first moves</button>}
+      {visible.length < report.byFirst.length && <button onClick={() => setAll(true)}>More first moves</button>}
     </section>
   );
 }
@@ -332,15 +335,16 @@ function Preparation({ report, nav, current, shown, reset }: {
 }) {
   const [first, setFirst] = useState("");
   const lines = useMemo(() => first ? report.plans.filter(p => p.moves[0] === first) : report.plans, [first, report]);
-  const choices = useMemo(() => [...new Set(report.plans.map(p => p.moves[0]))], [report]);
+  const choices = useMemo(() => [...new Set([...primaryFirstMoves, ...report.plans.map(p => p.moves[0])])], [report]);
   return <section className="prep-plan">
-    {choices.length > 1 && <select aria-label="First move" value={first} onChange={e => {
-      reset();
+    <select aria-label="First move" value={first} onChange={e => {
+      if (e.target.value) nav.select([e.target.value]);
+      else reset();
       setFirst(e.target.value);
     }}>
       <option value="">Any first move</option>
       {choices.map(m => <option key={m} value={m}>{positionsFor([m])[1].label}</option>)}
-    </select>}
+    </select>
     <PlanResults key={first} first={first} lines={lines} nav={nav} current={current} shown={shown} />
   </section>;
 }
@@ -663,7 +667,7 @@ export default function ScoutingReport({
     const id = ++request.current;
     let cancelled = false;
     async function loadReport() {
-      const saved = scope && await recentResult<ScoutReport>(scope, "report");
+      const saved = scope && await recentResult<ScoutReport>(scope, "report-v2");
       if (cancelled) return;
       if (saved) {
         setLoaded({scope, report:saved});
@@ -682,7 +686,7 @@ export default function ScoutingReport({
       worker.onmessage = ({data}) => {
         if (cancelled || data.id !== id) return;
         setLoaded({scope, report:data.report});
-        if (scope) void writePart(scope, "report", data.report);
+        if (scope) void writePart(scope, "report-v2", data.report);
       };
       worker.onerror = () => {
         if (!cancelled) setFailed(true);

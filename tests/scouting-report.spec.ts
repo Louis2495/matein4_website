@@ -307,12 +307,14 @@ test("Summary opens immediately, separates opening frequency from wins and previ
   const pie = chart("Overall");
   await expect(charts.locator(".prep-pie")).toHaveCount(4);
   await expect(report.locator(".scout")).toHaveCSS("row-gap", /^(24|32)px$/);
-  await expect(chart("Bullet")).toHaveAttribute("aria-label","Other 100%");
-  await expect(chart("Blitz")).toHaveAttribute("aria-label","Other 100%");
-  await expect(chart("Rapid")).toHaveAttribute("aria-label","e4 100%");
-  await expect(pie).toHaveAttribute("aria-label","e4 50%, Other 50%");
+  await expect(chart("Bullet")).toHaveAttribute("aria-label","e4 0%, d4 0%, Other 100%");
+  await expect(chart("Blitz")).toHaveAttribute("aria-label","e4 0%, d4 0%, Other 100%");
+  await expect(chart("Rapid")).toHaveAttribute("aria-label","e4 100%, d4 0%");
+  await expect(pie).toHaveAttribute("aria-label","e4 50%, d4 0%, Other 50%");
   await expect(pie).toHaveCSS("background-image", /conic-gradient/);
-  const first = charts.getByRole("group",{name:"Overall"}).locator("button");
+  const overall = charts.getByRole("group",{name:"Overall"});
+  await expect(overall.getByRole("button",{name:/d4/})).toContainText("0%");
+  const first = overall.getByRole("button",{name:/e4/});
   await expect(first).toHaveCount(1);
   await expect(first).toContainText("e4");
   await expect(report.getByRole("img",{name:"1 wins, 2 losses, 1 draws"})).toBeVisible();
@@ -583,7 +585,7 @@ test("Scouting bar holds the last displayed evaluation during fresh and cached n
   await expect(meter).toHaveAttribute("aria-label","Evaluation +2.00");
   const initial = await height();
   expect(initial).toBeGreaterThan(50);
-  await page.locator(".prep-charts").getByRole("group",{name:"Overall"}).locator("button").click();
+  await page.locator(".prep-charts").getByRole("group",{name:"Overall"}).getByRole("button",{name:/e4/}).click();
   await expect(meter).toHaveAttribute("aria-label","Evaluation pending");
   expect(await height()).toBe(initial);
   await expect(meter).toHaveAttribute("aria-label","Evaluation -2.00");
@@ -594,4 +596,16 @@ test("Scouting bar holds the last displayed evaluation during fresh and cached n
   for (const square of ["d2","d4"]) await board.locator('[aria-label^="'+square+',"]').click();
   await expect(meter).toHaveAttribute("aria-label","Evaluation pending");
   expect(await height()).toBe(initial);
+});
+
+test("Prepare offers both central pawn moves even without a repeated line", async ({page}) => {
+  await page.locator(".scout-launch").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button",{name:"Prepare",exact:true}).click();
+  const select = dialog.getByRole("combobox",{name:"First move"});
+  for (const move of ["d2d4","e2e4"]) {
+    await select.selectOption(move);
+    await expect(dialog.locator(".scout-steps")).toContainText("1."+move.slice(2));
+    await expect(dialog.locator(".plan-empty")).toContainText("No reliable trap found");
+  }
 });

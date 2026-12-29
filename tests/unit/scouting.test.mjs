@@ -214,7 +214,7 @@ test("White first moves group obscure and infrequent moves and ignore unfinished
   const games = [...Array(17).fill(white("e2e4")), white("g1f3"), white("g2g4"),
     white("g2g4"), game("*", "w", ["d2d4"]), game("0-1","b")];
   assert.deepEqual(scout(games, "w", []).firstMoves, [
-    { moves: ["e2e4"], count: 17 }, { moves: ["g1f3"], count: 1 }, { moves: [], count: 2 },
+    { moves: ["e2e4"], count: 17 }, { moves: ["g1f3"], count: 1 }, { moves: ["d2d4"], count: 0 }, { moves: [], count: 2 },
   ]);
   assert.deepEqual(scout([...games, white("e2e4")], "w", []).firstMoves.at(-1), {moves: [], count: 3});
   assert.deepEqual(scout(games, "b", []).firstMoves, []);
@@ -354,4 +354,14 @@ test("Board scores count transposed final positions once per game and respect co
   assert.deepEqual(positionScore(games,"b",hash,line,4), {wins:1, losses:1, draws:1});
   assert.deepEqual(positionScore(games,"w",hash,line,4), {wins:1, losses:0, draws:0});
   assert.deepEqual(positionScore(games,"w",games[4].lastPosition,moves,6), {wins:0, losses:0, draws:0});
+});
+
+test("White charts keep e4 and d4 below five percent without double counting Other", () => {
+  const games = ["bullet","blitz","rapid"].flatMap(speed =>
+    [...Array(97).fill("c2c4"),"e2e4","d2d4","g2g4"].map(move => ({...game("1-0","w",[move]),speed})));
+  for (const {slices,total} of scout(games,"w",[]).distributions) {
+    assert.deepEqual(slices.map(s => [s.moves[0],s.count/total]), [
+      ["c2c4",0.97], ["e2e4",0.01], ["d2d4",0.01], [undefined,0.01],
+    ]);
+  }
 });

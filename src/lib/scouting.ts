@@ -381,11 +381,13 @@ export function replyHistory(line: Candidate, best: string) {
   return { recorded, faced, rare };
 }
 
+export const primaryFirstMoves = ["e2e4", "d2d4"];
+
 function firstMoveShares(counts: Map<string, number>, total: number, opening: string[]) {
   if (!counts.size) return [];
-  const common = opening.length ? [...counts.keys()] : ["e2e4", "d2d4", "g1f3", "c2c4", "g2g3", "b2b3", "f2f4"];
+  const common = opening.length ? [...counts.keys()] : [...primaryFirstMoves, "g1f3", "c2c4", "g2g3", "b2b3", "f2f4"];
   const slices = common.map(move => ({ moves: [...opening, move], count: counts.get(move) ?? 0 }))
-    .filter(slice => slice.count * 20 >= total)
+    .filter(slice => slice.count * 20 >= total || (!opening.length && primaryFirstMoves.includes(slice.moves[0])))
     .sort((a,b) => b.count - a.count).slice(0,7);
   const other = total - slices.reduce((sum, slice) => sum + slice.count, 0);
   if (other) slices.push({ moves: [], count: other });
