@@ -31,7 +31,7 @@ export function ResearchAnalysis({
   // Size both variations from the longer one, reserving each score's width.
   useLayoutEffect(() => {
     const box = suggestions.current;
-    if (!box || box.closest(".research-layout")) return;
+    if (!box) return;
     const rows = box.querySelectorAll<HTMLElement>(".research-line span");
     const range = document.createRange();
     let width = -1;

@@ -6848,9 +6848,10 @@ html { scrollbar-gutter:stable; }
   padding:9px;
 }
 .research-layout .research-line span {
-  white-space:normal;
+  font-size:max(.8rem,var(--move-size,1em));
   line-height:1.55;
-  text-wrap:balance;
+  overflow-x:auto;
+  scrollbar-width:thin;
 }
 .research-layout .research-line b {
   text-align:center;
