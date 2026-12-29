@@ -4,7 +4,15 @@ test('Research downloads two months at a time and reuses historical archives on 
  await page.route('https://api.chess.com/pub/player/vet/games/archives',r=>r.fulfill({json:{archives:urls}}));
  for(const url of urls)await page.route(url,async r=>{started++;active++;peak=Math.max(peak,active);await wait;active--;await r.fulfill({json:{games:[{rules:'chess',pgn:'[White "vet"]\n[Result "1-0"]\n\n1. e4 e5 1-0'}]}});});
  await page.goto('/#research');await page.getByLabel('Public username').fill('vet');await page.getByRole('button',{name:'Load games',exact:true}).click();await expect.poll(()=>started).toBe(2);release();await expect(page.getByRole('status')).toContainText('4 games loaded');expect(peak).toBe(2);expect(started).toBe(4);
- await page.reload();await page.getByLabel('Public username').fill('vet');await page.getByRole('button',{name:'Load games',exact:true}).click();await expect(page.getByRole('status')).toContainText('4 games loaded');expect(started).toBe(4);await expect(page.locator('.research-results')).toContainText('4 games');
+ await page.reload();
+ const source=page.getByRole('button',{name:'Source',exact:true});
+ await expect(source).toHaveAttribute('aria-expanded','false');
+ await source.click();
+ await expect(page.getByLabel('Public username')).toHaveValue('vet');
+ await page.getByRole('button',{name:'Load games',exact:true}).click();
+ await expect(source).toHaveAttribute('aria-expanded','false');
+ expect(started).toBe(4);
+ await expect(page.locator('.research-results')).toContainText('4 games');
 });
 test('Research honors Retry-After and retries an archive without losing its games',async({page})=>{
  let calls=0;
