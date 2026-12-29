@@ -50,8 +50,6 @@ export default function ExpectedOpening({
   games,
   side,
   selected,
-  continuation,
-  mistake,
   choose,
   nav,
   family,
@@ -60,8 +58,6 @@ export default function ExpectedOpening({
   games: ResearchGame[];
   side: string;
   selected: string[];
-  continuation?: string[];
-  mistake?: number;
   choose: (moves: string[]) => void;
   nav: Navigation;
   family: string;
@@ -128,13 +124,13 @@ export default function ExpectedOpening({
     return (
       <section className="scout-expected">
         <div className="scout-row">
-          <strong>{continuation ? "Suggested line" : family || match?.name || "Selected moves"}</strong>
+          <strong>{family || match?.name || "Selected moves"}</strong>
           <div className="scout-tools">
             <button onClick={() => apply([])}>Change</button>
           </div>
         </div>
         {!!selected.length && <div className="scout-sequence">
-          <ScoutMoves moves={continuation ?? selected} nav={nav} current={selected.length} mistake={mistake} />
+          <ScoutMoves moves={selected} nav={nav} />
         </div>}
       </section>
     );
@@ -184,10 +180,7 @@ export default function ExpectedOpening({
                 <ArrowRight size={16} />
               </button>
               <div className="scout-sequence">
-                <ScoutMoves moves={o.moves} nav={{...nav, select: (moves, index) => {
-                  setQuery("");
-                  nav.select(moves, index);
-                }}} />
+                <ScoutMoves moves={o.moves} nav={nav} />
               </div>
             </div>
           ))}

@@ -226,7 +226,7 @@ test("Scouting finds and replays a repeated move-ten blunder across move orders"
   await line.locator(".scout-error").click();
   const board = report.locator(".scout-board");
   await expect(board.locator(".scout-steps")).toContainText("10.g4");
-  await expect(report.locator(".scout-expected .scout-best")).toHaveText("10…Qh4#");
+  await expect(line.locator(".scout-best")).toHaveText("10…Qh4#");
   await board.getByLabel("Next preview move").click();
   await expect(board.locator(".scout-steps")).toContainText("10…Qh4#");
   await page.getByRole("button", { name: "Open in Research" }).click();
@@ -273,9 +273,9 @@ test("Scouting shows multiple repeated traps including a queen loss the opponent
   await board.getByLabel("Previous preview move").click();
   await expect(board.locator(".scout-steps")).toContainText("3…Nxe5");
   await board.locator(".scout-moves button").nth(3).click();
-  await expect(report).toContainText("3 games ·");
+  await expect(report).toContainText("5 games ·");
   await expect(finding).toBeVisible({timeout:15000});
-  await expect(report.locator(".scout-finding").filter({hasText:"allows mate in one"})).toHaveCount(0);
+  await expect(report.locator(".scout-finding").filter({hasText:"allows mate in one"})).toBeVisible();
   expect(await report.evaluate(d => d.scrollWidth <= d.clientWidth + 1)).toBeTruthy();
 });
 
@@ -321,10 +321,20 @@ test("Summary opens immediately, separates opening frequency from wins and previ
   await expect(board.locator('[aria-label^="h4,"]')).toHaveAttribute("aria-label", /black queen/);
   await reply.click();
   await expect(board.locator(".scout-steps")).toContainText("Qh4#");
-  await expect(report.locator(".scout-expected")).toContainText("Suggested line");
+  await expect(card).toBeVisible();
+  await expect(report.locator(".scout-key")).toContainText("Your moves");
+  await expect(board.locator(".eval-meter")).toHaveAttribute("aria-label","Evaluation checkmate");
   await summary.click();
   await first.click();
-  await expect(report).toContainText("2 games · 1 / 0 / 1");
+  await expect(summary).toHaveAttribute("aria-pressed","true");
+  await expect(board.locator(".scout-steps")).toContainText("1.e4");
+  await expect(report).toContainText("4 games · 1 / 2 / 1");
+  const meter = board.locator(".eval-meter");
+  await expect(meter).toHaveAttribute("aria-label", /^Evaluation [+-]/,{timeout:15000});
+  const bar = (await meter.boundingBox())!;
+  const squares = (await board.locator(".board").boundingBox())!;
+  expect(bar.x + bar.width).toBeLessThan(squares.x);
+  expect(Math.abs(bar.height - squares.height)).toBeLessThan(2);
   await summary.click();
   await report.getByRole("button",{name:"White",exact:true}).click();
   await expect(sicilian).toContainText("100%");

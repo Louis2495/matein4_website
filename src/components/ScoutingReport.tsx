@@ -1,3 +1,4 @@
+import { useScoutEvaluation } from "./useScoutEvaluation";
 import OpeningAccuracy from "./OpeningAccuracy";
 import TimeCategoryIcon from "./TimeCategoryIcon";
 import { Playback, PlaybackControls, PlayLine, useScoutPlayback } from "./ScoutPlayback";
@@ -148,7 +149,9 @@ type Position = ReturnType<typeof positionsFor>[number];
 
 type BoardPlayers = Pick<ComponentProps<typeof Board>, "playerNames" | "playerCountries">;
 
-function LineBoard({ boardPlayers, moves, ply, nav, hovered, flipped, expand }: {
+function LineBoard({ boardPlayers, moves, ply, nav, hovered, flipped, expand, play, step }: {
+  play: Navigation["select"];
+  step: Navigation["select"];
   moves: string[];
   ply: number;
   nav: Navigation;
@@ -170,20 +173,21 @@ function LineBoard({ boardPlayers, moves, ply, nav, hovered, flipped, expand }: 
     return () => observer.disconnect();
   }, [ply, positions]);
   const current = hovered ?? positions[ply];
+  const evaluation = useScoutEvaluation(current.fen);
   return (
     <aside className="scout-board" aria-label="Line preview">
-      <Board compact {...boardPlayers} flipped={flipped} fen={positions[ply].fen} previewFen={hovered?.fen}
+      <Board compact evaluation={evaluation} {...boardPlayers} flipped={flipped} fen={positions[ply].fen} previewFen={hovered?.fen}
         highlights={current.squares}
         onMove={(from, to, promotion) => {
           const move = from + to + (promotion ?? "");
-          if (moves[ply] === move) nav.select(moves, ply + 1);
-          else nav.select([...moves.slice(0, ply), move]);
+          if (moves[ply] === move) play(moves, ply + 1);
+          else play([...moves.slice(0, ply), move]);
         }} />
       <div className="scout-controls">
         <div className="scout-steps">
-          <button disabled={!ply} aria-label="Previous preview move" onClick={() => nav.select(moves, ply - 1)}><ChevronLeft size={18}/></button>
+          <button disabled={!ply} aria-label="Previous preview move" onClick={() => step(moves, ply - 1)}><ChevronLeft size={18}/></button>
           <strong aria-live="polite">{current.label}</strong>
-          <button disabled={ply === moves.length} aria-label="Next preview move" onClick={() => nav.select(moves, ply + 1)}><ChevronRight size={18}/></button>
+          <button disabled={ply === moves.length} aria-label="Next preview move" onClick={() => step(moves, ply + 1)}><ChevronRight size={18}/></button>
         </div>
         <PlaybackControls />
         {!!moves.length && <>
@@ -292,8 +296,7 @@ function ReplyEvidence({ finding }: { finding: Finding }) {
   );
 }
 
-function Mistakes({ checks, nav, start, selectFinding }: {
-  selectFinding: (finding: Finding, index?: number) => void;
+function Mistakes({ checks, nav, start }: {
   start: number;
   checks: Candidate[];
   nav: Navigation;
@@ -342,30 +345,34 @@ function Mistakes({ checks, nav, start, selectFinding }: {
   return (
     <section className="scout-findings">
       <h3>Repeated Mistakes ({found.length})</h3>
+      {found.length > 0 && <div className="scout-key">
+        <span className="scout-error">Mistake</span>
+        <span className="scout-best">Your moves</span>
+        <span className="scout-defense">Their replies</span>
+      </div>}
       {scanning && <progress value={done} max={checks.length} />}
       {failed ? <small>Engine check interrupted.</small>
         : scanning ? <small>Searching...</small>
         : !found.length && <small>{checks.length ? "No clear mistakes found."
           : "No move repeated in the same position across two games. Try a wider opening."}</small>}
       {found.slice(0, limit).map(f => {
-        const link: Navigation = { ...nav, select: (_, index) => selectFinding(f, index) };
         return (
           <article className="scout-finding" key={f.moves.join()}>
             <div className="scout-row">
               <small>{f.line.name}</small>
               <span className="scout-rate">{f.line.count} of {f.line.opportunities} games here{f.line.opportunities < 4 && " · Small sample"}</span>
             </div>
-            <button className="scout-title" {...moveEvents(link, f.moves, f.line.moves.length)}>
+            <button className="scout-title" {...moveEvents(nav, f.moves, f.line.moves.length)}>
               {mistakeTitle(f)}
             </button>
-            <button className="scout-answer" {...moveEvents(link, f.moves, f.line.moves.length + 1)}>
+            <button className="scout-answer" {...moveEvents(nav, f.moves, f.line.moves.length + 1)}>
               {f.explanation}
             </button>
             <ReplyEvidence finding={f} />
             <div className="scout-play-row">
               <PlayLine moves={f.moves} />
               <div className="scout-sequence">
-                <ScoutMoves moves={f.moves} mistake={f.line.moves.length} nav={link} />
+                <ScoutMoves moves={f.moves} mistake={f.line.moves.length} nav={nav} />
               </div>
             </div>
             {f.cost && <small>{f.cost}</small>}
@@ -475,7 +482,7 @@ export default function ScoutingReport({
   const { data, error } = useData<Opening[]>("openings");
   const [line, setLine] = useState<string[]>([]);
   const [ply, setPly] = useState(0);
-  const [recommendation, setRecommendation] = useState<Finding>();
+  const [pinned, setPinned] = useState<{moves: string[]; ply: number}>();
   const [family, setFamily] = useState("");
   const opening = useMemo(() => line.slice(0, ply), [line, ply]);
   const [hovered, setHovered] = useState<Position>();
@@ -531,7 +538,7 @@ export default function ScoutingReport({
     stop();
     setQuick(false);
     setHovered(undefined);
-    if (moves !== recommendation?.moves) setRecommendation(undefined);
+    setPinned(undefined);
     setLine(moves);
     setPly(index);
     if (!index || !opening.slice(0, index).every((m, i) => moves[i] === m)) setFamily("");
@@ -540,8 +547,13 @@ export default function ScoutingReport({
     setFamily("");
     select(moves);
   }
+  function preview(moves: string[], index = moves.length) {
+    stop();
+    setHovered(undefined);
+    setPinned({ moves, ply: index });
+  }
   const nav: Navigation = {
-    select,
+    select: preview,
     hover: (moves, index = moves?.length) => {
       setHovered(moves && index !== undefined ? positionsFor(moves)[index] : undefined);
     },
@@ -552,13 +564,12 @@ export default function ScoutingReport({
   }
   const playWhite = quick && side === "b";
   const grouped = !family && !opening.length;
-  function selectFinding(finding: Finding, index?: number) {
-    select(finding.moves, index);
-    setRecommendation(finding);
-  }
+  const displayed = run ?? pinned ?? { moves: line, ply };
+  const play = quick ? (playWhite && displayed.ply === 0 ? chooseFirst : preview) : select;
   function selectRoute(moves: string[]) {
+    if (!grouped) return preview(moves);
     select(moves);
-    if (grouped) setFamily(report?.families.find(f => f.moves === moves)?.name ?? "");
+    setFamily(report?.families.find(f => f.moves === moves)?.name ?? "");
   }
   function expand(moves: string[]) {
     setOpen(false);
@@ -615,7 +626,7 @@ export default function ScoutingReport({
                         const opponent = s === "w" ? "b" : "w";
                         setHovered(undefined);
                         if (opponent !== side) {
-                          setRecommendation(undefined);
+                          setPinned(undefined);
                           if (quick) chooseFirst([]);
                         }
                         setSide(opponent);
@@ -629,10 +640,10 @@ export default function ScoutingReport({
             </div>
             <Playback.Provider value={playback}>
             <div className="scout-layout">
-              <LineBoard boardPlayers={boardPlayers} moves={run?.moves ?? line} ply={run?.ply ?? ply}
-                nav={playWhite ? { ...nav, select: chooseFirst } : nav}
+              <LineBoard boardPlayers={boardPlayers} moves={displayed.moves} ply={displayed.ply}
+                nav={nav} play={play} step={run || pinned ? preview : playWhite ? chooseFirst : select}
                 hovered={run?.playing ? undefined : hovered} flipped={side === "w"}
-                expand={() => expand(run ? run.moves.slice(0, run.ply) : opening)} />
+                expand={() => expand(displayed.moves.slice(0, displayed.ply))} />
               <div className="scout-details">
                 {playWhite && (start
                   ? <button className="scout-more" onClick={() => chooseFirst([])}>Change first move</button>
@@ -642,8 +653,6 @@ export default function ScoutingReport({
                   side={side}
                   openings={data}
                   selected={opening}
-                  continuation={recommendation?.moves}
-                  mistake={recommendation?.line.moves.length}
                   choose={chooseOpening}
                   nav={nav}
                   family={family}
@@ -680,7 +689,7 @@ export default function ScoutingReport({
                                 <button {...moveEvents(nav, common.moves)}>{notation(common.moves, start)}</button> · {common.count} of{" "}
                                 {total.count} {total.count === 1 ? "game" : "games"}
                               </strong>
-                              <button {...moveEvents(nav, common.moves)}>
+                              <button {...moveEvents({ ...nav, select }, common.moves)}>
                                 Continue from here <ChevronRight size={15} />
                               </button>
                             </div>
@@ -700,7 +709,7 @@ export default function ScoutingReport({
                             No further moves recorded from this position.
                           </small>
                         )}
-                        <Mistakes start={start} checks={report.checks} nav={nav} selectFinding={selectFinding} />
+                        <Mistakes start={start} checks={report.checks} nav={nav} />
                       </>
                     )}
               </div>
