@@ -38,6 +38,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/#research");
   await page.getByRole("button", { name: "Matein4", exact: true }).click();
   await page.getByRole("button", { name: "Load games", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Source", exact: true })).toHaveAttribute("aria-expanded", "false");
 });
 test("Research starts the report after an opening name or typed moves", async ({
   page,
