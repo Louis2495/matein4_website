@@ -229,7 +229,7 @@ test("Black openings and speed charts are conditional on White's first move", ()
   const report = prepareScout(games,"b",openings);
   assert.deepEqual(report().byFirst.map(g => [g.moves[0],g.count]), [["e2e4",2],["d2d4",1]]);
   const filtered = report(["e2e4"]);
-  assert.equal(filtered.byFirst[0].families.find(f => f.name === "Sicilian").count,1);
+  assert.equal(filtered.byFirst[0].replies.find(f => f.name === "Sicilian").count,1);
   assert.deepEqual(filtered.distributions.map(d => d.total),[2,0,1,1]);
   assert.deepEqual(filtered.distributions[2].slices,[{moves:["e2e4","c7c5"], count:1}]);
   assert.equal(parseResearchPGN('[TimeControl "180+2"]\n1.e4 e5 1-0').speed,"blitz");
@@ -245,4 +245,39 @@ test("Reply evidence follows transpositions and excludes games with no recorded 
   assert.equal(replyHistory(line,"e7e6").rare,false);
   assert.equal(replyHistory({replies:{e7e6:1}},"d5c4").rare,false);
   assert.equal(replyHistory({replies:{e7e6:3,d5c4:1}},"d5c4").rare,true);
+});
+
+test("Reply rankings agree with the charts and continuations across opening families", () => {
+  const games = [], catalogue = [];
+  for (const first of ["e2e4", "d2d4", "c2c4", "g1f3"]) {
+    for (const [index, third] of ["b1c3", "b2b3", "a2a3"].entries()) {
+      const line = [first, "e7e5", third];
+      catalogue.push({name: "Variation " + index, moves: line});
+      games.push({...game("0-1", "b", line), speed:"blitz"});
+    }
+    for (const reply of ["e7e6", "e7e6", "a7a6"]) {
+      games.push({...game("1-0", "b", [first, reply]), speed:"blitz"});
+    }
+    games.push(game("1-0","b",[first]), game("*","b",[first,"e7e6"]));
+    // A shared name must not merge different replies.
+    for (const reply of ["e7e5", "e7e6"]) catalogue.push({name:"Shared", moves:[first,reply]});
+  }
+  const report = prepareScout(games,"b",catalogue);
+  assert.equal(report().byFirst.length,4);
+  for (const group of report().byFirst) {
+    const [first] = group.moves;
+    const expected = [["e7e5",3],["e7e6",2],["a7a6",1]];
+    const counts = rows => rows.map(r => [r.moves[1],r.count]);
+    assert.equal(group.count,6);
+    assert.deepEqual(counts(group.replies),expected);
+    const filtered = report([first]);
+    assert.deepEqual(counts(filtered.byFirst[0].replies),expected);
+    assert.deepEqual(counts(filtered.families),expected);
+    assert.equal(filtered.continuations,6);
+    assert.equal(filtered.total.count,7);
+    for (const chart of filtered.distributions.filter(d=>d.total)) {
+      assert.equal(chart.total,6);
+      assert.deepEqual(counts(chart.slices),expected);
+    }
+  }
 });

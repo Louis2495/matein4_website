@@ -120,7 +120,7 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, ope
   const charts = (["Overall", "Bullet", "Blitz", "Rapid"] as const).map(label => ({
     label, counts: new Map<string, number>(), total: 0,
   }));
-  const byFirst = new Map<string, { moves: string[]; count: number; families: Map<string, Route> }>();
+  const byFirst = new Map<string, { moves: string[]; count: number; replies: Map<string, Route> }>();
   // Adjacent games share prefixes after sorting. Only retain repeated lines.
   // A family may include multiple move orders, or share its first moves
   // with another named opening. Match the same final name as the chart.
@@ -226,19 +226,18 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, ope
       if (lines) lines.push(game.moves);
       else samples.set(name, [game.moves]);
     }
-    // Keep a separate denominator for each White first move, even for
-    // opening families reached by several different move orders.
-    if (side === "b" && !selectedFamily && start <= 1) {
-      const first = game.moves[0];
-      const group = byFirst.get(first) ?? { moves: [first], count: 0, families: new Map<string, Route>() };
+    // Count the actual reply once, before later variations can split it
+    // into different families. Games ending on move one have no Black vote.
+    if (side === "b" && !selectedFamily && start <= 1 && game.moves[1]) {
+      const [first, reply] = game.moves;
+      const group = byFirst.get(first) ?? { moves: [first], count: 0, replies: new Map<string, Route>() };
       group.count++;
       byFirst.set(first, group);
-      if (name !== "Other openings") {
-        const route = group.families.get(name) ?? { ...record(openingMoves.slice()), name };
-        while (route.moves.length && !route.moves.every((m,i) => openingMoves[i] === m)) route.moves.pop();
-        add(route, outcome);
-        group.families.set(name, route);
-      }
+      const route = group.replies.get(reply) ?? {
+        ...record([first, reply]), name: names.get(first + " " + reply) ?? "",
+      };
+      add(route, outcome);
+      group.replies.set(reply, route);
     }
     // A named family is no longer useful once the opening is fixed.
     // Compare actual continuations, preserving the full path for replay.
@@ -279,10 +278,11 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, ope
     total,
     accuracy,
     families,
+    continuations: families.reduce((sum, line) => sum + line.count, 0),
     distributions,
     firstMoves: side === "w" ? distributions[0].slices : [],
     byFirst: [...byFirst.values()].map(group => ({
-      ...group, families: [...group.families.values()].sort((a,b) => b.count - a.count).slice(0,3),
+      ...group, replies: [...group.replies.values()].sort((a,b) => b.count - a.count).slice(0,3),
     })).sort((a,b) => b.count - a.count),
     checks: rankChecks(checks, start).sort((a,b) =>
       Number(b.moves.length === start) - Number(a.moves.length === start)),

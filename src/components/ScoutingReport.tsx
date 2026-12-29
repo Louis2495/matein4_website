@@ -206,6 +206,11 @@ function mistakeTitle(f: Finding) {
   return opponent + "’s " + f.played + " " + f.opportunity;
 }
 
+function moveShare(count: number, total: number) {
+  const share = count * 100 / total;
+  return share < 1 ? "<1%" : Math.round(share * 10) / 10 + "%";
+}
+
 function FirstMoves({ report, nav, opening }: { report: ScoutReport; nav: Navigation; opening: string[] }) {
   const palette = ["#00e6ac", "#ffce00", "#ff50ac", "#ff7614", "#8eff32", "#fff26a", "#ff9885"];
   const colors = new Map<string, string>();
@@ -221,8 +226,7 @@ function FirstMoves({ report, nav, opening }: { report: ScoutReport; nav: Naviga
             const color = colors.get(move) ?? "#ff3347";
             const start = cumulative;
             cumulative += count;
-            const share = count * 100 / total;
-            const percent = share < 1 ? "<1%" : Math.round(share * 10) / 10 + "%";
+            const percent = moveShare(count, total);
             const stop = color + " " + start / total + "turn " + cumulative / total + "turn";
             return { moves, move, color, percent, stop };
           });
@@ -249,29 +253,26 @@ function FirstMoves({ report, nav, opening }: { report: ScoutReport; nav: Naviga
   );
 }
 
-function LikelyOpenings({ report, nav, choose, filter }: {
+function CommonReplies({ report, nav, choose }: {
   report: ScoutReport; nav: Navigation; choose: (moves: string[]) => void;
-  filter: (moves: string[], name: string) => void;
 }) {
   const [all, setAll] = useState(false);
   return (
     <section className="prep-openings">
-      <h3>Likely openings</h3>
+      <h3>Most common replies</h3>
       {report.byFirst.slice(0, all ? undefined : 4).map(group => (
         <div key={group.moves[0]}>
           <button className="prep-after" {...moveEvents({ ...nav, select: choose }, group.moves)}>
             After {positionsFor(group.moves)[1].label}
           </button>
-          {!group.families.length && <small>No named openings in these games.</small>}
-          {group.families.map(f => {
-            const percent = 100 * f.count / group.count;
+          {group.replies.map(f => {
             return (
-              <div key={f.name} className="scout-opening-line">
+              <div key={f.moves[1]} className="scout-opening-line">
                 <PlayLine moves={f.moves} />
-                <button {...moveEvents({ ...nav, select: () => filter(group.moves, f.name) }, f.moves)}>
-                  <strong>{f.name}</strong>
+                <button {...moveEvents(nav, f.moves)}>
+                  <strong>{positionsFor(f.moves)[2].label}{f.name && " · " + f.name}</strong>
                   <span>{f.count} of {group.count}</span>
-                  <b>{percent < 1 ? "<1" : Math.round(percent)}%</b>
+                  <b>{moveShare(f.count, group.count)}</b>
                 </button>
               </div>
             );
@@ -582,6 +583,7 @@ export default function ScoutingReport({
   }
   const total = report?.total;
   const common = report?.families[0];
+  const continuations = report?.continuations ?? 0;
   const start = opening.length;
   return (
     <>
@@ -672,8 +674,7 @@ export default function ScoutingReport({
                     ) : (
                       quick ? <>
                         {(!playWhite || start === 1) && <FirstMoves report={report} nav={nav} opening={opening} />}
-                        {playWhite && <LikelyOpenings report={report} nav={nav} choose={chooseFirst}
-                          filter={(moves, name) => { select(moves); setFamily(name); }} />}
+                        {playWhite && report.byFirst.length > 0 && <CommonReplies report={report} nav={nav} choose={chooseFirst} />}
                         <OpeningAccuracy groups={report.accuracy} side={side}
                           choose={name => { select(opening); setFamily(name); }} />
                       </> : <>
@@ -687,7 +688,7 @@ export default function ScoutingReport({
                             <div className="scout-row scout-common">
                               <strong>
                                 <button {...moveEvents(nav, common.moves)}>{notation(common.moves, start)}</button> · {common.count} of{" "}
-                                {total.count} {total.count === 1 ? "game" : "games"}
+                                {continuations} {continuations === 1 ? "game" : "games"}
                               </strong>
                               <button {...moveEvents({ ...nav, select }, common.moves)}>
                                 Continue from here <ChevronRight size={15} />

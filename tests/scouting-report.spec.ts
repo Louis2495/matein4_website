@@ -420,3 +420,28 @@ test("Autoplay animates the board without filtering out the line", async ({page}
   await expect(steps).toContainText("1…c5");
   expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy();
 });
+
+test("Black replies combine Italian, Spanish and Vienna games ahead of the French", async ({page}) => {
+  await page.route("https://lichess.org/api/games/user/replies?*", route => route.fulfill({
+    body: ["e4 e5 Nf3 Nc6 Bc4", "e4 e5 Nf3 Nc6 Bb5", "e4 e5 Nc3", "e4 e6 d4 d5", "e4 e6 d4 d5 e5"]
+      .map((moves,i) => JSON.stringify({ id:"reply"+i, variant:"standard", speed:"blitz", moves, winner:"black",
+        players:{ white:{user:{name:"other"}}, black:{user:{name:"replies"}} } })).join("\n"),
+  }));
+  await page.getByRole("button",{name:"Source",exact:true}).click();
+  await page.getByRole("button",{name:"Lichess",exact:true}).click();
+  await page.getByLabel("Public username").fill("replies");
+  await page.getByRole("button",{name:"Load games",exact:true}).click();
+  await expect(page.locator(".research-source-toggle")).toHaveText("replies");
+  await page.locator(".scout-launch").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button",{name:"White",exact:true}).click();
+  const rows = dialog.locator(".scout-opening-line");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText(/1…e5.*3 of 5.*60%/);
+  await expect(rows.last()).toContainText(/1…e6.*2 of 5.*40%/);
+  await dialog.getByRole("button",{name:"After 1.e4"}).click();
+  await expect(dialog.getByRole("group",{name:"Overall"}).locator(".prep-pie")).toHaveAttribute("aria-label","e5 60%, e6 40%");
+  await rows.first().locator("button").last().click();
+  await expect(dialog.locator(".scout-steps")).toContainText("1…e5");
+  await expect(dialog.getByRole("button",{name:"Summary"})).toHaveAttribute("aria-pressed","true");
+});
