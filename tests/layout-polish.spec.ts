@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { Chess } from 'chess.js';
 test('Analysis uses icon tools, compact insights, notation beside the engine and an external resize handle',async({page,isMobile})=>{
  await page.goto('/#analysis');
+  await page.getByRole("switch", { name: "Positional insights" }).click();
  const tools=page.getByRole('group',{name:'Analysis actions',exact:true});
  await expect(tools.getByRole('button')).toHaveCount(4);
  for(const button of await tools.getByRole('button').all()){expect((await button.textContent())?.trim()).toBe('');await expect(button).toHaveAttribute('aria-label',/.+/);}

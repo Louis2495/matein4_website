@@ -20,6 +20,12 @@ test("analysis starts with open notation and three adjustable engine lines, name
     const s = getComputedStyle(button);
     return [s.border, s.outlineStyle, s.boxShadow, s.borderRadius, s.height, s.width, s.backgroundColor];
   }));
+  const insights = tools.getByRole("switch", {name:"Positional insights"});
+  await expect(insights).not.toBeChecked();
+  await expect(page.locator(".positional-insights")).toHaveCount(0);
+  await insights.click();
+  await page.mouse.move(0,0);
+  await expect(insights).toBeChecked();
   const off = await styles();
   expect(off[4]).toEqual(off[5]);
   await arrow.click();
@@ -205,6 +211,11 @@ test("Analysis resets a move-nine link, retains normal notation and remembers in
   const tools = page.locator(".analysis-tools-menu");
   const reset = tools.getByRole("button", {name:"Reset"});
   const insights = tools.getByRole("switch", {name:"Positional insights"});
+  await expect(insights).not.toBeChecked();
+  await expect(page.locator(".positional-insights")).toHaveCount(0);
+  await insights.click();
+  await expect(insights).toBeChecked();
+  await page.reload();
   await expect(insights).toBeChecked();
   await insights.click();
   await expect(page.locator(".positional-insights")).toHaveCount(0);

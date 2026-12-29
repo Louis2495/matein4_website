@@ -142,6 +142,7 @@ test("analysis runs real Stockfish, supports moves, branches, FEN, PGN and image
   await expect(
     page.getByRole("heading", { name: "Engine", exact: true }),
   ).toHaveCount(0);
+  await page.getByRole("switch", { name: "Positional insights" }).click();
   await expect(
     page.getByRole("heading", { name: "Positional insights", exact: true }),
   ).toBeVisible();

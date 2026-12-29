@@ -61,6 +61,7 @@ test("analysis explains positions, has a separate large evaluation and a compact
   const c = new Chess();
   for (const m of ["d4", "Nf6", "c4", "e6", "Nc3", "Bb4"]) c.move(m);
   await page.goto("/#analysis/" + encodeURIComponent("fen:" + c.fen()));
+  await page.getByRole("switch", { name: "Positional insights" }).click();
   await expect(page.locator(".positional-insights")).toContainText(
     /knight on c3 is pinned/,
   );

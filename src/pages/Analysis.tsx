@@ -45,7 +45,7 @@ type Line = {
 };
 export default function Analysis() {
   const { appearance, setAppearance, library, setLibrary, notify, detail, navigate } = useApp();
-  const showInsights = !appearance.hideAnalysisInsights;
+  const showInsights = appearance.hideAnalysisInsights === false;
   const [leaveLink, setLeaveLink] = useState(false);
   const source = detail.startsWith("game:")
     ? library.games.find((g) => g.id === detail.slice(5)) ||
@@ -404,7 +404,7 @@ export default function Analysis() {
           <button aria-label="Edit position" title="Set up position" onClick={() => setEditing(true)}><SlidersHorizontal size={18} /></button>
           <button role="switch" aria-label="Positional insights" aria-checked={showInsights}
             title={showInsights ? "Hide positional insights" : "Show positional insights"}
-            onClick={() => setAppearance(a => ({ ...a, hideAnalysisInsights: !a.hideAnalysisInsights }))}>
+            onClick={() => setAppearance(a => ({ ...a, hideAnalysisInsights: showInsights }))}>
             <Lightbulb size={18} />
           </button>
           <EngineArrowToggle enabled={showArrow} onChange={setShowArrow} />

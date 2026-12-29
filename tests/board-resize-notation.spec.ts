@@ -138,6 +138,7 @@ test("stacked top lines share space with notation, including Black-to-play posit
         "fen:rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
       ),
   );
+  await page.getByRole("switch", { name: "Positional insights" }).click();
   const lines = page.locator(".review-variations li");
   await expect(lines).toHaveCount(3);
   const sequence = lines.first().locator(".review-continuation span");
