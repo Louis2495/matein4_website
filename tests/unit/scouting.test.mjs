@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasScoutingEdge, prepCandidates, indexScoutGames, prepareScout, scout } from "../../src/lib/scouting.ts";
+import { replyHistory, habitual, hasScoutingEdge, prepCandidates, indexScoutGames, prepareScout, scout } from "../../src/lib/scouting.ts";
 const moves = ["e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4"];
 const openings = [
   { name: "King's Pawn", moves: moves.slice(0, 1) },
@@ -201,9 +201,10 @@ test("Reusing a report never carries counts across opening filters", () => {
   assert.equal(first.total.count,3);
 });
 
-test("Summary prioritizes frequent mistakes and enforces 80% before rounding",()=>{
-  const cases = [[2,2],[4,5],[3,4],[1,1],[79,99],[5,6],[4,4]].map(([count,opportunities])=>({count,opportunities}));
-  assert.deepEqual(prepCandidates(cases),[cases[5],cases[6],cases[1],cases[0]]);
+test("Summary checks sidelines and retains the habitual threshold before rounding",()=>{
+  const cases = [[2,2],[4,5],[3,4],[1,1],[79,99],[5,6],[4,4]].map(([count,opportunities])=>({count,opportunities,wins:0,draws:0}));
+  assert.deepEqual(prepCandidates(cases).filter(habitual),[cases[5],cases[6],cases[1],cases[0]]);
+  assert.ok(prepCandidates(cases).includes(cases[2]));
   assert.equal(cases.length,7);
 });
 
@@ -232,4 +233,15 @@ test("Black openings and speed charts are conditional on White's first move", ()
   assert.deepEqual(filtered.distributions[2].slices,[{moves:["e2e4","c7c5"], count:1}]);
   assert.equal(parseResearchPGN('[TimeControl "180+2"]\n1.e4 e5 1-0').speed,"blitz");
   assert.equal(parseResearchPGN('[Speed "rapid"]\n[TimeControl "180+2"]\n1.e4 e5 1-0').speed,"rapid");
+});
+
+test("Reply evidence follows transpositions and excludes games with no recorded reply", () => {
+  const games = ["Nf3 d5 d4 Nf6 c4 e6", "d4 Nf6 Nf3 d5 c4 e6", "d4 Nf6 Nf3 d5 c4"]
+    .map(s => ({...parseResearchPGN(s + " 1-0"), color:"w"}));
+  const line = scout(games,"w",[]).checks.find(c => c.moves.at(-1) === "c2c4");
+  assert.deepEqual(line.replies, {e7e6:2});
+  assert.deepEqual(replyHistory(line,"d5c4"), {recorded:2,faced:0,rare:true});
+  assert.equal(replyHistory(line,"e7e6").rare,false);
+  assert.equal(replyHistory({replies:{e7e6:1}},"d5c4").rare,false);
+  assert.equal(replyHistory({replies:{e7e6:3,d5c4:1}},"d5c4").rare,true);
 });

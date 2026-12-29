@@ -399,3 +399,4 @@
 .prep-first i { width:11px; height:11px; border-radius:50%; }
 .prep-first div strong { margin-left:auto; }
 .prep-first > div:last-child button:hover { background:var(--accent-soft); cursor:pointer; }
+.scout .reply-evidence strong { color:var(--accent); }

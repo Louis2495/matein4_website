@@ -364,7 +364,7 @@ function StatsOverview({
                 <div key={label}>
                   <i style={{ background: String(color) }} />
                   <span>{label}</span>
-                  <b>{value}</b>
+                  <b style={{color}}>{value}</b>
                   <span className="result-share">{percentage(value)}</span>
                 </div>
               ))}

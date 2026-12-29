@@ -70,7 +70,7 @@ test("Research starts the report after an opening name or typed moves", async ({
     .first()
     .click();
   await dialog.getByRole("button", { name: "Black", exact: true }).click();
-  await expect(dialog).toContainText("2 games · 1W / 1D / 0L");
+  await expect(dialog).toContainText("2 games · 1 / 0 / 1");
   await expect(dialog).toContainText("No further moves");
   await expect(dialog.getByText(/Back one move|All openings/)).toHaveCount(0);
   await dialog.getByText("Change", { exact: true }).click();
@@ -99,7 +99,7 @@ test("Research starts the report after an opening name or typed moves", async ({
   await input.press("Enter");
   await expect(dialog).toContainText("Their most common reply");
   await expect(dialog.locator(".scout-finding")).toContainText("allows mate in one", {timeout:15000});
-  await expect(dialog).toContainText("2 games · 0W / 0D / 2L");
+  await expect(dialog).toContainText("2 games · 0 / 2 / 0");
   expect(
     await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1),
   ).toBeTruthy();
@@ -112,7 +112,7 @@ test("Research starts the report after an opening name or typed moves", async ({
   await launch.click();
   await dialog.getByText("Change", { exact: true }).click();
   await expect(dialog.getByText("Use board moves")).toHaveCount(0);
-  await expect(dialog).toContainText("4 games · 1W / 1D / 2L");
+  await expect(dialog).toContainText("4 games · 1 / 2 / 1");
 });
 test("Research separates colors, checks a repeated trap and opens it on the board", async ({
   page,
@@ -127,7 +127,7 @@ test("Research separates colors, checks a repeated trap and opens it on the boar
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", {name:"Full report"}).click();
   await dialog.getByRole("button", { name: "Black", exact: true }).click();
-  await expect(dialog).toContainText("4 games · 1W / 1D / 2L");
+  await expect(dialog).toContainText("4 games · 1 / 2 / 1");
   await expect(
     dialog.getByRole("button", { name: /50%.*Sicilian/ }),
   ).toBeVisible();
@@ -145,16 +145,16 @@ test("Research separates colors, checks a repeated trap and opens it on the boar
   await expect(dialog).not.toContainText(/Practice|Show suggested line|Try a move/);
   await trap.locator(".scout-best").hover();
   await expect(square("h4")).toHaveAttribute("aria-label", /black queen/);
-  await expect(dialog).toContainText("4 games · 1W / 1D / 2L");
+  await expect(dialog).toContainText("4 games · 1 / 2 / 1");
   await page.mouse.move(0,0);
   await expect(square("d8")).toHaveAttribute("aria-label", /black queen/);
   await dialog.getByRole("button", {name:/50%.*Sicilian/}).click();
-  await expect(dialog).toContainText("2 games · 1W / 1D / 0L");
+  await expect(dialog).toContainText("2 games · 1 / 0 / 1");
   await expect(trap).toHaveCount(0);
   await dialog.getByText("Change", {exact:true}).click();
   await square("f2").click();
   await square("f3").click();
-  await expect(dialog).toContainText("2 games · 0W / 0D / 2L");
+  await expect(dialog).toContainText("2 games · 0 / 2 / 0");
   await expect(trap).toBeVisible({timeout:15000});
   await square("e7").click();
   await square("e6").click();
@@ -168,7 +168,7 @@ test("Research separates colors, checks a repeated trap and opens it on the boar
   await launch.click();
   await dialog.getByText("Change",{exact:true}).click();
   await dialog.getByText("White", { exact: true }).click();
-  await expect(dialog).toContainText("0W / 0D / 1L");
+  await expect(dialog).toContainText("0 / 1 / 0");
   await dialog.getByRole("button", { name: /0%.*Sicilian/ }).click();
   await page.getByRole("button", { name: "Open in Research" }).click();
   await expect(page.locator(".research-history [aria-current]")).toHaveText("c5");
@@ -288,6 +288,9 @@ test("Summary opens immediately, separates opening frequency from wins and previ
   await expect(card).toContainText("2 of 2 games here · Small sample",{timeout:15000});
   await expect(card).toContainText("After 2.g4");
   await expect(card).toContainText("Checkmate");
+  await expect(card).toContainText("2 of 2 replies matched");
+  await expect(card).not.toContainText("Rarely faced");
+  await expect(report.getByRole("img",{name:"1 wins, 2 losses, 1 draws"})).toBeVisible();
   await expect(report.locator(".prep-lines h3")).toHaveText("Repeated Mistakes (1)");
   const reply = card.getByRole("button",{name:"Play 2…Qh4#"});
   await reply.hover();
@@ -298,7 +301,7 @@ test("Summary opens immediately, separates opening frequency from wins and previ
   await expect(report.locator(".scout-expected")).toContainText("Suggested line");
   await summary.click();
   await first.click();
-  await expect(report).toContainText("2 games · 1W / 1D / 0L");
+  await expect(report).toContainText("2 games · 1 / 0 / 1");
   await summary.click();
   await report.getByRole("button",{name:"White",exact:true}).click();
   await expect(sicilian).toContainText("100%");
@@ -315,4 +318,27 @@ test("Summary opens immediately, separates opening frequency from wins and previ
   await expect(pie).toHaveCount(0);
   await expect(card).toHaveCount(0);
   expect(await report.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+});
+
+test("Summary surfaces a rarely faced refutation ahead of a familiar one", async ({page}) => {
+  await page.route("https://lichess.org/api/games/user/hidden?*", route =>
+    route.fulfill({body: [
+      "f3 e5 g4 Nc6", "f3 e5 g4 Nc6", "f3 e5 e4 Nf6",
+      "e4 e5 Qh5 Nc6 Qxe5+ Nxe5", "e4 e5 Qh5 Nc6 Qxe5+ Nxe5",
+    ].map((moves, i) => JSON.stringify({
+      id:String(i), variant:"standard", moves, winner:i < 3 ? "white" : "black",
+      players:{white:{user:{name:"hidden"}}, black:{user:{name:"other"}}},
+    })).join("\n")}));
+  await page.locator(".research-source-toggle").click();
+  await page.getByRole("button",{name:"Lichess",exact:true}).click();
+  await page.getByLabel("Public username").fill("hidden");
+  await page.getByRole("button",{name:"Load games",exact:true}).click();
+  await expect(page.locator(".research-source-toggle")).toHaveText("hidden");
+  await page.locator(".scout-launch").click();
+  const cards = page.locator(".prep-lines article");
+  await expect(cards.filter({hasText:"Qxe5+"})).toBeVisible({timeout:25000});
+  await expect(cards.first()).toContainText("Play 2…Qh4#",{timeout:25000});
+  await expect(cards.first()).toContainText("2 of 3 games here");
+  await expect(cards.first()).toContainText("Rarely faced · 0 of 2 replies matched");
+  await expect(cards.first()).toContainText("Usually faced Nc6");
 });

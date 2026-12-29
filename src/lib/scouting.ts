@@ -15,7 +15,7 @@ type RecordLine = {
   count: number;
 };
 export type Route = RecordLine & { name: string };
-export type Candidate = Route & { opportunities: number; approachCount: number };
+export type Candidate = Route & { opportunities: number; approachCount: number; replies: Record<string, number> };
 export type ScoutReport = ReturnType<typeof scout>;
 type Entry = Pick<ResearchGame, "speed" | "moves" | "result" | "color" | "positions">;
 
@@ -110,9 +110,8 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, ope
   const start = opening.length;
   const limit = researchPlies;
   // Count one vote per game, including positions reached by transposition.
-  // Store only an outcome until a move has occurred in two different games.
-  type Outcome = "wins" | "draws" | "losses";
-  const byPosition = new Map<string, Outcome | Candidate>();
+  // Keep one numeric reference until a second game reaches the same move.
+  const byPosition = new Map<string, number | Candidate>();
   const visits = new Map<string, number>();
   const checks: Candidate[] = [];
   const prefixes: number[] = [];
@@ -136,7 +135,15 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, ope
   let previous: string[] = [];
   const total = record([]);
   const win = side === "w" ? "1-0" : "0-1";
-  for (const game of games) {
+  function outcomeOf(game: Entry) {
+    return game.result === win ? "wins" : game.result === "1/2-1/2" ? "draws" : "losses";
+  }
+  function addExample(route: Candidate, game: Entry, ply: number) {
+    add(route, outcomeOf(game));
+    const reply = game.moves[ply + 1];
+    if (reply) route.replies[reply] = (route.replies[reply] ?? 0) + 1;
+  }
+  for (const [gameIndex, game] of games.entries()) {
     if (!opening.every((move, i) => game.moves[i] === move) || !inFamily(game)) continue;
     let shared = 0;
     while (
@@ -147,12 +154,7 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, ope
       shared++;
     prefixes.length = shared;
     previous = game.moves;
-    const outcome =
-      game.result === win
-        ? "wins"
-        : game.result === "1/2-1/2"
-          ? "draws"
-          : "losses";
+    const outcome = outcomeOf(game);
     add(total, outcome);
     if (!selectedFamily && start === (side === "w" ? 0 : 1) && game.moves[start]) {
       const move = game.moves[start];
@@ -199,18 +201,18 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, ope
         // most common real path to a transposition, never a synthetic line.
         const frequency = prefixes[i] = (prefixes[i] ?? 0) + 1;
         const prior = byPosition.get(id);
-        if (!prior) {
-          byPosition.set(id, outcome);
+        if (prior === undefined) {
+          byPosition.set(id, gameIndex * limit + i);
           continue;
         }
         let route: Candidate;
-        if (typeof prior === "string") {
-          route = { ...record([]), name, opportunities: 0, approachCount: 0 };
-          add(route, prior);
+        if (typeof prior === "number") {
+          route = { ...record([]), name, opportunities: 0, approachCount: 0, replies: {} };
+          addExample(route, games[Math.floor(prior / limit)], prior % limit);
           byPosition.set(id, route);
           checks.push(route);
         } else route = prior;
-        add(route, outcome);
+        addExample(route, game, i);
         if (frequency > route.approachCount) {
           route.moves = game.moves.slice(0, i + 1);
           route.name = name;
@@ -250,7 +252,7 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, ope
     groups.set(name, group);
   }
   for (const [id, candidate] of byPosition) {
-    if (typeof candidate !== "string")
+    if (typeof candidate !== "number")
       candidate.opportunities = visits.get(id.split(":")[0]) ?? candidate.count;
   }
   const families = [...groups.values()].sort(
@@ -272,11 +274,25 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, ope
   };
 }
 
-// Compare the move with visits to its position, not the entire game archive.
-// Retain the full report's branch ordering when the evidence is equally strong.
+// A finished game can still lack a reply (resignation or the import limit).
+// Never treat a missing reply as a missed opportunity.
+export function replyHistory(line: Candidate, best: string) {
+  const recorded = Object.values(line.replies).reduce((sum, count) => sum + count, 0);
+  const faced = line.replies[best] ?? 0;
+  const rare = recorded - faced >= 2 && faced * 4 <= recorded;
+  return { recorded, faced, rare };
+}
+
+export function habitual(line: Candidate) {
+  return line.count * 5 >= line.opportunities * 4;
+}
+
 export function prepCandidates(checks: Candidate[]) {
-  return checks.filter(c => c.count >= 2 && c.count * 5 >= c.opportunities * 4)
-    .sort((a,b) => b.count - a.count || a.opportunities - b.opportunities);
+  // Check repeated sidelines too. Only promote those with a rarely seen reply.
+  const priority = (c: Candidate) => Math.log2(c.count + 1) + c.count / c.opportunities
+    + (c.wins + c.draws) / c.count;
+  return checks.filter(c => c.count >= 2 && c.count * 2 >= c.opportunities)
+    .sort((a,b) => priority(b) - priority(a));
 }
 
 function firstMoveShares(counts: Map<string, number>, total: number, opening: string[]) {

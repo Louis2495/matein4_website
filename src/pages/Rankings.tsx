@@ -1,3 +1,4 @@
+import { ResultCounts } from "../components/ResultCounts";
 import CountryFlag from "../components/CountryFlag";
 import { federationURL } from "../lib/federations";
 import {screenName} from "../lib/screenName";
@@ -77,7 +78,7 @@ export default function Rankings({ embedded = false }: { embedded?: boolean }) {
               <span>Matein4 rating</span>
               <strong>{mine.rating}</strong>
               <p>
-                {mine.wins} W · {mine.draws} D · {mine.losses} L
+                <ResultCounts {...mine} />
               </p>
             </Card>
           </>

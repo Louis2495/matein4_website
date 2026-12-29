@@ -1,3 +1,4 @@
+import { ResultCounts } from "./ResultCounts";
 import { type ComponentProps, useState, useEffect, useMemo, useRef } from "react";
 import { ChartColumn, ChevronRight, ChevronLeft } from "lucide-react";
 import { Chess } from "chess.js";
@@ -7,7 +8,7 @@ import { base, useData } from "../lib/store";
 import { search } from "../lib/engine";
 import type { Opening } from "../lib/types";
 import type { ResearchGame } from "../lib/researchGames";
-import { prepCandidates, hasScoutingEdge, type Candidate, type Route, type ScoutReport } from "../lib/scouting";
+import { habitual, replyHistory, prepCandidates, hasScoutingEdge, type Candidate, type Route, type ScoutReport } from "../lib/scouting";
 import "./ScoutingReport.css";
 
 import { moveEvents, positionsFor, ScoutMoves, type Navigation } from "./ScoutMoves";
@@ -23,6 +24,9 @@ type Finding = {
   line: Candidate;
   priority: number;
   precise: boolean;
+  history: ReturnType<typeof replyHistory>;
+  commonReply?: string;
+  missedEdge: boolean;
 };
 
 async function checkLine(line: Candidate, worker: Worker, signal: AbortSignal): Promise<Finding | undefined> {
@@ -61,6 +65,23 @@ async function checkLine(line: Candidate, worker: Worker, signal: AbortSignal): 
     loss < (precise ? 80 : 120) || a.mate ||
     (!b.mate && Math.min(a.depth, b.depth) < 10)
   ) return;
+  const history = replyHistory(line, after.best);
+  let commonReply: string | undefined;
+  let missedEdge = false;
+  if (history.rare) {
+    const usual = Object.entries(line.replies).find(([, count]) => count * 2 > history.recorded);
+    if (usual) {
+      // A different move could be just as good. Give extra weight only if
+      // the usual response actually let the opponent escape the advantage.
+      const alternative = new Chess(board.fen());
+      commonReply = alternative.move(usual[0]).san;
+      if (!alternative.isGameOver()) {
+        const other = (await search(alternative.fen(), { ...options, depth: 16, time: 550 })).lines[0];
+        missedEdge = !!other && (other.depth >= 10 || !!other.mate)
+          && -sign * other.score <= 20 && sign * (other.score - b.score) >= 80;
+      }
+    }
+  }
   const reply = board.move(after.best);
   const pieces = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
   const mate = board.isCheckmate();
@@ -93,15 +114,17 @@ async function checkLine(line: Candidate, worker: Worker, signal: AbortSignal): 
   const ply = line.moves.length;
   const number = Math.ceil(ply / 2) + (sign === 1 ? "." : "…");
   return {
-    moves, line, opportunity, explanation, precise,
+    moves, line, opportunity, explanation, precise, history, commonReply, missedEdge,
     payoff: mate ? "Checkmate" : b.mate ? "Forced mate" : capture ? "Take the " + capture
       : "Your edge ≈ " + (Math.abs(b.score) / 100).toFixed(1) + " pawns",
     played: number + played,
     cost: b.mate ? "" : "Evaluation swing ≈ " + (loss / 100).toFixed(1) + " pawns",
-    // A rare mate should not bury a mistake the opponent makes habitually.
+    // Prefer a narrow, quiet refutation over a spectacular but familiar loss.
     priority: Math.log2(line.count + 1) + 3 * line.count / (line.opportunities + 2)
-      + Math.min(ply, 24) / 12 + Math.min(loss, 500) / 200
-      + (precise ? 2 : 0),
+      + (line.wins + line.draws) * 2 / line.count
+      + (missedEdge ? 4 : 0) + (precise ? 3 : 0) + (!reply.captured && !/[+#]/.test(reply.san) ? 1.5 : 0)
+      + (history.recorded ? 2 * (1 - history.faced / history.recorded) : 0)
+      + Math.min(loss, 250) / 250,
   };
 }
 
@@ -112,12 +135,13 @@ const checked = new Map<string, Finding | undefined>();
 function variedLines(results: Finding[], start: number) {
   const seen = new Set<string>();
   const first: Finding[] = [], rest: Finding[] = [];
-  for (const finding of [...results].sort((a,b) => b.priority - a.priority)) {
+  for (const finding of [...results].sort((a,b) =>
+    Number(b.history.rare) - Number(a.history.rare) || b.priority - a.priority)) {
     const branch = finding.line.moves.slice(start, start + 6).join(" ");
     (seen.has(branch) ? rest : first).push(finding);
     seen.add(branch);
   }
-  return [...first, ...rest];
+  return [...first, ...rest].sort((a,b) => Number(b.history.rare) - Number(a.history.rare));
 }
 
 type Position = ReturnType<typeof positionsFor>[number];
@@ -251,6 +275,19 @@ function LikelyOpenings({ report, nav, choose, filter }: {
   );
 }
 
+function ReplyEvidence({ finding }: { finding: Finding }) {
+  const { recorded, faced, rare } = finding.history;
+  if (!recorded) return <small>No replies recorded.</small>;
+  return (
+    <small className="reply-evidence">
+      {rare && <strong>Rarely faced · </strong>}
+      {faced} of {recorded} replies matched Stockfish’s choice
+      {finding.commonReply && " · Usually faced " + finding.commonReply}
+      {finding.missedEdge && ", which gave up the advantage"}
+    </small>
+  );
+}
+
 function PrepLines({ findings, nav, selectFinding, scanning, failed }: {
   findings: Finding[];
   nav: Navigation;
@@ -262,7 +299,7 @@ function PrepLines({ findings, nav, selectFinding, scanning, failed }: {
   return (
     <section className="scout-findings prep-lines">
       <h3>Repeated Mistakes ({findings.length})</h3>
-      <small>Played in at least 80% of games from the same position.</small>
+      <small>Rarely faced replies appear first.</small>
       {findings.slice(0, limit).map(f => {
         const ply = f.line.moves.length;
         const reply = positionsFor(f.moves)[ply + 1].label;
@@ -279,6 +316,7 @@ function PrepLines({ findings, nav, selectFinding, scanning, failed }: {
               <button {...moveEvents(link, f.moves, ply + 1)}>Play {reply}</button>
               <small>{f.payoff}</small>
             </div>
+            <ReplyEvidence finding={f} />
             <div className="scout-sequence">
               <ScoutMoves moves={f.moves} mistake={ply} nav={link} end={ply + 1} />
             </div>
@@ -316,7 +354,7 @@ function Mistakes({ checks: allChecks, nav, start, selectFinding, quick = false 
         for (const [i, line] of checks.entries()) {
           // Workers return fresh objects after each filter change. Reuse a
           // result only when both the line and its report statistics agree.
-          const key = JSON.stringify([line.moves, line.name, line.count, line.opportunities, line.approachCount]);
+          const key = JSON.stringify([line.moves, line.name, line.count, line.opportunities, line.approachCount, line.replies, line.wins, line.draws]);
           if (!checked.has(key)) {
             worker ??= new Worker(
               new URL(base + "engine/stockfish-19-lite-single.js", document.baseURI),
@@ -327,7 +365,7 @@ function Mistakes({ checks: allChecks, nav, start, selectFinding, quick = false 
             if (checked.size > 512) checked.delete(checked.keys().next().value!);
           }
           const finding = checked.get(key);
-          if (finding) {
+          if (finding && (!quick || habitual(line) || finding.history.rare)) {
             results.push(finding);
             setFound(variedLines(results, start));
           }
@@ -366,6 +404,7 @@ function Mistakes({ checks: allChecks, nav, start, selectFinding, quick = false 
             <button className="scout-answer" {...moveEvents(link, f.moves, f.line.moves.length + 1)}>
               {f.explanation}
             </button>
+            <ReplyEvidence finding={f} />
             <div className="scout-sequence">
               <ScoutMoves moves={f.moves} mistake={f.line.moves.length} nav={link} />
             </div>
@@ -588,7 +627,7 @@ export default function ScoutingReport({
                 {total && (
                   <small>
                     Opponent · {total.count} {total.count === 1 ? "game" : "games"} ·{" "}
-                    {total.wins}W / {total.draws}D / {total.losses}L
+                    <ResultCounts {...total} />
                   </small>
                 )}
               </div>

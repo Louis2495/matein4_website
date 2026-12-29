@@ -6862,3 +6862,8 @@ html { scrollbar-gutter:stable; }
   padding:4px 0;
   font-size:.96rem;
 }
+
+.result-counts { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.result-counts b[title="Wins"] { color:#59d994; }
+.result-counts b[title="Losses"] { color:#ff777c; }
+.result-counts b[title="Draws"] { color:#b8bcc4; }
