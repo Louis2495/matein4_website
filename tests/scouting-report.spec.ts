@@ -342,3 +342,39 @@ test("Summary surfaces a rarely faced refutation ahead of a familiar one", async
   await expect(cards.first()).toContainText("Rarely faced · 0 of 2 replies matched");
   await expect(cards.first()).toContainText("Usually faced Nc6");
 });
+
+test("Autoplay animates the board without filtering out the line", async ({page}) => {
+  await page.locator(".scout-launch").click();
+  const dialog = page.getByRole("dialog");
+  for (const name of ["Bullet","Blitz","Rapid"]) {
+    const group = dialog.getByRole("group",{name,exact:true});
+    await expect(group.locator("svg")).toBeVisible();
+    await expect(group).not.toContainText(name);
+  }
+  const card = dialog.locator(".prep-lines article").first();
+  const board = dialog.locator(".scout-board");
+  const steps = board.locator(".scout-steps");
+  await card.getByRole("button",{name:"Play line"}).click({timeout:20000});
+  await board.getByLabel("Playback speed").selectOption("0.5");
+  await expect(steps).toContainText("1.f3");
+  await card.getByRole("button",{name:"Pause line"}).click();
+  await board.getByLabel("Playback speed").selectOption("3");
+  await page.waitForTimeout(450);
+  await expect(steps).toContainText("1.f3");
+  await board.getByRole("button",{name:"Resume line"}).click();
+  await expect(steps).toContainText("2…Qh4#");
+  await expect(board.locator('[aria-label^="h4,"]')).toHaveAttribute("aria-label", /black queen/);
+  await expect(card.getByRole("button",{name:"Replay line"})).toBeVisible();
+  await expect(dialog.getByRole("button",{name:"Summary"})).toHaveAttribute("aria-pressed","true");
+  await board.getByRole("button",{name:"Stop playback"}).click();
+  await expect(board.locator('[aria-label^="h4,"]')).toHaveAttribute("aria-label", /empty/);
+  await dialog.getByRole("button",{name:"Full report"}).click();
+  await dialog.locator(".scout-finding").first().getByRole("button",{name:"Play line"}).click();
+  await expect(board.getByLabel("Playback speed")).toHaveValue("3");
+  await dialog.getByRole("button",{name:"Summary"}).click();
+  await expect(board.getByLabel("Playback speed")).toHaveCount(0);
+  await dialog.getByRole("button",{name:"White",exact:true}).click();
+  await dialog.locator(".scout-opening-line .scout-play").first().click();
+  await expect(steps).toContainText("1…c5");
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy();
+});

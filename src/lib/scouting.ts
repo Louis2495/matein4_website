@@ -116,7 +116,7 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, ope
   const checks: Candidate[] = [];
   const prefixes: number[] = [];
   const groups = new Map<string, Route>();
-  const charts = ["Overall", "Bullet", "Blitz", "Rapid"].map(label => ({
+  const charts = (["Overall", "Bullet", "Blitz", "Rapid"] as const).map(label => ({
     label, counts: new Map<string, number>(), total: 0,
   }));
   const byFirst = new Map<string, { moves: string[]; count: number; families: Map<string, Route> }>();

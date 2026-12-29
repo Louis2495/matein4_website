@@ -1,3 +1,5 @@
+import TimeCategoryIcon from "./TimeCategoryIcon";
+import { Playback, PlaybackControls, PlayLine, useScoutPlayback } from "./ScoutPlayback";
 import { ResultCounts } from "./ResultCounts";
 import { type ComponentProps, useState, useEffect, useMemo, useRef } from "react";
 import { ChartColumn, ChevronRight, ChevronLeft } from "lucide-react";
@@ -185,6 +187,7 @@ function LineBoard({ boardPlayers, moves, ply, nav, hovered, flipped, expand }: 
           <strong aria-live="polite">{current.label}</strong>
           <button disabled={ply === moves.length} aria-label="Next preview move" onClick={() => nav.select(moves, ply + 1)}><ChevronRight size={18}/></button>
         </div>
+        <PlaybackControls />
         {!!moves.length && <>
           <div className="scout-moves" ref={strip}>
             <ScoutMoves nav={nav} moves={moves} start={0} current={ply} />
@@ -202,7 +205,7 @@ function mistakeTitle(f: Finding) {
 }
 
 function FirstMoves({ report, nav, opening }: { report: ScoutReport; nav: Navigation; opening: string[] }) {
-  const palette = ["#42b8a1", "#e8ac55", "#739cec", "#d77d95", "#af93e0", "#a1c76d", "#da804d"];
+  const palette = ["#00e6ac", "#ffb000", "#338aff", "#ff3976", "#ae59ff", "#b6ef16", "#ff5d19"];
   const colors = new Map<string, string>();
   return (
     <section>
@@ -212,8 +215,8 @@ function FirstMoves({ report, nav, opening }: { report: ScoutReport; nav: Naviga
           let cumulative = 0;
           const parts = slices.map(({ moves, count }) => {
             const move = moves.length ? positionsFor(moves)[moves.length].label.slice(2) : "Other";
-            if (moves.length && !colors.has(move)) colors.set(move, palette[colors.size] ?? "hsl(" + colors.size * 137 + " 50% 60%)");
-            const color = colors.get(move) ?? "#929499";
+            if (moves.length && !colors.has(move)) colors.set(move, palette[colors.size] ?? "hsl(" + colors.size * 137 + " 95% 58%)");
+            const color = colors.get(move) ?? "#00c8ff";
             const start = cumulative;
             cumulative += count;
             const share = count * 100 / total;
@@ -223,7 +226,7 @@ function FirstMoves({ report, nav, opening }: { report: ScoutReport; nav: Naviga
           });
           return (
             <div className="prep-first" key={label} role="group" aria-label={label}>
-              <strong>{label}</strong>
+              <strong title={label}>{label === "Overall" ? label : <TimeCategoryIcon group={label} size={22} />}</strong>
               {!total ? <small>No games</small> : <>
                 <div className="prep-pie" role="img" aria-label={parts.map(s => s.move + " " + s.percent).join(", ")}
                   style={{ background: "conic-gradient(" + parts.map(s => s.stop).join(", ") + ")" }} />
@@ -261,11 +264,14 @@ function LikelyOpenings({ report, nav, choose, filter }: {
           {group.families.map(f => {
             const percent = 100 * f.count / group.count;
             return (
-              <button key={f.name} {...moveEvents({ ...nav, select: () => filter(group.moves, f.name) }, f.moves)}>
-                <strong>{f.name}</strong>
-                <span>{f.count} of {group.count}</span>
-                <b>{percent < 1 ? "<1" : Math.round(percent)}%</b>
-              </button>
+              <div key={f.name} className="scout-opening-line">
+                <PlayLine moves={f.moves} />
+                <button {...moveEvents({ ...nav, select: () => filter(group.moves, f.name) }, f.moves)}>
+                  <strong>{f.name}</strong>
+                  <span>{f.count} of {group.count}</span>
+                  <b>{percent < 1 ? "<1" : Math.round(percent)}%</b>
+                </button>
+              </div>
             );
           })}
         </div>
@@ -299,7 +305,6 @@ function PrepLines({ findings, nav, selectFinding, scanning, failed }: {
   return (
     <section className="scout-findings prep-lines">
       <h3>Repeated Mistakes ({findings.length})</h3>
-      <small>Rarely faced replies appear first.</small>
       {findings.slice(0, limit).map(f => {
         const ply = f.line.moves.length;
         const reply = positionsFor(f.moves)[ply + 1].label;
@@ -317,15 +322,18 @@ function PrepLines({ findings, nav, selectFinding, scanning, failed }: {
               <small>{f.payoff}</small>
             </div>
             <ReplyEvidence finding={f} />
-            <div className="scout-sequence">
-              <ScoutMoves moves={f.moves} mistake={ply} nav={link} end={ply + 1} />
+            <div className="scout-play-row">
+              <PlayLine moves={f.moves} end={ply + 1} />
+              <div className="scout-sequence">
+                <ScoutMoves moves={f.moves} mistake={ply} nav={link} end={ply + 1} />
+              </div>
             </div>
           </article>
         );
       })}
       {findings.length > limit && <button className="scout-more" onClick={() => setLimit(limit + 3)}>Show more lines</button>}
       <small role="status">
-        {failed ? "Engine check interrupted." : scanning ? "Checking frequent moves with Stockfish…"
+        {failed ? "Engine check interrupted." : scanning ? "Searching..."
           : !findings.length ? "No verified lines at this frequency. Full report includes less frequent mistakes." : ""}
       </small>
     </section>
@@ -387,7 +395,7 @@ function Mistakes({ checks: allChecks, nav, start, selectFinding, quick = false 
       <h3>Repeated Mistakes ({found.length})</h3>
       {scanning && <progress value={done} max={checks.length} />}
       {failed ? <small>Engine check interrupted.</small>
-        : scanning ? <small>Checking repeated moves…</small>
+        : scanning ? <small>Searching...</small>
         : !found.length && <small>{checks.length ? "No clear mistakes found."
           : "No move repeated in the same position across two games. Try a wider opening."}</small>}
       {found.slice(0, limit).map(f => {
@@ -405,8 +413,11 @@ function Mistakes({ checks: allChecks, nav, start, selectFinding, quick = false 
               {f.explanation}
             </button>
             <ReplyEvidence finding={f} />
-            <div className="scout-sequence">
-              <ScoutMoves moves={f.moves} mistake={f.line.moves.length} nav={link} />
+            <div className="scout-play-row">
+              <PlayLine moves={f.moves} />
+              <div className="scout-sequence">
+                <ScoutMoves moves={f.moves} mistake={f.line.moves.length} nav={link} />
+              </div>
             </div>
             {f.cost && <small>{f.cost}</small>}
             {f.precise && <small>At least 0.8 pawns better than the next choice.</small>}
@@ -526,6 +537,12 @@ export default function ScoutingReport({
   const opening = useMemo(() => line.slice(0, ply), [line, ply]);
   const [hovered, setHovered] = useState<Position>();
   const [quick, setQuick] = useState(true);
+  const playback = useScoutPlayback();
+  const { run, stop } = playback;
+  useEffect(() => {
+    stop();
+    setHovered(undefined);
+  }, [open, side, quick, games]);
   const [report, setReport] = useState<ScoutReport>();
   const [failed, setFailed] = useState(false);
   const workerRef = useRef<Worker | null>(null);
@@ -568,6 +585,7 @@ export default function ScoutingReport({
     return () => clearTimeout(timer);
   }, [open, games, side, data, error, opening, family]);
   function select(moves: string[], index = moves.length) {
+    stop();
     setQuick(false);
     setHovered(undefined);
     if (moves !== recommendation?.moves) setRecommendation(undefined);
@@ -666,9 +684,12 @@ export default function ScoutingReport({
                 </div>
               </div>
             </div>
+            <Playback.Provider value={playback}>
             <div className="scout-layout">
-              <LineBoard boardPlayers={boardPlayers} moves={line} ply={ply} nav={playWhite ? { ...nav, select: chooseFirst } : nav} hovered={hovered} flipped={side === "w"}
-                expand={() => expand(opening)} />
+              <LineBoard boardPlayers={boardPlayers} moves={run?.moves ?? line} ply={run?.ply ?? ply}
+                nav={playWhite ? { ...nav, select: chooseFirst } : nav}
+                hovered={run?.playing ? undefined : hovered} flipped={side === "w"}
+                expand={() => expand(run ? run.moves.slice(0, run.ply) : opening)} />
               <div className="scout-details">
                 {playWhite && (start
                   ? <button className="scout-more" onClick={() => chooseFirst([])}>Change first move</button>
@@ -740,6 +761,7 @@ export default function ScoutingReport({
                     )}
               </div>
             </div>
+            </Playback.Provider>
           </div>
         </Modal>
       )}
