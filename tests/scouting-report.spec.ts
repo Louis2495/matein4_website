@@ -283,6 +283,13 @@ test("Summary opens immediately, separates opening frequency from wins and previ
   await page.locator(".scout-launch").click();
   const report = page.getByRole("dialog");
   const summary = report.getByRole("button",{name:"Summary",exact:true});
+  await expect(report.getByRole("heading",{name:"Scouting report"})).toHaveCount(0);
+  const opponent = report.locator(".scout-opponent");
+  await expect(opponent).toContainText("Tester Opponent");
+  await expect(opponent.locator(".result-counts")).toHaveAccessibleName("1 wins, 2 losses, 1 draws");
+  await expect(summary).toBeVisible();
+  expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await report.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await expect(summary).toHaveAttribute("aria-pressed","true");
   const sicilian = report.locator(".prep-openings button").filter({hasText:"Sicilian"});
   const charts = report.locator(".prep-charts");

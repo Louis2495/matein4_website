@@ -593,17 +593,17 @@ export default function ScoutingReport({
       {open && (
         <Modal wide title="Scouting report" onClose={() => setOpen(false)}>
           <div className="scout">
-            <div className="scout-row">
-              <div>
-                <strong>{identity}</strong>
+            <header className="scout-header">
+              <div className="scout-opponent">
+                <div><strong>{identity}</strong> <span>Opponent</span></div>
                 {total && (
-                  <small>
-                    Opponent · {total.count} {total.count === 1 ? "game" : "games"} ·{" "}
+                  <div>
+                    {total.count} {total.count === 1 ? "game" : "games"} ·{" "}
                     <ResultCounts {...total} />
-                  </small>
+                  </div>
                 )}
               </div>
-              <div className="scout-side">
+              <div className="scout-side scout-view">
                 <div className="segmented-control" role="group" aria-label="Report view">
                   <button aria-pressed={quick} onClick={() => {
                     if (!quick) { chooseOpening([]); setQuick(true); }
@@ -637,7 +637,7 @@ export default function ScoutingReport({
                   ))}
                 </div>
               </div>
-            </div>
+            </header>
             <Playback.Provider value={playback}>
             <div className="scout-layout">
               <LineBoard boardPlayers={boardPlayers} moves={displayed.moves} ply={displayed.ply}
