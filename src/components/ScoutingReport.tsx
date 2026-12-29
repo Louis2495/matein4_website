@@ -430,22 +430,20 @@ function Chart({
       <div className="scout-chart">
         {families.slice(start, start + size).map((f) => {
           const pct = Math.round((100 * f.wins) / f.count);
+          const results = `${f.wins} wins · ${f.losses} losses · ${f.draws} draws`;
           return (
             <button
               key={f.name}
               {...moveEvents(nav, f.moves)}
-              title={
-                f.wins +
-                " wins · " +
-                f.draws +
-                " draws · " +
-                f.losses +
-                " losses"
-              }
+              title={results}
             >
               <span>
                 <b>{pct}%</b>
-                <i style={{ width: pct + "%" }} />
+                <span className="scout-outcomes" role="img" aria-label={results}>
+                  <i className="scout-wins" style={{ flex: f.wins }} />
+                  <i className="scout-losses" style={{ flex: f.losses }} />
+                  <i className="scout-draws" style={{ flex: f.draws }} />
+                </span>
               </span>
               <strong>{grouped ? f.name : notation(f.moves, startPly)}</strong>
               <small>

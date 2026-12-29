@@ -138,13 +138,16 @@
   font-size:.88rem;
   cursor:pointer;
 }
-.scout-chart button span {
+.scout-chart button > span {
   display:grid;
   grid-template-columns:5ch 1fr;
   align-items:center;
   font-variant-numeric:tabular-nums;
 }
-.scout-chart i { height:7px; border-radius:4px; background:#49b49f; }
+.scout-outcomes { display:flex; height:10px; border-radius:5px; overflow:hidden; }
+.scout-wins { background:#39dc83; }
+.scout-losses { background:#ff5364; }
+.scout-draws { background:#a5abb5; }
 .scout-chart small { margin:0; }
 @media(max-width:740px) {
   .scout-layout { grid-template-columns:minmax(0,1fr); gap:12px; }
@@ -512,6 +515,6 @@
 .accuracy-track i {
   flex:none;
   width:min(52%,68px);
-  background:#00e6ac;
+  background:#398aff;
   border-radius:6px 6px 0 0;
 }

@@ -133,6 +133,12 @@ test("Research separates colors, checks a repeated trap and opens it on the boar
   ).toBeVisible();
   await expect(dialog.getByText(/Your opening moves|Lines they lost repeatedly|Pause|Resume/)).toHaveCount(0);
   await expect(dialog.locator(".scout-plan, .scout-results")).toHaveCount(0);
+  const mixed = dialog.getByRole("img", {name:"1 wins · 0 losses · 1 draws"});
+  const widths = await mixed.evaluate(el => Array.from(el.children, child =>
+    Math.round(child.getBoundingClientRect().width / el.getBoundingClientRect().width * 100)));
+  expect(widths).toEqual([50, 0, 50]);
+  const losses = dialog.getByRole("img", {name:"0 wins · 2 losses · 0 draws"});
+  await expect(losses.locator(".scout-losses")).toHaveCSS("background-color","rgb(255, 83, 100)");
   const trap = dialog.locator(".scout-finding").filter({hasText:"g4 allows mate in one"});
   await expect(trap).toBeVisible({ timeout: 15000 });
   await expect(trap).not.toContainText("Replay line");
@@ -292,6 +298,7 @@ test("Summary opens immediately, separates opening frequency from wins and previ
   await expect(barnes).toContainText("2 of 2 games",{timeout:15000});
   await expect(barnes.locator("strong")).toHaveText(/^(0|50)%$/);
   await expect(accuracy.locator(".accuracy-track")).toHaveCount(2);
+  await expect(accuracy.locator(".accuracy-track i").first()).toHaveCSS("background-color","rgb(57, 138, 255)");
   await barnes.click();
   await expect(report.getByRole("button",{name:"Full report"})).toHaveAttribute("aria-pressed","true");
   await expect(accuracy).toHaveCount(0);
