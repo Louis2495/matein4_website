@@ -12,7 +12,7 @@ import { base, useData } from "../lib/store";
 import { search } from "../lib/engine";
 import type { Opening } from "../lib/types";
 import type { ResearchGame } from "../lib/researchGames";
-import { replyHistory, hasScoutingEdge, type Candidate, type Route, type ScoutReport } from "../lib/scouting";
+import { replyHistory, hasScoutingEdge, type Candidate, type Plan, type Route, type ScoutReport } from "../lib/scouting";
 import "./ScoutingReport.css";
 
 import { moveEvents, positionsFor, ScoutMoves, type Navigation } from "./ScoutMoves";
@@ -20,6 +20,7 @@ import ExpectedOpening, { notation } from "./ExpectedOpening";
 
 type Finding = {
   moves: string[];
+  fallback?: string[];
   played: string;
   opportunity: string;
   explanation: string;
@@ -32,7 +33,7 @@ type Finding = {
   missedEdge: boolean;
 };
 
-async function checkLine(line: Candidate, worker: Worker, signal: AbortSignal): Promise<Finding | undefined> {
+async function checkLine(line: Candidate, worker: Worker, signal: AbortSignal, prepare: boolean): Promise<Finding | undefined> {
   const board = new Chess();
   for (const move of line.moves.slice(0, -1)) board.move(move);
   const fen = board.fen();
@@ -68,6 +69,16 @@ async function checkLine(line: Candidate, worker: Worker, signal: AbortSignal): 
     loss < (precise ? 80 : 120) || a.mate ||
     (!b.mate && Math.min(a.depth, b.depth) < 10)
   ) return;
+  if (prepare) {
+    // Do not recommend walking into a losing position to set a trap.
+    // The final setup position was already searched above.
+    if (sign * a.score > 75) return;
+    const path = positionsFor(line.moves);
+    for (let i = line.moves.length - 3; i > 0; i -= 2) {
+      const setup = (await search(path[i].fen, options)).lines[0];
+      if (!setup || setup.depth < 9 || sign * setup.score > 75) return;
+    }
+  }
   const history = replyHistory(line, after.best);
   let commonReply: string | undefined;
   let missedEdge = false;
@@ -96,7 +107,7 @@ async function checkLine(line: Candidate, worker: Worker, signal: AbortSignal): 
     ? "takes the " + capture + (board.isCheck() ? " with check" : "")
     : board.isCheck() ? "puts the king in check" : b.mate ? "starts a forced mate" : "keeps the advantage";
   const explanation = reply.san + " " + action + ". " +
-    (b.mate ? "" : "Stockfish estimates a " + (Math.abs(b.score) / 100).toFixed(1) + " pawn advantage for you.");
+    (b.mate ? "" : "Stockfish puts you ahead by about " + (Math.abs(b.score) / 100).toFixed(1) + " pawns.");
   const moves = [...line.moves, after.best];
   // Confirm the advantage with the reply on the board and the opponent to move.
   if (!board.isCheckmate()) {
@@ -114,10 +125,22 @@ async function checkLine(line: Candidate, worker: Worker, signal: AbortSignal): 
       moves.push(step);
     }
   }
+  // Keep the best defense from before the error separate from the
+  // continuation after it. Only expose a legal line with our response.
+  let fallback: string[] | undefined;
+  if (prepare && a.moves[0] === before.best && a.moves.length >= 2) {
+    const alternative = new Chess(fen);
+    const moves = line.moves.slice(0, -1);
+    for (const move of a.moves.slice(0, 4)) {
+      try { alternative.move(move); } catch { break; }
+      moves.push(move);
+    }
+    if (moves.length > line.moves.length) fallback = moves;
+  }
   const ply = line.moves.length;
   const number = Math.ceil(ply / 2) + (sign === 1 ? "." : "…");
   return {
-    moves, line, opportunity, explanation, precise, history, commonReply, missedEdge,
+    moves, fallback, line, opportunity, explanation, precise, history, commonReply, missedEdge,
     played: number + played,
     cost: b.mate ? "" : "Evaluation swing ≈ " + (loss / 100).toFixed(1) + " pawns",
     // Prefer a narrow, quiet refutation over a spectacular but familiar loss.
@@ -133,9 +156,9 @@ async function checkLine(line: Candidate, worker: Worker, signal: AbortSignal): 
 const checked = new Map<string, Finding | undefined>();
 
 // Surface different branches first, then show other errors in those lines.
-function variedLines(results: Finding[], start: number) {
+function variedLines<T extends Finding>(results: T[], start: number) {
   const seen = new Set<string>();
-  const first: Finding[] = [], rest: Finding[] = [];
+  const first: T[] = [], rest: T[] = [];
   for (const finding of [...results].sort((a,b) =>
     Number(b.history.rare) - Number(a.history.rare) || b.priority - a.priority)) {
     const branch = finding.line.moves.slice(start, start + 6).join(" ");
@@ -149,7 +172,8 @@ type Position = ReturnType<typeof positionsFor>[number];
 
 type BoardPlayers = Pick<ComponentProps<typeof Board>, "playerNames" | "playerCountries">;
 
-function LineBoard({ boardPlayers, moves, ply, nav, hovered, flipped, expand, play, step }: {
+function LineBoard({ preparing, boardPlayers, moves, ply, nav, hovered, flipped, expand, play, step }: {
+  preparing: boolean;
   play: Navigation["select"];
   step: Navigation["select"];
   moves: string[];
@@ -190,7 +214,7 @@ function LineBoard({ boardPlayers, moves, ply, nav, hovered, flipped, expand, pl
           <button disabled={ply === moves.length} aria-label="Next preview move" onClick={() => step(moves, ply + 1)}><ChevronRight size={18}/></button>
         </div>
         <PlaybackControls />
-        {!!moves.length && <>
+        {!preparing && !!moves.length && <>
           <div className="scout-moves" ref={strip}>
             <ScoutMoves nav={nav} moves={moves} start={0} current={ply} />
           </div>
@@ -297,39 +321,148 @@ function ReplyEvidence({ finding }: { finding: Finding }) {
   );
 }
 
-function Mistakes({ checks, nav, start }: {
-  start: number;
-  checks: Candidate[];
-  nav: Navigation;
+function Preparation({ report, nav, current, shown, reset }: {
+  report: ScoutReport; nav: Navigation; current: number; shown: string[]; reset: () => void;
 }) {
-  const [found, setFound] = useState<Finding[]>([]);
+  const [first, setFirst] = useState("");
+  const lines = useMemo(() => first ? report.plans.filter(p => p.moves[0] === first) : report.plans, [first, report]);
+  const choices = useMemo(() => [...new Set(report.plans.map(p => p.moves[0]))], [report]);
+  return <section className="prep-plan">
+    {choices.length > 1 && <select aria-label="First move" value={first} onChange={e => {
+      reset();
+      setFirst(e.target.value);
+    }}>
+      <option value="">Any first move</option>
+      {choices.map(m => <option key={m} value={m}>{positionsFor([m])[1].label}</option>)}
+    </select>}
+    <PlanResults key={first} lines={lines} nav={nav} current={current} shown={shown} />
+  </section>;
+}
+
+function PlanResults({ lines, nav, current: cursor, shown }: {
+  lines: Plan[]; nav: Navigation; current: number; shown: string[];
+}) {
+  const { found, scanning, failed, done } = useFindings(lines, 0, true);
+  const [index, setIndex] = useState(0);
+  const result = found[index];
+  // The scan appends alternatives. Never replace a line during rehearsal.
+  useEffect(() => {
+    if (result) nav.select(result.moves, result.line.moves.length);
+  }, [result]);
+  if (!result) return <div className="plan-empty" role="status">
+    <h3>{failed ? "Analysis interrupted" : scanning ? "Checking repeated lines…" : "No reliable trap found"}</h3>
+    {failed ? "Reopen the report to retry." : scanning
+      ? "Stockfish is checking which mistakes you can punish."
+      : "Try more games or use Summary to see their usual moves."}
+    {scanning && <progress aria-label="Checking openings" value={done} max={lines.length}/>}
+  </div>;
+  const { moves, fallback, line, explanation, history } = result;
+  const ply = line.moves.length;
+  const current = cursor <= moves.length && moves.slice(0, cursor).every((move,i) => shown[i] === move) ? cursor : undefined;
+  const entry = line.decisions[0];
+  const labels = positionsFor(moves);
+  return <article key={moves.join()}>
+    <div className="plan-heading">
+      <h3>{line.name}</h3>
+      {found.length > 1 && <div>
+        <button aria-label="Previous plan" disabled={!index} onClick={() => setIndex(index - 1)}><ChevronLeft size={18}/></button>
+        {index + 1} / {found.length}
+        <button aria-label="Next plan" disabled={index + 1 === found.length} onClick={() => setIndex(index + 1)}><ChevronRight size={18}/></button>
+      </div>}
+    </div>
+    <div className="plan-route">
+      <div className="plan-caption">Your moves in green <PlayLine moves={moves}/></div>
+      <div className="scout-sequence">
+        {moves.slice(0, ply - 1).map((_, i) => <button key={i}
+          className={(ply - i) % 2 === 0 ? "scout-best" : undefined}
+          aria-current={current === i + 1 || undefined} {...moveEvents(nav, moves, i + 1)}>
+          {labels[i + 1].label}
+        </button>)}
+      </div>
+      {entry.ply < ply && entry.count < entry.total && <small>
+        {labels[entry.ply].label} in {entry.count} of {entry.total} games{entry.ply === 2 && " after " + labels[1].label}
+      </small>}
+    </div>
+    <div className="plan-turn">
+      <button {...moveEvents(nav, moves, ply)} aria-current={current === ply || undefined}>
+        Their mistake<strong>{labels[ply].label}</strong>
+      </button>
+      <ChevronRight size={22} aria-hidden="true"/>
+      <button {...moveEvents(nav, moves, ply + 1)} aria-current={current === ply + 1 || undefined}>
+        Your reply<strong>{labels[ply + 1].label}</strong>
+      </button>
+    </div>
+    <p>{explanation}</p>
+    {moves.length > ply + 1 && <div>
+      <div className="plan-caption">Against best defense</div>
+      <div className="scout-sequence">
+        <ScoutMoves moves={moves} nav={nav} current={current} start={ply + 2} mistake={ply}/>
+      </div>
+    </div>}
+    <details>
+      <summary>They played {result.played} in <b>{line.count} of {line.opportunities}</b> games here{line.opportunities < 5 && " · Small sample"}</summary>
+      <div className="plan-history">
+        {line.decisions.map(d => <button key={d.ply} {...moveEvents(nav, moves, d.ply)}>
+          <strong>{labels[d.ply].label}</strong>
+          <span>{d.count} of {d.total}</span>
+          <b>{moveShare(d.count,d.total)}</b>
+        </button>)}
+      </div>
+      <small>Each row counts their choices after the exact preceding moves.</small>
+      {history.recorded > 0 && <ReplyEvidence finding={result}/>}
+    </details>
+    {fallback && <details>
+      <summary>If they avoid the trap</summary>
+      <small>Stockfish’s best alternative to {result.played} and how to respond</small>
+      <div className="scout-play-row">
+        <PlayLine moves={fallback}/>
+        <div className="scout-sequence">
+          {positionsFor(fallback).slice(ply).map((position,i) => <button key={i}
+            className={i % 2 ? "scout-best" : "scout-defense"}
+            aria-current={current === undefined && cursor === ply + i || undefined}
+            {...moveEvents(nav, fallback, ply + i)}>{position.label}</button>)}
+        </div>
+      </div>
+    </details>}
+  </article>;
+}
+
+function useFindings<T extends Candidate>(checks: T[], start: number, prepare = false) {
+  type Result = Finding & {line: T};
+  const [found, setFound] = useState<Result[]>([]);
   const [done, setDone] = useState(0);
   const [failed, setFailed] = useState(false);
-  const [limit, setLimit] = useState(6);
   useEffect(() => {
     if (!checks.length) return;
     const ctrl = new AbortController();
     async function run() {
       let worker: Worker | undefined;
-      const results: Finding[] = [];
+      const results: Result[] = [];
       try {
         for (const [i, line] of checks.entries()) {
+          // Do not spend another slot on the same trap a few moves later.
+          if (prepare && results.some(r => r.line.moves.every((m,j) => line.moves[j] === m))) {
+            setDone(i + 1);
+            continue;
+          }
           // Workers return fresh objects after each filter change. Reuse a
           // result only when both the line and its report statistics agree.
-          const key = JSON.stringify([line.moves, line.name, line.count, line.opportunities, line.approachCount, line.replies, line.wins, line.draws]);
+          const key = JSON.stringify([prepare, line.moves, line.name, line.count, line.opportunities, line.approachCount, line.replies, line.wins, line.draws]);
           if (!checked.has(key)) {
             worker ??= new Worker(
               new URL(base + "engine/stockfish-19-lite-single.js", document.baseURI),
             );
-            const finding = await checkLine(line, worker, ctrl.signal);
+            const finding = await checkLine(line, worker, ctrl.signal, prepare);
             if (ctrl.signal.aborted) return;
             checked.set(key, finding);
             if (checked.size > 512) checked.delete(checked.keys().next().value!);
           }
           const finding = checked.get(key);
           if (finding) {
-            results.push(finding);
-            setFound(variedLines(results, start));
+            // Use this archive's decision counts even when the engine result is cached.
+            results.push({ ...finding, line });
+            setFound(prepare ? [...results] : variedLines(results, start));
+            if (prepare && results.length === 3) break;
           }
           setDone(i + 1);
         }
@@ -341,8 +474,17 @@ function Mistakes({ checks, nav, start }: {
       if (!ctrl.signal.aborted) setFailed(true);
     });
     return () => ctrl.abort();
-  }, [checks, start]);
-  const scanning = done < checks.length && !failed;
+  }, [checks, start, prepare]);
+  return { found, failed, done, scanning: done < checks.length && !failed && (!prepare || found.length < 3) };
+}
+
+function Mistakes({ checks, nav, start }: {
+  start: number;
+  checks: Candidate[];
+  nav: Navigation;
+}) {
+  const [limit, setLimit] = useState(6);
+  const {found, failed, done, scanning} = useFindings(checks, start);
   return (
     <section className="scout-findings">
       <h3>Repeated Mistakes ({found.length})</h3>
@@ -487,13 +629,14 @@ export default function ScoutingReport({
   const [family, setFamily] = useState("");
   const opening = useMemo(() => line.slice(0, ply), [line, ply]);
   const [hovered, setHovered] = useState<Position>();
-  const [quick, setQuick] = useState(true);
+  const [view, setView] = useState<"prepare" | "summary" | "full">("prepare");
+  const preparing = view === "prepare", quick = view === "summary";
   const playback = useScoutPlayback();
   const { run, stop } = playback;
   useEffect(() => {
     stop();
     setHovered(undefined);
-  }, [open, side, quick, games]);
+  }, [open, side, view, games]);
   const [report, setReport] = useState<ScoutReport>();
   const [failed, setFailed] = useState(false);
   const workerRef = useRef<Worker | null>(null);
@@ -537,7 +680,7 @@ export default function ScoutingReport({
   }, [open, games, side, data, error, opening, family]);
   function select(moves: string[], index = moves.length) {
     stop();
-    setQuick(false);
+    setView("full");
     setHovered(undefined);
     setPinned(undefined);
     setLine(moves);
@@ -561,12 +704,12 @@ export default function ScoutingReport({
   };
   function chooseFirst(moves: string[], index = moves.length) {
     select(moves, index);
-    if (index <= 1) setQuick(true);
+    if (index <= 1) setView("summary");
   }
   const playWhite = quick && side === "b";
   const grouped = !family && !opening.length;
   const displayed = run ?? pinned ?? { moves: line, ply };
-  const play = quick ? (playWhite && displayed.ply === 0 ? chooseFirst : preview) : select;
+  const play = preparing ? preview : quick ? (playWhite && displayed.ply === 0 ? chooseFirst : preview) : select;
   function selectRoute(moves: string[]) {
     if (!grouped) return preview(moves);
     select(moves);
@@ -607,10 +750,15 @@ export default function ScoutingReport({
               </div>
               <div className="scout-side scout-view">
                 <div className="segmented-control" role="group" aria-label="Report view">
+                  <button aria-pressed={preparing} onClick={() => {
+                    if (!preparing) { chooseOpening([]); setView("prepare"); }
+                  }}>Prepare</button>
                   <button aria-pressed={quick} onClick={() => {
-                    if (!quick) { chooseOpening([]); setQuick(true); }
+                    if (!quick) { chooseOpening([]); setView("summary"); }
                   }}>Summary</button>
-                  <button aria-pressed={!quick} onClick={() => setQuick(false)}>Full report</button>
+                  <button aria-pressed={view === "full"} onClick={() => {
+                    if (view !== "full") { setPinned(undefined); setView("full"); }
+                  }}>Full report</button>
                 </div>
               </div>
               <div className="scout-side">
@@ -642,15 +790,15 @@ export default function ScoutingReport({
             </header>
             <Playback.Provider value={playback}>
             <div className="scout-layout">
-              <LineBoard boardPlayers={boardPlayers} moves={displayed.moves} ply={displayed.ply}
-                nav={nav} play={play} step={run || pinned ? preview : playWhite ? chooseFirst : select}
+              <LineBoard preparing={preparing} boardPlayers={boardPlayers} moves={displayed.moves} ply={displayed.ply}
+                nav={nav} play={play} step={preparing || run || pinned ? preview : playWhite ? chooseFirst : select}
                 hovered={run?.playing ? undefined : hovered} flipped={side === "w"}
                 expand={() => expand(displayed.moves.slice(0, displayed.ply))} />
               <div className="scout-details">
                 {playWhite && (start
                   ? <button className="scout-more" onClick={() => chooseFirst([])}>Change first move</button>
                   : <strong>Make a first move on the board.</strong>)}
-                {!quick && <ExpectedOpening
+                {view === "full" && <ExpectedOpening
                   games={games}
                   side={side}
                   openings={data}
@@ -672,7 +820,8 @@ export default function ScoutingReport({
                         "No finished games for this color."
                       )
                     ) : (
-                      quick ? <>
+                      preparing ? <Preparation report={report} nav={nav} current={displayed.ply} shown={displayed.moves}
+                        reset={() => { stop(); setPinned(undefined); setHovered(undefined); }} /> : quick ? <>
                         {(!playWhite || start === 1) && <FirstMoves report={report} nav={nav} opening={opening} />}
                         {playWhite && report.byFirst.length > 0 && <CommonReplies report={report} nav={nav} choose={chooseFirst} />}
                         <OpeningAccuracy groups={report.accuracy} side={side}

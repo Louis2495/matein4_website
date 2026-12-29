@@ -283,6 +283,7 @@ test("Summary opens immediately, separates opening frequency from wins and previ
   await page.locator(".scout-launch").click();
   const report = page.getByRole("dialog");
   const summary = report.getByRole("button",{name:"Summary",exact:true});
+  await summary.click();
   await expect(report.getByRole("heading",{name:"Scouting report"})).toHaveCount(0);
   const opponent = report.locator(".scout-opponent");
   await expect(opponent).toContainText("Tester Opponent");
@@ -387,6 +388,7 @@ test("Full report surfaces a rarely faced refutation ahead of a familiar one", a
 test("Autoplay animates the board without filtering out the line", async ({page}) => {
   await page.locator(".scout-launch").click();
   const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button",{name:"Summary",exact:true}).click();
   for (const name of ["Bullet","Blitz","Rapid"]) {
     const group = dialog.getByRole("group",{name,exact:true});
     await expect(group.locator("svg")).toBeVisible();
@@ -434,6 +436,7 @@ test("Black replies combine Italian, Spanish and Vienna games ahead of the Frenc
   await expect(page.locator(".research-source-toggle")).toHaveText("replies");
   await page.locator(".scout-launch").click();
   const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button",{name:"Summary",exact:true}).click();
   await dialog.getByRole("button",{name:"White",exact:true}).click();
   const rows = dialog.locator(".scout-opening-line");
   await expect(rows).toHaveCount(2);
@@ -444,4 +447,32 @@ test("Black replies combine Italian, Spanish and Vienna games ahead of the Frenc
   await rows.first().locator("button").last().click();
   await expect(dialog.locator(".scout-steps")).toContainText("1…e5");
   await expect(dialog.getByRole("button",{name:"Summary"})).toHaveAttribute("aria-pressed","true");
+});
+
+test("Prepare opens at one repeated mistake and replays both branches in place", async ({page}) => {
+  await page.locator(".scout-launch").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("button",{name:"Prepare", exact:true})).toHaveAttribute("aria-pressed","true");
+  const plan = dialog.locator(".prep-plan");
+  const board = dialog.locator(".scout-board");
+  await expect(plan.locator(".plan-turn")).toContainText("2…Qh4#", {timeout:20000});
+  await expect(dialog.locator(".prep-charts,.scout-findings,.scout-accuracy")).toHaveCount(0);
+  await expect(board.locator(".scout-steps")).toContainText("2.g4");
+  await expect(plan.locator(".plan-route")).toContainText("1.f3 in 2 of 4 games");
+  await plan.getByText(/They played 2.g4/).click();
+  await expect(plan.locator(".plan-history button")).toHaveCount(2);
+  await expect(plan.locator(".plan-history button").last()).toContainText("2 of 2");
+  await plan.getByRole("button",{name:/Your reply/}).click();
+  await expect(board.locator(".scout-steps")).toContainText("2…Qh4#");
+  await plan.getByText("If they avoid the trap").click();
+  const alternative = plan.locator("details .scout-sequence button").first();
+  await alternative.click();
+  await expect(board.locator(".scout-steps")).not.toContainText("2…Qh4#");
+  await plan.locator(".plan-route .scout-play").click();
+  await board.getByLabel("Playback speed").selectOption("3");
+  await expect(board.locator(".scout-steps")).toContainText("2…Qh4#");
+  await dialog.getByRole("button",{name:"White",exact:true}).click();
+  await expect(plan).toContainText("No reliable trap found");
+  await expect(plan.locator(".plan-turn")).toHaveCount(0);
+  expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
 });

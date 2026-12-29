@@ -79,6 +79,56 @@ function rankChecks(routes: Candidate[], start: number) {
   return [...first, ...rest];
 }
 
+export type Decision = { ply: number; count: number; total: number };
+export type Plan = Candidate & { decisions: Decision[]; rank: number };
+
+// Sorted games sharing a move order form one contiguous range. At each
+// opponent turn, compare only games with a recorded move after that prefix.
+// Our own choices are under our control, so never discount a rare setup
+// simply because few previous opponents tried it.
+function preparationLines(games: Entry[], side: string, names: Map<string,string>) {
+  const plans: Plan[] = [];
+  function visit(lo: number, hi: number, ply: number, prefix: string, name: string,
+    decisions: Decision[], reach: number) {
+    while (lo < hi && games[lo].moves.length <= ply) lo++;
+    if (hi - lo < 2 || ply >= 24) return;
+    const theirs = (ply % 2 === 0) === (side === "w");
+    for (let i = lo; i < hi;) {
+      const move = games[i].moves[ply];
+      let end = i + 1;
+      while (end < hi && games[end].moves[ply] === move) end++;
+      const count = end - i, total = hi - lo;
+      const share = theirs ? count / total : 1;
+      const nextReach = reach * share;
+      if (count >= 2 && nextReach >= 0.15) {
+        const key = prefix ? prefix + " " + move : move;
+        const opening = names.get(key) ?? name;
+        const path = theirs ? [...decisions, { ply: ply + 1, count, total }] : decisions;
+        if (theirs && ply > 0 && count * 3 >= total * 2) {
+          const route: Plan = {
+            ...record(games[i].moves.slice(0, ply + 1)), name: opening, decisions: path,
+            opportunities: total, approachCount: count, replies: {},
+            // Shrink tiny samples and break close ties in favour of shorter lines.
+            // This score orders searches only. Never present it as a forecast.
+            rank: nextReach * count / (count + 4) / (1 + ply / 40),
+          };
+          for (let j = i; j < end; j++) {
+            const { result, moves } = games[j];
+            add(route, result === "1/2-1/2" ? "draws" : (result === "1-0") === (side === "w") ? "wins" : "losses");
+            const reply = moves[ply + 1];
+            if (reply) route.replies[reply] = (route.replies[reply] ?? 0) + 1;
+          }
+          plans.push(route);
+        }
+        visit(i, end, ply + 1, key, opening, path, nextReach);
+      }
+      i = end;
+    }
+  }
+  visit(0, games.length, 0, "", "Opening line", [], 1);
+  return plans.sort((a,b) => b.rank - a.rank);
+}
+
 export function scout(
   games: Entry[],
   side: string,
@@ -277,6 +327,7 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, ope
   return {
     total,
     accuracy,
+    plans: !start && !selectedFamily ? preparationLines(games, side, names) : [],
     families,
     continuations: families.reduce((sum, line) => sum + line.count, 0),
     distributions,

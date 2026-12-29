@@ -281,3 +281,39 @@ test("Reply rankings agree with the charts and continuations across opening fami
     }
   }
 });
+
+test("Preparation counts only exact paths, excluding missing replies and unrelated games", () => {
+  const path = ["e2e4","e7e5","g1f3","b8c6"];
+  const asBlack = moves => game("0-1","b", moves);
+  const sample = [
+    asBlack([...path, "f1c4"]), asBlack([...path, "f1b5"]),
+    asBlack([...path.slice(0,3), "g8f6"]), asBlack(path.slice(0,3)),
+    asBlack(["e2e4","c7c5"]), asBlack(["e2e4"]), asBlack(["d2d4","d7d5"]),
+    game("*","b",path), game("1-0","w",path),
+  ];
+  const plan = scout(sample,"b",[]).plans.find(p => p.moves.length === 4);
+  assert.deepEqual(plan.moves,path);
+  assert.deepEqual(plan.decisions,[
+    {ply:2,count:4,total:5}, {ply:4,count:2,total:3},
+  ]);
+  assert.deepEqual(plan.replies,{f1c4:1,f1b5:1});
+  const rarer = scout([...sample, asBlack([...path.slice(0,3), "g8f6"])],"b",[]);
+  assert.equal(rarer.plans.some(p=>p.moves.length === 4),false);
+});
+
+test("Preparation discounts rare opponent paths without penalizing our own choice of setup", () => {
+  const white = moves => game("0-1","w",moves);
+  const unusual = white(["f2f3","e7e5","g2g4"]);
+  const usual = white(["e2e4","e7e5","g1f3"]);
+  const sample = [unusual, unusual, usual, usual, ...Array(6).fill(white(["e2e4","c7c5"]))];
+  const plans = scout(sample,"w",[]).plans;
+  assert.deepEqual(plans[0].moves,usual.moves);
+  assert.deepEqual(plans[0].decisions,[{ply:1,count:8,total:10},{ply:3,count:2,total:2}]);
+  assert.equal(plans.length,2);
+  assert.equal(scout([...sample,...Array(10).fill(usual)],"w",[]).plans.length,1);
+  const orders = [
+    ["g1f3","d7d5","d2d4","g8f6","c2c4"],
+    ["d2d4","g8f6","g1f3","d7d5","c2c4"],
+  ].map(white);
+  assert.equal(scout(orders,"w",[]).plans.length,0);
+});
