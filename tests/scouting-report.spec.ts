@@ -52,6 +52,7 @@ test("Research starts the report after an opening name or typed moves", async ({
   await expect(page.locator(".research-form > .scout-launch")).toBeVisible();
   await launch.click();
   const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", {name:"Full report"}).click();
   const input = dialog.getByLabel(/Expected opening/);
   const box = (await dialog.boundingBox())!;
   for (const axis of ["width", "height"] as const) {
@@ -124,6 +125,7 @@ test("Research separates colors, checks a repeated trap and opens it on the boar
   await expect(arrows).toHaveCount(2);
   await launch.click();
   const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", {name:"Full report"}).click();
   await dialog.getByRole("button", { name: "Black", exact: true }).click();
   await expect(dialog).toContainText("4 games · 1W / 1D / 2L");
   await expect(
@@ -203,6 +205,7 @@ test("Scouting finds and replays a repeated move-ten blunder across move orders"
     .getByRole("button", { name: "Scouting report", exact: true })
     .click();
   const report = page.getByRole("dialog");
+  await report.getByRole("button", {name:"Full report"}).click();
   await report.getByRole("button", { name: "Black", exact: true }).click();
   const line = report.locator(".scout-finding").filter({hasText:"10.g4 allows mate in one"});
   await expect(line).toBeVisible({ timeout: 15000 });
@@ -242,6 +245,7 @@ test("Scouting shows multiple repeated traps including a queen loss the opponent
   await expect(page.locator(".research-source-toggle")).toHaveText("recovered");
   await page.getByRole("button",{name:"Scouting report",exact:true}).click();
   const report = page.getByRole("dialog");
+  await report.getByRole("button", {name:"Full report"}).click();
   await report.getByRole("button",{name:"Black",exact:true}).click();
   const finding = report.locator(".scout-finding").filter({hasText:"Qxe5+"});
   await expect(finding).toBeVisible({timeout:15000});
@@ -261,4 +265,34 @@ test("Scouting shows multiple repeated traps including a queen loss the opponent
   await expect(finding).toBeVisible({timeout:15000});
   await expect(report.locator(".scout-finding").filter({hasText:"allows mate in one"})).toHaveCount(0);
   expect(await report.evaluate(d => d.scrollWidth <= d.clientWidth + 1)).toBeTruthy();
+});
+
+test("Summary opens immediately, separates opening frequency from wins and previews the reply", async ({page})=>{
+  await page.locator(".scout-launch").click();
+  const report = page.getByRole("dialog");
+  const summary = report.getByRole("button",{name:"Summary",exact:true});
+  await expect(summary).toHaveAttribute("aria-pressed","true");
+  const sicilian = report.locator(".prep-openings button").filter({hasText:"Sicilian"});
+  await expect(sicilian).toContainText("2 of 4");
+  await expect(sicilian).toContainText("50%");
+  const card = report.locator(".prep-lines article").first();
+  await expect(card).toContainText("2 of 2 games here · Small sample",{timeout:15000});
+  await expect(card).toContainText("After 2.g4");
+  await expect(card).toContainText("Checkmate");
+  const reply = card.getByRole("button",{name:"Play 2…Qh4#"});
+  await reply.hover();
+  const board=report.locator(".scout-board");
+  await expect(board.locator('[aria-label^="h4,"]')).toHaveAttribute("aria-label", /black queen/);
+  await reply.click();
+  await expect(board.locator(".scout-steps")).toContainText("Qh4#");
+  await expect(report.locator(".scout-expected")).toContainText("Suggested line");
+  await summary.click();
+  await sicilian.click();
+  await expect(report).toContainText("2 games · 1W / 1D / 0L");
+  await summary.click();
+  await report.getByRole("button",{name:"White",exact:true}).click();
+  await expect(sicilian).toContainText("100%");
+  await expect(report.locator(".prep-lines")).toContainText("No verified lines");
+  await expect(card).toHaveCount(0);
+  expect(await report.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
 });

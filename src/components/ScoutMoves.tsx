@@ -35,15 +35,16 @@ export function moveEvents(nav: Navigation, moves: string[], ply = moves.length)
   };
 }
 
-export function ScoutMoves({ moves, nav, mistake, current, start = 1 }: {
+export function ScoutMoves({ moves, nav, mistake, current, start = 1, end = moves.length }: {
   moves: string[];
   nav: Navigation;
   mistake?: number;
   current?: number;
   start?: number;
+  end?: number;
 }) {
   const positions = positionsFor(moves);
-  return positions.map((p, i) => i < start ? null : (
+  return positions.map((p, i) => i < start || i > end ? null : (
     <button key={i} type="button" aria-current={i === current ? "step" : undefined}
       className={mistake && i >= mistake ? i === mistake ? "scout-error" :
         (i - mistake) % 2 ? "scout-best" : "scout-defense" : undefined}

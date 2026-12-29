@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasScoutingEdge, indexScoutGames, prepareScout, scout } from "../../src/lib/scouting.ts";
+import { hasScoutingEdge, prepCandidates, indexScoutGames, prepareScout, scout } from "../../src/lib/scouting.ts";
 const moves = ["e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4"];
 const openings = [
   { name: "King's Pawn", moves: moves.slice(0, 1) },
@@ -199,4 +199,10 @@ test("Reusing a report never carries counts across opening filters", () => {
   assert.equal(run(["d2d4"]).checks.length,0);
   assert.deepEqual(run(),first);
   assert.equal(first.total.count,3);
+});
+
+test("Summary prioritizes frequent mistakes and enforces 80% before rounding",()=>{
+  const cases = [[2,2],[4,5],[3,4],[1,1],[79,99],[5,6],[4,4]].map(([count,opportunities])=>({count,opportunities}));
+  assert.deepEqual(prepCandidates(cases),[cases[5],cases[6],cases[1],cases[0]]);
+  assert.equal(cases.length,7);
 });

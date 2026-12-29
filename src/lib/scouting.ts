@@ -237,3 +237,10 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, ope
       Number(b.moves.length === start) - Number(a.moves.length === start)),
   };
 }
+
+// Compare the move with visits to its position, not the entire game archive.
+// Retain the full report's branch ordering when the evidence is equally strong.
+export function prepCandidates(checks: Candidate[]) {
+  return checks.filter(c => c.count >= 2 && c.count * 5 >= c.opportunities * 4)
+    .sort((a,b) => b.count - a.count || a.opportunities - b.opportunities);
+}

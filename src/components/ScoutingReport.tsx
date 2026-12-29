@@ -7,7 +7,7 @@ import { base, useData } from "../lib/store";
 import { search } from "../lib/engine";
 import type { Opening } from "../lib/types";
 import type { ResearchGame } from "../lib/researchGames";
-import { hasScoutingEdge, type Candidate, type Route, type ScoutReport } from "../lib/scouting";
+import { prepCandidates, hasScoutingEdge, type Candidate, type Route, type ScoutReport } from "../lib/scouting";
 import "./ScoutingReport.css";
 
 import { moveEvents, positionsFor, ScoutMoves, type Navigation } from "./ScoutMoves";
@@ -17,6 +17,7 @@ type Finding = {
   moves: string[];
   played: string;
   opportunity: string;
+  payoff: string;
   explanation: string;
   cost: string;
   line: Candidate;
@@ -93,6 +94,8 @@ async function checkLine(line: Candidate, worker: Worker, signal: AbortSignal): 
   const number = Math.ceil(ply / 2) + (sign === 1 ? "." : "…");
   return {
     moves, line, opportunity, explanation, precise,
+    payoff: mate ? "Checkmate" : b.mate ? "Forced mate" : capture ? "Take the " + capture
+      : "Your edge ≈ " + (Math.abs(b.score) / 100).toFixed(1) + " pawns",
     played: number + played,
     cost: b.mate ? "" : "Evaluation swing ≈ " + (loss / 100).toFixed(1) + " pawns",
     // A rare mate should not bury a mistake the opponent makes habitually.
@@ -174,12 +177,75 @@ function mistakeTitle(f: Finding) {
   return opponent + "’s " + f.played + " " + f.opportunity;
 }
 
-function Mistakes({ checks, nav, start, selectFinding }: {
+function LikelyOpenings({ report, nav }: { report: ScoutReport; nav: Navigation }) {
+  const common = report.families.filter(f => f.name !== "Other openings").slice(0, 3);
+  return (
+    <section className="prep-openings">
+      <h3>Likely openings</h3>
+      {!common.length && <small>No named openings in these games.</small>}
+      {common.map(f => {
+        const percent = 100 * f.count / report.total.count;
+        return (
+          <button key={f.name} {...moveEvents(nav, f.moves)}>
+            <strong>{f.name}</strong>
+            <span>{f.count} of {report.total.count}</span>
+            <b>{percent < 1 ? "<1" : Math.round(percent)}%</b>
+          </button>
+        );
+      })}
+    </section>
+  );
+}
+
+function PrepLines({ findings, nav, selectFinding, scanning, failed }: {
+  findings: Finding[];
+  nav: Navigation;
+  selectFinding: (finding: Finding, index?: number) => void;
+  scanning: boolean;
+  failed: boolean;
+}) {
+  return (
+    <section className="scout-findings prep-lines">
+      <h3>Lines to play</h3>
+      <small>Repeated mistakes in 80% or more of games from the same position.</small>
+      {findings.map(f => {
+        const ply = f.line.moves.length;
+        const reply = positionsFor(f.moves)[ply + 1].label;
+        const link: Navigation = { ...nav, select: (_, index) => selectFinding(f, index) };
+        return (
+          <article key={f.moves.join()} className="scout-finding">
+            <div className="scout-row">
+              <strong>{f.line.name}</strong>
+              <small>{f.line.count} of {f.line.opportunities} games here{f.line.opportunities < 4 && " · Small sample"}</small>
+            </div>
+            <div className="prep-reply">
+              <button {...moveEvents(link, f.moves, ply)}>After {f.played}</button>
+              <ChevronRight size={15} aria-hidden="true"/>
+              <button {...moveEvents(link, f.moves, ply + 1)}>Play {reply}</button>
+              <small>{f.payoff}</small>
+            </div>
+            <div className="scout-sequence">
+              <ScoutMoves moves={f.moves} mistake={ply} nav={link} end={ply + 1} />
+            </div>
+          </article>
+        );
+      })}
+      <small role="status">
+        {failed ? "Engine check interrupted." : scanning ? "Checking frequent moves with Stockfish…"
+          : !findings.length ? "No verified lines at this frequency. Full report includes less frequent mistakes." : ""}
+      </small>
+    </section>
+  );
+}
+
+function Mistakes({ checks: allChecks, nav, start, selectFinding, quick = false }: {
+  quick?: boolean;
   selectFinding: (finding: Finding, index?: number) => void;
   start: number;
   checks: Candidate[];
   nav: Navigation;
 }) {
+  const checks = useMemo(() => quick ? prepCandidates(allChecks) : allChecks, [allChecks, quick]);
   const [found, setFound] = useState<Finding[]>([]);
   const [done, setDone] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -192,6 +258,11 @@ function Mistakes({ checks, nav, start, selectFinding }: {
       const results: Finding[] = [];
       try {
         for (const [i, line] of checks.entries()) {
+          // Skip engine work on branches already represented in the summary.
+          if (quick && results.some(r => r.line.moves.slice(0, 6).join(" ") === line.moves.slice(0, 6).join(" "))) {
+            setDone(i + 1);
+            continue;
+          }
           // Workers return fresh objects after each filter change. Reuse a
           // result only when both the line and its report statistics agree.
           const key = JSON.stringify([line.moves, line.name, line.count, line.opportunities, line.approachCount]);
@@ -206,8 +277,17 @@ function Mistakes({ checks, nav, start, selectFinding }: {
           }
           const finding = checked.get(key);
           if (finding) {
-            results.push(finding);
-            setFound(variedLines(results, start));
+            if (quick) {
+              results.push(finding);
+              setFound([...results]);
+              if (results.length === 3) {
+                setDone(checks.length);
+                break;
+              }
+            } else {
+              results.push(finding);
+              setFound(variedLines(results, start));
+            }
           }
           setDone(i + 1);
         }
@@ -219,8 +299,9 @@ function Mistakes({ checks, nav, start, selectFinding }: {
       if (!ctrl.signal.aborted) setFailed(true);
     });
     return () => ctrl.abort();
-  }, [checks, start]);
+  }, [checks, start, quick]);
   const scanning = done < checks.length && !failed;
+  if (quick) return <PrepLines findings={found} nav={nav} selectFinding={selectFinding} scanning={scanning} failed={failed} />;
   return (
     <section className="scout-findings">
       <div className="scout-row">
@@ -368,19 +449,14 @@ export default function ScoutingReport({
   const [family, setFamily] = useState("");
   const opening = useMemo(() => line.slice(0, ply), [line, ply]);
   const [hovered, setHovered] = useState<Position>();
-  const [chosenSide, chooseSide] = useState("");
-  useEffect(() => {
-    if (side !== chosenSide) {
-      chooseSide("");
-    }
-  }, [side, chosenSide]);
+  const [quick, setQuick] = useState(true);
   const [report, setReport] = useState<ScoutReport>();
   const [failed, setFailed] = useState(false);
   const workerRef = useRef<Worker | null>(null);
   const request = useRef(0);
   useEffect(() => {
     setFailed(false);
-    if (!open || !chosenSide || chosenSide !== side || (!data && !error)) return;
+    if (!open || (!data && !error)) return;
     let worker: Worker | undefined;
     try {
       worker = new Worker(new URL("../lib/scouting.worker.ts", import.meta.url), { type: "module" });
@@ -404,7 +480,7 @@ export default function ScoutingReport({
       workerRef.current = null;
       worker?.terminate();
     };
-  }, [open, games, side, data, error, chosenSide]);
+  }, [open, games, side, data, error]);
 
   useEffect(() => {
     setReport(undefined);
@@ -414,8 +490,9 @@ export default function ScoutingReport({
     // Coalesce rapid navigation and ignore results for superseded positions.
     const timer = setTimeout(() => worker.postMessage({ type: "filter", id, opening, family }), 40);
     return () => clearTimeout(timer);
-  }, [open, games, side, data, error, chosenSide, opening, family]);
+  }, [open, games, side, data, error, opening, family]);
   function select(moves: string[], index = moves.length) {
+    setQuick(false);
     setHovered(undefined);
     if (moves !== recommendation?.moves) setRecommendation(undefined);
     setLine(moves);
@@ -466,12 +543,20 @@ export default function ScoutingReport({
             <div className="scout-row">
               <div>
                 <strong>{identity}</strong>
-                {chosenSide && total && (
+                {total && (
                   <small>
                     Opponent · {total.count} {total.count === 1 ? "game" : "games"} ·{" "}
                     {total.wins}W / {total.draws}D / {total.losses}L
                   </small>
                 )}
+              </div>
+              <div className="scout-side">
+                <div className="segmented-control" role="group" aria-label="Report view">
+                  <button aria-pressed={quick} onClick={() => {
+                    if (!quick) { chooseOpening([]); setQuick(true); }
+                  }}>Summary</button>
+                  <button aria-pressed={!quick} onClick={() => setQuick(false)}>Full report</button>
+                </div>
               </div>
               <div className="scout-side">
                 <strong>You play</strong>
@@ -483,12 +568,11 @@ export default function ScoutingReport({
                   {["w", "b"].map((s) => (
                     <button
                       key={s}
-                      aria-pressed={!!chosenSide && side !== s}
+                      aria-pressed={side !== s}
                       onClick={() => {
                         const opponent = s === "w" ? "b" : "w";
                         setHovered(undefined);
-                        if (opponent !== chosenSide) setRecommendation(undefined);
-                        chooseSide(opponent);
+                        if (opponent !== side) setRecommendation(undefined);
                         setSide(opponent);
                       }}
                     >
@@ -499,12 +583,12 @@ export default function ScoutingReport({
               </div>
             </div>
             <div className="scout-layout">
-              <LineBoard boardPlayers={boardPlayers} moves={line} ply={ply} nav={nav} hovered={hovered} flipped={chosenSide === "w"}
+              <LineBoard boardPlayers={boardPlayers} moves={line} ply={ply} nav={nav} hovered={hovered} flipped={side === "w"}
                 expand={() => expand(opening)} />
               <div className="scout-details">
-                <ExpectedOpening
+                {!quick && <ExpectedOpening
                   games={games}
-                  side={chosenSide}
+                  side={side}
                   openings={data}
                   selected={opening}
                   continuation={recommendation?.moves}
@@ -512,9 +596,7 @@ export default function ScoutingReport({
                   choose={chooseOpening}
                   nav={nav}
                   family={family}
-                />
-                {chosenSide && (
-                  <>
+                />}
                     {failed ? (
                       "Couldn’t prepare the report."
                     ) : !report ? (
@@ -528,7 +610,10 @@ export default function ScoutingReport({
                         "No finished games for this color."
                       )
                     ) : (
-                      <>
+                      quick ? <>
+                        <LikelyOpenings report={report} nav={{ ...nav, select: selectRoute }} />
+                        <Mistakes key="summary" quick start={0} checks={report.checks} nav={nav} selectFinding={selectFinding} />
+                      </> : <>
                         {!!start && common && total && (
                           <section>
                             <h3>
@@ -564,8 +649,6 @@ export default function ScoutingReport({
                         <Mistakes start={start} checks={report.checks} nav={nav} selectFinding={selectFinding} />
                       </>
                     )}
-                  </>
-                )}
               </div>
             </div>
           </div>
