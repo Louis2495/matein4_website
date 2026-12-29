@@ -110,3 +110,23 @@ test("Loading another player resets history and handles Lichess draws and custom
     if(name==="first") await page.getByRole("button",{name:"Source",exact:true}).click();
   }
 });
+
+test("Research restores legacy moves and keeps the last good source after a failed lookup", async ({page})=>{
+  const game = {id:"old", variant:"chess",origin:"novachess",kind:"game",human:"w",result:"1-0",
+    created:Date.now(),moves:["e2e4","e7e5"],initial:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"};
+  await page.addInitScript(game=>localStorage.setItem("novachess-library-v2",
+    JSON.stringify({profile:{name:"Tester"},games:[game]})),game);
+  await page.goto("/#research");
+  await page.getByRole("button",{name:"Matein4",exact:true}).click();
+  const load = page.getByRole("button",{name:"Load games",exact:true});
+  await load.click();
+  await expect(page.locator(".research-branches b")).toHaveText(["e4"]);
+  await page.getByRole("button",{name:"Source",exact:true}).click();
+  await page.getByLabel("Public username").fill("Unknown");
+  await load.click();
+  await expect(page.getByRole("alert")).toContainText("No games saved");
+  await expect(page.locator(".research-loading")).toHaveText("1 game loaded");
+  await page.reload();
+  await expect(page.locator(".research-results")).toContainText("Tester");
+  await expect(page.locator(".research-branches b")).toHaveText(["e4"]);
+});

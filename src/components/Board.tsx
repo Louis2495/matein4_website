@@ -444,7 +444,7 @@ export function Board({
         const daily = !!el.closest(".daily-puzzle-layout");
         if (el.closest(".puzzle-layout")) {
           reserve = daily
-            ? (window.innerWidth <= 760 ? 130 : 80)
+            ? (window.innerWidth <= 760 ? 130 : Math.max(80, top))
             : narrow ? (window.innerWidth <= 760 ? 245 : 185) : 130;
         } else {
           reserve = narrow ? 158 : 56;

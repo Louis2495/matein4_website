@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasScoutingEdge, indexScoutGames, scout } from "../../src/lib/scouting.ts";
+import { hasScoutingEdge, indexScoutGames, prepareScout, scout } from "../../src/lib/scouting.ts";
 const moves = ["e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4"];
 const openings = [
   { name: "King's Pawn", moves: moves.slice(0, 1) },
@@ -188,4 +188,15 @@ test("Scouting indexes saved openings once, skipping damaged and unfinished game
   for (const prefix of [[],moves.slice(0,2),moves.slice(0,3)]) {
     assert.deepEqual(scout([...indexed,...indexed],"b",openings,prefix),scout([valid,valid],"b",openings,prefix));
   }
+});
+
+test("Reusing a report never carries counts across opening filters", () => {
+  const source = [game("1-0"),game("0-1","b",["d2d4","d7d5"]),game("1-0")];
+  const run = prepareScout(indexScoutGames(source),"b",openings);
+  const first = run();
+  assert.equal(run(["e2e4"],"Sicilian").total.count,2);
+  assert.equal(run(["d2d4"]).total.count,1);
+  assert.equal(run(["d2d4"]).checks.length,0);
+  assert.deepEqual(run(),first);
+  assert.equal(first.total.count,3);
 });

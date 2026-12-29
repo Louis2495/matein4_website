@@ -86,9 +86,27 @@ export function scout(
   opening: string[] = [],
   selectedFamily = "",
 ) {
+  return prepareScout(games, side, openings)(opening, selectedFamily);
+}
+
+// The order and opening catalogue stay fixed while the user explores a report.
+// Filtering a sorted list preserves adjacent prefixes for the frequency counts.
+export function prepareScout(games: Entry[], side: string, openings: Pick<Opening, "name" | "moves">[]) {
   const names = new Map(
     openings.map((o) => [o.moves.join(" "), o.name.split(":")[0]]),
   );
+  const ordered = games.filter(g => g.color === side && g.moves.length &&
+    ["1-0", "0-1", "1/2-1/2"].includes(g.result)).sort((a, b) => {
+    const end = Math.min(a.moves.length, b.moves.length, researchPlies);
+    for (let i = 0; i < end; i++) {
+      if (a.moves[i] !== b.moves[i]) return a.moves[i] < b.moves[i] ? -1 : 1;
+    }
+    return a.moves.length - b.moves.length;
+  });
+  return (opening: string[] = [], family = "") => reportFor(ordered, side, names, opening, family);
+}
+
+function reportFor(games: Entry[], side: string, names: Map<string, string>, opening: string[], selectedFamily: string) {
   const start = opening.length;
   const limit = researchPlies;
   // Count one vote per game, including positions reached by transposition.
@@ -111,28 +129,11 @@ export function scout(
     }
     return name === selectedFamily;
   }
-  const sorted = games
-    .filter(
-      (g) =>
-        g.color === side &&
-        g.moves.length &&
-        opening.every((move, i) => g.moves[i] === move) &&
-        ["1-0", "0-1", "1/2-1/2"].includes(g.result) && inFamily(g),
-    )
-    .sort((a, b) => {
-      for (
-        let i = 0;
-        i < Math.min(a.moves.length, b.moves.length, limit);
-        i++
-      ) {
-        if (a.moves[i] !== b.moves[i]) return a.moves[i] < b.moves[i] ? -1 : 1;
-      }
-      return a.moves.length - b.moves.length;
-    });
   let previous: string[] = [];
   const total = record([]);
   const win = side === "w" ? "1-0" : "0-1";
-  for (const game of sorted) {
+  for (const game of games) {
+    if (!opening.every((move, i) => game.moves[i] === move) || !inFamily(game)) continue;
     let shared = 0;
     while (
       shared < game.moves.length &&

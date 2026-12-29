@@ -3,7 +3,7 @@ import { useApp } from "./context";
 import { loadData } from "./store";
 import { createReviewSession, withRepertoire } from "./reviewSession";
 import { repertoireIndex } from "./workshop";
-import { restoreReviewHistory, type ReviewBook } from "./gameReview";
+import { hasMoveHistory, restoreReviewHistory, type ReviewBook } from "./gameReview";
 import type { ReviewRow, SavedGame } from "./types";
 
 // Keep grades out of live game state, local storage and account sync. Only the
@@ -88,7 +88,7 @@ export function useReviewWarmup(game: SavedGame | null | undefined, online = fal
     update.current = incoming => {
       if (signal.aborted) return;
       const next = restoreReviewHistory(incoming, latest);
-      if (next.positions.length !== next.moves.length + 1) return;
+      if (!hasMoveHistory(next)) return;
       const changed = rows.findIndex(({ply}) => latest.moves[ply] !== next.moves[ply] ||
         latest.positions[ply + 1] !== next.positions[ply + 1]);
       if (changed >= 0) {

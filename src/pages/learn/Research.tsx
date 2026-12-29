@@ -138,7 +138,9 @@ export default function Research() {
       return;
     }
     const inRange = (time: number) => since === undefined || (time >= since && time <= until);
-    let stopped = false;
+    // Keep the last loaded player available if a replacement lookup fails.
+    const prior = previous ? undefined : savedImport("research", owner);
+    let stopped = false, failed = false;
     const job = {id: previous?.id ?? uid(), started: until, site, username, startDate, side, active: true};
     saveImport("research", owner, job);
     setBusy(true);
@@ -220,7 +222,7 @@ export default function Research() {
             const opponent=screenName({name:g.opponent},g.opponent?'Opponent':'Computer');
             const white=g.human==='w'?name:opponent,black=g.human==='b'?name:opponent;
             let pgn:string;
-            if(g.notation.length===g.moves.length){
+            if(g.notation?.length===g.moves.length){
               const quote=(value:string)=>value.replace(/\\/g,'\\\\').replace(/"/g,'\\"');
               pgn=`[White "${quote(white)}"]\n[Black "${quote(black)}"]\n[Result "${g.result}"]\n\n${g.notation.map((san,i)=>(i%2?'':`${Math.floor(i/2)+1}. `)+san).join(' ')} ${g.result}`;
             }else{
@@ -245,7 +247,7 @@ export default function Research() {
         await Promise.all(Array.from({length:Math.min(2,urls.length)},async()=>{
           while(!ctrl.signal.aborted){
             const index=next++;if(index>=urls.length)return;
-            const url=urls[index],key=`v3:${name.toLowerCase()}:${url}`;
+            const url=urls[index],key=`v4:${name.toLowerCase()}:${url}`;
             // A filtered first month must never replace an all-time cache entry.
             const cacheable = !url.endsWith(currentMonth) && !(firstMonth && url.endsWith(firstMonth));
             const cached = cacheable ? await cachedArchive(key) : await readPart<PublicGame[]>(job.id,url);
@@ -327,7 +329,9 @@ export default function Research() {
         stopped = true;
         setStatus("Stopped · " + loadedStatus(count));
       } else {
+        failed = true;
         ctrl.abort();
+        if (!count) setStatus(games.length ? loadedStatus(games.length) : "");
         setError(`${(e as Error).message}${site === "Matein4" ? "" : " Public access or browser CORS may be unavailable. Try again later."}`);
       }
     } finally {
@@ -337,7 +341,8 @@ export default function Research() {
         publish();
         if (count) setSide(current => batches.some(batch => batch.some(g => g.color === current || g.color === "both"))
           ? current : batches.find(batch => batch?.length)![0].color);
-        saveImport("research", owner, stopped ? undefined : {...job, active:false});
+        const completed = { ...job, active:false };
+        saveImport("research", owner, stopped ? undefined : failed && !count ? prior : completed);
         setBusy(false);
         controller.current = null;
       }

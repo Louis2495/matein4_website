@@ -54,9 +54,13 @@ export function performanceRating(rows: ReviewRow[]) {
   return Math.max(400, Math.round(estimate / 50) * 50);
 }
 
+export function hasMoveHistory(game: SavedGame) {
+  return game.positions?.length === game.moves.length + 1 && game.notation?.length === game.moves.length;
+}
+
 export function restoreReviewHistory(game: SavedGame, previous?: SavedGame): SavedGame {
   if (!["chess", "blind", "blindtext"].includes(game.variant) ||
-    (game.positions?.length === game.moves.length + 1 && game.notation?.length === game.moves.length)) return game;
+    hasMoveHistory(game)) return game;
   try {
     // Online updates often carry just the initial and latest positions.
     // Reuse the confirmed prefix, including after a takeback or reconnect.
@@ -69,10 +73,15 @@ export function restoreReviewHistory(game: SavedGame, previous?: SavedGame): Sav
     const positions = shared ? previous!.positions.slice(0, shared + 1) : [board.fen()];
     const notation = shared ? previous!.notation.slice(0, shared) : [];
     for (let i = shared; i < game.moves.length; i++) {
-      notation.push(board.move(game.moves[i]).san);
+      const move = board.move(game.moves[i]);
+      if (move.from === move.to) return game;
+      notation.push(move.san);
       positions.push(board.fen());
     }
-    return { ...game, positions, notation, review: undefined };
+    // A missing notation array alone should not discard a finished review.
+    const review = game.review?.every((row, index) =>
+      row.ply === index && row.move === notation[index]) ? game.review : undefined;
+    return { ...game, positions, notation, review };
   } catch {
     return game;
   }

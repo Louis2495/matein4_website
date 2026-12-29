@@ -13,11 +13,12 @@ export function parseResearchPGN(pgn:string,username=''):ResearchGame|null {
   const player=username.trim().toLowerCase();
   const white=headers.White?.trim().toLowerCase(), black=headers.Black?.trim().toLowerCase();
   if(player && white && black && white!==player && black!==player)return null;
+  const hasResult = ["1-0","0-1","1/2-1/2"].includes(headers.Result);
   const board=new Chess(),moves:string[]=[],positions:string[]=[];let token='',comment=false,lineComment=false,variation=0,result=headers.Result||'*',finished=false;
   const consume=()=>{
    const san=token.replace(/^\d+\.(?:\.\.)?/,'').replace(/\$\d+/g,'').replace(/[!?]+$/,'');token='';
    if(!san||/^\.+$/.test(san)||san==='e.p.')return;
-   if(['1-0','0-1','1/2-1/2','*'].includes(san)){if(!headers.Result)result=san;finished=true;return;}
+   if(['1-0','0-1','1/2-1/2','*'].includes(san)){if(!hasResult)result=san;finished=true;return;}
    // A headerless game can end well after the stored opening. Read its
    // result without replaying or storing any additional moves.
    if(moves.length>=researchPlies)return;
@@ -26,7 +27,7 @@ export function parseResearchPGN(pgn:string,username=''):ResearchGame|null {
    if(m.from===m.to)throw Error("Null moves are not playable");
    moves.push(m.from+m.to+(m.promotion||''));
   };
-  for(let i=0;i<=body.length&&!finished&&(!headers.Result||moves.length<researchPlies);i++){
+  for(let i=0;i<=body.length&&!finished&&(!hasResult||moves.length<researchPlies);i++){
    const ch=body[i]||' ';
    if(lineComment){if(ch==='\n')lineComment=false;continue;}
    if(comment){if(ch==='}')comment=false;continue;}
@@ -37,6 +38,6 @@ export function parseResearchPGN(pgn:string,username=''):ResearchGame|null {
    if(variation)continue;
    if(/\s/.test(ch))consume();else token+=ch;
   }
-  return moves.length?{moves,positions,result,color:player?white===player?'w':'b':'both',pgn}:null;
+  return moves.length?{moves,positions,result,color:player ? (white===player || (!white && black && black!==player) ? 'w' : 'b') : 'both',pgn}:null;
  }catch{return null;}
 }

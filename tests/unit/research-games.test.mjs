@@ -34,3 +34,11 @@ test("Research rejects null moves and unrelated players", () => {
   assert.equal(parseResearchPGN(pgn,"Carol"),null);
   assert.equal(parseResearchPGN(pgn," BOB ").color,"b");
 });
+
+test("Placeholder results fall back to the final score even beyond 60 plies", () => {
+  const prefix = "Nf3 Nf6 Ng1 Ng8 ".repeat(15);
+  const game = parseResearchPGN('[Black "Rival"]\n[Result "*"]\n\n' + prefix + '1-0', "Tester");
+  assert.equal(game.color,"w");
+  assert.equal(game.result,"1-0");
+  assert.equal(game.moves.length,60);
+});

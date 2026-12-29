@@ -1,6 +1,6 @@
 import { Chess } from "chess.js";
 import { libraryKind } from "./library.ts";
-import { restoreReviewHistory, reviewLabel } from "./gameReview.ts";
+import { hasMoveHistory, restoreReviewHistory, reviewLabel } from "./gameReview.ts";
 import type { Repertoire, SavedGame } from "./types";
 
 // Ignore move counters, but preserve turn, castling and en passant rights.
@@ -52,7 +52,7 @@ export function workshop(games: SavedGame[], repertoire: Repertoire[]) {
   let pending: SavedGame | undefined;
   for (const record of records) {
     const game = restoreReviewHistory(record);
-    if (game.positions.length !== game.moves.length + 1) continue;
+    if (!hasMoveHistory(game)) continue;
     const reviews = new Map(game.review?.map((row) => [row.ply, row]));
     if (reviews.size < game.moves.length) pending ??= game;
     const seen = new Set<string>();
@@ -135,7 +135,7 @@ export function standardGames(games: SavedGame[]) {
         g.variant === "chess" &&
         !g.special &&
         ["1-0", "0-1", "1/2-1/2"].includes(g.result) &&
-        g.moves.length,
+        g.moves?.length,
     )
     .sort((a, b) => b.created - a.created)
     .filter((g) => {

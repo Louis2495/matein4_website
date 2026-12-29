@@ -30,3 +30,35 @@ for (const finished of [true, false]) {
     await expect(page.locator(".saved-game-card")).toContainText("Other");
   });
 }
+
+test("Sharing an imported game preserves its players, ratings and result", async ({page}) => {
+  const board = new Chess(), initial = board.fen();
+  board.move("e4");
+  const game = {id:"imported", title:"Cup", created:Date.now(), initial, variant:"chess",
+    moves:["e2e4"], notation:["e4"], positions:[initial, board.fen()], result:"1-0",
+    whiteName:"Alice",blackName:"Bob",humanRating:1560,opponentRating:1700,
+    human:"w",folder:"Games",kind:"game",origin:"archive"};
+  await page.addInitScript(game => localStorage.setItem("novachess-library-v2",
+    JSON.stringify({games:[game]})),game);
+  await page.goto("/#library/imported");
+  await page.getByRole("button",{name:"See Game",exact:true}).click();
+  await page.getByRole("button",{name:"Share",exact:true}).click();
+  const file = page.waitForEvent("download");
+  await page.getByRole("button",{name:"Download PGN",exact:true}).click();
+  const {readFile} = await import("node:fs/promises");
+  const copy = new Chess();
+  copy.loadPgn(await readFile(await (await file).path(),"utf8"));
+  expect(copy.getHeaders()).toMatchObject({White:"Alice",Black:"Bob",WhiteElo:"1560",BlackElo:"1700",Result:"1-0"});
+  expect(copy.history()).toEqual(["e4"]);
+});
+
+test("A damaged move list leaves the rest of the Library accessible", async ({page})=>{
+  const broken = {id:"broken", title:"Broken game", created:Date.now(), initial:new Chess().fen(),
+    variant:"chess",moves:["a1a8"],result:"1-0",human:"w",kind:"game",origin:"novachess"};
+  await page.addInitScript(game=>localStorage.setItem("novachess-library-v2",
+    JSON.stringify({games:[game]})),broken);
+  await page.goto("/#library/broken");
+  await expect(page.getByRole("alert")).toContainText("incomplete or invalid moves");
+  await page.getByRole("button",{name:"Back to Library"}).click();
+  await expect(page.locator(".saved-game-card")).toContainText("Broken game");
+});

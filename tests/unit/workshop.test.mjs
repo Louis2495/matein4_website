@@ -158,3 +158,14 @@ test("A reviewed local mistake and a single imported occurrence qualify together
     2,
   );
 });
+
+test("Workshop recovers matching grades and skips broken move histories", () => {
+  const valid = game("1", ["f2f3","e7e5","g2g4"]);
+  valid.review = valid.notation.map((move,ply)=>({move,ply,label:ply===2?"Blunder":"Good",best:"e2e4"}));
+  const damaged = {...valid,id:"2",moves:["a1a8"],positions:undefined};
+  const restored = {...valid, notation:undefined};
+  const report = workshop([damaged,restored],[]);
+  assert.equal(report.mistakes[0].played,"g4");
+  assert.equal(report.pending,undefined);
+  assert.equal(workshop([{...restored,moves:["f2f3","e7e5","d2d4"]}],[]).mistakes.length,0);
+});

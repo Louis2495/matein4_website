@@ -5,7 +5,7 @@ import { resolvePlayColor } from "../lib/playColor";
 import {SavedBoardPlayer} from "../components/BoardPlayer";
 import {screenName} from "../lib/screenName";
 import { createReviewSession, withRepertoire } from "../lib/reviewSession";
-import { bookEligible, inReviewBook, type ReviewBook, performanceRating, restoreReviewHistory, reviewQuality, reviewLabel } from "../lib/gameReview";
+import { hasMoveHistory, bookEligible, inReviewBook, type ReviewBook, performanceRating, restoreReviewHistory, reviewQuality, reviewLabel } from "../lib/gameReview";
 import { MoveBadge } from "../components/ReviewSymbols";
 import { EvaluationGraph, MoveBreakdown } from "../components/ReviewVisuals";
 import { isStudy, libraryKind, variationMoves, variationStart } from "../lib/library";
@@ -56,13 +56,18 @@ export function gamePGN(g: SavedGame) {
   if (["chess", "blind", "blindtext"].includes(g.variant)) {
     const c = new Chess(g.initial);
     g.moves.forEach((m) => c.move(m));
-    c.setHeader("Event", g.title);
+    c.setHeader("Event", g.title || "Game");
     c.setHeader("Result", g.result);
-    c.setHeader("White", g.human === "w" ? "You" : screenName({name:g.opponent},g.opponent?"Opponent":"Computer"));
-    c.setHeader("Black", g.human === "b" ? "You" : screenName({name:g.opponent},g.opponent?"Opponent":"Computer"));
+    const opponent = screenName({name:g.opponent}, g.opponent ? "Opponent" : "Computer");
+    c.setHeader("White", g.whiteName || (g.human === "w" ? "You" : opponent));
+    c.setHeader("Black", g.blackName || (g.human === "b" ? "You" : opponent));
+    if (g.origin === "archive") {
+      if (g.humanRating) c.setHeader(g.human === "w" ? "WhiteElo" : "BlackElo", String(g.humanRating));
+      if (g.opponentRating) c.setHeader(g.human === "b" ? "WhiteElo" : "BlackElo", String(g.opponentRating));
+    }
     return c.pgn();
   }
-  return `[Event "${g.title.replaceAll('"', "")} "]\n[Variant "${g.variant}"]\n[FEN "${g.initial}"]\n[Result "${g.result}"]\n\n${g.notation.map((m, i) => (i % 2 === 0 ? `${Math.floor(i / 2) + 1}. ` : "") + m).join(" ")} ${g.result}`;
+  return `[Event "${(g.title || "Game").replaceAll('"', "")} "]\n[Variant "${g.variant}"]\n[FEN "${g.initial}"]\n[Result "${g.result}"]\n\n${g.notation.map((m, i) => (i % 2 === 0 ? `${Math.floor(i / 2) + 1}. ` : "") + m).join(" ")} ${g.result}`;
 }
 export function parseGame(text: string): SavedGame {
   const c = new Chess();
@@ -136,7 +141,16 @@ export default function LibraryPage() {
         onClose={() => setTrainingStudy(null)}
       />
     );
-  if (g) return <GameViewer key={g.id} game={restoreReviewHistory(g)} />;
+  if (g) {
+    const game = restoreReviewHistory(g);
+    if (["chess", "blind", "blindtext"].includes(game.variant) && !hasMoveHistory(game)) {
+      return <Card>
+        <p role="alert">This game has incomplete or invalid moves and can’t be replayed.</p>
+        <Button onClick={() => navigate("library")}>Back to Library</Button>
+      </Card>;
+    }
+    return <GameViewer key={g.id} game={game} />;
+  }
   return (
     <div className="library-page">
       <header className="library-header-row">
