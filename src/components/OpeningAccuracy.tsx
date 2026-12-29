@@ -1,0 +1,96 @@
+import { useEffect, useState } from "react";
+import { Chess } from "chess.js";
+import { search } from "../lib/engine";
+import { classifyMove } from "../lib/gameReview";
+import type { ScoutReport } from "../lib/scouting";
+import { base } from "../lib/store";
+
+type Evaluation = { best: string; score: number };
+const cache = new Map<string, Evaluation>();
+type Totals = { good: number; moves: number; games: number };
+
+export default function OpeningAccuracy({ groups, side, choose }: {
+  groups: ScoutReport["accuracy"]; side: string; choose: (name: string) => void;
+}) {
+  const [scores, setScores] = useState<Totals[]>([]);
+  const [status, setStatus] = useState("");
+  useEffect(() => {
+    setScores([]);
+    if (!groups.length) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    let worker: Worker | undefined;
+    async function evaluate(board: Chess): Promise<Evaluation> {
+      signal.throwIfAborted();
+      const fen = board.fen();
+      const cached = cache.get(fen);
+      if (cached) return cached;
+      if (board.isCheckmate()) return { best:"", score:board.turn() === "w" ? -10000 : 10000 };
+      if (board.isDraw()) return { best:"", score:0 };
+      worker ??= new Worker(new URL(base + "engine/stockfish-19-lite-single.js", document.baseURI));
+      const result = await search(fen, { worker, signal, depth:11, time:140 });
+      const line = result.lines[0];
+      if (!line) throw Error("Missing evaluation");
+      const value = { best: result.best, score: line.score };
+      if (cache.size >= 2048) cache.delete(cache.keys().next().value!);
+      cache.set(fen, value);
+      return value;
+    }
+    async function run() {
+      setStatus("Searching...");
+      const totals = groups.map(() => ({good:0, moves:0, games:0}));
+      // Alternate between openings so each bar gets an estimate early.
+      for (let i = 0; i < Math.max(...groups.map(g => g.games.length)); i++) {
+        for (const [index, group] of groups.entries()) {
+          const moves = group.games[i];
+          if (!moves) continue;
+          const board = new Chess();
+          const row = {...totals[index]};
+          for (const move of moves) {
+            if (board.turn() !== side) {
+              board.move(move);
+              continue;
+            }
+            const before = await evaluate(board);
+            board.move(move);
+            const best = before.best === move;
+            const loss = best ? 0 : (side === "w" ? 1 : -1) * (before.score - (await evaluate(board)).score);
+            if (["Best","Great","Good"].includes(classifyMove(best,loss,false))) row.good++;
+            row.moves++;
+          }
+          signal.throwIfAborted();
+          row.games++;
+          totals[index] = row;
+          setScores([...totals]);
+        }
+      }
+      setStatus("");
+    }
+    run().catch(() => {
+      if (!signal.aborted) setStatus("Accuracy analysis interrupted.");
+    }).finally(() => worker?.terminate());
+    return () => { controller.abort(); worker?.terminate(); };
+  }, [groups, side]);
+
+  return (
+    <section className="scout-accuracy">
+      <h3>Opening accuracy</h3>
+      {!groups.length ? <small>No named openings to analyze.</small> : <>
+        <small>Estimated share of the opponent’s first 10 moves rated Good or better.</small>
+        {groups.map(({name,count},i) => {
+          const row = scores[i];
+          const percent = row?.moves ? Math.round(row.good * 100 / row.moves) : undefined;
+          return (
+            <button key={name} onClick={() => choose(name)}>
+              <span>{name}</span>
+              <small>{row?.games || 0} of {count} {count === 1 ? "game" : "games"}</small>
+              <strong>{percent == null ? "…" : percent + "%"}</strong>
+              <span className="accuracy-track"><i style={{width:(percent ?? 0) + "%"}} /></span>
+            </button>
+          );
+        })}
+        {status && <small role="status">{status}</small>}
+      </>}
+    </section>
+  );
+}

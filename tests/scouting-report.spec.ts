@@ -284,15 +284,25 @@ test("Summary opens immediately, separates opening frequency from wins and previ
   const first = charts.getByRole("group",{name:"Overall"}).locator("button");
   await expect(first).toHaveCount(1);
   await expect(first).toContainText("e4");
-  const card = report.locator(".prep-lines article").first();
+  await expect(report.getByRole("img",{name:"1 wins, 2 losses, 1 draws"})).toBeVisible();
+  const accuracy = report.locator(".scout-accuracy");
+  await expect(accuracy).toContainText("Opening accuracy");
+  await expect(report.locator(".scout-findings")).toHaveCount(0);
+  const barnes = accuracy.locator("button").filter({hasText:"Barnes"});
+  await expect(barnes).toContainText("2 of 2 games",{timeout:15000});
+  await expect(barnes.locator("strong")).toHaveText(/^(0|50)%$/);
+  await expect(accuracy.locator(".accuracy-track")).toHaveCount(2);
+  await barnes.click();
+  await expect(report.getByRole("button",{name:"Full report"})).toHaveAttribute("aria-pressed","true");
+  await expect(accuracy).toHaveCount(0);
+  const card = report.locator(".scout-findings article").first();
   await expect(card).toContainText("2 of 2 games here · Small sample",{timeout:15000});
-  await expect(card).toContainText("After 2.g4");
-  await expect(card).toContainText("Checkmate");
+  await expect(card).toContainText("2.g4");
+  await expect(card).toContainText("checkmate");
   await expect(card).toContainText("2 of 2 replies matched");
   await expect(card).not.toContainText("Rarely faced");
-  await expect(report.getByRole("img",{name:"1 wins, 2 losses, 1 draws"})).toBeVisible();
-  await expect(report.locator(".prep-lines h3")).toHaveText("Repeated Mistakes (1)");
-  const reply = card.getByRole("button",{name:"Play 2…Qh4#"});
+  await expect(report.locator(".scout-findings h3")).toHaveText("Repeated Mistakes (1)");
+  const reply = card.locator(".scout-answer");
   await reply.hover();
   const board=report.locator(".scout-board");
   await expect(board.locator('[aria-label^="h4,"]')).toHaveAttribute("aria-label", /black queen/);
@@ -306,7 +316,7 @@ test("Summary opens immediately, separates opening frequency from wins and previ
   await report.getByRole("button",{name:"White",exact:true}).click();
   await expect(sicilian).toContainText("100%");
   await expect(pie).toHaveCount(0);
-  await expect(report.locator(".prep-lines")).toContainText("No verified lines");
+  await expect(accuracy).toContainText("Sicilian");
   await expect(report).toContainText("Make a first move on the board");
   await expect(report).toContainText("After 1.e4");
   for (const square of ["e2","e4"]) await board.locator('[aria-label^="'+square+',"]').click();
@@ -320,7 +330,7 @@ test("Summary opens immediately, separates opening frequency from wins and previ
   expect(await report.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
 });
 
-test("Summary surfaces a rarely faced refutation ahead of a familiar one", async ({page}) => {
+test("Full report surfaces a rarely faced refutation ahead of a familiar one", async ({page}) => {
   await page.route("https://lichess.org/api/games/user/hidden?*", route =>
     route.fulfill({body: [
       "f3 e5 g4 Nc6", "f3 e5 g4 Nc6", "f3 e5 e4 Nf6",
@@ -335,9 +345,10 @@ test("Summary surfaces a rarely faced refutation ahead of a familiar one", async
   await page.getByRole("button",{name:"Load games",exact:true}).click();
   await expect(page.locator(".research-source-toggle")).toHaveText("hidden");
   await page.locator(".scout-launch").click();
-  const cards = page.locator(".prep-lines article");
+  await page.getByRole("button",{name:"Full report"}).click();
+  const cards = page.locator(".scout-findings article");
   await expect(cards.filter({hasText:"Qxe5+"})).toBeVisible({timeout:25000});
-  await expect(cards.first()).toContainText("Play 2…Qh4#",{timeout:25000});
+  await expect(cards.first()).toContainText("2…Qh4#",{timeout:25000});
   await expect(cards.first()).toContainText("2 of 3 games here");
   await expect(cards.first()).toContainText("Rarely faced · 0 of 2 replies matched");
   await expect(cards.first()).toContainText("Usually faced Nc6");
@@ -351,7 +362,8 @@ test("Autoplay animates the board without filtering out the line", async ({page}
     await expect(group.locator("svg")).toBeVisible();
     await expect(group).not.toContainText(name);
   }
-  const card = dialog.locator(".prep-lines article").first();
+  await dialog.getByRole("button",{name:"Full report"}).click();
+  const card = dialog.locator(".scout-findings article").first();
   const board = dialog.locator(".scout-board");
   const steps = board.locator(".scout-steps");
   await card.getByRole("button",{name:"Play line"}).click({timeout:20000});
@@ -365,7 +377,7 @@ test("Autoplay animates the board without filtering out the line", async ({page}
   await expect(steps).toContainText("2…Qh4#");
   await expect(board.locator('[aria-label^="h4,"]')).toHaveAttribute("aria-label", /black queen/);
   await expect(card.getByRole("button",{name:"Replay line"})).toBeVisible();
-  await expect(dialog.getByRole("button",{name:"Summary"})).toHaveAttribute("aria-pressed","true");
+  await expect(dialog.getByRole("button",{name:"Full report"})).toHaveAttribute("aria-pressed","true");
   await board.getByRole("button",{name:"Stop playback"}).click();
   await expect(board.locator('[aria-label^="h4,"]')).toHaveAttribute("aria-label", /empty/);
   await dialog.getByRole("button",{name:"Full report"}).click();

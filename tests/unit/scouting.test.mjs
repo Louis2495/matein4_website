@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { replyHistory, habitual, hasScoutingEdge, prepCandidates, indexScoutGames, prepareScout, scout } from "../../src/lib/scouting.ts";
+import { replyHistory, hasScoutingEdge, indexScoutGames, prepareScout, scout } from "../../src/lib/scouting.ts";
 const moves = ["e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4"];
 const openings = [
   { name: "King's Pawn", moves: moves.slice(0, 1) },
@@ -201,11 +201,12 @@ test("Reusing a report never carries counts across opening filters", () => {
   assert.equal(first.total.count,3);
 });
 
-test("Summary checks sidelines and retains the habitual threshold before rounding",()=>{
-  const cases = [[2,2],[4,5],[3,4],[1,1],[79,99],[5,6],[4,4]].map(([count,opportunities])=>({count,opportunities,wins:0,draws:0}));
-  assert.deepEqual(prepCandidates(cases).filter(habitual),[cases[5],cases[6],cases[1],cases[0]]);
-  assert.ok(prepCandidates(cases).includes(cases[2]));
-  assert.equal(cases.length,7);
+test("Opening accuracy samples common named families by color and selected first move", () => {
+  const games = [...Array(22).fill(game("1-0")), game("0-1","b",["d2d4","d7d5"]),game("1-0","w")];
+  const report = prepareScout(games,"b",[...openings,{name:"Queen pawn",moves:["d2d4"]}]);
+  assert.deepEqual(report().accuracy.map(g => [g.name,g.count,g.games.length]), [["Sicilian",22,16],["Queen pawn",1,1]]);
+  assert.deepEqual(report(["d2d4"]).accuracy.map(g => g.name), ["Queen pawn"]);
+  assert.equal(report(["e2e4"]).accuracy[0].games[0].length, moves.length);
 });
 
 test("White first moves group obscure and infrequent moves and ignore unfinished games", () => {

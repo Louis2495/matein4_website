@@ -1,3 +1,4 @@
+import OpeningAccuracy from "./OpeningAccuracy";
 import TimeCategoryIcon from "./TimeCategoryIcon";
 import { Playback, PlaybackControls, PlayLine, useScoutPlayback } from "./ScoutPlayback";
 import { ResultCounts } from "./ResultCounts";
@@ -10,7 +11,7 @@ import { base, useData } from "../lib/store";
 import { search } from "../lib/engine";
 import type { Opening } from "../lib/types";
 import type { ResearchGame } from "../lib/researchGames";
-import { habitual, replyHistory, prepCandidates, hasScoutingEdge, type Candidate, type Route, type ScoutReport } from "../lib/scouting";
+import { replyHistory, hasScoutingEdge, type Candidate, type Route, type ScoutReport } from "../lib/scouting";
 import "./ScoutingReport.css";
 
 import { moveEvents, positionsFor, ScoutMoves, type Navigation } from "./ScoutMoves";
@@ -20,7 +21,6 @@ type Finding = {
   moves: string[];
   played: string;
   opportunity: string;
-  payoff: string;
   explanation: string;
   cost: string;
   line: Candidate;
@@ -117,8 +117,6 @@ async function checkLine(line: Candidate, worker: Worker, signal: AbortSignal): 
   const number = Math.ceil(ply / 2) + (sign === 1 ? "." : "…");
   return {
     moves, line, opportunity, explanation, precise, history, commonReply, missedEdge,
-    payoff: mate ? "Checkmate" : b.mate ? "Forced mate" : capture ? "Take the " + capture
-      : "Your edge ≈ " + (Math.abs(b.score) / 100).toFixed(1) + " pawns",
     played: number + played,
     cost: b.mate ? "" : "Evaluation swing ≈ " + (loss / 100).toFixed(1) + " pawns",
     // Prefer a narrow, quiet refutation over a spectacular but familiar loss.
@@ -205,7 +203,7 @@ function mistakeTitle(f: Finding) {
 }
 
 function FirstMoves({ report, nav, opening }: { report: ScoutReport; nav: Navigation; opening: string[] }) {
-  const palette = ["#00e6ac", "#ffb000", "#338aff", "#ff3976", "#ae59ff", "#b6ef16", "#ff5d19"];
+  const palette = ["#ff3347", "#ffce00", "#00f58a", "#ff50cc", "#ff7614", "#b5ff00", "#fc83ff"];
   const colors = new Map<string, string>();
   return (
     <section>
@@ -215,8 +213,8 @@ function FirstMoves({ report, nav, opening }: { report: ScoutReport; nav: Naviga
           let cumulative = 0;
           const parts = slices.map(({ moves, count }) => {
             const move = moves.length ? positionsFor(moves)[moves.length].label.slice(2) : "Other";
-            if (moves.length && !colors.has(move)) colors.set(move, palette[colors.size] ?? "hsl(" + colors.size * 137 + " 95% 58%)");
-            const color = colors.get(move) ?? "#00c8ff";
+            if (moves.length && !colors.has(move)) colors.set(move, palette[colors.size] ?? "hsl(" + (colors.size * 97 % 160) + " 100% 58%)");
+            const color = colors.get(move) ?? "#b342ff";
             const start = cumulative;
             cumulative += count;
             const share = count * 100 / total;
@@ -294,60 +292,12 @@ function ReplyEvidence({ finding }: { finding: Finding }) {
   );
 }
 
-function PrepLines({ findings, nav, selectFinding, scanning, failed }: {
-  findings: Finding[];
-  nav: Navigation;
-  selectFinding: (finding: Finding, index?: number) => void;
-  scanning: boolean;
-  failed: boolean;
-}) {
-  const [limit, setLimit] = useState(3);
-  return (
-    <section className="scout-findings prep-lines">
-      <h3>Repeated Mistakes ({findings.length})</h3>
-      {findings.slice(0, limit).map(f => {
-        const ply = f.line.moves.length;
-        const reply = positionsFor(f.moves)[ply + 1].label;
-        const link: Navigation = { ...nav, select: (_, index) => selectFinding(f, index) };
-        return (
-          <article key={f.moves.join()} className="scout-finding">
-            <div className="scout-row">
-              <strong>{f.line.name}</strong>
-              <small>{f.line.count} of {f.line.opportunities} games here{f.line.opportunities < 4 && " · Small sample"}</small>
-            </div>
-            <div className="prep-reply">
-              <button {...moveEvents(link, f.moves, ply)}>After {f.played}</button>
-              <ChevronRight size={15} aria-hidden="true"/>
-              <button {...moveEvents(link, f.moves, ply + 1)}>Play {reply}</button>
-              <small>{f.payoff}</small>
-            </div>
-            <ReplyEvidence finding={f} />
-            <div className="scout-play-row">
-              <PlayLine moves={f.moves} end={ply + 1} />
-              <div className="scout-sequence">
-                <ScoutMoves moves={f.moves} mistake={ply} nav={link} end={ply + 1} />
-              </div>
-            </div>
-          </article>
-        );
-      })}
-      {findings.length > limit && <button className="scout-more" onClick={() => setLimit(limit + 3)}>Show more lines</button>}
-      <small role="status">
-        {failed ? "Engine check interrupted." : scanning ? "Searching..."
-          : !findings.length ? "No verified lines at this frequency. Full report includes less frequent mistakes." : ""}
-      </small>
-    </section>
-  );
-}
-
-function Mistakes({ checks: allChecks, nav, start, selectFinding, quick = false }: {
-  quick?: boolean;
+function Mistakes({ checks, nav, start, selectFinding }: {
   selectFinding: (finding: Finding, index?: number) => void;
   start: number;
   checks: Candidate[];
   nav: Navigation;
 }) {
-  const checks = useMemo(() => quick ? prepCandidates(allChecks) : allChecks, [allChecks, quick]);
   const [found, setFound] = useState<Finding[]>([]);
   const [done, setDone] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -373,7 +323,7 @@ function Mistakes({ checks: allChecks, nav, start, selectFinding, quick = false 
             if (checked.size > 512) checked.delete(checked.keys().next().value!);
           }
           const finding = checked.get(key);
-          if (finding && (!quick || habitual(line) || finding.history.rare)) {
+          if (finding) {
             results.push(finding);
             setFound(variedLines(results, start));
           }
@@ -387,9 +337,8 @@ function Mistakes({ checks: allChecks, nav, start, selectFinding, quick = false 
       if (!ctrl.signal.aborted) setFailed(true);
     });
     return () => ctrl.abort();
-  }, [checks, start, quick]);
+  }, [checks, start]);
   const scanning = done < checks.length && !failed;
-  if (quick) return <PrepLines findings={found} nav={nav} selectFinding={selectFinding} scanning={scanning} failed={failed} />;
   return (
     <section className="scout-findings">
       <h3>Repeated Mistakes ({found.length})</h3>
@@ -404,7 +353,7 @@ function Mistakes({ checks: allChecks, nav, start, selectFinding, quick = false 
           <article className="scout-finding" key={f.moves.join()}>
             <div className="scout-row">
               <small>{f.line.name}</small>
-              <span className="scout-rate">{f.line.count} of {f.line.opportunities} games here</span>
+              <span className="scout-rate">{f.line.count} of {f.line.opportunities} games here{f.line.opportunities < 4 && " · Small sample"}</span>
             </div>
             <button className="scout-title" {...moveEvents(link, f.moves, f.line.moves.length)}>
               {mistakeTitle(f)}
@@ -722,7 +671,8 @@ export default function ScoutingReport({
                         {(!playWhite || start === 1) && <FirstMoves report={report} nav={nav} opening={opening} />}
                         {playWhite && <LikelyOpenings report={report} nav={nav} choose={chooseFirst}
                           filter={(moves, name) => { select(moves); setFamily(name); }} />}
-                        <Mistakes key="summary" quick start={start} checks={report.checks} nav={nav} selectFinding={selectFinding} />
+                        <OpeningAccuracy groups={report.accuracy} side={side}
+                          choose={name => { select(opening); setFamily(name); }} />
                       </> : <>
                         {!!start && common && total && (
                           <section>

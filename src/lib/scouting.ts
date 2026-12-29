@@ -116,6 +116,7 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, ope
   const checks: Candidate[] = [];
   const prefixes: number[] = [];
   const groups = new Map<string, Route>();
+  const samples = new Map<string, string[][]>();
   const charts = (["Overall", "Bullet", "Blitz", "Rapid"] as const).map(label => ({
     label, counts: new Map<string, number>(), total: 0,
   }));
@@ -220,6 +221,11 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, ope
         }
       }
     }
+    if (!selectedFamily && start <= 1 && name !== "Other openings" && game.moves.length > (side === "w" ? 0 : 1)) {
+      const lines = samples.get(name);
+      if (lines) lines.push(game.moves);
+      else samples.set(name, [game.moves]);
+    }
     // Keep a separate denominator for each White first move, even for
     // opening families reached by several different move orders.
     if (side === "b" && !selectedFamily && start <= 1) {
@@ -261,8 +267,17 @@ function reportFor(games: Entry[], side: string, names: Map<string, string>, ope
   const distributions = charts.map(({ label, counts, total }) => ({
     label, total, slices: firstMoveShares(counts, total, opening),
   }));
+  // The archive is sorted by move order. Sample across it so one branch
+  // cannot fill the entire budget just because it sorts first.
+  const accuracy = [...samples].sort((a,b) => b[1].length - a[1].length).slice(0,5)
+    .map(([name, lines]) => {
+      const size = Math.min(lines.length, 16);
+      return { name, count: lines.length, games: Array.from({length:size}, (_,i) =>
+        lines[Math.floor((i + .5) * lines.length / size)].slice(0,20)) };
+    });
   return {
     total,
+    accuracy,
     families,
     distributions,
     firstMoves: side === "w" ? distributions[0].slices : [],
@@ -281,18 +296,6 @@ export function replyHistory(line: Candidate, best: string) {
   const faced = line.replies[best] ?? 0;
   const rare = recorded - faced >= 2 && faced * 4 <= recorded;
   return { recorded, faced, rare };
-}
-
-export function habitual(line: Candidate) {
-  return line.count * 5 >= line.opportunities * 4;
-}
-
-export function prepCandidates(checks: Candidate[]) {
-  // Check repeated sidelines too. Only promote those with a rarely seen reply.
-  const priority = (c: Candidate) => Math.log2(c.count + 1) + c.count / c.opportunities
-    + (c.wins + c.draws) / c.count;
-  return checks.filter(c => c.count >= 2 && c.count * 2 >= c.opportunities)
-    .sort((a,b) => priority(b) - priority(a));
 }
 
 function firstMoveShares(counts: Map<string, number>, total: number, opening: string[]) {
