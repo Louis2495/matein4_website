@@ -564,13 +564,18 @@
 }
 .plan-turn button {
   display:grid;
-  gap:4px;
-  padding:12px 6px;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-self:stretch;
+  align-items:start;
+  gap:6px;
+  padding:10px 12px;
   font-size:.9rem;
   color:white;
   background:#a83737;
 }
-.plan-turn strong { font-size:1.5rem; }
+.plan-turn span { text-align:left; }
+.plan-turn b { justify-self:end; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.plan-turn strong { grid-column:1 / -1; align-self:end; font-size:1.5rem; }
 .plan-turn button:last-child { background:#187448; }
 .prep-plan button:is(:hover,:focus-visible,[aria-current]):enabled {
   outline:2px solid #929292;
@@ -595,7 +600,7 @@
   .prep-plan h3 { font-size:1.08rem; }
   .plan-turn strong { font-size:1.16rem; }
   .plan-turn { gap:4px; }
-  .plan-turn button { font-size:.82rem; padding:8px 3px; }
+  .plan-turn button { font-size:.78rem; padding:8px; gap:4px; }
 }
 .prep-plan details .scout-play-row { margin-top:10px; align-items:center; }
 .prep-plan details .scout-sequence { margin-top:0; }

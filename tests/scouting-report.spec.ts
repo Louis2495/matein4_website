@@ -202,7 +202,14 @@ test("Scouting shows multiple repeated traps including a queen loss the opponent
   if (!(await card.innerText()).includes("Qxe5+")) await next.click();
   await expect(card).toContainText("2 of 3 games here");
   await expect(card).toContainText(/Evaluation swing ≈ [0-9]+[.][0-9] pawns/);
-  await expect(card.locator("p")).toHaveText(/Nxe5 takes the queen.* -[0-9]+[.][0-9]$/);
+  await expect(card.locator(".plan-turn + p")).toHaveCount(0);
+  await expect(card.locator(".plan-turn b")).toHaveText([/^-\d+\.\d$/, /^-\d+\.\d$/]);
+  for (const button of await card.locator(".plan-turn button").all()) {
+    const box = (await button.boundingBox())!;
+    const score = (await button.locator("b").boundingBox())!;
+    expect(score.y - box.y).toBeLessThan(14);
+    expect(box.x + box.width - score.x - score.width).toBeLessThan(14);
+  }
   await expect(card.locator(".plan-route button:not(.scout-play)").nth(3)).toHaveText("Nc6");
   await card.getByText("Your reply").click();
   await expect(report.locator(".scout-steps")).toContainText("3…Nxe5");
@@ -265,9 +272,10 @@ test("Summary opens immediately, separates opening frequency from wins and previ
   await expect(report.getByRole("button",{name:"Prepare"})).toHaveAttribute("aria-pressed","true");
   await expect(accuracy).toHaveCount(0);
   const card = report.locator(".prep-plan article").first();
-  await expect(card).toContainText("2 of 2 games here · Small sample",{timeout:15000});
+  await expect(card).toContainText("2 of 2 games here",{timeout:15000});
   await expect(card).toContainText("2.g4");
-  await expect(card).toContainText("checkmate");
+  await expect(card).not.toContainText("Small sample");
+  await expect(card.locator(".plan-turn b")).toHaveText(["M-1", "#"]);
   await expect(card).toContainText("2 of 2 replies matched");
   await expect(card).not.toContainText("Rarely faced");
   await expect(report.locator(".scout-chart")).toHaveCount(0);
@@ -476,7 +484,7 @@ test("Prepare scans during Summary and reuses completed checks", async ({page}) 
     const put = IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put = function(value, key) {
       const request = put.call(this, value, key);
-      if (Array.isArray(key) && key[1] === "mistakes-v2") {
+      if (Array.isArray(key) && key[1] === "mistakes-v3") {
         request.addEventListener("success", () => sessionStorage.setItem("fullReady","yes"));
       }
       return request;

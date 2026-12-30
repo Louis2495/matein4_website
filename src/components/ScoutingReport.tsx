@@ -10,6 +10,7 @@ import { Chess } from "chess.js";
 import { Board } from "./Board";
 import { Modal } from "./UI";
 import { useData } from "../lib/store";
+import type { EngineLine } from "../lib/engine";
 import { scoutSearch } from "../lib/scoutSearch";
 import type { Opening } from "../lib/types";
 import type { ResearchGame } from "../lib/researchGames";
@@ -23,8 +24,8 @@ type Finding = {
   moves: string[];
   fallback?: string[];
   played: string;
-  opportunity: string;
-  explanation: string;
+  mistakeEval: string;
+  replyEval: string;
   cost: string;
   line: Candidate;
   priority: number;
@@ -33,6 +34,10 @@ type Finding = {
   commonReply?: string;
   missedEdge: boolean;
 };
+
+function planEval({ mate, score }: EngineLine) {
+  return mate ? `M${mate}` : (score > 0 ? "+" : "") + (score / 100).toFixed(1);
+}
 
 async function checkLine(line: Candidate, search: ReturnType<typeof scoutSearch>["evaluate"]): Promise<Finding | undefined> {
   const board = new Chess();
@@ -93,17 +98,7 @@ async function checkLine(line: Candidate, search: ReturnType<typeof scoutSearch>
     }
   }
   const reply = board.move(after.best);
-  const pieces = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
-  const mate = board.isCheckmate();
-  const capture = reply.captured && !reply.isEnPassant() ? pieces[reply.captured] : undefined;
-  const opportunity = mate ? "allows mate in one" : b.mate ? "allows a forced mate"
-    : capture ? "lets you capture the " + capture + " on " + reply.to
-    : board.isCheck() ? "gives you a forcing check" : "improves your position";
-  const action = mate ? "delivers checkmate" : capture
-    ? "takes the " + capture + (board.isCheck() ? " with check" : "")
-    : board.isCheck() ? "puts the king in check" : b.mate ? "starts a forced mate" : "keeps the advantage";
-  const evaluation = b.mate ? "" : " " + (b.score > 0 ? "+" : "") + (b.score / 100).toFixed(1);
-  const explanation = reply.san + " " + action + "." + evaluation;
+  let replyEval = "#";
   const moves = [...line.moves, after.best];
   // Confirm the advantage with the reply on the board and the opponent to move.
   if (!board.isCheckmate()) {
@@ -112,6 +107,7 @@ async function checkLine(line: Candidate, search: ReturnType<typeof scoutSearch>
     const answer = verified.lines[0];
     if (!answer || !hasScoutingEdge(answer.score, preparing) ||
         (!answer.mate && answer.depth < 10) || (b.mate && !answer.mate)) return;
+    replyEval = planEval(answer);
     for (const step of answer.moves.slice(0, 7)) {
       try {
         board.move(step);
@@ -136,7 +132,7 @@ async function checkLine(line: Candidate, search: ReturnType<typeof scoutSearch>
   const ply = line.moves.length;
   const number = Math.ceil(ply / 2) + (sign === 1 ? "." : "…");
   return {
-    moves, fallback, line, opportunity, explanation, precise, history, commonReply, missedEdge,
+    moves, fallback, line, mistakeEval: planEval(b), replyEval, precise, history, commonReply, missedEdge,
     played: number + played,
     cost: b.mate ? "" : "Evaluation swing ≈ " + (loss / 100).toFixed(1) + " pawns",
     // Prefer a narrow, quiet refutation over a spectacular but familiar loss.
@@ -361,7 +357,7 @@ function PlanResults({ found, scanning, failed, done, count, nav, current: curso
     <h3>{failed ? "Analysis interrupted" : "No repeated mistakes found"}</h3>
     {failed ? "Reopen the report to retry." : "Try more games or use Summary to see their usual moves."}
   </div>;
-  const { moves, fallback, line, explanation, history } = result;
+  const { moves, fallback, line, history } = result;
   const ply = line.moves.length;
   const current = cursor <= moves.length && moves.slice(0, cursor).every((move,i) => shown[i] === move) ? cursor : undefined;
   const labels = positionsFor(moves);
@@ -384,14 +380,15 @@ function PlanResults({ found, scanning, failed, done, count, nav, current: curso
     </div>
     <div className="plan-turn">
       <button {...moveEvents(nav, moves, ply)} aria-current={current === ply || undefined}>
-        Their mistake<strong>{labels[ply].label}</strong>
+        <span>Their mistake</span><b>{result.mistakeEval}</b>
+        <strong>{labels[ply].label}</strong>
       </button>
       <ChevronRight size={22} aria-hidden="true"/>
       <button {...moveEvents(nav, moves, ply + 1)} aria-current={current === ply + 1 || undefined}>
-        Your reply<strong>{labels[ply + 1].label}</strong>
+        <span>Your reply</span><b aria-label={result.replyEval === "#" ? "Checkmate" : undefined}>{result.replyEval}</b>
+        <strong>{labels[ply + 1].label}</strong>
       </button>
     </div>
-    <p>{explanation}</p>
     {moves.length > ply + 1 && <div>
       <div className="plan-caption">Against best defense</div>
       <div className="scout-sequence">
@@ -399,7 +396,7 @@ function PlanResults({ found, scanning, failed, done, count, nav, current: curso
       </div>
     </div>}
     <details>
-      <summary>They played {result.played} in <b>{line.count} of {line.opportunities}</b> games here{line.opportunities < 5 && " · Small sample"}</summary>
+      <summary>They played {result.played} in <b>{line.count} of {line.opportunities}</b> games here</summary>
       {line.decisions && <div className="plan-history">
         {line.decisions.map(d => <button key={d.ply} {...moveEvents(nav, moves, d.ply)}>
           <strong>{labels[d.ply].label}</strong>
@@ -427,7 +424,7 @@ function PlanResults({ found, scanning, failed, done, count, nav, current: curso
 
 function useFindings(checks: MistakeLine[], start: number) {
   const scope = useContext(ScoutResults);
-  const part = "mistakes-v2";
+  const part = "mistakes-v3";
   const [found, setFound] = useState<Result[]>([]);
   const [done, setDone] = useState(0);
   const [failed, setFailed] = useState(false);
