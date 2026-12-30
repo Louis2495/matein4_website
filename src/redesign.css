@@ -4904,7 +4904,7 @@ html { scrollbar-gutter:stable; }
  .workspace .puzzle-layout { grid-template-columns:minmax(0,var(--puzzle-board-width,var(--board-max))) minmax(0,var(--puzzle-panel-width,180px)); column-gap:var(--puzzle-panel-gap,24px); padding-right:var(--puzzle-end-padding,0px); box-sizing:border-box; }
  .workspace .puzzle-layout > .side-panels { width:100%; }
  .puzzle-layout .puzzle-actions-right > .puzzle-next-button { padding-inline:12px; }
- .workspace .research-layout { --research-extra-gap:clamp(0px,100vw - 1200px,48px); column-gap:calc(24px + var(--research-extra-gap)); }
+ .workspace .research-layout { column-gap:clamp(24px,3vw,45px); }
  .research-layout > .research-panels { padding-top:var(--research-board-inset,22px); }
 }
 @media(max-width:600px) {
@@ -5624,16 +5624,18 @@ html { scrollbar-gutter:stable; }
  .research-form.is-loading .research-reading-animation > img { max-width:300px; max-height:300px; width:88%; height:88%; }
 }
 @media(min-width:1001px) {
- .workspace .research-layout.research-loaded,
- .manual-boards .workspace .research-layout.research-loaded { grid-template-columns:minmax(0,1fr) clamp(220px,21vw,280px) clamp(220px,21vw,280px); --research-gap:clamp(28px,2.5vw,36px); column-gap:var(--research-gap); }
- /* Changing the number of continuations must not recenter the board vertically. */
+ /* A shorter list of continuations must not move the board. */
  .workspace:has(> [data-research-view]:not([hidden]) .research-loaded) { justify-content:flex-start; }
- /* Balance the sidebar inset and evaluation rail against the moves-list gutter. */
- .research-loaded > .board-column {
-   --board-inset:clamp(0px,100vw - 1200px,7px);
-   box-sizing:border-box;
-   padding-left:var(--board-inset);
-   padding-right:calc(var(--board-inset) + 24px + var(--board-rail) - var(--research-gap));
+}
+@media(min-width:1140px) {
+ /* Include the evaluation rail in the gutter so the board stays centered. */
+ .workspace:has(> [data-research-view]:not([hidden]) .research-loaded) {
+   padding-left:16px;
+ }
+ .workspace .research-layout.research-loaded,
+ .manual-boards .workspace .research-layout.research-loaded {
+   grid-template-columns:minmax(0,1fr) repeat(2,clamp(220px,21vw,280px));
+   column-gap:calc(16px + var(--board-rail));
  }
  .research-loaded .research-board-with-eval { justify-content:center; }
  .research-loaded .board-navigation {
@@ -6776,8 +6778,8 @@ html { scrollbar-gutter:stable; }
 .research-analysis button:hover { background:var(--accent-soft); }
 .research-history button[aria-current] { background:var(--button); color:var(--button-text); font-weight:800; }
 @media(min-width:900px) {
-  .research-panels .research-form:not(.is-loading) {
-    min-height:max(410px,var(--research-board-height,60dvh));
+  .research-loaded .research-panels .research-form:not(.is-loading) {
+    min-height:var(--research-board-height);
   }
   .research-history { max-height:none; }
 }

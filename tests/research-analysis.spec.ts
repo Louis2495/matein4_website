@@ -153,3 +153,22 @@ test(`Opening ${name} from an existing tab recovers an expired script once`, asy
   await expect(page).toHaveURL(new RegExp("#" + name.toLowerCase() + "$"));
 });
 }
+
+test("Research keeps the board usable and aligns the stacked cards on smaller screens", async ({page,isMobile}) => {
+  await page.goto("/#research");
+  await loadResearchGame(page);
+  for (const width of isMobile ? [390, 360] : [820, 900, 1024]) {
+    await page.setViewportSize({width, height:850});
+    const box = async (selector:string) => (await page.locator(".research-layout " + selector).boundingBox())!;
+    const board = await box(".board");
+    const source = await box(".research-source-card");
+    const moves = await box(".research-results");
+    const notation = await box(".research-notation");
+    expect(board.width).toBeGreaterThan(290);
+    if (!isMobile) expect(source.y).toBeCloseTo(board.y,0);
+    expect(moves.x).toBeCloseTo(source.x,0);
+    expect(moves.width).toBeCloseTo(source.width,0);
+    expect(moves.y - notation.y - notation.height).toBeCloseTo(12,0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+});

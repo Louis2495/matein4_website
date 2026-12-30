@@ -17,7 +17,16 @@ test('loaded research gives the board the left column and resizes without shrink
  expect(Math.abs(title.y+title.height/2-count.y-count.height/2)).toBeLessThan(1);
  expect(count.x+count.width).toBeCloseTo(await results.locator('.card-heading').evaluate(el=>el.getBoundingClientRect().right),0);
  const board=page.locator('.research-layout .board'),handle=page.getByRole('slider',{name:'Resize board',exact:true});
- if(!isMobile){const b=(await board.boundingBox())!,moves=(await page.locator('.research-results').boundingBox())!,settings=(await page.locator('.research-form').boundingBox())!;expect(moves.x - b.x - b.width).toBeGreaterThanOrEqual(59);expect(settings.x-moves.x-moves.width).toBeGreaterThanOrEqual(35);expect(Math.abs(moves.y-settings.y)).toBeLessThan(1);}
+ if(!isMobile){
+  const surface = (await board.boundingBox())!;
+  const moves = (await results.boundingBox())!;
+  const settings = (await page.locator('.research-form').boundingBox())!;
+  const gap = settings.x - moves.x - moves.width;
+  expect(gap).toBeGreaterThanOrEqual(35);
+  expect(moves.x - surface.x - surface.width).toBeCloseTo(gap,0);
+  expect(moves.y).toBeCloseTo(surface.y,0);
+  expect(moves.y).toBeCloseTo(settings.y,0);
+ }
  const checkCenter=async()=>{
   if(isMobile)return;
   const b=(await board.boundingBox())!,moves=(await page.locator('.research-results').boundingBox())!,sidebar=(await page.locator('.sidebar').boundingBox())!;
@@ -45,7 +54,10 @@ test("Research keeps the board still when Black wins a pawn and the move is undo
     const form = (await page.locator(".research-form").boundingBox())!;
     expect(form.width).toBeLessThanOrEqual(320);
     const surface = (await board.boundingBox())!;
-    expect(form.x - surface.x - surface.width).toBeGreaterThanOrEqual(71);
+    expect(form.y).toBeCloseTo(surface.y,0);
+    const gap = form.x - surface.x - surface.width;
+    expect(gap).toBeGreaterThanOrEqual(24);
+    expect(gap).toBeLessThanOrEqual(45);
   }
   for (const square of ["e2", "e4", "d7", "d5", "g1", "f3", "d5"]) {
     await board.locator(`[aria-label^="${square},"]`).click();
