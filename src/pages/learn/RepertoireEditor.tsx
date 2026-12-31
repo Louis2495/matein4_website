@@ -6,6 +6,7 @@ import { BookOpen, ChevronLeft, ChevronRight, Download, RotateCcw, Save, SkipBac
 import { Chess } from "chess.js";
 import { Board } from "../../components/Board";
 import { Button, Card, ChoiceSelect, Field } from "../../components/UI";
+import { scoreLabel, useBarValue, useEngine, useSettledEvaluation } from "../../lib/engine";
 import { useApp } from "../../lib/context";
 import { lichessStudyExport, parseRepertoireStudy, repertoirePaths, repertoireTree, uci, type RepertoireMove } from "../../lib/repertoire";
 import { initialFen, uid, useData } from "../../lib/store";
@@ -83,12 +84,22 @@ export default function RepertoireEditor({ line, category, folder, onBack }: { f
   const [cursor, setCursor] = useState<string[]>(() => line?.moves ?? []);
   const [undo, setUndo] = useState<{ paths: string[][]; cursor: string[] }[]>([]);
   const tree = useMemo(() => repertoireTree(initial, paths), [initial, paths]);
-  const board = new Chess(initial);
-  cursor.forEach(move => board.move(move));
+  const { fen, terminal } = useMemo(() => {
+    const board = new Chess(initial);
+    cursor.forEach(move => board.move(move));
+    const terminal = board.isCheckmate()
+      ? { label: "Mate", score: board.turn() === "w" ? -10000 : 10000 }
+      : board.isDraw() ? { label: "Draw", score: 0 } : undefined;
+    return { fen: board.fen(), terminal };
+  }, [initial, cursor]);
+  const engine = useEngine(fen, !terminal);
+  const settled = useSettledEvaluation(fen, engine.lines[0]);
+  const barScore = useBarValue(terminal?.score ?? settled?.score);
+  const label = terminal?.label ?? (engine.error ? "Unavailable" : scoreLabel(settled));
   const next = paths.find(path => path.length > cursor.length && startsWith(path, cursor))?.[cursor.length];
   function play(from: string, to: string, promotion?: string) {
     let move;
-    try { move = uci(new Chess(board.fen()).move({ from, to, promotion })); }
+    try { move = uci(new Chess(fen).move({ from, to, promotion })); }
     catch { return; }
     const position = [...cursor, move];
     const nextPaths = followPath(paths, position, 0).paths;
@@ -125,7 +136,13 @@ export default function RepertoireEditor({ line, category, folder, onBack }: { f
     <h1>{line ? "Edit repertoire line" : "Add repertoire line"}</h1>
     <div className="chess-layout repertoire-workspace">
       <div className="board-column">
-        <Board fen={board.fen()} flipped={side === "b"} onMove={play} />
+        <div className="repertoire-board">
+          <Board fen={fen} flipped={side === "b"} onMove={play}
+            evaluation={{ label, whitePercent: 50 + Math.tanh(barScore / 450) * 46 }} />
+          <div className="repertoire-score" title={engine.error || undefined}>
+            Stockfish <strong>{label}</strong>
+          </div>
+        </div>
         <div className="button-row repertoire-navigation">
           <Button className="secondary" disabled={!cursor.length} onClick={() => setCursor([])}><SkipBack size={16} /> Start position</Button>
           <Button className="secondary" aria-label="Previous move" disabled={!cursor.length} onClick={() => setCursor(cursor.slice(0, -1))}><ChevronLeft size={18} /></Button>

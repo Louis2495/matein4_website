@@ -439,3 +439,20 @@ test("add a named opening category to a folder and save its first line", async (
   await button("Classical").click();
   await expect(category.getByText("King pawn")).toBeVisible();
 });
+
+test("repertoire evaluation follows the position through mate and navigation", async ({ page }) => {
+  await page.goto("/#learn/repertoire");
+  await page.getByRole("button", { name: "Add line", exact: true }).click();
+  const score = page.locator(".repertoire-score strong");
+  const bar = page.getByRole("img", { name: /^Evaluation / });
+  await expect(bar).toBeInViewport();
+  await expect(score).toHaveText(/^[+-]\d+\.\d+$/, { timeout: 15000 });
+  await move(page, "f2", "f3");
+  await move(page, "e7", "e5");
+  await move(page, "g2", "g4");
+  await move(page, "d8", "h4");
+  await expect(score).toHaveText("Mate");
+  await expect(bar).toHaveAccessibleName("Evaluation Mate");
+  await page.getByRole("button", { name: "Previous move" }).click();
+  await expect(score).toHaveText("M-1", { timeout: 15000 });
+});

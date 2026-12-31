@@ -5776,6 +5776,12 @@ html { scrollbar-gutter:stable; }
 .workspace .repertoire-workspace.chess-layout {
   grid-template-columns:minmax(0,min(65%,max(460px,calc(100dvh - 175px)))) minmax(0,1fr);
 }
+.repertoire-board { position:relative; padding-left:20px; width:100%; }
+.repertoire-score {
+  position:absolute; top:0; left:0; line-height:22px; font-size:.85rem;
+  color:var(--muted); font-variant-numeric:tabular-nums;
+}
+.repertoire-score strong { color:var(--text); margin-left:4px; }
 .repertoire-navigation { justify-content:center; margin-top:10px; }
 .repertoire-edit-panel { min-width:0; }
 .repertoire-moves { max-height:52dvh; overflow:auto; margin-block:12px; }
@@ -6262,12 +6268,12 @@ html { scrollbar-gutter:stable; }
   .lesson-workspace .lesson-board-area > .card-heading .btn { font-size:.72rem; min-height:32px; }
 }
 
-.opening-training .board-edge-evaluation {
+:is(.opening-training,.repertoire-board) .board-edge-evaluation {
   position:absolute;
   inset:22px calc(100% + 6px) 22px auto;
   width:14px;
 }
-.opening-training .board-edge-evaluation[data-flipped="true"] { justify-content:flex-start; }
+:is(.opening-training,.repertoire-board) .board-edge-evaluation[data-flipped="true"] { justify-content:flex-start; }
 .opening-training-engine { padding:12px; }
 .opening-training-engine .card-heading { margin-bottom:6px; }
 .opening-training-engine h3 { margin:0; }
