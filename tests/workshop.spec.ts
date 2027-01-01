@@ -106,13 +106,19 @@ test("Workshop drills repeated errors and accepts a saved alternative as Black",
   const answer = page.getByRole("button", { name: "Show answer" });
   const heading = page.getByRole("heading", { name: "Find a better move" });
   await expect(heading).toBeVisible();
-  if (!isMobile) {
-    const surface = (await page.locator(".workshop .board").boundingBox())!;
-    expect((await heading.boundingBox())!.y).toBeCloseTo(surface.y, 0);
-  }
-  const hintBox = (await hint.boundingBox())!;
-  const notationBox = (await page.locator(".workshop .research-notation").boundingBox())!;
-  expect(notationBox.y - hintBox.y - hintBox.height).toBeGreaterThan(20);
+  // Restoring the list resizes the board and can move the scroll anchor.
+  // Compare all four elements in one layout pass after the range change.
+  await expect(async () => {
+    const layout = await hint.evaluate(button => {
+      const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      return {
+        alignment: rect(".workshop-detail > h2").top - rect(".workshop .board").top,
+        gap: rect(".workshop .research-notation").top - button.getBoundingClientRect().bottom,
+      };
+    });
+    if (!isMobile) expect(layout.alignment).toBeCloseTo(0, 0);
+    expect(layout.gap).toBeGreaterThan(20);
+  }).toPass({ timeout: 5000 });
   async function useHints() {
     await expect(answer).toHaveCount(0);
     await hint.click();
