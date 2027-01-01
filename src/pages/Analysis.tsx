@@ -1,3 +1,4 @@
+import { phoneApp } from "../lib/phone";
 import { PgnActions } from "../components/PgnActions";
 import { useVariationMenu } from "../components/VariationMenu";
 import { editLines, locate, forkStart } from "../lib/variations";
@@ -19,6 +20,7 @@ import {
   Share2,
   Image,
   Save,
+  ArrowUpDown,
   RotateCcw,
 } from "lucide-react";
 import { useApp } from "../lib/context";
@@ -439,6 +441,9 @@ function AnalysisBoard({source}: {source: SavedGame | null}) {
             <Lightbulb size={18} />
           </button>
           <EngineArrowToggle enabled={showArrow} onChange={setShowArrow} />
+          {phoneApp && <button aria-label="Flip board" title="Flip board" onClick={() => setFlipped(v => !v)}>
+            <ArrowUpDown size={18} />
+          </button>}
           <button aria-label="Reset" title="Reset" onClick={rewind}><RotateCcw size={18} /></button>
         </div>
           {engine.error && <p className="error" role="alert">{engine.error}</p>}

@@ -13,11 +13,3 @@ function firstUse() {
   } catch { return; }
 }
 export const firstUseDate = firstUse();
-
-// A single-use annotation lets the next touch draw without a mouse modifier.
-export type PhoneMark = "mark" | "markBlue" | "markRed" | "markGold";
-export let pendingMark: PhoneMark | undefined;
-export function selectMark(mark?: PhoneMark) {
-  pendingMark = mark;
-  window.dispatchEvent(new Event("matein4-mark"));
-}

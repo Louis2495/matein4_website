@@ -1,3 +1,4 @@
+import { phoneApp } from "../lib/phone";
 import { GameDate } from "../components/GameDate";
 import { DailyStreak } from "../components/DailyStreak";
 import { useSignupWelcome } from "../lib/online";
@@ -44,11 +45,12 @@ export default function HomePage() {
   const owner = useBackup()?.owner;
   const signupName = useSignupWelcome(owner);
   const welcome = signupName ? `Welcome, ${signupName}!` : name && name !== emptyLibrary.profile.name ? `Welcome back, ${name}!` : "Welcome to Matein4";
-  const games = useMemo(() => library.games
+  const games = useMemo(() => phoneApp ? [] : library.games
     .filter(game => !isStudy(game) && game.folder !== "Studies")
     .sort((a, b) => b.created - a.created), [library.games]);
   const recent = games.slice(0, 3);
   const lastPlayed = useMemo(() => {
+    if (phoneApp) return;
     if (library.lastPlayedVariant) return library.lastPlayedVariant;
     function shortcut(game: SavedGame) {
       if (game.origin === "archive" || isStudy(game) || !(game.moves.length || game.partner?.moves.length)) return;
@@ -70,7 +72,6 @@ export default function HomePage() {
   }, [games, library.activeGame, library.lastPlayedVariant]);
   const recentVariant = lastPlayed && lastPlayed.id !== "vote" ? variantShortcut(lastPlayed.id) : undefined;
   const appStoreUrl = import.meta.env.VITE_APP_STORE_URL?.trim();
-  const showMemes = appearance.showMemes && !("Matein4Native" in window);
   return (
     <div className="chess-home">
       <div className="home-intro">
@@ -116,7 +117,7 @@ export default function HomePage() {
           </div>
         </section>
       </div>
-      {!("Matein4Native" in window) && recent.length > 0 && (
+      {recent.length > 0 && (
         <section className="game-history home-recent" aria-labelledby="recent-games-title">
           <div className="home-line">
             <h2 id="recent-games-title">Recent games</h2>
@@ -130,15 +131,15 @@ export default function HomePage() {
           ))}</ol>
         </section>
       )}
-      {showMemes && <div className="home-more"><DailyMeme/></div>}
-      <nav className="home-resources" aria-label="Chess resources">
+      {!phoneApp && appearance.showMemes && <div className="home-more"><DailyMeme/></div>}
+      {!phoneApp && <nav className="home-resources" aria-label="Chess resources">
         <a href={base+"openings/"}>Chess opening guides</a>
         <a href={base+"tactics/"}>Puzzles by theme</a>
         <a href={base+"puzzles/eval/"}>Guess the eval</a>
         <a href={base+"learn/endgames/"}>Endgame lessons</a>
         <a href={base+"learn/trivia/"}>Chess trivia</a>
-      </nav>
-      {appStoreUrl && <footer><a className="text-link" href={appStoreUrl}>Get Matein4 on the App Store <ArrowRight size={14}/></a></footer>}
+      </nav>}
+      {!phoneApp && appStoreUrl && <footer><a className="text-link" href={appStoreUrl}>Get Matein4 on the App Store <ArrowRight size={14}/></a></footer>}
     </div>
   );
 }

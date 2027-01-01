@@ -2,7 +2,6 @@ import { scoreLabel, search, type EngineLine } from "../lib/engine";
 import { phoneApp } from "../lib/phone";
 import { DailyStreak } from "../components/DailyStreak";
 import "./puzzle-sidebar.css";
-import PuzzleThemePicker from "../components/PuzzleThemePicker";
 import {useControl} from "../lib/controls";
 import PuzzleMistake, {type PuzzleMistakePosition} from "../components/PuzzleMistake";
 import { usePremoves } from "../lib/usePremoves";
@@ -26,7 +25,6 @@ import {
 } from "../components/UI";
 type PuzzleProgress = {
   puzzle: PuzzleData;
-  theme: string;
   cursor: number;
   fen: string;
   message: string;
@@ -78,24 +76,16 @@ function PuzzleTrainer({ puzzles, session, date }: PuzzleProps & { puzzles: Puzz
   const [saved] = useState(() => daily
     ? session.daily?.date === date ? session.daily : undefined
     : session.adaptive);
-  const [theme, setTheme] = useState(saved?.theme ?? "All themes");
-  const pool = useMemo(
-    () =>
-      theme === "All themes"
-        ? puzzles
-        : puzzles.filter((p) => p.themes.includes(theme)),
-    [puzzles, theme],
-  );
-  function choose(exclude?: string, candidates = pool) {
+  function choose(exclude?: string) {
     if (daily) return puzzles[0];
     const completed = new Set(library.progress.completed);
-    const unseen = candidates.filter(
+    const unseen = puzzles.filter(
       (p) => p.id !== exclude && !completed.has(p.id),
     );
     const choices = unseen.length
       ? unseen
-      : candidates.filter((p) => p.id !== exclude);
-    if (!choices.length) return candidates[0];
+      : puzzles.filter((p) => p.id !== exclude);
+    if (!choices.length) return puzzles[0];
 
     const distance = (p: PuzzleData) => Math.abs(p.sourceRating - library.progress.rating);
     const nearest = choices.reduce((min, p) => Math.min(min, distance(p)), Infinity);
@@ -146,7 +136,7 @@ function PuzzleTrainer({ puzzles, session, date }: PuzzleProps & { puzzles: Puzz
   const graded = useRef(saved?.graded ?? (daily && !!library.progress.daily[date]));
   // Keep progress across in-app navigation without leaving board shortcuts or timers running.
   useLayoutEffect(() => {
-    const progress = { puzzle, theme, cursor, fen, message, done, hint, hintArrow, wrong,
+    const progress = { puzzle, cursor, fen, message, done, hint, hintArrow, wrong,
       played, mistake, reviewIndex, reviewMistake, graded: graded.current };
     if (daily) session.daily = { ...progress, date };
     else session.adaptive = progress;
@@ -328,10 +318,6 @@ function PuzzleTrainer({ puzzles, session, date }: PuzzleProps & { puzzles: Puzz
   useControl("last", () => seekReview(played.length));
   useControl('previous',()=>seekReview((reviewIndex ?? played.length)-1));
   useControl('next',()=>seekReview((reviewIndex ?? played.length)+1));
-  const themes = useMemo(
-    () => [...new Set(puzzles.flatMap((p) => p.themes))].sort(),
-    [puzzles],
-  );
   const actions = (layout = "") => (
 <div className={`puzzle-actions-right ${layout}`}>
             {!done && <Button
@@ -467,19 +453,6 @@ function PuzzleTrainer({ puzzles, session, date }: PuzzleProps & { puzzles: Puzz
             <Card className="puzzle-rating-card">
               <span className="sr-only">Puzzle rating</span>
               <strong className="puzzle-rating">{Math.round(library.progress.rating)}</strong>
-            </Card>
-          )}
-          {!daily && (
-            <Card className="puzzle-practice-card">
-              <div className="puzzle-practice-heading">
-                <h2>Practice</h2>
-              </div>
-              <PuzzleThemePicker value={theme} themes={themes} onChange={value => {
-                setTheme(value);
-                const choices = value === "All themes" ? puzzles : puzzles.filter(p => p.themes.includes(value));
-                if (!done) grade(false);
-                load(choose(puzzle.id, choices));
-              }} />
             </Card>
           )}
           {displayedMistake && <PuzzleMistake position={displayedMistake} />}

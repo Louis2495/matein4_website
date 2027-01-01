@@ -1,4 +1,4 @@
-import { pendingMark, selectMark } from "../lib/phone";
+import { phoneApp } from "../lib/phone";
 import { boardViewportHeight } from "../lib/boardViewport";
 import CountryFlag from "./CountryFlag";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -116,7 +116,7 @@ export function Board({
   const cancelRef = useRef(onCancel);
   cancelRef.current = onCancel;
   const sizeKey = boardSizeKey(tab, detail);
-  const manualBoardSize =
+  const manualBoardSize = phoneApp ? undefined :
     appearance.boardSizes?.[sizeKey] ?? appearance.globalBoardSize;
   const resizeGesture = useRef<{ x: number; y: number; size: number; lastX: number; lastY: number; target: number; max: number } | null>(
     null,
@@ -613,7 +613,7 @@ export function Board({
           } as React.CSSProperties
         }
         onPointerDownCapture={(e) => {
-          if (!pendingMark && e.button === 0 && currentMarks.length) updateMarks([]);
+          if (e.button === 0 && currentMarks.length) updateMarks([]);
         }}
         onContextMenu={(e) => {
           e.preventDefault();
@@ -646,7 +646,6 @@ export function Board({
           gesture.current = null;
           setDrag(null);
           if (g.right) {
-            suppressClick.current = true;
             const to = squareAt(e.clientX, e.clientY);
             if (to) mark(g.from, to, g.color);
             return;
@@ -703,17 +702,15 @@ export function Board({
                   if (e.pointerType === "touch" && !e.isPrimary) return;
                   if (e.button === 0) suppressClick.current = false;
                   pointer.current = { x: e.clientX, y: e.clientY };
-                  const touchMark = !compact && e.button === 0 ? pendingMark : undefined;
-                  if (e.button === 2 || touchMark) {
-                    if (touchMark) selectMark();
+                  if (e.button === 2) {
                     setSelected(null);
                     e.preventDefault();
                     if (cancelDrag() || canceledRight.current) return;
-                    if (!touchMark && onCancelPremoves?.()) {
+                    if (onCancelPremoves?.()) {
                       gesture.current = null;
                       return;
                     }
-                    if (!touchMark && onCancel) {
+                    if (onCancel) {
                       onCancel();
                       return;
                     }
@@ -742,7 +739,7 @@ export function Board({
                       startX: e.clientX,
                       startY: e.clientY,
                       right: true,
-                      color: colors[touchMark ?? key as keyof typeof colors] || colors.mark,
+                      color: colors[key as keyof typeof colors] || colors.mark,
                       moving: false,
                       pointerId: e.pointerId,
                     };
@@ -894,7 +891,7 @@ export function Board({
             onDismissOverlay?.();
           }}>{overlay}</div>}
       </div>
-        {!compact && <div
+        {!compact && !phoneApp && <div
           className="board-resize-handle"
           role="slider"
           aria-label="Resize board"

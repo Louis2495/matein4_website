@@ -1,14 +1,3 @@
-.topbar-right:has(.phone-tools) { display:flex; align-items:center; gap:2px; }
-:is(.topbar-right,#phone-sidebar-tools) :is(.phone-flip,.phone-tools) {
-  display:grid; place-items:center; width:42px; height:44px; padding:0;
-  color:inherit; border:none; background:none;
-}
-.phone-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
-.phone-actions button { min-height:44px; }
-@media(max-width:375px) {
-  .app .topbar:has(.phone-tools) { padding-inline:6px; gap:2px; }
-  .topbar:has(.phone-tools) .mobile-wordmark img { display:none; }
-}
 #workspace .daily-puzzle-layout .puzzle-board:has(.board-edge-evaluation) {
   box-sizing:border-box;
   padding-inline-start:26px;
@@ -19,17 +8,9 @@
   top:var(--board-surface-inset,0px); height:var(--actual-board-width);
 }
 .daily-puzzle-layout .board-edge-evaluation[data-flipped=true] { justify-content:flex-start; }
-.app:has(.phone-tools) :is(.daily-puzzle-layout,.analysis-layout) .eval-meter .analysis-score {
+.app.phone-app :is(.daily-puzzle-layout,.analysis-layout) .eval-meter .analysis-score {
   writing-mode:vertical-rl;
   text-orientation:sideways;
   width:100%; padding:6px 0; box-sizing:border-box;
   font-size:12px; line-height:18px;
 }
-.phone-cancel-mark {
-  position:absolute; top:100%; inset-inline:0; padding:10px;
-  background:var(--panel-solid); color:var(--text); border:1px solid var(--accent);
-}
-
-#phone-sidebar-tools:empty { display:none; }
-#phone-sidebar-tools { display:flex; justify-content:space-evenly; }
-#phone-sidebar-tools .phone-cancel-mark { position:fixed; top:0; z-index:1; }

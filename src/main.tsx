@@ -52,7 +52,7 @@ import {
 import type { Appearance as AppearanceType, Tab } from "./lib/types";
 import { IconButton, Modal, Loading, External } from "./components/UI";
 import {phoneApp} from "./lib/phone";
-import PhoneTools from "./components/PhoneTools";
+import "./components/phone-tools.css";
 import WorkspaceShortcuts from "./components/WorkspaceShortcuts";
 import Appearance from "./components/Appearance";
 import HomePage from "./pages/Home";
@@ -582,7 +582,7 @@ function App() {
   const panelRgb = [0, 2, 4]
     .map((i) => parseInt(panelHex.slice(i, i + 2), 16))
     .join(",");
-  const manualBoardSize =
+  const manualBoardSize = phoneApp ? undefined :
     appearance.boardSizes?.[boardSizeKey(tab, detail)] ??
     appearance.globalBoardSize;
   const sidebar = sidebarBackground(appearance);
@@ -691,7 +691,7 @@ function App() {
     >
       <div
         ref={appRoot}
-        className={`app ${manualBoardSize ? "manual-boards" : ""} ${focusMode ? "focus-mode" : ""} ${appearance.animation ? "" : "no-motion"} bg-${appearance.background.toLowerCase()}`}
+        className={`app ${phoneApp ? "phone-app" : ""} ${manualBoardSize ? "manual-boards" : ""} ${focusMode ? "focus-mode" : ""} ${appearance.animation ? "" : "no-motion"} bg-${appearance.background.toLowerCase()}`}
         style={style}
       >
         {session && countryRequiredFor===session.user.id && !recovery.active ? (
@@ -753,7 +753,6 @@ function App() {
             ))}
             <div id="sidebar-chat" />
           </nav>
-          {phoneApp && <div id="phone-sidebar-tools" />}
           <div className="sidebar-bottom">
             {online && authReady && !session && (
               <div className="guest-actions">
@@ -802,7 +801,6 @@ function App() {
             </IconButton>
             <span className="mobile-wordmark"><img src={`${base}matein4-logo.png`} alt="" />Matein4</span>
             <div className="topbar-right">
-              {phoneApp && <PhoneTools key={tab} />}
               {online && authReady && !session && <button className="text-link" onClick={() => navigate("signin")}>Log In</button>}
             </div>
           </header>

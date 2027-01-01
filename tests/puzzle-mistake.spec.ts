@@ -22,7 +22,7 @@ for(const route of ['puzzles','puzzles/daily'])test(`${route} explains wrong mov
  await expect(page.locator('.puzzle-board')).toHaveClass(/solved/);
  expect(await progress()).toEqual(completed);
  if(route==='puzzles'){
-  await expect(page.locator('.card:has(.theme-select)')).toHaveCount(0);await expect(page.locator('.puzzle-theme-picker summary')).toBeVisible();
+  await expect(page.locator('.card:has(.theme-select)')).toHaveCount(0);await expect(page.locator('.puzzle-theme-picker')).toHaveCount(0);
   const next=page.getByRole('button',{name:'Next puzzle',exact:true});await expect(next).toHaveCSS('background-color','rgb(102, 86, 66)');await expect(next.locator('svg')).toHaveCount(0);await next.hover();await expect(next).toHaveCSS('background-color','rgb(102, 86, 66)');
  }
 
