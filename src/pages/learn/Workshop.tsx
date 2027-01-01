@@ -15,6 +15,7 @@ import {
   UserPlus,
   Wrench,
 } from "lucide-react";
+import { online } from "../../lib/online";
 import { useApp } from "../../lib/context";
 import { sharedPlies } from "../../lib/variations";
 import { workshop, repeatedDrills, type Drill } from "../../lib/workshop";
@@ -352,6 +353,7 @@ function WorkshopSession({sources, library}: {sources:string; library:ReturnType
       </span>
     </div>
   );
+  const guestPrompt = "Matein4Native" in window && owner === "guest" && !book && !scan.failed;
   const firstVisit = !total && !days && !book && !scan.failed && !scan.errors.length;
   const reviewNext = data.pending && (
     <Button
@@ -426,7 +428,8 @@ function WorkshopSession({sources, library}: {sources:string; library:ReturnType
         <Card className="workshop-empty">
           {book ? <BookOpen size={32} /> : <Wrench size={32} />}
           <h2>
-            {firstVisit ? "Find your recurring chess mistakes"
+            {guestPrompt ? "Bring your games to Workshop"
+              : firstVisit ? "Find your recurring chess mistakes"
               : book && !repertoire.length
               ? "Add your first line"
               : scan.failed
@@ -438,13 +441,18 @@ function WorkshopSession({sources, library}: {sources:string; library:ReturnType
                     : "No repeated mistakes found"}
           </h2>
           <p>
-            {firstVisit
+            {guestPrompt
+              ? "Sign in to Matein4 or add your Chess.com or Lichess username to review patterns in your games."
+              : firstVisit
               ? "Add your Chess.com or Lichess username above, or play on Matein4. Workshop finds mistakes you’ve made in at least two standard games and lets you retry each position with hints."
               : book
               ? "The same departure from your repertoire must appear in at least two games."
               : "A mistake or blunder appears here when you play the same move in the same position in at least two games."}
           </p>
-          {book && !repertoire.length ? (
+          {guestPrompt ? (
+            online ? <Button onClick={() => navigate("signin")}>Sign in</Button>
+              : <Button onClick={() => navigate("profile", "my-accounts")}>Enter a username</Button>
+          ) : book && !repertoire.length ? (
             <Button onClick={() => navigate("learn", "repertoire")}>
               Your repertoire
             </Button>

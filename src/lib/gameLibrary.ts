@@ -3,13 +3,33 @@ import { splitLibrary, useBackup } from "./accountBackup";
 import { emptyLibrary } from "./store";
 import type { Library } from "./types";
 
-const storageKey = "novachess-library-v2";
+import { phoneApp } from "./phone";
+
+// Older app versions used the unscoped browser archive. Keep both stores intact
+// so the owner can switch back without merging histories or duplicating ratings.
+const legacyKey = "novachess-library-v2";
+const choice = "matein4-guest-archive";
+function legacySelected() {
+  try { return phoneApp && localStorage.getItem(choice) === "legacy"; }
+  catch { return false; }
+}
+export const previousGuest = legacySelected();
+const separateGuest = phoneApp && !previousGuest;
+const storageKey = separateGuest ? "matein4-guest-library-v1" : legacyKey;
+export function hasPreviousGuest() {
+  try { return previousGuest || (phoneApp && !!localStorage.getItem(legacyKey)); }
+  catch { return false; }
+}
+export function switchGuest() {
+  localStorage.setItem(choice, previousGuest ? "app" : "legacy");
+  location.reload();
+}
 type GameArchive = Pick<Library, "games" | "activeGame">;
 let database: Promise<IDBDatabase> | undefined;
 
 function openArchive() {
   return database ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open("novachess-game-library", 1);
+    const request = indexedDB.open(separateGuest ? "matein4-guest-games" : "novachess-game-library", 1);
     request.onupgradeneeded = () => request.result.createObjectStore("archive");
     request.onerror = () => reject(request.error);
     request.onsuccess = () => resolve(request.result);

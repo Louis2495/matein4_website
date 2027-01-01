@@ -1,3 +1,5 @@
+import { scoreLabel, search, type EngineLine } from "../lib/engine";
+import { phoneApp } from "../lib/phone";
 import { DailyStreak } from "../components/DailyStreak";
 import "./puzzle-sidebar.css";
 import PuzzleThemePicker from "../components/PuzzleThemePicker";
@@ -157,6 +159,36 @@ function PuzzleTrainer({ puzzles, session, date }: PuzzleProps & { puzzles: Puzz
   const c = useMemo(() => new Chess(fen), [fen]);
   const legal = useMemo(() => c.moves({ verbose: true }).map(m => m.lan), [c]);
   const reviewFen = reviewIndex === null ? null : history[reviewIndex];
+  const dailyRecord = library.progress.daily[date];
+  const showEvaluation = phoneApp && daily &&
+    (done || (dailyRecord?.id === puzzle.id && dailyRecord.completed));
+  const shownFen = reviewFen ?? fen;
+  const terminal = useMemo(() => {
+    if (!showEvaluation) return;
+    const board = new Chess(shownFen);
+    if (board.isCheckmate()) return {label: "Mate", score: board.turn() === "w" ? -10000 : 10000};
+    if (board.isDraw()) return {label: "Draw", score: 0};
+  }, [shownFen, showEvaluation]);
+  const [result, setResult] = useState<{fen: string; line?: EngineLine}>();
+  useEffect(() => {
+    if (!showEvaluation || terminal) return;
+    const controller = new AbortController();
+    // A daily review needs a single score. Stop when the position changes.
+    void search(shownFen, {time: 1200, depth: 18, signal: controller.signal})
+      .then(({lines}) => {
+        if (!controller.signal.aborted) setResult({fen: shownFen, line: lines[0]});
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setResult({fen: shownFen});
+      });
+    return () => controller.abort();
+  }, [shownFen, showEvaluation, terminal]);
+  const line = result?.fen === shownFen ? result.line : undefined;
+  const evaluation = showEvaluation ? {
+    showLabel: true,
+    label: terminal?.label ?? scoreLabel(line),
+    whitePercent: 50 + Math.tanh((terminal?.score ?? line?.score ?? 0) / 450) * 46,
+  } : undefined;
   const canTryReviewMove = reviewFen?.split(" ")[1] === learner;
   const displayedMistake = reviewing ? reviewMistake : mistake;
 
@@ -378,6 +410,7 @@ function PuzzleTrainer({ puzzles, session, date }: PuzzleProps & { puzzles: Puzz
           >
             <Board
               fen={reviewFen ?? premove.preview}
+              evaluation={evaluation}
               materialFen={reviewFen ?? fen}
               onCancelPremoves={premove.cancelOnRightClick}
               premoveHighlights={reviewing ? undefined : premove.highlights}

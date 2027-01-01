@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { phoneApp } from "./phone";
 import { useApp } from "./context";
 export const defaultControls = {
   flip: "f",
@@ -46,6 +47,19 @@ export function useControl(action: ControlAction, fn: () => void) {
   const ref = useRef(fn);
   ref.current = fn;
   useEffect(() => {
+    if (!phoneApp) return;
+    const callbacks = handlers.get(action) ?? new Set<() => void>();
+    const run = () => ref.current();
+    callbacks.add(run);
+    handlers.set(action, callbacks);
+    window.dispatchEvent(new Event("matein4-controls"));
+    return () => {
+      callbacks.delete(run);
+      if (!callbacks.size) handlers.delete(action);
+      window.dispatchEvent(new Event("matein4-controls"));
+    };
+  }, [action]);
+  useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.defaultPrevented && ["previous", "next", "first", "last"].includes(action)) return;
       if (
@@ -70,4 +84,17 @@ export function useControl(action: ControlAction, fn: () => void) {
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, [appearance.controls, action]);
+}
+
+// Touch controls use the same callbacks even when keyboard bindings are changed.
+const handlers = new Map<ControlAction, Set<() => void>>();
+export function availableControls() {
+  return [...handlers.keys()].sort().join(",");
+}
+export function subscribeControls(refresh: () => void) {
+  window.addEventListener("matein4-controls", refresh);
+  return () => window.removeEventListener("matein4-controls", refresh);
+}
+export function runControl(action: ControlAction) {
+  handlers.get(action)?.forEach(run => run());
 }

@@ -22,3 +22,13 @@ test("Long histories keep the chart bounded and date filters include the whole l
   assert.deepEqual(gameActivity(games,3,now).map(b=>b.count),[1,0,2]);
   assert.deepEqual(gameActivity(games,1,now).map(b=>b.count),[2]);
 });
+
+test("app all-time includes two days before first use and respects earlier games and explicit periods", () => {
+  const now = new Date(2026, 2, 18, 12);
+  const installed = new Date(2026, 2, 8, 23).getTime();
+  assert.equal(gameActivity([], null, now, installed).length, 13);
+  const earlier = [{created:new Date(2026,2,6,18).getTime()}];
+  const all = gameActivity(earlier, null, now, installed);
+  assert.equal(all[2].count,1);
+  assert.equal(gameActivity(earlier, 7, now, installed).length,7);
+});

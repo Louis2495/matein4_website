@@ -116,7 +116,7 @@ export default function HomePage() {
           </div>
         </section>
       </div>
-      {recent.length > 0 && (
+      {!("Matein4Native" in window) && recent.length > 0 && (
         <section className="game-history home-recent" aria-labelledby="recent-games-title">
           <div className="home-line">
             <h2 id="recent-games-title">Recent games</h2>

@@ -5,7 +5,7 @@ function dayNumber(date: Date) {
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / dayMs;
 }
 
-export function gameActivity(games: {created: number}[], daysSelected: number | null, now = new Date()) {
+export function gameActivity(games: {created: number}[], daysSelected: number | null, now = new Date(), firstUse?: number) {
   const today = dayNumber(now);
   const counts = new Map<number, number>();
   let oldest = today;
@@ -15,6 +15,9 @@ export function gameActivity(games: {created: number}[], daysSelected: number | 
     if (!Number.isFinite(day) || day > today) continue;
     oldest = Math.min(oldest, day);
     counts.set(day, (counts.get(day) ?? 0) + 1);
+  }
+  if (daysSelected === null && firstUse !== undefined && Number.isFinite(firstUse)) {
+    oldest = Math.min(oldest, dayNumber(new Date(firstUse))) - 2;
   }
   const range = daysSelected ?? Math.max(7, today - oldest + 1);
   const first = today - range + 1;

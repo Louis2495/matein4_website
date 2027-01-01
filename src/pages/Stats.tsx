@@ -1,3 +1,6 @@
+import { firstUseDate, phoneApp } from "../lib/phone";
+import { hasPreviousGuest, previousGuest, switchGuest } from "../lib/gameLibrary";
+import { useBackup } from "../lib/accountBackup";
 import { gameActivity } from "../lib/gameActivity";
 import "./stats-dashboard.css";
 import { variantList } from "../lib/variantCatalog";
@@ -300,7 +303,8 @@ function StatsOverview({
   const percentage = (points: number) => games.length ? `${Math.round(100 * points / games.length)}%` : "—";
   const score = percentage(wins + draws / 2);
 
-  const activity = gameActivity(games, daysSelected);
+  const account = useBackup();
+  const activity = gameActivity(games, daysSelected, new Date(), firstUseDate);
   const max = Math.max(1, ...activity.map((d) => d.count));
   const winStop = games.length ? (wins / games.length) * 100 : 0,
     drawStop = games.length ? ((wins + draws) / games.length) * 100 : 0;
@@ -334,6 +338,14 @@ function StatsOverview({
           </div>
         ))}
       </section>
+      {!account && hasPreviousGuest() && (
+        <p className="caption">
+          {previousGuest ? "Earlier guest history" : "This app’s guest history"} ·{" "}
+          <button className="text-link" onClick={switchGuest}>
+            {previousGuest ? "Return to current guest" : "Switch to earlier guest library"}
+          </button>
+        </p>
+      )}
       <div className="stats-visual-grid">
         <Card className="results-card">
           <h2>Game results</h2>
@@ -383,9 +395,12 @@ function StatsOverview({
         <h2>Activity</h2>
         <div
           className="activity-chart"
+          tabIndex={0}
+          aria-label="Completed games by date"
+          role="region"
           style={{
-            gap: activity.length > 14 ? 4 : 12,
-            gridTemplateColumns: `repeat(${activity.length},minmax(6px,1fr))`,
+            gap: phoneApp ? 6 : activity.length > 14 ? 4 : 12,
+            gridTemplateColumns: `repeat(${activity.length},minmax(${phoneApp ? (activity.length <= 7 ? 36 : 66) : 6}px,1fr))`,
           }}
         >
           {activity.map((d, i) => (
@@ -401,7 +416,7 @@ function StatsOverview({
                 </span>
               </div>
               <small>
-                {i % Math.ceil(activity.length / 7) === 0 ||
+                {phoneApp || i % Math.ceil(activity.length / 7) === 0 ||
                 i === activity.length - 1
                   ? d.label
                   : ""}

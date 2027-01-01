@@ -1,3 +1,4 @@
+import { pendingMark, selectMark } from "../lib/phone";
 import { boardViewportHeight } from "../lib/boardViewport";
 import CountryFlag from "./CountryFlag";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -108,7 +109,7 @@ export function Board({
   previewFen?: string;
   playerCountries?: Partial<Record<"w" | "b", string>>;
   playerNames?: Record<"w" | "b", string>;
-  evaluation?: { label: string; whitePercent: number };
+  evaluation?: { label: string; whitePercent: number; showLabel?: boolean };
   guides?: BoardMark[];
 }) {
   const { appearance, setAppearance, tab, detail } = useApp();
@@ -586,6 +587,11 @@ export function Board({
       {evaluation && <div className="eval-meter board-edge-evaluation" role="img"
         aria-label={`Evaluation ${evaluation.label}`} data-flipped={flipped}>
         <div style={{ height: `${evaluation.whitePercent}%` }} />
+        {evaluation.showLabel && <strong className="analysis-score"
+          data-side={evaluation.whitePercent < 50 ? "black" : "white"}
+          data-end={(evaluation.whitePercent < 50) !== flipped ? "top" : "bottom"}>
+          {evaluation.label}
+        </strong>}
       </div>}
       {imbalance < 0 && (
         <div
@@ -607,7 +613,7 @@ export function Board({
           } as React.CSSProperties
         }
         onPointerDownCapture={(e) => {
-          if (e.button === 0 && currentMarks.length) updateMarks([]);
+          if (!pendingMark && e.button === 0 && currentMarks.length) updateMarks([]);
         }}
         onContextMenu={(e) => {
           e.preventDefault();
@@ -640,6 +646,7 @@ export function Board({
           gesture.current = null;
           setDrag(null);
           if (g.right) {
+            suppressClick.current = true;
             const to = squareAt(e.clientX, e.clientY);
             if (to) mark(g.from, to, g.color);
             return;
@@ -696,15 +703,17 @@ export function Board({
                   if (e.pointerType === "touch" && !e.isPrimary) return;
                   if (e.button === 0) suppressClick.current = false;
                   pointer.current = { x: e.clientX, y: e.clientY };
-                  if (e.button === 2) {
+                  const touchMark = !compact && e.button === 0 ? pendingMark : undefined;
+                  if (e.button === 2 || touchMark) {
+                    if (touchMark) selectMark();
                     setSelected(null);
                     e.preventDefault();
                     if (cancelDrag() || canceledRight.current) return;
-                    if (onCancelPremoves?.()) {
+                    if (!touchMark && onCancelPremoves?.()) {
                       gesture.current = null;
                       return;
                     }
-                    if (onCancel) {
+                    if (!touchMark && onCancel) {
                       onCancel();
                       return;
                     }
@@ -733,7 +742,7 @@ export function Board({
                       startX: e.clientX,
                       startY: e.clientY,
                       right: true,
-                      color: colors[key as keyof typeof colors] || colors.mark,
+                      color: colors[touchMark ?? key as keyof typeof colors] || colors.mark,
                       moving: false,
                       pointerId: e.pointerId,
                     };
