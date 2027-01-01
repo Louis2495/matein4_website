@@ -11,6 +11,7 @@
 .app.phone-app :is(.daily-puzzle-layout,.analysis-layout) .eval-meter .analysis-score {
   writing-mode:vertical-rl;
   text-orientation:sideways;
+  rotate:180deg;
   width:100%; padding:6px 0; box-sizing:border-box;
   font-size:12px; line-height:18px;
 }

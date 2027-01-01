@@ -428,7 +428,7 @@ function WorkshopSession({sources, library}: {sources:string; library:ReturnType
         <Card className="workshop-empty">
           {book ? <BookOpen size={32} /> : <Wrench size={32} />}
           <h2>
-            {guestPrompt ? "Bring your games to Workshop"
+            {guestPrompt ? "Review your games"
               : firstVisit ? "Find your recurring chess mistakes"
               : book && !repertoire.length
               ? "Add your first line"
@@ -442,7 +442,7 @@ function WorkshopSession({sources, library}: {sources:string; library:ReturnType
           </h2>
           <p>
             {guestPrompt
-              ? "Sign in to Matein4 or add your Chess.com or Lichess username to review patterns in your games."
+              ? online ? "Sign in or add a username." : "Add your Chess.com or Lichess username."
               : firstVisit
               ? "Add your Chess.com or Lichess username above, or play on Matein4. Workshop finds mistakes you’ve made in at least two standard games and lets you retry each position with hints."
               : book
